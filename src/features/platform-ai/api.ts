@@ -1,6 +1,7 @@
 import { authFetch, authJson } from "@/core/api/authFetch";
 import type {
   AIProviderConfig,
+  AvailableModel,
   AISummaryTemplate,
   AISummaryTemplateListResponse,
   TemplateReviewResult,
@@ -84,4 +85,27 @@ export async function reviewSummaryTemplate(
     throw new Error(firstError(body) ?? "Could not review this template.");
   }
   return body as TemplateReviewResult;
+}
+
+/** An empty list means OpenRouter could not be reached (never an error). */
+export function listAvailableModels() {
+  return authJson<AvailableModel[]>(
+    "/api/platform-admin/ai-config/available-models/"
+  );
+}
+
+/** Partial: only the fields sent change. The model is checked against OpenRouter’s live list. */
+export async function updateAIProviderConfig(
+  input: Partial<AIProviderConfig>
+): Promise<AIProviderConfig> {
+  const res = await authFetch("/api/platform-admin/ai-config/", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error(firstError(body) ?? "Could not save the AI settings.");
+  }
+  return body as AIProviderConfig;
 }

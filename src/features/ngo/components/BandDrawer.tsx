@@ -3,20 +3,140 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 
-import { useBandAction } from "../hooks/useNgoBands";
-import type { BandEventType, NgoBand } from "../types";
+import {
+  useBandAction,
+  useLendableHospitals,
+  useNgoBand,
+} from "../hooks/useNgoBands";
+import { SUBSIDY_LEVELS, type LendInput, type NgoBand } from "../types";
 import { BAND_STATUS } from "./bandStatus";
 
-const EVENT_LABEL: Record<BandEventType, string> = {
+const EVENT_LABEL: Record<string, string> = {
   added: "Added to stock",
   allocated: "Allocated",
+  loaned: "Lent to a hospital",
   recall_requested: "Recall requested",
   returned: "Returned",
   restocked: "Restocked",
   retired: "Retired",
 };
 
-type Step = "recall" | "retire" | null;
+type Step = "recall" | "retire" | "lend" | null;
+
+/** Lend a band in stock to an approved hospital (tracking only; no money moves). */
+function LendForm({
+  busy,
+  onSubmit,
+  onCancel,
+}: {
+  busy: boolean;
+  onSubmit: (l: LendInput) => void;
+  onCancel: () => void;
+}) {
+  const [search, setSearch] = useState("");
+  const hospitals = useLendableHospitals(search, true);
+  const [form, setForm] = useState<LendInput>({
+    organization: "",
+    subsidy_level: "standard",
+    due_back_on: "",
+    note: "",
+  });
+  const input =
+    "mt-1 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-teal-600";
+  const label = "block text-sm font-medium text-slate-700";
+  return (
+    <form
+      className="space-y-3 rounded-xl bg-slate-50 p-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit(form);
+      }}
+    >
+      <label className={label}>
+        Find a hospital
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Name or city"
+          className={input}
+        />
+      </label>
+      <label className={label}>
+        Hospital
+        <select
+          required
+          value={form.organization}
+          onChange={(e) => setForm({ ...form, organization: e.target.value })}
+          className={input}
+        >
+          <option value="">Choose a hospital</option>
+          {hospitals.data?.map((h) => (
+            <option key={h.id} value={h.id}>
+              {h.name}
+              {h.city ? ` (${h.city})` : ""}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={label}>
+        Cost to the hospital
+        <select
+          value={form.subsidy_level}
+          onChange={(e) =>
+            setForm({
+              ...form,
+              subsidy_level: e.target.value as LendInput["subsidy_level"],
+            })
+          }
+          className={input}
+        >
+          {SUBSIDY_LEVELS.map((s) => (
+            <option key={s.value} value={s.value}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className={label}>
+        Due back on (optional)
+        <input
+          type="date"
+          value={form.due_back_on}
+          onChange={(e) => setForm({ ...form, due_back_on: e.target.value })}
+          className={input}
+        />
+      </label>
+      <label className={label}>
+        Note (optional)
+        <input
+          maxLength={500}
+          value={form.note}
+          onChange={(e) => setForm({ ...form, note: e.target.value })}
+          className={input}
+        />
+      </label>
+      <p className="text-xs text-slate-500">
+        This records the loan only. No money moves through MomCare.
+      </p>
+      <div className="flex gap-2">
+        <button
+          type="submit"
+          disabled={busy || !form.organization}
+          className="rounded-lg bg-teal-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-teal-700 disabled:opacity-50"
+        >
+          Lend band
+        </button>
+        <button
+          type="button"
+          onClick={onCancel}
+          className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-white"
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
+}
 
 /** Right-hand detail panel: band facts, lifecycle actions, and its history. */
 export function BandDrawer({
@@ -27,6 +147,9 @@ export function BandDrawer({
   onClose: () => void;
 }) {
   const act = useBandAction();
+  // The list row has no event log; the detail call does.
+  const detail = useNgoBand(band.id);
+  const events = detail.data?.events ?? [];
   const [step, setStep] = useState<Step>(null);
   const [reason, setReason] = useState("");
 
@@ -129,7 +252,13 @@ export function BandDrawer({
             </p>
           )}
 
-          {step ? (
+          {step === "lend" ? (
+            <LendForm
+              busy={act.isPending}
+              onSubmit={(lend) => run({ kind: "lend", id: band.id, lend })}
+              onCancel={() => setStep(null)}
+            />
+          ) : step ? (
             <div className="space-y-3 rounded-xl bg-slate-50 p-4">
               <label
                 htmlFor="reason"
@@ -204,6 +333,15 @@ export function BandDrawer({
                   Restock
                 </button>
               )}
+              {band.status === "in_stock" && (
+                <button
+                  type="button"
+                  onClick={() => setStep("lend")}
+                  className={`${btn} bg-teal-600 text-white hover:bg-teal-700`}
+                >
+                  Lend to a hospital
+                </button>
+              )}
               {canRetire && (
                 <button
                   type="button"
@@ -226,11 +364,22 @@ export function BandDrawer({
           <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
             History
           </h3>
+          {detail.isLoading && (
+            <p className="mt-3 text-sm text-slate-500">Loading history…</p>
+          )}
+          {detail.isError && (
+            <p role="alert" className="mt-3 text-sm text-red-700">
+              The history could not be loaded.
+            </p>
+          )}
+          {detail.isSuccess && events.length === 0 && (
+            <p className="mt-3 text-sm text-slate-500">No history yet.</p>
+          )}
           <ol className="mt-3 space-y-3">
-            {[...band.events].reverse().map((e) => (
+            {[...events].reverse().map((e) => (
               <li key={e.id} className="text-sm">
                 <p className="font-medium text-slate-900">
-                  {EVENT_LABEL[e.type]}
+                  {EVENT_LABEL[e.type] ?? e.typeLabel ?? e.type}
                 </p>
                 <p className="text-slate-600">{e.note}</p>
                 <p className="text-xs text-slate-400">

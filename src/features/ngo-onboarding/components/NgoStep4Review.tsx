@@ -55,12 +55,12 @@ export default function NgoStep4Review({
             { label: "Official email", value: data.orgEmail },
             { label: "Official phone", value: data.orgPhone },
             { label: "Website", value: data.website },
-            { label: "Province", value: data.province },
-            { label: "District", value: data.district },
+            { label: "Province", value: data.admin1Name },
+            { label: "District", value: data.admin2Name },
             { label: "Address", value: data.address, wide: true },
             {
               label: "Areas of operation",
-              value: data.areasOfOperation?.join(", "),
+              value: data.serviceAreas?.map((a) => a.label).join(", "),
               wide: true,
             },
           ]}

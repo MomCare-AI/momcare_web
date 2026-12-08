@@ -8,6 +8,7 @@ import { useNgoSession } from "../hooks/useNgoSession";
 import { useSidebarCollapsed } from "../hooks/useSidebarCollapsed";
 import { signOutNgo } from "../services/ngoAuth";
 import { NgoShellSkeleton } from "./NgoSkeletons";
+import { AnnouncementBanner } from "../support/components/AnnouncementBanner";
 import { NgoSidebar } from "./NgoSidebar";
 
 const EASE = "duration-300 ease-in-out motion-reduce:transition-none";
@@ -55,8 +56,8 @@ export function NgoShell({ children }: { children: React.ReactNode }) {
     return <NgoShellSkeleton />;
   }
 
-  const signOut = () => {
-    signOutNgo();
+  const signOut = async () => {
+    await signOutNgo();
     router.replace("/login");
   };
   const toggleLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
@@ -146,7 +147,10 @@ export function NgoShell({ children }: { children: React.ReactNode }) {
           collapsed ? "md:pl-16" : "md:pl-64"
         }`}
       >
-        <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">{children}</div>
+        <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
+          <AnnouncementBanner />
+          {children}
+        </div>
       </main>
     </div>
   );

@@ -9,27 +9,27 @@ import { BackButton } from "@/shared/ui/BackButton";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { Pair } from "@/shared/ui/Pair";
-import {
-  documentLabel,
-  REQUIRED_DOCUMENT_TYPES,
-  type DocumentStatus,
-} from "@/features/ngo-onboarding/types";
 
+import { PlatformApiError } from "../api";
 import {
   useDecideNgo,
   useDecideNgoDocument,
   useNgo,
   useRequestNgoInfo,
 } from "../hooks/usePlatformAdmin";
-import {
-  availableNgoActions,
-  NGO_STATUS_LABEL,
-} from "../repositories/platformAdminRepository";
-import type { NgoAction, StatusGroup } from "../types";
+import { platformAdminRepository as repo } from "../repositories/platformAdminRepository";
+import type { NgoAction, NgoDocument } from "../types";
 import { DecisionModal } from "./DecisionModal";
 import { DecisionNotice, useDecisionNotice } from "./DecisionNotice";
 import { DetailCard } from "./DetailCard";
-import { fmtDate, fmtDateTime, maskCnic } from "./format";
+import {
+  emailLabel,
+  emailOutcome,
+  fmtDate,
+  fmtDateTime,
+  maskNationalId,
+} from "./format";
+import { SignedFileLink } from "./SignedFileLink";
 import { StatusBadge, TypeChip } from "./StatusBadge";
 
 interface Config {
@@ -38,7 +38,6 @@ interface Config {
   subtitle: string;
   fieldLabel: string;
   hint?: string;
-  required: boolean;
   confirm: string;
   danger?: boolean;
 }
@@ -49,10 +48,9 @@ const CONFIG: Record<Exclude<NgoAction, "start_review">, Config> = {
     label: "Verify NGO",
     title: "Verify this NGO",
     subtitle:
-      "It will show as “Verified by MomCare”. MomCare then creates the representative’s account.",
+      "It will show as “Verified by MomCare”. MomCare then creates the representative’s account and emails the invitation.",
     fieldLabel: "Review note",
     hint: "Optional. Record which register you checked, when, and any call made.",
-    required: false,
     confirm: "Verify NGO",
   },
   reject: {
@@ -61,7 +59,6 @@ const CONFIG: Record<Exclude<NgoAction, "start_review">, Config> = {
     subtitle: "The applicant will need to apply again.",
     fieldLabel: "Reason",
     hint: "Required. This is stored with the decision.",
-    required: true,
     confirm: "Reject application",
     danger: true,
   },
@@ -71,7 +68,6 @@ const CONFIG: Record<Exclude<NgoAction, "start_review">, Config> = {
     subtitle: "Its access is revoked until it is reactivated.",
     fieldLabel: "Reason",
     hint: "Required. This is stored with the decision.",
-    required: true,
     confirm: "Suspend NGO",
     danger: true,
   },
@@ -81,7 +77,6 @@ const CONFIG: Record<Exclude<NgoAction, "start_review">, Config> = {
     subtitle: "Its access is restored.",
     fieldLabel: "Review note",
     hint: "Optional.",
-    required: false,
     confirm: "Reactivate NGO",
   },
 };
@@ -93,19 +88,12 @@ const PAST: Record<Exclude<NgoAction, "start_review">, string> = {
   reactivate: "reactivated",
 };
 
-const GROUP: Record<string, StatusGroup> = {
-  pending: "pending",
-  under_review: "pending",
-  verified: "approved",
-  rejected: "rejected",
-  suspended: "suspended",
-};
-
-const DOC_BADGE: Record<DocumentStatus, { label: string; cls: string }> = {
-  pending: { label: "Pending", cls: "mc-badge mc-badge-medium" },
-  verified: { label: "Verified", cls: "mc-badge mc-badge-stable" },
-  rejected: { label: "Rejected", cls: "mc-badge mc-badge-critical" },
-};
+const DOC_BADGE: Record<NgoDocument["status"], { label: string; cls: string }> =
+  {
+    pending: { label: "Pending", cls: "mc-badge mc-badge-medium" },
+    verified: { label: "Verified", cls: "mc-badge mc-badge-stable" },
+    rejected: { label: "Rejected", cls: "mc-badge mc-badge-critical" },
+  };
 
 export function NgoReview({ id }: { id: string }) {
   const query = useNgo(id);
@@ -119,7 +107,7 @@ export function NgoReview({ id }: { id: string }) {
   > | null>(null);
   const [rejectDoc, setRejectDoc] = useState<string | null>(null);
   const [infoOpen, setInfoOpen] = useState(false);
-  const [showCnic, setShowCnic] = useState(false);
+  const [showId, setShowId] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const { notice, show, clear } = useDecisionNotice();
 
@@ -137,20 +125,26 @@ export function NgoReview({ id }: { id: string }) {
   }
 
   if (!n) {
+    const missing =
+      query.error instanceof PlatformApiError && query.error.status === 404;
     return (
       <EmptyState
-        title="Application not found"
-        text="It may have been removed, or the link is wrong."
+        title={missing ? "Application not found" : "Could not load this NGO"}
+        text={
+          missing
+            ? "It may have been removed, or the link is wrong."
+            : (query.error?.message ?? "Try again in a moment.")
+        }
       />
     );
   }
 
-  const actions = availableNgoActions(n.status);
   const inReview = n.status === "under_review";
-  const requiredVerified = REQUIRED_DOCUMENT_TYPES.every((t) =>
-    n.documents.some((d) => d.type === t && d.status === "verified")
-  );
+  const missingRequired = n.unverified_required_documents;
   const canAskInfo = n.status === "pending" || n.status === "under_review";
+  const docName = (code: string) =>
+    n.documents.find((d) => d.type === code)?.type_label ??
+    code.replace(/_/g, " ");
 
   const run = async (fn: () => Promise<unknown>, message?: string) => {
     setActionError(null);
@@ -180,10 +174,7 @@ export function NgoReview({ id }: { id: string }) {
       >
         <h1 className="mc-h1">{n.organization.name}</h1>
         <TypeChip type="ngo" />
-        <StatusBadge
-          group={GROUP[n.status]}
-          label={NGO_STATUS_LABEL[n.status]}
-        />
+        <StatusBadge group={n.group} label={n.status_label} />
       </div>
 
       {actionError && (
@@ -208,20 +199,20 @@ export function NgoReview({ id }: { id: string }) {
               "Check each document, then verify or reject the NGO. Both required documents must be verified before you can verify the NGO."}
             {n.status === "verified" && (
               <>
-                <strong>✓ Verified by MomCare.</strong> Not a government
-                verification.
+                <strong>✓ {n.badge ?? "Verified by MomCare"}.</strong> Not a
+                government verification.
               </>
             )}
             {(n.status === "rejected" || n.status === "suspended") && (
               <>
-                {NGO_STATUS_LABEL[n.status]}
-                {n.statusReason && <>: {n.statusReason}</>}
+                {n.status_label}
+                {n.status_reason && <>: {n.status_reason}</>}
               </>
             )}
           </p>
 
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-            {actions.map((a) =>
+            {n.available_actions.map((a) =>
               a === "start_review" ? (
                 <button
                   key={a}
@@ -229,10 +220,13 @@ export function NgoReview({ id }: { id: string }) {
                   className="mc-btn"
                   disabled={decide.isPending}
                   onClick={() =>
-                    run(
-                      () => decide.mutateAsync({ action: a, note: "" }),
-                      "Review started."
-                    )
+                    run(async () => {
+                      const out = await decide.mutateAsync({
+                        action: a,
+                        note: "",
+                      });
+                      show(`Review started.${emailOutcome(out.email_status)}`);
+                    })
                   }
                 >
                   Start review
@@ -244,7 +238,7 @@ export function NgoReview({ id }: { id: string }) {
                   className={
                     CONFIG[a].danger ? "mc-btn-ghost mc-btn-danger" : "mc-btn"
                   }
-                  disabled={a === "approve" && !requiredVerified}
+                  disabled={a === "approve" && missingRequired.length > 0}
                   onClick={() => setDialog(a)}
                 >
                   {CONFIG[a].label}
@@ -261,10 +255,10 @@ export function NgoReview({ id }: { id: string }) {
               </button>
             )}
           </div>
-          {inReview && !requiredVerified && (
+          {inReview && missingRequired.length > 0 && (
             <span className="mc-hint">
-              Verify the registration certificate and the authorization letter
-              to enable &ldquo;Verify NGO&rdquo;.
+              Verify {missingRequired.map(docName).join(" and ")} to enable
+              &ldquo;Verify NGO&rdquo;.
             </span>
           )}
         </CardBody>
@@ -274,54 +268,59 @@ export function NgoReview({ id }: { id: string }) {
         <Pair label="Name" value={n.organization.name} />
         <Pair label="Official email" value={n.organization.email} />
         <Pair label="Official phone" value={n.organization.phone} />
-        <Pair label="Website" value={n.organization.website} />
-        <Pair label="Province" value={n.organization.province} />
-        <Pair label="District" value={n.organization.district} />
+        <Pair label="Website" value={n.organization.website || "—"} />
+        <Pair label="Country" value={n.organization.country} />
+        <Pair label="Province" value={n.organization.province ?? "—"} />
+        <Pair label="District" value={n.organization.district ?? "—"} />
         <Pair label="Address" value={n.organization.address} />
         <Pair
           label="Areas of operation"
-          value={n.organization.areasOfOperation.join(", ")}
+          value={n.service_areas.map((a) => a.label).join("; ") || "—"}
         />
-        <Pair label="Submitted" value={fmtDate(n.submittedAt)} />
+        <Pair label="Submitted" value={fmtDate(n.submitted_at)} />
+        <Pair
+          label="Declaration accepted"
+          value={fmtDateTime(n.declaration_accepted_at)}
+        />
       </DetailCard>
 
       <DetailCard title="Registration">
         <Pair label="Registration authority" value={n.legal.authority} />
         <Pair label="Registration type" value={n.legal.type} />
-        <Pair label="Registration number" value={n.legal.registrationNumber} />
+        <Pair label="Registration number" value={n.legal.registration_number} />
         <Pair
           label="Registration date"
-          value={fmtDate(n.legal.registrationDate)}
+          value={fmtDate(n.legal.registration_date)}
         />
         <Pair
           label="Expiry / renewal"
           value={
-            n.legal.expiryDate ? fmtDate(n.legal.expiryDate) : "None given"
+            n.legal.expiry_date ? fmtDate(n.legal.expiry_date) : "None given"
           }
         />
-        <Pair label="NTN / tax number" value={n.legal.ntn} />
+        <Pair label="NTN / tax number" value={n.legal.ntn || "—"} />
       </DetailCard>
 
       <DetailCard title="Authorized representative">
         <Pair label="Name" value={n.representative.name} />
         <div>
-          <div className="mc-pair-label">CNIC</div>
+          <div className="mc-pair-label">National ID</div>
           <div
             className="mc-pair-value"
             style={{ display: "flex", alignItems: "center", gap: 8 }}
           >
             <span>
-              {showCnic
-                ? n.representative.cnic
-                : maskCnic(n.representative.cnic)}
+              {showId
+                ? n.representative.national_id
+                : maskNationalId(n.representative.national_id)}
             </span>
             <button
               type="button"
               className="mc-btn-ghost mc-btn-sm"
-              onClick={() => setShowCnic((v) => !v)}
-              aria-label={showCnic ? "Hide CNIC" : "Show CNIC"}
+              onClick={() => setShowId((v) => !v)}
+              aria-label={showId ? "Hide national ID" : "Show national ID"}
             >
-              {showCnic ? (
+              {showId ? (
                 <EyeOff size={14} aria-hidden />
               ) : (
                 <Eye size={14} aria-hidden />
@@ -339,14 +338,14 @@ export function NgoReview({ id }: { id: string }) {
           <div>
             <div className="mc-card-title">Documents</div>
             <div className="mc-card-sub">
-              File preview is not available in this preview.
+              Files open through a short link that expires; each one is recorded
+              in the audit log.
             </div>
           </div>
         </CardHeader>
         <div className="mc-rows">
           {n.documents.map((d) => {
             const badge = DOC_BADGE[d.status];
-            const required = REQUIRED_DOCUMENT_TYPES.includes(d.type);
             return (
               <div key={d.id} className="mc-row">
                 <FileText
@@ -356,8 +355,8 @@ export function NgoReview({ id }: { id: string }) {
                 />
                 <div className="mc-row-main">
                   <div className="mc-row-title">
-                    {documentLabel(d.type)}
-                    {required && (
+                    {d.type_label}
+                    {d.required && (
                       <span
                         className="mc-hint"
                         style={{ display: "inline", marginLeft: 8 }}
@@ -367,8 +366,16 @@ export function NgoReview({ id }: { id: string }) {
                     )}
                   </div>
                   <div className="mc-row-meta">
-                    {d.fileName} · {formatFileSize(d.sizeBytes)}
-                    {d.rejectionReason && <> · Reason: {d.rejectionReason}</>}
+                    {d.file_name} · {formatFileSize(d.size_bytes)}
+                    {d.rejection_reason && <> · Reason: {d.rejection_reason}</>}
+                  </div>
+                  <div style={{ marginTop: 6 }}>
+                    <SignedFileLink
+                      label="View file"
+                      load={async () =>
+                        (await repo.ngoDocumentLink(id, d.id)).link
+                      }
+                    />
                   </div>
                 </div>
                 <span className={badge.cls}>{badge.label}</span>
@@ -414,22 +421,42 @@ export function NgoReview({ id }: { id: string }) {
         </div>
       </Card>
 
-      {n.infoRequests.length > 0 && (
+      {n.info_requests.length > 0 && (
         <Card style={{ marginBottom: 16 }}>
           <CardHeader>
             <div className="mc-card-title">Information requests</div>
           </CardHeader>
           <div className="mc-rows">
-            {n.infoRequests.map((r) => (
+            {n.info_requests.map((r) => (
               <div key={r.id} className="mc-row">
                 <div className="mc-row-main">
                   <div className="mc-row-title">{r.message}</div>
-                  <div className="mc-row-meta">{fmtDateTime(r.at)}</div>
+                  <div className="mc-row-meta">
+                    {fmtDateTime(r.at)}
+                    {r.requested_by_email && <> · {r.requested_by_email}</>}
+                    {emailLabel(r.email_status) && (
+                      <> · {emailLabel(r.email_status)}</>
+                    )}
+                  </div>
                 </div>
               </div>
             ))}
           </div>
         </Card>
+      )}
+
+      {n.admin_user && (
+        <DetailCard title="NGO account">
+          <Pair label="Administrator" value={n.admin_user.email} />
+          <Pair
+            label="Password"
+            value={
+              n.admin_user.requires_password_reset
+                ? "Not set yet: the invitation has not been used"
+                : "Set by the administrator"
+            }
+          />
+        </DetailCard>
       )}
 
       {cfg && dialog && (
@@ -440,12 +467,14 @@ export function NgoReview({ id }: { id: string }) {
           subtitle={cfg.subtitle}
           fieldLabel={cfg.fieldLabel}
           hint={cfg.hint}
-          required={cfg.required}
+          required={n.reason_required_actions.includes(dialog)}
           confirmLabel={cfg.confirm}
           danger={cfg.danger}
           onConfirm={async (note) => {
-            await decide.mutateAsync({ action: dialog, note });
-            show(`${n.organization.name} ${PAST[dialog]}.`);
+            const out = await decide.mutateAsync({ action: dialog, note });
+            show(
+              `${n.organization.name} ${PAST[dialog]}.${emailOutcome(out.email_status)}`
+            );
           }}
         />
       )}
@@ -455,7 +484,7 @@ export function NgoReview({ id }: { id: string }) {
           open
           onClose={() => setRejectDoc(null)}
           title="Reject this document"
-          subtitle="The applicant is told why, so they can upload a better one."
+          subtitle="The reason is stored with the document."
           fieldLabel="Reason"
           hint="Required."
           required
@@ -477,14 +506,18 @@ export function NgoReview({ id }: { id: string }) {
           open
           onClose={() => setInfoOpen(false)}
           title="Request more information"
-          subtitle="Preview: the message is recorded but not sent to the applicant yet."
+          subtitle="The applicant is emailed this message, and it stays on the application."
           fieldLabel="What do you need?"
           hint="Be specific, for example which document or detail is missing."
           required
           confirmLabel="Send request"
           onConfirm={async (message) => {
-            await requestInfo.mutateAsync(message);
-            show("Request recorded.");
+            const out = await requestInfo.mutateAsync(message);
+            show(
+              out.email_sent
+                ? "Request sent to the applicant."
+                : "Request recorded, but the email could not be sent."
+            );
           }}
         />
       )}

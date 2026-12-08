@@ -1,5 +1,6 @@
 "use client";
 
+import { BandWindowNote } from "@/features/monitoring/components/BandWindowNote";
 import { useMemo, useState } from "react";
 import {
   Download,
@@ -480,7 +481,10 @@ export function PatientReadingsPanel({
                               {value !== null ? `${value} ${spec.unit}` : "—"}
                             </td>
                           )}
-                          <td className="mc-dtable-sub">{r.source_display}</td>
+                          <td className="mc-dtable-sub">
+                            {r.source_display}
+                            <BandWindowNote reading={r} />
+                          </td>
                         </tr>
                       );
                     })}

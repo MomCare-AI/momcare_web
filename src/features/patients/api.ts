@@ -21,6 +21,8 @@ import type {
 export interface EnrolmentInput {
   /** The join request this save approves, when the woman asked to join. */
   join_request?: string;
+  /** The NGO referral this save answers: her enrolment is what the NGO then reads as "Enrolled". */
+  community_referral?: string;
   mrn?: string | null;
   first_name: string;
   last_name?: string;
@@ -52,7 +54,32 @@ export interface EnrolmentInput {
     care_manager?: string | null;
     notes?: string;
   };
+  /** Required by the backend (strict onboarding) whenever a pregnancy is sent. */
+  first_visit_labs?: FirstVisitLabsInput;
+  /** The unattached files the form was pre-filled from. Saving attaches them if she agreed to storage, else deletes them. */
+  documents?: string[];
+  /** She agreed to a copy of those documents being kept in her record. */
+  document_storage_consent?: boolean;
 }
+
+/** The booking-visit lab values; the server stores them as her first reading. */
+export interface FirstVisitLabsInput {
+  hemoglobin: number;
+  blood_glucose: number;
+  glucose_context: GlucoseContext;
+  /** ISO date-time; the server uses "now" when absent. Never in the future. */
+  measured_at?: string;
+}
+
+export const GLUCOSE_CONTEXTS = [
+  { value: "fasting", label: "Fasting" },
+  { value: "random", label: "Random" },
+  { value: "post_meal_1h", label: "1 hour after a meal" },
+  { value: "post_meal_2h", label: "2 hours after a meal" },
+  { value: "unknown", label: "Timing unknown" },
+] as const;
+
+export type GlucoseContext = (typeof GLUCOSE_CONTEXTS)[number]["value"];
 
 export function listPatients(
   params: {

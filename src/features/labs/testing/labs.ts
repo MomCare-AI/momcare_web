@@ -1,0 +1,103 @@
+import type { LabResult, LabReviewDetail, LabReviewRow } from "../types";
+
+export const PATIENT = {
+  id: "p1",
+  full_name: "Ayesha Bibi",
+  date_of_birth: "1996-04-12",
+  mrn: "MRN-100",
+};
+
+export const ROW: LabReviewRow = {
+  id: "r1",
+  patient: PATIENT,
+  pregnancy_id: "pg1",
+  document_id: "d1",
+  extraction_id: "x1",
+  extraction_status: "ready",
+  source: "patient_app",
+  status: "pending",
+  status_display: "Pending",
+  uploaded_by: null,
+  reviewed_by: null,
+  reviewed_at: null,
+  reject_reason: "",
+  created_at: "2026-12-07T09:00:00Z",
+};
+
+export const DETAIL: LabReviewDetail = {
+  ...ROW,
+  fields: {
+    collected_on: { value: "2026-12-05", needs_attention: false },
+    results: [
+      {
+        analyte: "hemoglobin",
+        label: "Hemoglobin",
+        value: "10.2",
+        unit: "g/dL",
+        original_value: "10.2",
+        original_unit: "g/dL",
+        reference_low: "11.5",
+        reference_high: "15.5",
+        reference_text: "11.5 - 15.5",
+        confidence: 0.97,
+        needs_attention: false,
+      },
+      {
+        analyte: "fasting_glucose",
+        label: "Fasting glucose",
+        value: "5.2",
+        unit: "mg/dL",
+        original_value: "5.2",
+        original_unit: "mmol/L",
+        reference_low: null,
+        reference_high: null,
+        reference_text: "",
+        confidence: 0.4,
+        needs_attention: true,
+        note: "unit not read; assumed mmol/L",
+      },
+    ],
+    patient_name: { value: "Ayesha Bibi" },
+  },
+  name_on_report: "Ayesha Bibi",
+  extraction: {
+    id: "x1",
+    status: "ready",
+    engine: "easyocr",
+    error_code: "",
+    error: "",
+    finished_at: "2026-12-07T09:01:00Z",
+  },
+  edited_by: null,
+  edited_at: null,
+  results: [],
+  file_link: {
+    url: "https://files.example/lab.png?token=t",
+    expires_in: 300,
+    mime_type: "image/png",
+    filename: "lab.png",
+  },
+};
+
+export const RESULT: LabResult = {
+  id: "lr1",
+  patient_id: "p1",
+  pregnancy_id: "pg1",
+  lab_review_id: "r9",
+  source_document_id: "d9",
+  analyte: "hemoglobin",
+  analyte_label: "Hemoglobin",
+  value: "10.2",
+  unit: "g/dL",
+  original_value: "10.2",
+  original_unit: "g/dL",
+  reference_low: "11.5",
+  reference_high: "15.5",
+  reference_text: "11.5 - 15.5",
+  out_of_reference: true,
+  collected_on: "2026-12-05",
+  glucose_context: "",
+  verified_by: { id: "u1", name: "Dr Sana" },
+  verified_at: "2026-12-06T10:00:00Z",
+  vital_reading_id: "v1",
+};

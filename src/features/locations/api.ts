@@ -1,4 +1,5 @@
 import { authFetch, authJson } from "@/core/api/authFetch";
+import { apiRequest } from "@/core/api/request";
 import type { Paginated, PatientListItem } from "@/features/patients/types";
 import type {
   Location,
@@ -118,4 +119,18 @@ export async function moveLocationPatients(
     throw new Error(body?.detail ?? "Could not move these patients.");
   }
   return body.detail as string;
+}
+
+/**
+ * Where the site is, so an ambulance bringing a woman here gets an arrival estimate. Hospital admin only.
+ * Both or neither: `null, null` clears the position.
+ */
+export async function setLocationCoordinates(
+  locationId: string,
+  input: { latitude: string | null; longitude: string | null }
+): Promise<Location> {
+  return apiRequest<Location>(`/api/locations/${locationId}/coordinates/`, {
+    method: "PUT",
+    body: input,
+  });
 }

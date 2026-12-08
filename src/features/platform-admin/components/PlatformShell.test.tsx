@@ -1,6 +1,11 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import {
+  renderWithClient,
+  resetNgoTestState,
+} from "@/features/ngo/testing/render";
+import { page, stubNgoApi } from "@/features/ngo/testing/stubNgoApi";
 
 import { PlatformShell } from "./PlatformShell";
 
@@ -9,34 +14,67 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 
+resetNgoTestState();
 beforeEach(() => localStorage.clear());
-afterEach(cleanup);
+
+/** The two sidebar badges are counts the server reports. */
+function stubBadges(pending = 3, deactivations = 0) {
+  return stubNgoApi({
+    "GET /api/platform-admin/applications/": {
+      body: { ...page([]), count: pending },
+    },
+    "GET /api/platform-admin/deactivation-requests/": {
+      body: { ...page([]), count: deactivations },
+    },
+  });
+}
 
 function renderShell() {
-  const client = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-  return render(
-    <QueryClientProvider client={client}>
-      <PlatformShell
-        userLabel="Sam Admin · sam@momcare.example"
-        onSignOut={vi.fn()}
-      >
-        <p>page body</p>
-      </PlatformShell>
-    </QueryClientProvider>
+  return renderWithClient(
+    <PlatformShell
+      userLabel="Sam Admin · sam@momcare.example"
+      onSignOut={vi.fn()}
+    >
+      <p>page body</p>
+    </PlatformShell>
   );
 }
+
+/** Every console page the sidebar offers, in order. */
+const LINKS = [
+  "/platform",
+  "/platform/applications",
+  "/platform/organizations",
+  "/platform/account-closures",
+  "/platform/deactivation-requests",
+  "/platform/support",
+  "/platform/users",
+  "/platform/activity",
+  "/platform/security",
+  "/platform/compliance",
+  "/platform/features",
+  "/platform/billing",
+  "/platform/ai-usage",
+  "/platform/announcements",
+  "/platform/content",
+  "/platform/device-models",
+  "/platform/ai-templates",
+  "/platform/system",
+  "/platform/account",
+];
 
 const toggle = () => screen.getByRole("button", { name: /sidebar/i });
 
 describe("Platform Admin shell", () => {
   it("lists the navigation and marks the current page", () => {
+    stubBadges();
     renderShell();
     const nav = screen.getAllByRole("navigation", {
       name: "Platform admin",
     })[0];
-    expect(nav.querySelectorAll("a")).toHaveLength(5);
+    expect(
+      Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href"))
+    ).toEqual(LINKS);
     expect(
       nav.querySelector("a[aria-current='page']")?.getAttribute("href")
     ).toBe("/platform/applications");
@@ -44,6 +82,7 @@ describe("Platform Admin shell", () => {
   });
 
   it("collapses to a rail, keeps labels for screen readers, and remembers it", () => {
+    stubBadges();
     renderShell();
     expect(toggle().getAttribute("aria-expanded")).toBe("true");
 
@@ -58,7 +97,7 @@ describe("Platform Admin shell", () => {
       name: "Platform admin",
     })[0];
     expect(nav.querySelector("a[aria-label='Overview']")).toBeTruthy();
-    expect(nav.querySelectorAll("[role='tooltip']").length).toBe(5);
+    expect(nav.querySelectorAll("[role='tooltip']").length).toBe(LINKS.length);
 
     fireEvent.click(toggle());
     expect(localStorage.getItem("momcare_platform_sidebar_collapsed")).toBe(
@@ -66,13 +105,51 @@ describe("Platform Admin shell", () => {
     );
   });
 
+  it("shows what is waiting, from the counts the server reports", async () => {
+    stubBadges(3, 2);
+    renderShell();
+    const nav = screen.getAllByRole("navigation", {
+      name: "Platform admin",
+    })[0];
+    expect(await screen.findAllByLabelText("3 pending")).toBeTruthy();
+    expect(
+      nav
+        .querySelector("a[href='/platform/applications']")
+        ?.querySelector("[aria-label='3 pending']")
+    ).toBeTruthy();
+    expect(
+      nav
+        .querySelector("a[href='/platform/deactivation-requests']")
+        ?.querySelector("[aria-label='2 pending']")
+    ).toBeTruthy();
+    // No badge on the links that have nothing to wait for.
+    expect(
+      nav.querySelector("a[href='/platform/users'] [aria-label$='pending']")
+    ).toBeNull();
+  });
+
+  it("hides a badge when nothing is waiting, and keeps the count in the collapsed label", async () => {
+    stubBadges(0, 0);
+    renderShell();
+    await screen.findByText("page body");
+    expect(screen.queryByLabelText("0 pending")).toBeNull();
+
+    fireEvent.click(toggle());
+    const nav = screen.getAllByRole("navigation", {
+      name: "Platform admin",
+    })[0];
+    expect(nav.querySelector("a[aria-label='Applications']")).toBeTruthy();
+  });
+
   it("starts collapsed when that was the saved choice", () => {
     localStorage.setItem("momcare_platform_sidebar_collapsed", "1");
+    stubBadges();
     renderShell();
     expect(toggle().getAttribute("aria-expanded")).toBe("false");
   });
 
   it("toggles with Ctrl+B", () => {
+    stubBadges();
     renderShell();
     fireEvent.keyDown(window, { key: "b", ctrlKey: true });
     expect(toggle().getAttribute("aria-expanded")).toBe("false");
@@ -81,6 +158,7 @@ describe("Platform Admin shell", () => {
   });
 
   it("opens the mobile drawer, locks scroll, and closes on Escape", () => {
+    stubBadges();
     renderShell();
     const drawer = screen.getByRole("dialog", { name: "Navigation menu" });
     expect(drawer.parentElement?.hasAttribute("inert")).toBe(true);

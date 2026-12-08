@@ -31,6 +31,21 @@ vi.mock("@/features/alerts/hooks/useAlerts", () => ({
   useAcknowledgeAlert: vi.fn(),
   useResolveAlert: vi.fn(),
 }));
+vi.mock("@/features/hospital-emergencies/components/RequestAmbulance", () => ({
+  RequestAmbulanceButton: ({
+    patientId,
+    name,
+    alertId,
+  }: {
+    patientId: string;
+    name: string;
+    alertId?: string;
+  }) => (
+    <button type="button">
+      Request an ambulance ({patientId}, {name}, {alertId ?? "no alert"})
+    </button>
+  ),
+}));
 vi.mock("motion/react", () => ({
   motion: new Proxy(
     {},
@@ -284,5 +299,64 @@ describe("AlertsPage", () => {
     fireEvent.click(screen.getByText("Ayesha Bibi"));
     expect(screen.queryByText("Acknowledge")).toBeNull();
     screen.getByText("Resolve — recovered");
+  });
+
+  describe("the ambulance suggestion", () => {
+    const listing = (a: Alert) =>
+      mockedUseAlerts.mockReturnValue({
+        data: { results: [a], unacknowledged: 1 },
+        isPending: false,
+        isError: false,
+        isSuccess: true,
+      } as unknown as ReturnType<typeof useAlerts>);
+
+    it("says on the row that an ambulance may be needed, when the server suggests one", () => {
+      portal();
+      stubMutations();
+      listing(alert({ ambulance_suggested: true }));
+      render(<AlertsPage />);
+      screen.getByText("Ambulance may be needed");
+    });
+
+    it("says nothing when the server does not suggest one, or does not say", () => {
+      portal();
+      stubMutations();
+      listing(alert({ ambulance_suggested: false }));
+      const { unmount } = render(<AlertsPage />);
+      fireEvent.click(screen.getByText("Ayesha Bibi"));
+      expect(screen.queryByText("Ambulance may be needed")).toBeNull();
+      expect(screen.queryByText(/Request an ambulance/)).toBeNull();
+      expect(screen.queryByText(/An ambulance may be needed./)).toBeNull();
+      expect(
+        screen.queryByText(/Nothing is sent unless a person requests it/)
+      ).toBeNull();
+      unmount();
+      listing(alert());
+      render(<AlertsPage />);
+      fireEvent.click(screen.getByText("Ayesha Bibi"));
+      expect(screen.queryByText("Ambulance may be needed")).toBeNull();
+      expect(screen.queryByText(/Request an ambulance/)).toBeNull();
+      expect(screen.queryByText(/An ambulance may be needed./)).toBeNull();
+    });
+
+    it("offers the request beside the alert it came from, only once the row is opened, and sends nothing by itself", () => {
+      portal();
+      stubMutations();
+      listing(alert({ ambulance_suggested: true }));
+      render(<AlertsPage />);
+      expect(screen.queryByText(/Request an ambulance/)).toBeNull();
+      fireEvent.click(screen.getByText("Ayesha Bibi"));
+      screen.getByText("Request an ambulance (p1, Ayesha Bibi, a1)");
+      screen.getByText(/Nothing is sent unless a person requests it./);
+    });
+
+    it("offers it to a hospital administrator too: requesting transport is not a clinical answer", () => {
+      portal({ role_code: "hospital_admin" });
+      stubMutations();
+      listing(alert({ ambulance_suggested: true }));
+      render(<AlertsPage />);
+      fireEvent.click(screen.getByText("Ayesha Bibi"));
+      screen.getByText("Request an ambulance (p1, Ayesha Bibi, a1)");
+    });
   });
 });

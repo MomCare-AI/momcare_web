@@ -9,7 +9,6 @@ import {
   SessionExpiredError,
 } from "@/core/api/authFetch";
 import { clearQueryCache } from "@/core/query/queryClient";
-import { isPlatformPreview } from "@/features/platform-admin/devPreview";
 import { PlatformShellSkeleton } from "@/features/platform-admin/components/PlatformSkeletons";
 import { PlatformShell } from "@/features/platform-admin/components/PlatformShell";
 import { useCurrentUser } from "@/features/portal/hooks/usePortalData";
@@ -84,32 +83,10 @@ function AuthedPlatformLayout({ children }: { children: React.ReactNode }) {
   );
 }
 
-/**
- * Local preview only (see devPreview.ts): the same shell and pages, no role
- * check and no network call, so the screens can be viewed without a backend.
- */
-function PreviewPlatformLayout({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
-  return (
-    <div className="mc-portal">
-      <PlatformShell
-        userLabel="Local preview · not signed in"
-        onSignOut={() => router.replace("/login")}
-      >
-        {children}
-      </PlatformShell>
-    </div>
-  );
-}
-
 export default function PlatformAdminLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return isPlatformPreview() ? (
-    <PreviewPlatformLayout>{children}</PreviewPlatformLayout>
-  ) : (
-    <AuthedPlatformLayout>{children}</AuthedPlatformLayout>
-  );
+  return <AuthedPlatformLayout>{children}</AuthedPlatformLayout>;
 }

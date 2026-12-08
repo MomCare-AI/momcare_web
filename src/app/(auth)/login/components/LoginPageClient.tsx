@@ -9,6 +9,14 @@ import { clearQueryCache } from "@/core/query/queryClient";
 
 import { API_BASE } from "@/core/api/apiBase";
 import {
+  MfaError,
+  mfaChallengeFrom,
+  verifyMfa,
+  type MfaChallenge,
+  type MfaInput,
+} from "@/core/api/mfa";
+import { MfaStep, type MfaStepTheme } from "@/shared/auth/MfaStep";
+import {
   Mail,
   Lock,
   Eye,
@@ -20,14 +28,37 @@ import { NgoLoginForm } from "@/features/ngo/components/NgoLoginForm";
 
 const REMEMBERED_EMAIL_KEY = "momcare_remembered_email";
 
+const MFA_THEME: MfaStepTheme = {
+  heading: "text-3xl font-bold text-slate-900 mb-2",
+  text: "text-sm text-slate-500",
+  input:
+    "w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 tracking-widest focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition-all",
+  button:
+    "w-full rounded-xl bg-blue-600 py-3.5 font-medium text-white shadow-sm transition-all duration-200 hover:bg-blue-700 hover:shadow disabled:bg-slate-300 disabled:cursor-progress",
+  link: "font-medium text-blue-600 hover:text-blue-700",
+  error: "rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700",
+};
+
 export function LoginPageClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [error, setError] = useState<string | null>(null);
   // A hospital still under review isn't a failed login — it's a status update,
   // so it gets its own calmer treatment rather than the red error style.
-  const [notice, setNotice] = useState<string | null>(null);
+  // Every SessionExpiredError redirect across the app lands here with a
+  // param — otherwise landing back on /login with no explanation reads as a
+  // silent teleport, especially losing whatever was mid-way through being
+  // filled in on the page that bounced here.
+  const [notice, setNotice] = useState<string | null>(() =>
+    searchParams.get("idle") === "1"
+      ? "You were signed out after a period of inactivity, to protect patient data. Please sign in again."
+      : searchParams.get("expired") === "1"
+        ? "Your session expired. Please sign in again — anything you were filling in on the previous page was not saved."
+        : null
+  );
   const [loading, setLoading] = useState(false);
+  // Set once the password was right and the account asks for a code too.
+  const [challenge, setChallenge] = useState<MfaChallenge | null>(null);
   // `?portal=ngo` (used by the NGO password-recovery pages) opens on the NGO side.
   const [ngoSide, setNgoSide] = useState(
     () => searchParams.get("portal") === "ngo"
@@ -53,25 +84,50 @@ export function LoginPageClient() {
     }
   }, []);
 
-  // Every SessionExpiredError redirect across the app lands here with this
-  // param — otherwise landing back on /login with no explanation reads as a
-  // silent teleport, especially losing whatever was mid-way through being
-  // filled in on the page that bounced here.
-  useEffect(() => {
-    if (searchParams.get("idle") === "1") {
-      setNotice(
-        "You were signed out after a period of inactivity, to protect patient data. Please sign in again."
-      );
-    } else if (searchParams.get("expired") === "1") {
-      setNotice(
-        "Your session expired. Please sign in again — anything you were filling in on the previous page was not saved."
-      );
-    }
-  }, [searchParams]);
-
   const selectPortal = (ngo: boolean) => {
     if (ngo) setNgoMounted(true);
     setNgoSide(ngo);
+  };
+
+  /** Keeps the session, unless it belongs to a platform admin (who has their own door). */
+  const acceptSession = async (data: {
+    access: string;
+    user?: { role_code?: string };
+  }) => {
+    // Platform admins have their own sign-in. They get the same message as a
+    // wrong password here, and the session the server just opened is revoked.
+    if (data.user?.role_code === "platform_admin") {
+      setAccessToken(data.access);
+      await logout();
+      clearAccessToken();
+      setChallenge(null);
+      setError("Invalid email or password.");
+      return;
+    }
+
+    // Belt and braces. Signing out clears the cache, but not every route into
+    // this page goes through it - an expired session, a bookmarked /login, or
+    // a second person using the same browser all arrive here directly.
+    clearQueryCache();
+    setAccessToken(data.access);
+    router.push("/dashboard");
+  };
+
+  const handleCode = async (input: MfaInput) => {
+    if (!challenge) return;
+    setError(null);
+    setLoading(true);
+    try {
+      await acceptSession(
+        (await verifyMfa(challenge, input)) as { access: string }
+      );
+    } catch (err) {
+      // A spent or expired token means the password step starts again.
+      if (err instanceof MfaError && err.restart) setChallenge(null);
+      setError(err instanceof Error ? err.message : "That code is not valid.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -120,22 +176,13 @@ export function LoginPageClient() {
         return;
       }
 
-      // Platform admins have their own sign-in. They get the same message as a
-      // wrong password here, and the session the server just opened is revoked.
-      if (data.user?.role_code === "platform_admin") {
-        setAccessToken(data.access);
-        await logout();
-        clearAccessToken();
-        setError("Invalid email or password.");
+      const next = mfaChallengeFrom(data);
+      if (next) {
+        setChallenge(next);
         return;
       }
 
-      // Belt and braces. Signing out clears the cache, but not every route into
-      // this page goes through it - an expired session, a bookmarked /login, or
-      // a second person using the same browser all arrive here directly.
-      clearQueryCache();
-      setAccessToken(data.access);
-      router.push("/dashboard");
+      await acceptSession(data);
     } catch {
       setError(
         "Could not connect to server. Make sure the backend is running."
@@ -260,145 +307,158 @@ export function LoginPageClient() {
                 aria-hidden={ngoSide}
                 inert={ngoSide}
               >
-                <form
-                  onSubmit={handleSubmit}
-                  noValidate
-                  className="w-full max-w-md space-y-6"
-                >
-                  <div>
-                    <span className="block text-xs font-semibold uppercase tracking-wider text-blue-600 mb-3">
-                      Clinical Access
-                    </span>
-                    <h1 className="text-3xl font-bold text-slate-900 mb-2">
-                      Sign in
-                    </h1>
-                    <p className="text-sm text-slate-500">
-                      For registered hospital staff. Your account is created by
-                      your hospital administrator.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label
-                      htmlFor="email"
-                      className="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2"
-                    >
-                      Email address
-                    </label>
-                    <div className="relative">
-                      <Mail
-                        size={17}
-                        strokeWidth={2}
-                        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                        aria-hidden
-                      />
-                      <input
-                        ref={emailRef}
-                        id="email"
-                        name="email"
-                        type="email"
-                        autoComplete="username"
-                        placeholder="owner@yourhospital.com"
-                        required
-                        className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition-all"
-                      />
+                {challenge ? (
+                  <MfaStep
+                    theme={MFA_THEME}
+                    busy={loading}
+                    error={error}
+                    onSubmit={handleCode}
+                    onBack={() => {
+                      setChallenge(null);
+                      setError(null);
+                    }}
+                  />
+                ) : (
+                  <form
+                    onSubmit={handleSubmit}
+                    noValidate
+                    className="w-full max-w-md space-y-6"
+                  >
+                    <div>
+                      <span className="block text-xs font-semibold uppercase tracking-wider text-blue-600 mb-3">
+                        Clinical Access
+                      </span>
+                      <h1 className="text-3xl font-bold text-slate-900 mb-2">
+                        Sign in
+                      </h1>
+                      <p className="text-sm text-slate-500">
+                        For registered hospital staff. Your account is created
+                        by your hospital administrator.
+                      </p>
                     </div>
-                  </div>
 
-                  <div>
-                    <label
-                      htmlFor="password"
-                      className="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2"
-                    >
-                      Password
-                    </label>
-                    <div className="relative">
-                      <Lock
-                        size={17}
-                        strokeWidth={2}
-                        className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
-                        aria-hidden
-                      />
-                      <input
-                        id="password"
-                        name="password"
-                        type={showPassword ? "text" : "password"}
-                        autoComplete="current-password"
-                        placeholder="••••••••"
-                        required
-                        className="w-full pl-11 pr-11 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition-all"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((v) => !v)}
-                        aria-label={
-                          showPassword ? "Hide password" : "Show password"
-                        }
-                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    <div>
+                      <label
+                        htmlFor="email"
+                        className="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2"
                       >
-                        {showPassword ? (
-                          <EyeOff size={17} strokeWidth={2} aria-hidden />
-                        ) : (
-                          <Eye size={17} strokeWidth={2} aria-hidden />
-                        )}
+                        Email address
+                      </label>
+                      <div className="relative">
+                        <Mail
+                          size={17}
+                          strokeWidth={2}
+                          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                          aria-hidden
+                        />
+                        <input
+                          ref={emailRef}
+                          id="email"
+                          name="email"
+                          type="email"
+                          autoComplete="username"
+                          placeholder="owner@yourhospital.com"
+                          required
+                          className="w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition-all"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="password"
+                        className="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2"
+                      >
+                        Password
+                      </label>
+                      <div className="relative">
+                        <Lock
+                          size={17}
+                          strokeWidth={2}
+                          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                          aria-hidden
+                        />
+                        <input
+                          id="password"
+                          name="password"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete="current-password"
+                          placeholder="••••••••"
+                          required
+                          className="w-full pl-11 pr-11 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-600 focus:border-transparent outline-none transition-all"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((v) => !v)}
+                          aria-label={
+                            showPassword ? "Hide password" : "Show password"
+                          }
+                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        >
+                          {showPassword ? (
+                            <EyeOff size={17} strokeWidth={2} aria-hidden />
+                          ) : (
+                            <Eye size={17} strokeWidth={2} aria-hidden />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between mt-4">
+                      <label className="flex items-center gap-2 text-sm text-slate-600">
+                        <input
+                          type="checkbox"
+                          checked={rememberMe}
+                          onChange={(e) => setRememberMe(e.target.checked)}
+                          className="rounded border-slate-300 text-blue-600 focus:ring-blue-600"
+                        />
+                        Remember me
+                      </label>
+                      <Link
+                        href="/forgot-password"
+                        className="text-sm font-medium text-blue-600 hover:text-blue-700"
+                      >
+                        Forgot password?
+                      </Link>
+                    </div>
+
+                    {error && (
+                      <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+                        {error}
+                      </p>
+                    )}
+                    {notice && (
+                      <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                        {notice}
+                      </p>
+                    )}
+
+                    <div>
+                      <button
+                        type="submit"
+                        disabled={loading}
+                        className="w-full rounded-xl bg-blue-600 py-3.5 font-medium text-white shadow-sm transition-all duration-200 hover:bg-blue-700 hover:shadow disabled:bg-slate-300 disabled:cursor-progress"
+                      >
+                        {loading ? "Signing in…" : "Sign in"}
                       </button>
+
+                      <div className="flex items-center justify-center gap-2 text-xs text-slate-500 mt-4">
+                        <Lock size={12} strokeWidth={2.25} aria-hidden />
+                        <span>Row-Level Security · Tenant-Isolated Data</span>
+                      </div>
                     </div>
-                  </div>
 
-                  <div className="flex items-center justify-between mt-4">
-                    <label className="flex items-center gap-2 text-sm text-slate-600">
-                      <input
-                        type="checkbox"
-                        checked={rememberMe}
-                        onChange={(e) => setRememberMe(e.target.checked)}
-                        className="rounded border-slate-300 text-blue-600 focus:ring-blue-600"
-                      />
-                      Remember me
-                    </label>
-                    <Link
-                      href="/forgot-password"
-                      className="text-sm font-medium text-blue-600 hover:text-blue-700"
-                    >
-                      Forgot password?
-                    </Link>
-                  </div>
-
-                  {error && (
-                    <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
-                      {error}
+                    <p className="pt-6 border-t border-slate-200 text-sm text-slate-500">
+                      Registering a hospital for the first time?{" "}
+                      <Link
+                        href="/register"
+                        className="font-semibold text-blue-600 hover:underline"
+                      >
+                        Apply for access
+                      </Link>
                     </p>
-                  )}
-                  {notice && (
-                    <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                      {notice}
-                    </p>
-                  )}
-
-                  <div>
-                    <button
-                      type="submit"
-                      disabled={loading}
-                      className="w-full rounded-xl bg-blue-600 py-3.5 font-medium text-white shadow-sm transition-all duration-200 hover:bg-blue-700 hover:shadow disabled:bg-slate-300 disabled:cursor-progress"
-                    >
-                      {loading ? "Signing in…" : "Sign in"}
-                    </button>
-
-                    <div className="flex items-center justify-center gap-2 text-xs text-slate-500 mt-4">
-                      <Lock size={12} strokeWidth={2.25} aria-hidden />
-                      <span>Row-Level Security · Tenant-Isolated Data</span>
-                    </div>
-                  </div>
-
-                  <p className="pt-6 border-t border-slate-200 text-sm text-slate-500">
-                    Registering a hospital for the first time?{" "}
-                    <Link
-                      href="/register"
-                      className="font-semibold text-blue-600 hover:underline"
-                    >
-                      Apply for access
-                    </Link>
-                  </p>
-                </form>
+                  </form>
+                )}
               </div>
               <div
                 style={{

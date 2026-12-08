@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AlertCircle, Check, FileText, Plus, Sparkles } from "lucide-react";
 
+import { ModelSettings } from "@/features/platform-ai/components/ModelSettings";
 import {
   useActivateSummaryTemplate,
   useAIProviderConfig,
@@ -53,6 +54,8 @@ export default function PlatformAISummaryTemplatesPage() {
           Write new template
         </button>
       </div>
+
+      <ModelSettings />
 
       {active && (
         <Card style={{ marginBottom: 20 }}>

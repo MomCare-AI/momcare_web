@@ -11,6 +11,7 @@ import {
   listLocations,
   moveLocationPatients,
   reactivateLocation,
+  setLocationCoordinates,
   updateLocation,
 } from "../api";
 import type { LocationCreateInput, LocationUpdateInput } from "../types";
@@ -126,6 +127,26 @@ export function useMoveLocationPatients() {
       // A moved patient's location_name and location-scoped visibility both
       // change — the patient list/detail queries would otherwise stay stale.
       queryClient.invalidateQueries({ queryKey: patientKeys.all });
+    },
+  });
+}
+
+/** Puts the site on the map for ambulance arrival estimates. Admin only; the list is read again afterwards. */
+export function useSetLocationCoordinates() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      locationId,
+      latitude,
+      longitude,
+    }: {
+      locationId: string;
+      latitude: string | null;
+      longitude: string | null;
+    }) => setLocationCoordinates(locationId, { latitude, longitude }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: locationsKeys.list });
     },
   });
 }

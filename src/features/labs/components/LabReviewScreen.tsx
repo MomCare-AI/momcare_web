@@ -1,0 +1,674 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+
+import { ApiError } from "@/core/api/request";
+import { formatDateTime } from "@/shared/lib/formatDateTime";
+import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import { EmptyState } from "@/shared/ui/EmptyState";
+import { Modal } from "@/shared/ui/Modal";
+import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+
+import { useLabReview, useRejectLab, useSaveLab, useVerifyLab } from "../hooks";
+import type { LabReviewDetail, ReviewResult } from "../types";
+import {
+  ANALYTES,
+  analyteLabel,
+  collectedOn,
+  isReading,
+  readingState,
+  rowErrors,
+  SOURCE_LABEL,
+  startingRows,
+  STATUS_BADGE,
+  STATUS_LABEL,
+  toInput,
+} from "../words";
+
+const norm = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[^a-z\s]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+
+/** Her name and the report's name share no word: worth a pause before verifying. */
+export const nameLooksDifferent = (
+  patient: string,
+  onReport: string | null
+): boolean => {
+  if (!onReport) return false;
+  const a = norm(patient);
+  const b = norm(onReport);
+  return a.length > 0 && b.length > 0 && !a.some((w) => b.includes(w));
+};
+
+function RejectModal({
+  id,
+  onClose,
+  onDone,
+}: {
+  id: string;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const reject = useRejectLab();
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const trimmed = reason.trim();
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Reject this report"
+      subtitle="Nothing is stored from it. She sees your reason beside the document in her app, so say what she should do."
+    >
+      <label className="mc-label" htmlFor="lab-reject">
+        Reason <span className="mc-req">*</span>
+      </label>
+      <textarea
+        id="lab-reject"
+        className="mc-input"
+        rows={4}
+        maxLength={500}
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+      />
+      <span className="mc-hint">3 to 500 characters. She will read it.</span>
+      {error && (
+        <div
+          className="mc-alert mc-alert-error"
+          role="alert"
+          style={{ marginTop: 12 }}
+        >
+          {error}
+        </div>
+      )}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "flex-end",
+          gap: 10,
+          marginTop: 16,
+        }}
+      >
+        <button type="button" className="mc-btn-ghost" onClick={onClose}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="mc-btn-danger"
+          disabled={trimmed.length < 3 || reject.isPending}
+          onClick={async () => {
+            setError(null);
+            try {
+              await reject.mutateAsync({ id, reason: trimmed });
+              onDone();
+            } catch (e) {
+              setError(
+                e instanceof Error ? e.message : "Could not reject this report."
+              );
+            }
+          }}
+        >
+          {reject.isPending ? "Rejecting…" : "Reject report"}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+function Editor({
+  review,
+  canDecide,
+}: {
+  review: LabReviewDetail;
+  canDecide: boolean;
+}) {
+  const save = useSaveLab();
+  const verify = useVerifyLab();
+  const [date, setDate] = useState(collectedOn(review.fields));
+  const [rows, setRows] = useState<ReviewResult[]>(startingRows(review.fields));
+  const [adding, setAdding] = useState("");
+  const [rejecting, setRejecting] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [fields, setFields] = useState<Record<string, string[]>>({});
+  const [notice, setNotice] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<LabReviewDetail | null>(null);
+  const [rejected, setRejected] = useState(false);
+
+  const perRow = rowErrors(fields);
+  const busy = save.isPending || verify.isPending;
+
+  const patch = (i: number, change: Partial<ReviewResult>) =>
+    setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...change } : r)));
+
+  const blank = (): string | null => {
+    if (rows.length === 0) return "Add at least one result.";
+    const i = rows.findIndex((r) => !String(r.value ?? "").trim());
+    return i >= 0
+      ? `Enter a value for ${analyteLabel(rows[i].analyte)}.`
+      : null;
+  };
+
+  const run = async (kind: "save" | "verify") => {
+    setProblem(null);
+    setFields({});
+    setNotice(null);
+    const missing = blank();
+    if (missing) {
+      setProblem(missing);
+      return;
+    }
+    const input = toInput(date, rows);
+    try {
+      if (kind === "save") {
+        await save.mutateAsync({ id: review.id, input });
+        setNotice(
+          "Your corrections are saved as a draft. Nothing is on her record until you verify."
+        );
+      } else {
+        setOutcome(await verify.mutateAsync({ id: review.id, input }));
+      }
+    } catch (e) {
+      if (e instanceof ApiError && Object.keys(e.fields).length > 0) {
+        // The reasons sit beside the values they are about; the banner only points to them.
+        setFields(e.fields);
+        setProblem(
+          "Some values were not accepted. Check the fields marked below."
+        );
+      } else {
+        setProblem(e instanceof Error ? e.message : "Something went wrong.");
+      }
+    }
+  };
+
+  if (outcome) {
+    return (
+      <Card>
+        <CardHeader>
+          <h2 className="mc-card-title">Verified</h2>
+        </CardHeader>
+        <CardBody>
+          <div className="mc-alert mc-alert-success" role="status">
+            {outcome.results.length}{" "}
+            {outcome.results.length === 1 ? "result is" : "results are"} now on
+            her record.
+          </div>
+          {outcome.reading ? (
+            <p style={{ marginTop: 12 }}>
+              A reading was added for the collection date and scored like any
+              other
+              {outcome.reading.final_risk_level
+                ? `: risk is ${outcome.reading.final_risk_level}.`
+                : "."}
+            </p>
+          ) : null}
+          {outcome.reading_note && (
+            <p className="mc-hint">{outcome.reading_note}</p>
+          )}
+        </CardBody>
+      </Card>
+    );
+  }
+  if (rejected) {
+    return (
+      <div className="mc-alert mc-alert-success" role="status">
+        The report was rejected. She will see your reason in her app.
+      </div>
+    );
+  }
+
+  return (
+    <Card>
+      <CardHeader>
+        <div>
+          <h2 className="mc-card-title">What the report says</h2>
+          <p className="mc-card-sub">
+            Check each value against the photo. Values are shown in the
+            platform&rsquo;s unit; the figure as printed is kept beside them.
+          </p>
+        </div>
+      </CardHeader>
+      <CardBody>
+        {isReading(review.extraction_status) && (
+          <div className="mc-alert" role="status" style={{ marginBottom: 12 }}>
+            This report is still being read. The values will appear here in a
+            moment; you can also type them from the photo.
+          </div>
+        )}
+        {review.extraction_status === "failed" && (
+          <div
+            className="mc-alert mc-alert-error"
+            role="alert"
+            style={{ marginBottom: 12 }}
+          >
+            {review.extraction?.error ||
+              "The report could not be read automatically."}{" "}
+            Type the values from the photo.
+          </div>
+        )}
+
+        <div style={{ marginBottom: 16 }}>
+          <label className="mc-label" htmlFor="lab-date">
+            Collected on <span className="mc-req">*</span>
+          </label>
+          <input
+            id="lab-date"
+            type="date"
+            className="mc-input"
+            style={{ maxWidth: 200 }}
+            value={date}
+            disabled={!canDecide}
+            onChange={(e) => setDate(e.target.value)}
+          />
+          {typeof review.fields.collected_on === "object" &&
+            review.fields.collected_on?.note && (
+              <span className="mc-hint">{review.fields.collected_on.note}</span>
+            )}
+          {fields.collected_on && (
+            <span className="mc-field-error">{fields.collected_on[0]}</span>
+          )}
+        </div>
+
+        <div className="mc-rows">
+          {rows.map((r, i) => (
+            <div
+              key={`${r.analyte}-${i}`}
+              className="mc-row"
+              style={{ alignItems: "flex-start" }}
+            >
+              <div className="mc-row-main">
+                <div className="mc-row-title">{analyteLabel(r.analyte)}</div>
+                {r.needs_attention && (
+                  <div
+                    className="mc-row-meta"
+                    style={{ color: "var(--mc-warn, #b45309)" }}
+                  >
+                    Check this one
+                    {r.note ? `: ${r.note}` : ": the reading was not certain"}.
+                  </div>
+                )}
+                {r.original_value ? (
+                  <div className="mc-row-meta">
+                    Printed as {r.original_value} {r.original_unit ?? ""}
+                    {r.reference_text ? ` · range ${r.reference_text}` : ""}
+                  </div>
+                ) : null}
+                <div
+                  style={{
+                    display: "flex",
+                    gap: 10,
+                    flexWrap: "wrap",
+                    marginTop: 8,
+                  }}
+                >
+                  <div>
+                    <label className="mc-label" htmlFor={`lab-v-${i}`}>
+                      Value
+                    </label>
+                    <input
+                      id={`lab-v-${i}`}
+                      className="mc-input"
+                      style={{ width: 110 }}
+                      inputMode="decimal"
+                      value={r.value ?? ""}
+                      disabled={!canDecide}
+                      onChange={(e) => patch(i, { value: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="mc-label" htmlFor={`lab-u-${i}`}>
+                      Unit
+                    </label>
+                    <input
+                      id={`lab-u-${i}`}
+                      className="mc-input"
+                      style={{ width: 110 }}
+                      value={r.unit ?? ""}
+                      disabled={!canDecide}
+                      onChange={(e) => patch(i, { unit: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="mc-label" htmlFor={`lab-lo-${i}`}>
+                      Range from
+                    </label>
+                    <input
+                      id={`lab-lo-${i}`}
+                      className="mc-input"
+                      style={{ width: 90 }}
+                      inputMode="decimal"
+                      value={r.reference_low ?? ""}
+                      disabled={!canDecide}
+                      onChange={(e) =>
+                        patch(i, { reference_low: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label className="mc-label" htmlFor={`lab-hi-${i}`}>
+                      to
+                    </label>
+                    <input
+                      id={`lab-hi-${i}`}
+                      className="mc-input"
+                      style={{ width: 90 }}
+                      inputMode="decimal"
+                      value={r.reference_high ?? ""}
+                      disabled={!canDecide}
+                      onChange={(e) =>
+                        patch(i, { reference_high: e.target.value })
+                      }
+                    />
+                  </div>
+                </div>
+                {perRow[i] &&
+                  Object.entries(perRow[i]).map(([field, msg]) => (
+                    <span key={field} className="mc-field-error" role="alert">
+                      {msg}
+                    </span>
+                  ))}
+              </div>
+              {canDecide && (
+                <button
+                  type="button"
+                  className="mc-btn-ghost mc-btn-sm"
+                  aria-label={`Remove ${analyteLabel(r.analyte)}`}
+                  onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+        {fields.results && (
+          <span className="mc-field-error">{fields.results[0]}</span>
+        )}
+
+        {canDecide && (
+          <div
+            style={{
+              display: "flex",
+              gap: 8,
+              alignItems: "center",
+              marginTop: 12,
+              flexWrap: "wrap",
+            }}
+          >
+            <label className="mc-label" htmlFor="lab-add" style={{ margin: 0 }}>
+              Add a result
+            </label>
+            <select
+              id="lab-add"
+              className="mc-input"
+              style={{ maxWidth: 240 }}
+              value={adding}
+              onChange={(e) => {
+                const a = ANALYTES.find((x) => x.code === e.target.value);
+                setAdding("");
+                if (a)
+                  setRows((rs) => [
+                    ...rs,
+                    { analyte: a.code, value: "", unit: a.unit },
+                  ]);
+              }}
+            >
+              <option value="">Choose…</option>
+              {ANALYTES.map((a) => (
+                <option key={a.code} value={a.code}>
+                  {a.label}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {problem && (
+          <div
+            className="mc-alert mc-alert-error"
+            role="alert"
+            style={{ marginTop: 14 }}
+          >
+            {problem}
+          </div>
+        )}
+        {notice && (
+          <div
+            className="mc-alert mc-alert-success"
+            role="status"
+            style={{ marginTop: 14 }}
+          >
+            {notice}
+          </div>
+        )}
+
+        {canDecide ? (
+          <div
+            style={{
+              display: "flex",
+              gap: 10,
+              flexWrap: "wrap",
+              marginTop: 18,
+            }}
+          >
+            <button
+              type="button"
+              className="mc-btn"
+              disabled={busy}
+              onClick={() => void run("verify")}
+            >
+              {verify.isPending ? "Verifying…" : "Verify and add to her record"}
+            </button>
+            <button
+              type="button"
+              className="mc-btn-ghost"
+              disabled={busy}
+              onClick={() => void run("save")}
+            >
+              {save.isPending ? "Saving…" : "Save draft"}
+            </button>
+            <button
+              type="button"
+              className="mc-btn-ghost"
+              disabled={busy}
+              onClick={() => setRejecting(true)}
+            >
+              Reject
+            </button>
+          </div>
+        ) : (
+          <p className="mc-hint" style={{ marginTop: 14 }}>
+            Only a clinician or the hospital administrator can verify or reject
+            a report.
+          </p>
+        )}
+      </CardBody>
+      {rejecting && (
+        <RejectModal
+          id={review.id}
+          onClose={() => setRejecting(false)}
+          onDone={() => {
+            setRejecting(false);
+            setRejected(true);
+          }}
+        />
+      )}
+    </Card>
+  );
+}
+
+function Decided({ review }: { review: LabReviewDetail }) {
+  return (
+    <Card>
+      <CardHeader>
+        <div>
+          <h2 className="mc-card-title">
+            {review.status === "verified"
+              ? "What was verified"
+              : "Why it was rejected"}
+          </h2>
+          <p className="mc-card-sub">
+            {review.reviewed_by ? `${review.reviewed_by.name}, ` : ""}
+            {formatDateTime(review.reviewed_at)}
+          </p>
+        </div>
+      </CardHeader>
+      <CardBody>
+        {review.status === "rejected" ? (
+          <p>{review.reject_reason}</p>
+        ) : review.results.length === 0 ? (
+          <p className="mc-hint">No results were stored.</p>
+        ) : (
+          <div className="mc-rows">
+            {review.results.map((r) => (
+              <div key={r.id} className="mc-row">
+                <div className="mc-row-main">
+                  <div className="mc-row-title">
+                    {r.analyte_label}: {r.value} {r.unit}
+                  </div>
+                  <div className="mc-row-meta">
+                    Collected {r.collected_on}
+                    {r.original_value
+                      ? ` · printed ${r.original_value} ${r.original_unit ?? ""}`
+                      : ""}
+                    {r.reference_text ? ` · range ${r.reference_text}` : ""}
+                  </div>
+                </div>
+                {r.out_of_reference === true && (
+                  <span className="mc-badge mc-badge-medium">
+                    Outside the printed range
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </CardBody>
+    </Card>
+  );
+}
+
+/** One lab report: the photo beside the values a clinician checks, corrects, and verifies or rejects. */
+export function LabReviewScreen({
+  id,
+  canDecide,
+}: {
+  id: string;
+  canDecide: boolean;
+}) {
+  const { data, isPending, isError, error } = useLabReview(id);
+
+  if (isPending)
+    return (
+      <div className="mc-rows">
+        <RowSkeleton count={4} variant="plain" />
+      </div>
+    );
+  if (isError)
+    return (
+      <EmptyState
+        title="Could not open this report"
+        text={error?.message ?? "Try again in a moment."}
+      />
+    );
+
+  const mismatch = nameLooksDifferent(
+    data.patient.full_name,
+    data.name_on_report
+  );
+  const file = data.file_link;
+
+  return (
+    <>
+      <div className="mc-head">
+        <div>
+          <h1 className="mc-h1">Lab report</h1>
+          <p className="mc-sub">
+            <Link href={`/dashboard/patients/${data.patient.id}`}>
+              {data.patient.full_name}
+            </Link>
+            {data.patient.mrn ? ` · MRN ${data.patient.mrn}` : ""} ·{" "}
+            {data.source === "patient_app"
+              ? SOURCE_LABEL.patient_app
+              : SOURCE_LABEL.staff}{" "}
+            · {formatDateTime(data.created_at)}
+          </p>
+        </div>
+        <span className={`mc-badge ${STATUS_BADGE[data.status]}`}>
+          {STATUS_LABEL[data.status]}
+        </span>
+      </div>
+
+      {mismatch && (
+        <div
+          className="mc-alert mc-alert-error"
+          role="alert"
+          style={{ marginBottom: 14 }}
+        >
+          The name on the report ({data.name_on_report}) does not match{" "}
+          {data.patient.full_name}. Make sure it is hers before you verify it.
+        </div>
+      )}
+
+      <div className="mc-grid-even" style={{ alignItems: "start" }}>
+        <Card>
+          <CardHeader>
+            <div>
+              <h2 className="mc-card-title">The report</h2>
+              <p className="mc-card-sub">
+                {readingState(data.extraction_status)}
+                {data.name_on_report
+                  ? ` · name on report: ${data.name_on_report}`
+                  : ""}
+              </p>
+            </div>
+          </CardHeader>
+          <CardBody>
+            {file ? (
+              <>
+                {file.mime_type.startsWith("image/") ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={file.url}
+                    alt="The lab report as uploaded"
+                    style={{ width: "100%", height: "auto", borderRadius: 8 }}
+                  />
+                ) : null}
+                <p style={{ marginTop: 10 }}>
+                  <a
+                    className="mc-link"
+                    href={file.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Open {file.filename || "the file"} in a new tab
+                  </a>
+                </p>
+                <p className="mc-hint">
+                  The link works for{" "}
+                  {Math.max(1, Math.round(file.expires_in / 60))} minutes and
+                  each opening is logged. Reload the page for a new one.
+                </p>
+              </>
+            ) : (
+              <p className="mc-hint">The file is no longer stored.</p>
+            )}
+          </CardBody>
+        </Card>
+
+        {data.status === "pending" ? (
+          <Editor
+            key={`${data.id}:${data.extraction_status}:${data.edited_at ?? ""}`}
+            review={data}
+            canDecide={canDecide}
+          />
+        ) : (
+          <Decided review={data} />
+        )}
+      </div>
+    </>
+  );
+}

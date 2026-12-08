@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { OrgRowItem } from "@/features/platform-admin/components/OrgRowItem";
 import { PlatformPageSkeleton } from "@/features/platform-admin/components/PlatformSkeletons";
-import { PreviewNotice } from "@/features/platform-admin/components/PreviewNotice";
+import { Pager } from "@/features/platform-admin/components/Pager";
 import { useApplications } from "@/features/platform-admin/hooks/usePlatformAdmin";
 import {
   GROUP_LABEL,
@@ -51,9 +51,18 @@ function Applications() {
   const [search, setSearch] = useState(() => params.get("q") ?? "");
   const debouncedSearch = useDebouncedValue(search, 250);
 
+  const [pageNo, setPageNo] = useState(1);
+  // A new filter starts again at the first page.
+  const changeFilter =
+    <T,>(set: (v: T) => void) =>
+    (v: T) => {
+      set(v);
+      setPageNo(1);
+    };
+
   const filters: ApplicationFilters = useMemo(
-    () => ({ type, group, search: debouncedSearch }),
-    [type, group, debouncedSearch]
+    () => ({ type, group, search: debouncedSearch, page: pageNo }),
+    [type, group, debouncedSearch, pageNo]
   );
 
   useEffect(() => {
@@ -67,7 +76,7 @@ function Applications() {
     if (qs !== current) router.replace(url, { scroll: false });
   }, [type, group, debouncedSearch, pathname, params, router]);
 
-  const { data, isPending, isError, isPlaceholderData } =
+  const { data, isPending, isError, error, isPlaceholderData } =
     useApplications(filters);
   const filtered = type !== "all" || group !== "all" || search.trim() !== "";
 
@@ -75,6 +84,7 @@ function Applications() {
     setType("all");
     setGroup("all");
     setSearch("");
+    setPageNo(1);
   };
 
   return (
@@ -84,7 +94,6 @@ function Applications() {
         Hospitals and NGOs that have applied to use MomCare. Open one to review
         it.
       </p>
-      <PreviewNotice />
 
       <div className="mc-tabs" role="tablist" aria-label="Organization type">
         {TYPE_TABS.map((t) => (
@@ -103,7 +112,7 @@ function Applications() {
                   }
                 : undefined
             }
-            onClick={() => setType(t.value)}
+            onClick={() => changeFilter(setType)(t.value)}
           >
             {t.label}
           </button>
@@ -124,7 +133,7 @@ function Applications() {
             key={g}
             label={g === "all" ? "Any status" : GROUP_LABEL[g]}
             active={group === g}
-            onClick={() => setGroup(g)}
+            onClick={() => changeFilter(setGroup)(g)}
           />
         ))}
         <input
@@ -134,7 +143,10 @@ function Applications() {
           placeholder="Search name, number or place"
           aria-label="Search applications"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setPageNo(1);
+          }}
         />
       </div>
 
@@ -149,10 +161,10 @@ function Applications() {
           <CardBody>
             <EmptyState
               title="Could not load applications"
-              text="Try again in a moment."
+              text={error?.message ?? "Try again in a moment."}
             />
           </CardBody>
-        ) : data.length === 0 ? (
+        ) : data.results.length === 0 ? (
           <CardBody>
             <EmptyState
               title="No applications match"
@@ -179,12 +191,21 @@ function Applications() {
               transition: "opacity 0.15s ease",
             }}
           >
-            {data.map((r) => (
+            {data.results.map((r) => (
               <OrgRowItem key={r.key} row={r} />
             ))}
           </div>
         )}
       </Card>
+      {data && (
+        <Pager
+          page={data.page}
+          totalPages={data.total_pages}
+          count={data.count}
+          onPage={setPageNo}
+          busy={isPlaceholderData}
+        />
+      )}
     </>
   );
 }

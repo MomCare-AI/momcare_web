@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { validateDocumentFile } from "@/shared/registration/documents";
-import { DISTRICTS, PROVINCES } from "./data/pakistan";
 import {
   formatCnic,
   legalSchema,
@@ -68,10 +67,12 @@ describe("NGO registration schemas", () => {
       orgEmail: "info@ngo.org",
       orgPhone: "+92 300 1234567",
       website: "",
-      province: "Punjab",
-      district: "Lahore",
+      admin1: 11,
+      admin1Name: "Punjab",
+      admin2: 112,
+      admin2Name: "Lahore",
       address: "12 Canal Road, Lahore",
-      areasOfOperation: ["Punjab"],
+      serviceAreas: [{ admin1: 11, label: "Punjab" }],
     };
     expect(orgInfoSchema.safeParse(org).success).toBe(true);
     expect(orgInfoSchema.safeParse({ ...org, orgEmail: "nope" }).success).toBe(
@@ -80,19 +81,37 @@ describe("NGO registration schemas", () => {
     expect(orgInfoSchema.safeParse({ ...org, orgPhone: "12" }).success).toBe(
       false
     );
-    expect(
-      orgInfoSchema.safeParse({ ...org, areasOfOperation: [] }).success
-    ).toBe(false);
+    expect(orgInfoSchema.safeParse({ ...org, serviceAreas: [] }).success).toBe(
+      false
+    );
     expect(
       orgInfoSchema.safeParse({ ...org, website: "not a url" }).success
     ).toBe(false);
   });
 
-  it("has districts for every province, with no duplicates inside one", () => {
-    for (const p of PROVINCES) {
-      expect(DISTRICTS[p].length).toBeGreaterThan(0);
-      expect(new Set(DISTRICTS[p]).size).toBe(DISTRICTS[p].length);
-    }
+  it("needs a province and a district picked from the server's list", () => {
+    const org = {
+      orgName: "Helping Hands",
+      orgEmail: "info@ngo.org",
+      orgPhone: "+92 300 1234567",
+      website: "",
+      admin1: 11,
+      admin1Name: "Punjab",
+      admin2: 112,
+      admin2Name: "Lahore",
+      address: "12 Canal Road, Lahore",
+      serviceAreas: [{ admin1: 11, label: "Punjab" }],
+    };
+    expect(orgInfoSchema.safeParse({ ...org, admin1: undefined }).success).toBe(
+      false
+    );
+    expect(orgInfoSchema.safeParse({ ...org, admin2: undefined }).success).toBe(
+      false
+    );
+    // A typed name is not an id: the server only knows its own reference rows.
+    expect(orgInfoSchema.safeParse({ ...org, admin1: "Punjab" }).success).toBe(
+      false
+    );
   });
 });
 

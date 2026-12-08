@@ -61,6 +61,13 @@ export interface Pregnancy extends RiskFactors {
   notes: string;
   present_factors: RiskFactorField[];
   unanswered_factors: RiskFactorField[];
+  /** Antenatal until a birth is recorded, postnatal after it (derived by the server, never stored). */
+  phase?: "antenatal" | "postnatal";
+  delivered_at?: string | null;
+  postnatal_day?: number | null;
+  discharged_at?: string | null;
+  discharge_reason?: string;
+  discharge_note?: string;
   created_at: string;
   updated_at: string;
 }
@@ -292,6 +299,8 @@ export interface DashboardKpis {
   active_patients: number;
   inactive_patients: number;
   pending_join_requests: number;
+  /** NGO referrals this hospital has not yet answered. null when the switch is off; absent on an older backend. */
+  community_referrals_pending?: number | null;
   workflow: {
     risk_review: number;
     low_confidence: number;

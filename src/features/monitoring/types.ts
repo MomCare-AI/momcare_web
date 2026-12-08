@@ -1,6 +1,6 @@
 /** Mirrors core/monitoring/api/serializers.py. */
 
-export type ReadingSource = "device" | "manual";
+export type ReadingSource = "device" | "manual" | "lab_report";
 
 /**
  * One reading event — up to nine vitals captured at a single moment.
@@ -25,7 +25,24 @@ export interface VitalReading {
   source_display: string;
   recorded_at: string;
   device: string | null;
+  /** Band and manual extras. Absent or null where the source does not give them. */
+  spo2?: string | null;
+  respiratory_rate?: string | null;
+  glucose_context?: string;
+  /** The five-minute window a band reading summarises; null on manual readings. */
+  window_start?: string | null;
+  window_end?: string | null;
+  window_quality?: WindowQuality;
+  /** Seconds of usable data per vital, as the server counted them. */
+  sample_counts?: Record<string, number> | null;
+  /** The band's model or firmware is not on the validated list. */
+  unverified_device?: boolean;
+  steps?: number | null;
+  sleep_minutes?: number | null;
 }
+
+export type WindowQuality =
+  "complete" | "partial" | "insufficient" | "empty" | "";
 
 /**
  * The single most recent reading event, whatever it happened to measure.
@@ -44,7 +61,22 @@ export interface LatestReadings {
 /** The reading columns that carry a number a chart can plot. */
 export type NumericVital = Exclude<
   keyof VitalReading,
-  "id" | "source" | "source_display" | "recorded_at" | "device"
+  | "id"
+  | "source"
+  | "source_display"
+  | "recorded_at"
+  | "device"
+  | "glucose_context"
+  | "window_start"
+  | "window_end"
+  | "window_quality"
+  | "sample_counts"
+  | "unverified_device"
+  // Shown in the band note, not charted or range-checked here.
+  | "spo2"
+  | "respiratory_rate"
+  | "steps"
+  | "sleep_minutes"
 >;
 
 /**
@@ -304,6 +336,27 @@ export interface Device {
   is_assigned: boolean;
   assigned_at: string | null;
   notes: string;
+  /** Band health. Optional: older responses and NGO-owned bands may omit them. */
+  is_ngo_owned?: boolean;
+  created_at?: string;
+  is_verified?: boolean;
+  is_paired?: boolean;
+  paired_at?: string | null;
+  last_seen_at?: string | null;
+  last_data_at?: string | null;
+  battery_pct?: number | null;
+  firmware?: string;
+  hardware_version?: string;
+  app_version?: string;
+  versions_reported_at?: string | null;
+  connection_status?: "connected" | "disconnected" | "unknown";
+  connection_status_display?: string;
+  unverified_reason?:
+    | "no_model"
+    | "model_retired"
+    | "model_not_validated"
+    | "firmware_not_validated"
+    | null;
 }
 
 export const ACQUISITION_OPTIONS = [
@@ -378,6 +431,32 @@ export interface RiskAssessment {
   needs_review: boolean;
   verified_at: string | null;
   verified_by_name: string;
+  /** Safety net (backend phase 3). Absent on rows scored before it existed. */
+  model_level?: RiskLevel | "";
+  /** Blank when nothing was checkable. Never to be read as Low. */
+  safety_net_level?: RiskLevel | "";
+  final_source?: "model" | "safety_net" | "both" | "";
+  safety_net_reasons?: SafetyNetReason[];
+  completeness?: "complete" | "partial" | "none" | "";
+  missing_metrics?: string[];
+}
+
+/** One measurement outside its normal range, with the rule that flagged it. */
+export interface SafetyNetReason {
+  metric: string;
+  label: string;
+  value: number | string;
+  unit: string;
+  band: string;
+  level: RiskLevel;
+  rule: string;
+  /** Where the line comes from (a guideline key). */
+  source: string;
+  /** Which level's normal range was used: platform, hospital, branch or patient. */
+  bound_source: string;
+  /** The value was measured earlier and carried forward to this assessment. */
+  carried_forward: boolean;
+  measured_at: string | null;
 }
 
 export interface RiskHistory {

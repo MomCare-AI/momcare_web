@@ -4,17 +4,26 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   BarChart3,
+  Bell,
+  Boxes,
+  CalendarDays,
+  HeartHandshake,
+  CheckSquare,
   ClipboardList,
+  Siren,
+  Truck,
   FolderKanban,
   LayoutDashboard,
+  LifeBuoy,
   LogOut,
-  MessageSquare,
   Settings,
   Users,
   Watch,
   type LucideIcon,
 } from "lucide-react";
 
+import { useIncomingCount } from "../emergencies/hooks";
+import { useUnreadCount } from "../notifications/hooks";
 import type { NgoSession } from "../types";
 
 interface NavItem {
@@ -27,11 +36,37 @@ const NAV: NavItem[] = [
   { href: "/ngo/dashboard", label: "Dashboard", Icon: LayoutDashboard },
   { href: "/ngo/bands", label: "Bands", Icon: Watch },
   { href: "/ngo/applications", label: "Applications", Icon: ClipboardList },
+  { href: "/ngo/emergencies", label: "Emergencies", Icon: Siren },
+  { href: "/ngo/fleet", label: "Fleet", Icon: Truck },
+  { href: "/ngo/tasks", label: "Tasks", Icon: CheckSquare },
   { href: "/ngo/beneficiaries", label: "Beneficiaries", Icon: Users },
   { href: "/ngo/programs", label: "Programs", Icon: FolderKanban },
+  { href: "/ngo/camps", label: "Camps", Icon: CalendarDays },
+  { href: "/ngo/community", label: "Community", Icon: HeartHandshake },
+  { href: "/ngo/supplies", label: "Supplies", Icon: Boxes },
   { href: "/ngo/reports", label: "Reports", Icon: BarChart3 },
-  { href: "/ngo/messages", label: "Messages", Icon: MessageSquare },
+  { href: "/ngo/notifications", label: "Notifications", Icon: Bell },
+  { href: "/ngo/support", label: "Support", Icon: LifeBuoy },
 ];
+
+const ROLE_LABEL: Record<string, string> = {
+  ngo_admin: "Administrator",
+  ngo_coordinator: "Coordinator",
+};
+
+/** Up to two capital letters from a display name or an email address. */
+function initials(name: string): string {
+  const parts = name
+    .split("@")[0]
+    .split(/[\s._-]+/)
+    .filter(Boolean);
+  return (
+    parts
+      .slice(0, 2)
+      .map((p) => p[0].toUpperCase())
+      .join("") || "?"
+  );
+}
 
 // Icons keep the same x-position whether expanded or collapsed (fixed 11px
 // padding inside a 40px-wide item), so nothing slides sideways mid-animation.
@@ -95,6 +130,12 @@ export function NgoSidebar({
   onNavigate?: () => void;
   onSignOut: () => void;
 }) {
+  const unread = useUnreadCount().data ?? 0;
+  const waiting = useIncomingCount().data ?? 0;
+  const badges: Record<string, number> = {
+    "/ngo/notifications": unread,
+    "/ngo/emergencies": waiting,
+  };
   return (
     <div className="flex h-full flex-col bg-teal-700 text-white">
       <div className="border-b border-white/15 px-3 py-4">
@@ -163,6 +204,14 @@ export function NgoSidebar({
                 aria-hidden
               />
               <Label collapsed={collapsed}>{label}</Label>
+              {(badges[href] ?? 0) > 0 && (
+                <span
+                  className="ml-auto rounded-full bg-white px-1.5 text-[11px] font-bold text-teal-700"
+                  aria-label={`${badges[href]} waiting`}
+                >
+                  {badges[href] > 99 ? "99+" : badges[href]}
+                </span>
+              )}
               <Tooltip show={collapsed} text={label} />
             </Link>
           );
@@ -194,7 +243,7 @@ export function NgoSidebar({
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-teal-700"
             aria-hidden
           >
-            NA
+            {initials(session.displayName)}
           </span>
           <span
             aria-hidden={collapsed}
@@ -206,7 +255,7 @@ export function NgoSidebar({
               {session.displayName}
             </span>
             <span className="block truncate text-xs text-teal-100">
-              Demo NGO
+              {ROLE_LABEL[session.roleCode] ?? "Team member"}
             </span>
           </span>
         </div>

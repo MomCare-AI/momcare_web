@@ -67,10 +67,17 @@ export interface TemplateReviewResult {
   preview_text: string | null;
 }
 
-/** `GET /api/platform-admin/ai-config/` — read here only for the live word
- *  limit shown while writing a template; editing the model/limit itself is
- *  a separate, not-yet-built console surface. */
+/** `GET|PATCH /api/platform-admin/ai-config/`: the model every AI Summary
+ *  uses, and the hard word limit on every saved summary and template. */
 export interface AIProviderConfig {
   current_model: string;
   max_words: number;
+}
+
+/** One entry of `GET /api/platform-admin/ai-config/available-models/`, as
+ *  OpenRouter lists it. Prices are dollars per single token, as text. */
+export interface AvailableModel {
+  id: string;
+  pricing: { prompt?: string | null; completion?: string | null } | null;
+  context_length: number | null;
 }

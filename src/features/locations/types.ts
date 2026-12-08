@@ -22,6 +22,9 @@ export interface Location {
   is_active: boolean;
   deactivated_at: string | null;
   deactivation_reason: string;
+  /** Where the site is (WGS 84), as the decimal strings the API sends; both null until an administrator sets them. */
+  latitude: string | number | null;
+  longitude: string | number | null;
   /** `Location.active_patient_count` — a model property, not a stored field. */
   active_patient_count: number;
   created_at: string;

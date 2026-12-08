@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { SessionExpiredError } from "@/core/api/authFetch";
+
 import PlatformAdminLayout from "./layout";
 
 const replace = vi.fn();
@@ -71,22 +73,34 @@ describe("platform admin layout", () => {
     expect(screen.getAllByText(/Sam Admin/).length).toBeGreaterThan(0);
   });
 
-  it("preview mode skips the login check, in development only", () => {
+  it("has no preview mode: the variable changes nothing, even in development", () => {
     useCurrentUser.mockReturnValue({ isPending: false, data: undefined });
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("NEXT_PUBLIC_PLATFORM_PREVIEW", "1");
     renderLayout();
-    expect(screen.getByText("console page")).toBeTruthy();
-    expect(screen.getAllByText(/Local preview/).length).toBeGreaterThan(0);
+    // Signed out (or the role check failed): nothing of the console is shown.
+    expect(screen.queryByText("console page")).toBeNull();
+    expect(screen.queryByText(/Local preview/)).toBeNull();
+  });
+
+  it("shows nothing of the console when the role could not be read", () => {
+    useCurrentUser.mockReturnValue({
+      isPending: false,
+      data: undefined,
+      error: new Error("network"),
+    });
+    renderLayout();
+    expect(screen.queryByText("console page")).toBeNull();
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it("ignores the preview variable outside development", () => {
-    useCurrentUser.mockReturnValue({ isPending: true, data: undefined });
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("NEXT_PUBLIC_PLATFORM_PREVIEW", "1");
+  it("sends an expired session to the sign-in page", () => {
+    useCurrentUser.mockReturnValue({
+      isPending: false,
+      data: undefined,
+      error: new SessionExpiredError(),
+    });
     renderLayout();
-    // Still the real guard: no page content while the role is unchecked.
-    expect(screen.queryByText("console page")).toBeNull();
+    expect(replace).toHaveBeenCalledWith("/login?expired=1");
   });
 });

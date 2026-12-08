@@ -124,3 +124,106 @@ describe("login form", () => {
     );
   });
 });
+
+describe("two-step sign-in", () => {
+  const CHALLENGE = {
+    mfa_required: true,
+    mfa_token: "signed-token",
+    mfa_methods: ["totp", "recovery_code"],
+    expires_in: 300,
+  };
+  const ok = (body: unknown) => ({
+    ok: true,
+    status: 200,
+    json: async () => body,
+  });
+  const refused = (status: number, body: unknown) => ({
+    ok: false,
+    status,
+    json: async () => body,
+  });
+
+  function typeCredentials() {
+    fireEvent.change(screen.getByLabelText(/email address/i), {
+      target: { value: "admin@hospital.pk" },
+    });
+    fireEvent.change(screen.getByLabelText(/^password$/i), {
+      target: { value: "pw" },
+    });
+    submit();
+  }
+  const sendCode = (value: string) => {
+    fireEvent.change(screen.getByLabelText("Authentication code"), {
+      target: { value },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Verify and sign in" }));
+  };
+  const lastBody = () => {
+    const calls = (fetch as never as ReturnType<typeof vi.fn>).mock.calls;
+    return JSON.parse(calls[calls.length - 1][1].body);
+  };
+
+  it("asks for the code after the password and only then opens the portal", async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValueOnce(ok(CHALLENGE))
+      .mockResolvedValueOnce(
+        ok({ access: "token", user: { role_code: "hospital_admin" } })
+      );
+    vi.stubGlobal("fetch", fetchFn);
+
+    render(<LoginPage />);
+    typeCredentials();
+
+    expect(await screen.findByText("Two-step sign-in")).toBeTruthy();
+    expect(push).not.toHaveBeenCalled();
+
+    sendCode("492039");
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
+    expect(fetchFn.mock.calls[1][0]).toMatch(/\/api\/auth\/mfa\/verify\/$/);
+    expect(lastBody()).toEqual({ mfa_token: "signed-token", code: "492039" });
+  });
+
+  it("shows the server's words for a wrong code, and stays on the step", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(ok(CHALLENGE))
+        .mockResolvedValueOnce(
+          refused(400, {
+            detail: "That code is not valid.",
+            code: "invalid_code",
+          })
+        )
+    );
+    render(<LoginPage />);
+    typeCredentials();
+    await screen.findByText("Two-step sign-in");
+    sendCode("000000");
+    expect(await screen.findByText("That code is not valid.")).toBeTruthy();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("goes back to the password when the sign-in has expired", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValueOnce(ok(CHALLENGE))
+        .mockResolvedValueOnce(
+          refused(401, {
+            detail:
+              "This sign-in has expired or was already used. Enter your password again.",
+            code: "mfa_token_invalid",
+          })
+        )
+    );
+    render(<LoginPage />);
+    typeCredentials();
+    await screen.findByText("Two-step sign-in");
+    sendCode("492039");
+    expect(await screen.findByText(/Enter your password again/)).toBeTruthy();
+    expect(screen.getByLabelText(/^password$/i)).toBeTruthy();
+  });
+});

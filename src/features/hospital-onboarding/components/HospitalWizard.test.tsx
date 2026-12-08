@@ -67,13 +67,20 @@ describe("HospitalWizard shell", () => {
     type("Repeat password", "Passw0rdOK");
     fireEvent.click(screen.getByRole("button", { name: /continue/i }));
 
-    expect(await screen.findByText("Step 2 of 4")).toBeTruthy();
+    // The step change animates; allow for a slow, busy machine instead of the 1 s default (15 s is only an upper limit).
+    expect(
+      await screen.findByText("Step 2 of 4", {}, { timeout: 15_000 })
+    ).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /back/i }));
 
-    await waitFor(() => expect(screen.getByText("Step 1 of 4")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Step 1 of 4")).toBeTruthy(), {
+      timeout: 15_000,
+    });
     // The step content fades in after the counter changes, so wait for it.
     const first = (await screen.findByPlaceholderText(
-      "John"
+      "John",
+      {},
+      { timeout: 15_000 }
     )) as HTMLInputElement;
     expect(first.value).toBe("Sara");
   });

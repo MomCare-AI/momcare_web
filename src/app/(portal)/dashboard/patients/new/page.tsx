@@ -1,10 +1,20 @@
 "use client";
 
+import { useReferral } from "@/features/community-referrals/hooks";
+import { isOpen as referralIsOpen } from "@/features/community-referrals/words";
+import {
+  currentValuesOf,
+  type PrefillPatch,
+} from "@/features/document-prefill/apply";
+import { PrefillPanel } from "@/features/document-prefill/components/PrefillPanel";
+import type { PrefillPurpose } from "@/features/document-prefill/types";
 import { useJoinRequest } from "@/features/join-requests/hooks/useJoinRequests";
 import {
   checkAddressLine,
   checkNationalId,
+  checkBloodGlucose,
   checkDateOfBirth,
+  checkHemoglobin,
   checkEmail,
   checkPersonName,
   checkPhone,
@@ -33,7 +43,11 @@ import {
 } from "lucide-react";
 
 import { SessionExpiredError } from "@/core/api/authFetch";
-import type { EnrolmentInput } from "@/features/patients/api";
+import {
+  GLUCOSE_CONTEXTS,
+  type EnrolmentInput,
+  type GlucoseContext,
+} from "@/features/patients/api";
 import {
   useClinicians,
   useEnrolPatient,
@@ -118,15 +132,30 @@ const FILTERS: Partial<Record<keyof FormState, (v: string) => string>> = {
   emergency_contact_email: (v) => v.replace(/\s/g, "").slice(0, 254),
 };
 
+type LabsState = {
+  hemoglobin: string;
+  blood_glucose: string;
+  glucose_context: GlucoseContext;
+};
+
 type FieldErrors = Partial<
-  Record<keyof FormState | "gravida" | "para" | "lmp", string>
+  Record<
+    | keyof FormState
+    | "gravida"
+    | "para"
+    | "lmp"
+    | "hemoglobin"
+    | "blood_glucose",
+    string
+  >
 >;
 
 /** The first problem with each field, using the shared rules. */
 function validateForm(
   form: FormState,
   pregnancy: PregnancyState,
-  recordPregnancy: boolean
+  recordPregnancy: boolean,
+  labs: LabsState
 ): FieldErrors {
   const errors: FieldErrors = {};
   const add = (field: keyof FieldErrors, rule: Rule) => {
@@ -137,18 +166,21 @@ function validateForm(
     "last_name",
     checkPersonName(form.last_name, "Last name", { required: false })
   );
-  add("date_of_birth", checkDateOfBirth(form.date_of_birth));
+  add(
+    "date_of_birth",
+    checkDateOfBirth(form.date_of_birth, { required: true })
+  );
   add("phone", checkPhone(form.phone));
   add("national_id", checkNationalId(form.national_id));
   add(
     "emergency_contact_name",
-    checkPersonName(form.emergency_contact_name, "Emergency contact name", {
-      required: false,
-    })
+    checkPersonName(form.emergency_contact_name, "Emergency contact name")
   );
   add(
     "emergency_contact_phone",
-    checkPhone(form.emergency_contact_phone, "Emergency contact phone")
+    checkPhone(form.emergency_contact_phone, "Emergency contact phone", {
+      required: true,
+    })
   );
   add(
     "emergency_contact_relation",
@@ -168,6 +200,8 @@ function validateForm(
   add("country", checkPlace(form.country, "Country"));
 
   if (recordPregnancy) {
+    add("hemoglobin", checkHemoglobin(labs.hemoglobin));
+    add("blood_glucose", checkBloodGlucose(labs.blood_glucose));
     add("gravida", checkWholeNumber(pregnancy.gravida, "Gravida", 1, 20));
     add("para", checkWholeNumber(pregnancy.para, "Para", 0, 20));
     if (
@@ -224,6 +258,17 @@ export default function EnrolPatientPage() {
   const joinRequest = useJoinRequest(requestId);
   const [prefilledFrom, setPrefilledFrom] = useState<string | null>(null);
 
+  // Opened from the community referrals list: the form starts as the NGO's summary (identity only), and
+  // saving it is how the NGO learns she was enrolled. The NGO's screening is never copied in as a reading.
+  const referralId = useSearchParams().get("referral");
+  const referral = useReferral(requestId ? null : referralId);
+  const [prefilledReferral, setPrefilledReferral] = useState<string | null>(
+    null
+  );
+  const referralOpen = referral.data
+    ? referralIsOpen(referral.data.status)
+    : false;
+
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<FormState>({
     first_name: "",
@@ -268,6 +313,21 @@ export default function EnrolPatientPage() {
       country: requestProfile.country ?? "",
     }));
   }
+  const referralPrefill = referral.data?.prefill;
+  if (
+    referralPrefill &&
+    referralOpen &&
+    prefilledReferral !== referral.data?.id
+  ) {
+    setPrefilledReferral(referral.data?.id ?? null);
+    setForm((f) => ({
+      ...f,
+      first_name: referralPrefill.first_name ?? f.first_name,
+      last_name: referralPrefill.last_name ?? f.last_name,
+      phone: referralPrefill.phone ?? f.phone,
+      date_of_birth: referralPrefill.date_of_birth ?? f.date_of_birth,
+    }));
+  }
   const [recordPregnancy, setRecordPregnancy] = useState(true);
   const [pregnancy, setPregnancy] = useState<PregnancyState>({
     lmp: "",
@@ -276,6 +336,11 @@ export default function EnrolPatientPage() {
     gravida: "",
     para: "",
     notes: "",
+  });
+  const [labs, setLabs] = useState<LabsState>({
+    hemoglobin: "",
+    blood_glucose: "",
+    glucose_context: "random",
   });
   const [risk, setRisk] = useState<Record<RiskFactorField, RiskAnswer>>(
     () =>
@@ -287,6 +352,16 @@ export default function EnrolPatientPage() {
   const [nurse, setNurse] = useState("");
   const [careManager, setCareManager] = useState("");
   const [consentGiven, setConsentGiven] = useState(false);
+
+  // Optional help from a photo of her ID card or her record. The stored files are attached (or deleted) by the
+  // server when this form is saved; nothing reaches her record before that.
+  const [documents, setDocuments] = useState<
+    Record<PrefillPurpose, string | null>
+  >({
+    id_document: null,
+    pregnancy_record: null,
+  });
+  const [keepDocuments, setKeepDocuments] = useState(false);
 
   // Convenience only — the API scopes this list to the hospital and
   // re-validates the choice on save, so a tampered value cannot get through.
@@ -323,7 +398,7 @@ export default function EnrolPatientPage() {
   // Check one field as soon as the user leaves it, so a mistake is flagged
   // right there instead of at the end of the form.
   const blurField = (field: keyof FieldErrors) => {
-    const message = validateForm(form, pregnancy, recordPregnancy)[field];
+    const message = validateForm(form, pregnancy, recordPregnancy, labs)[field];
     setFieldErrors((e) => ({ ...e, [field]: message }));
   };
 
@@ -333,16 +408,52 @@ export default function EnrolPatientPage() {
     setFieldErrors((e) => (e[field] ? { ...e, [field]: undefined } : e));
   };
 
+  // The ticked values from a read document go onto the form the same way typing does, so the input filters and
+  // the checks on leaving a field apply to them too. Pregnancy values switch the pregnancy section on.
+  const applyPrefill = (patch: PrefillPatch) => {
+    for (const [field, value] of Object.entries(patch.form))
+      set(field as keyof FormState, value);
+    if (Object.keys(patch.pregnancy).length)
+      setPregnancy((p) => ({ ...p, ...patch.pregnancy }));
+    if (Object.keys(patch.labs).length)
+      setLabs((l) => ({ ...l, ...patch.labs }) as LabsState);
+    if (Object.keys(patch.risk).length)
+      setRisk((r) => ({ ...r, ...patch.risk }));
+    if (
+      Object.keys(patch.pregnancy).length ||
+      Object.keys(patch.labs).length ||
+      Object.keys(patch.risk).length
+    ) {
+      setRecordPregnancy(true);
+    }
+    const touched = [
+      ...Object.keys(patch.pregnancy),
+      ...Object.keys(patch.labs),
+    ] as (keyof FieldErrors)[];
+    if (touched.length) {
+      setFieldErrors((e) => {
+        const next = { ...e };
+        for (const k of touched) delete next[k];
+        return next;
+      });
+    }
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    const problems = validateForm(form, pregnancy, recordPregnancy);
+    const problems = validateForm(form, pregnancy, recordPregnancy, labs);
     if (Object.values(problems).some(Boolean)) {
       setFieldErrors(problems);
       setError("Please correct the highlighted fields.");
       const onFirstStep = Object.keys(problems).some(
-        (k) => k !== "gravida" && k !== "para" && k !== "lmp"
+        (k) =>
+          k !== "gravida" &&
+          k !== "para" &&
+          k !== "lmp" &&
+          k !== "hemoglobin" &&
+          k !== "blood_glucose"
       );
       setStep(onFirstStep ? 0 : 1);
       return;
@@ -360,9 +471,20 @@ export default function EnrolPatientPage() {
     const payload: EnrolmentInput = {
       ...form,
       ...(requestId ? { join_request: requestId } : {}),
+      ...(!requestId && referral.data && referralOpen
+        ? { community_referral: referral.data.id }
+        : {}),
       date_of_birth: form.date_of_birth || null,
       consent_date: consentGiven ? todayIso() : null,
     };
+
+    const attached = Object.values(documents).filter((id): id is string =>
+      Boolean(id)
+    );
+    if (attached.length) {
+      payload.documents = attached;
+      payload.document_storage_consent = keepDocuments;
+    }
 
     if (recordPregnancy) {
       payload.pregnancy = {
@@ -378,6 +500,11 @@ export default function EnrolPatientPage() {
         care_manager: careManager || null,
         notes: pregnancy.notes,
         ...risk,
+      };
+      payload.first_visit_labs = {
+        hemoglobin: Number(labs.hemoglobin),
+        blood_glucose: Number(labs.blood_glucose),
+        glucose_context: labs.glucose_context,
       };
     }
 
@@ -397,6 +524,7 @@ export default function EnrolPatientPage() {
     }
   };
 
+  const prefillCurrent = currentValuesOf({ form, pregnancy, labs, risk });
   const providerName = providers.find((p) => p.id === provider)?.full_name;
   const nurseName = nurses.find((n) => n.id === nurse)?.full_name;
   const careManagerName = careManagers.find(
@@ -432,6 +560,40 @@ export default function EnrolPatientPage() {
           This is a woman who asked to join your hospital. Her details are
           filled in from her profile. Check them, add the clinical details, and
           saving this form accepts her request.
+        </p>
+      )}
+      {!requestId && referralId && referral.isPending && (
+        <p className="mc-alert mc-alert-notice" style={{ marginBottom: 14 }}>
+          Loading the referral…
+        </p>
+      )}
+      {!requestId && referralId && referral.isError && (
+        <p
+          className="mc-alert mc-alert-error"
+          role="alert"
+          style={{ marginBottom: 14 }}
+        >
+          The referral could not be opened, so this form is blank and will not
+          be linked to it.
+        </p>
+      )}
+      {!requestId && referral.data && referralOpen && (
+        <p className="mc-alert mc-alert-notice" style={{ marginBottom: 14 }}>
+          This woman was referred by {referral.data.ngo.name}. Her name, phone
+          and date of birth are filled in from their summary. Check them and add
+          the clinical details. What the NGO measured is not copied in: measure
+          her again at her first visit. Saving this form tells the NGO she is
+          enrolled.
+        </p>
+      )}
+      {!requestId && referral.data && !referralOpen && (
+        <p
+          className="mc-alert mc-alert-error"
+          role="alert"
+          style={{ marginBottom: 14 }}
+        >
+          This referral is already {referral.data.status_label.toLowerCase()},
+          so it will not be linked. The form is blank.
         </p>
       )}
 
@@ -485,6 +647,31 @@ export default function EnrolPatientPage() {
             data-testid="enroll-form-panel"
             style={{ flex: "2 1 480px", minWidth: 0 }}
           >
+            <div hidden={step !== 0} style={{ marginBottom: 18 }}>
+              <PrefillPanel
+                purpose="id_document"
+                current={prefillCurrent}
+                onApply={applyPrefill}
+                keep={keepDocuments}
+                onKeep={setKeepDocuments}
+                onDocument={(id) =>
+                  setDocuments((d) => ({ ...d, id_document: id }))
+                }
+              />
+            </div>
+            <div hidden={step !== 1} style={{ marginBottom: 18 }}>
+              <PrefillPanel
+                purpose="pregnancy_record"
+                current={prefillCurrent}
+                onApply={applyPrefill}
+                keep={keepDocuments}
+                onKeep={setKeepDocuments}
+                onDocument={(id) =>
+                  setDocuments((d) => ({ ...d, pregnancy_record: id }))
+                }
+              />
+            </div>
+
             {step === 0 && (
               <section className="mc-card">
                 <div className="mc-card-head">
@@ -520,6 +707,7 @@ export default function EnrolPatientPage() {
                     </Field>
                     <Field
                       label="Date of birth"
+                      required
                       error={fieldErrors.date_of_birth}
                       onBlur={() => blurField("date_of_birth")}
                     >
@@ -575,6 +763,7 @@ export default function EnrolPatientPage() {
                   <div className="mc-formgrid" style={{ marginBottom: 0 }}>
                     <Field
                       label="Emergency contact"
+                      required
                       error={fieldErrors.emergency_contact_name}
                       onBlur={() => blurField("emergency_contact_name")}
                     >
@@ -589,6 +778,7 @@ export default function EnrolPatientPage() {
                     </Field>
                     <Field
                       label="Their phone"
+                      required
                       error={fieldErrors.emergency_contact_phone}
                       onBlur={() => blurField("emergency_contact_phone")}
                     >
@@ -837,6 +1027,80 @@ export default function EnrolPatientPage() {
                             }
                           />
                         </Field>
+                      </div>
+
+                      <div style={{ marginTop: 18 }}>
+                        <div className="mc-label">First-visit labs</div>
+                        <p className="mc-card-sub" style={{ marginBottom: 12 }}>
+                          Hemoglobin and glucose from the booking visit. The
+                          risk check uses them until the next test.
+                        </p>
+                        <div className="mc-formgrid">
+                          <Field
+                            label="Hemoglobin (g/dL)"
+                            required
+                            error={fieldErrors.hemoglobin}
+                            onBlur={() => blurField("hemoglobin")}
+                          >
+                            <input
+                              className="mc-input"
+                              inputMode="decimal"
+                              maxLength={5}
+                              value={labs.hemoglobin}
+                              onChange={(e) =>
+                                setLabs((l) => ({
+                                  ...l,
+                                  hemoglobin: e.target.value
+                                    .replace(/[^\d.]/g, "")
+                                    .slice(0, 5),
+                                }))
+                              }
+                            />
+                          </Field>
+                          <Field
+                            label="Blood glucose (mg/dL)"
+                            required
+                            error={fieldErrors.blood_glucose}
+                            onBlur={() => blurField("blood_glucose")}
+                          >
+                            <input
+                              className="mc-input"
+                              inputMode="decimal"
+                              maxLength={6}
+                              value={labs.blood_glucose}
+                              onChange={(e) =>
+                                setLabs((l) => ({
+                                  ...l,
+                                  blood_glucose: e.target.value
+                                    .replace(/[^\d.]/g, "")
+                                    .slice(0, 6),
+                                }))
+                              }
+                            />
+                          </Field>
+                          <Field
+                            label="When was the glucose taken?"
+                            hint="Decides which glucose limits apply"
+                          >
+                            <select
+                              className="mc-input"
+                              value={labs.glucose_context}
+                              onChange={(e) =>
+                                setLabs((l) => ({
+                                  ...l,
+                                  glucose_context: e.target
+                                    .value as GlucoseContext,
+                                }))
+                              }
+                            >
+                              {GLUCOSE_CONTEXTS.map((c) => (
+                                <option key={c.value} value={c.value}>
+                                  {c.label}
+                                </option>
+                              ))}
+                            </select>
+                          </Field>
+                        </div>
                       </div>
 
                       {derivedEdd && (
@@ -1102,6 +1366,7 @@ export default function EnrolPatientPage() {
             <LivePreview
               form={form}
               recordPregnancy={recordPregnancy}
+              labs={labs}
               pregnancy={pregnancy}
               derivedEdd={derivedEdd}
               derivedAge={derivedAge}
@@ -1207,6 +1472,7 @@ function PreviewField({
 function LivePreview({
   form,
   recordPregnancy,
+  labs,
   pregnancy,
   derivedEdd,
   derivedAge,
@@ -1219,6 +1485,7 @@ function LivePreview({
 }: {
   form: FormState;
   recordPregnancy: boolean;
+  labs: LabsState;
   pregnancy: PregnancyState;
   derivedEdd: string | null;
   derivedAge: string | null;
@@ -1302,6 +1569,8 @@ function LivePreview({
                 />
                 <PreviewField label="Gravida" value={pregnancy.gravida} />
                 <PreviewField label="Para" value={pregnancy.para} />
+                <PreviewField label="Hemoglobin" value={labs.hemoglobin} />
+                <PreviewField label="Glucose" value={labs.blood_glucose} />
               </div>
               {derivedAge && (
                 <p className="mc-hint" style={{ marginTop: 8 }}>

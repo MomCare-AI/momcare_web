@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { usePortal } from "../portal";
+import { AccountTab } from "@/features/hospital-account/components/AccountTab";
 import { GovernanceStatsHeader } from "@/features/governance/components/GovernanceStatsHeader";
 import { ConfidenceThresholdTab } from "@/features/governance/components/ConfidenceThresholdTab";
 import { CarePlanPreferencesTab } from "@/features/governance/components/CarePlanPreferencesTab";
 import { LocationsTab } from "@/features/governance/components/LocationsTab";
+import { NormalRangesTab } from "@/features/governance/components/NormalRangesTab";
 import { NoteTemplatesTab } from "@/features/governance/components/NoteTemplatesTab";
 import { SecondaryProvidersTab } from "@/features/governance/components/SecondaryProvidersTab";
 import { StaffTab } from "@/features/governance/components/StaffTab";
@@ -22,7 +24,9 @@ type Tab =
   | "statuses"
   | "notes"
   | "careplans"
-  | "confidence";
+  | "confidence"
+  | "ranges"
+  | "account";
 
 const VALID_TABS: Tab[] = [
   "staff",
@@ -32,6 +36,8 @@ const VALID_TABS: Tab[] = [
   "notes",
   "careplans",
   "confidence",
+  "ranges",
+  "account",
 ];
 
 export default function GovernancePage() {
@@ -76,7 +82,9 @@ export default function GovernancePage() {
     (tab === "statuses" ||
       tab === "notes" ||
       tab === "careplans" ||
-      tab === "confidence")
+      tab === "confidence" ||
+      tab === "ranges" ||
+      tab === "account")
       ? "locations"
       : tab;
 
@@ -168,6 +176,30 @@ export default function GovernancePage() {
             Confidence threshold
           </button>
         )}
+        {isHospitalAdmin && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "ranges"}
+            aria-current={activeTab === "ranges" ? "page" : undefined}
+            className="mc-tab"
+            onClick={() => setTab("ranges")}
+          >
+            Normal ranges
+          </button>
+        )}
+        {isHospitalAdmin && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "account"}
+            aria-current={activeTab === "account" ? "page" : undefined}
+            className="mc-tab"
+            onClick={() => setTab("account")}
+          >
+            Account
+          </button>
+        )}
       </div>
 
       {activeTab === "staff" && (
@@ -179,6 +211,8 @@ export default function GovernancePage() {
       {activeTab === "notes" && <NoteTemplatesTab />}
       {activeTab === "careplans" && <CarePlanPreferencesTab />}
       {activeTab === "confidence" && <ConfidenceThresholdTab />}
+      {activeTab === "ranges" && <NormalRangesTab />}
+      {activeTab === "account" && <AccountTab zone={org.timezone || null} />}
     </>
   );
 }

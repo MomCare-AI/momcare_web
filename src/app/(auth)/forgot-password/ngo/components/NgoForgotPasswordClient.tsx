@@ -12,7 +12,6 @@ import styles from "../../../login/login.module.css";
 
 export function NgoForgotPasswordClient() {
   const [sent, setSent] = useState(false);
-  const [previewPath, setPreviewPath] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -32,10 +31,9 @@ export function NgoForgotPasswordClient() {
 
     setLoading(true);
     try {
-      const result = await requestNgoPasswordReset(email);
+      await requestNgoPasswordReset(email);
       // The screen reads the same whether or not the address has an account,
       // so it cannot be used to find out which NGOs use MomCare.
-      setPreviewPath(result.previewPath);
       setSent(true);
     } catch (err) {
       setError(
@@ -73,17 +71,6 @@ export function NgoForgotPasswordClient() {
           <p className={styles.sub}>
             Nothing arrived? Check the spam folder, and confirm you used the
             business email your organization was verified with.
-          </p>
-          <p className={styles.notice}>
-            Preview: NGO emails are not sent yet.
-            {previewPath && (
-              <>
-                {" "}
-                <Link href={previewPath} className={styles.link}>
-                  Open the demo reset link
-                </Link>
-              </>
-            )}
           </p>
           <p className={styles.footer}>
             <Link href="/login?portal=ngo" className={styles.link}>

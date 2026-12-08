@@ -19,6 +19,7 @@ import {
   useDashboardKpis,
   usePatientList,
 } from "@/features/patients/hooks/usePatients";
+import { PopulationInsightCard } from "@/features/reports/server/components/PopulationInsightCard";
 import { Card, CardBody } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { usePortal } from "./portal";
@@ -97,9 +98,12 @@ export default function OverviewPage() {
   // was showing before this navigation (client-side nav to the same route
   // doesn't remount the page, so `listTab`'s own initial value wouldn't
   // otherwise change).
-  useEffect(() => {
+  const filterKey = `${workflowFilter ?? ""}|${careActivityFilter ?? ""}`;
+  const [seenFilterKey, setSeenFilterKey] = useState(filterKey);
+  if (seenFilterKey !== filterKey) {
+    setSeenFilterKey(filterKey);
     if (workflowFilter || careActivityFilter) setListTab("patients");
-  }, [workflowFilter, careActivityFilter]);
+  }
 
   // page_size=100: the whole hospital's list fetched once, so Search and
   // Advance Filters (both client-side, in PatientsTable) share one
@@ -166,6 +170,8 @@ export default function OverviewPage() {
         activeWorkflowFilter={workflowFilter}
         activeCareActivityFilter={careActivityFilter}
       />
+
+      {isClinician && <PopulationInsightCard />}
 
       {listTab === "requests" ? (
         <Card style={{ marginBottom: 18 }}>

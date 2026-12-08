@@ -26,6 +26,25 @@ import {
 } from "@/features/patients/types";
 import { useSecondaryProviders } from "@/features/secondary-providers/hooks/useSecondaryProviders";
 import { formatDate } from "@/shared/lib/formatDateTime";
+import { PatientAppointmentsPanel } from "@/features/appointments/components/PatientAppointmentsPanel";
+import { AdherencePanel } from "@/features/adherence/components/AdherencePanel";
+import { InstructionsPanel } from "@/features/instructions/components/InstructionsPanel";
+import { RemindersPanel } from "@/features/reminders/components/RemindersPanel";
+import { PostnatalPanel } from "@/features/postnatal/components/PostnatalPanel";
+import { MentalHealthPanel } from "@/features/mental-health/components/MentalHealthPanel";
+import { PrintoutsPanel } from "@/features/printouts/components/PrintoutsPanel";
+import { NutritionPanel } from "@/features/nutrition/components/NutritionPanel";
+import { CompanionPanel } from "@/features/companion/components/CompanionPanel";
+import { ConsentsAndContactsTab } from "@/features/patient-record/components/ConsentsAndContactsTab";
+import {
+  DeactivateButton,
+  InactiveNotice,
+} from "@/features/patient-record/components/ActiveControl";
+import { RequestAmbulanceButton } from "@/features/hospital-emergencies/components/RequestAmbulance";
+import { VisitsPanel } from "@/features/visits/components/VisitsPanel";
+import { RequestTransferModal } from "@/features/transfers/components/TransferModals";
+import { SymptomReportsList } from "@/features/symptoms/components/SymptomReportsList";
+import { PatientLabsPanel } from "@/features/labs/components/PatientLabsPanel";
 import { ExitNoteModal } from "@/features/patients/components/ExitNoteModal";
 import { PatientDetailSkeleton } from "@/features/patients/components/PatientDetailSkeleton";
 import { PatientHeaderBanner } from "@/features/patients/components/PatientHeaderBanner";
@@ -83,6 +102,11 @@ const CarePlanPanel = dynamic(() =>
     (m) => m.CarePlanPanel
   )
 );
+const DataBoundsEditor = dynamic(() =>
+  import("@/features/data-bounds/components/DataBoundsEditor").then(
+    (m) => m.DataBoundsEditor
+  )
+);
 const RiskPanel = dynamic(() =>
   import("@/features/monitoring/components/RiskPanel").then((m) => m.RiskPanel)
 );
@@ -92,10 +116,23 @@ type Tab =
   | "readings"
   | "risk"
   | "pregnancy"
+  | "visits"
+  | "reminders"
+  | "postnatal"
+  | "mood"
+  | "printouts"
   | "careplan"
   | "notes"
   | "devices"
   | "documents"
+  | "consents"
+  | "labs"
+  | "appointments"
+  | "symptoms"
+  | "medicines"
+  | "nutrition"
+  | "companion"
+  | "instructions"
   | "history";
 
 const TABS: { id: Tab; label: string }[] = [
@@ -103,10 +140,23 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "readings", label: "Readings" },
   { id: "risk", label: "Risk" },
   { id: "pregnancy", label: "Pregnancy" },
+  { id: "visits", label: "Visits" },
+  { id: "reminders", label: "Reminders" },
+  { id: "postnatal", label: "Birth & postnatal" },
+  { id: "mood", label: "Mood screening" },
+  { id: "printouts", label: "Printouts" },
   { id: "careplan", label: "Care Plan" },
   { id: "notes", label: "Clinical Notes" },
   { id: "devices", label: "Devices" },
   { id: "documents", label: "Documents" },
+  { id: "consents", label: "Consents & contacts" },
+  { id: "labs", label: "Lab reports" },
+  { id: "appointments", label: "Appointments" },
+  { id: "symptoms", label: "Symptoms" },
+  { id: "medicines", label: "Medicines" },
+  { id: "nutrition", label: "Food log" },
+  { id: "companion", label: "Birth plan & logs" },
+  { id: "instructions", label: "Instructions" },
   { id: "history", label: "History" },
 ];
 
@@ -126,7 +176,7 @@ function PatientProfile({ id }: { id: string }) {
   const searchParams = useSearchParams();
   const justEnrolled = searchParams.get("enrolled") === "1";
   const requestedTab = searchParams.get("tab");
-  const { isClinician, isHospitalAdmin } = usePortal();
+  const { org, user, isClinician, isHospitalAdmin } = usePortal();
 
   // A link can open the page on a given tab (the care-plan lists do).
   const [tab, setTab] = useState<Tab>(
@@ -138,6 +188,7 @@ function PatientProfile({ id }: { id: string }) {
   const [timerSeconds, setTimerSeconds] = useState(0);
   const [timerRunning, setTimerRunning] = useState(true);
   const [showExitModal, setShowExitModal] = useState(false);
+  const [transferring, setTransferring] = useState(false);
   // Where the exit prompt is heading once it is done. Null means plain Back.
   const [pendingPatientId, setPendingPatientId] = useState<string | null>(null);
 
@@ -189,10 +240,19 @@ function PatientProfile({ id }: { id: string }) {
   }
 
   const current = patient.current_pregnancy;
+  // The birth and postnatal tab also reads an episode that has ended: her latest, the open one first.
+  const episode =
+    current ??
+    [...pregnancies].sort((a, b) =>
+      b.created_at.localeCompare(a.created_at)
+    )[0] ??
+    null;
   // A convenience for showing/hiding the edit form — the server re-checks
   // whoever actually submits the PATCH, this only decides what's worth
   // putting on screen. Matches who can set these fields at enrollment.
   const canManageCareTeam = isHospitalAdmin || isClinician;
+  // The server lets the hospital admin and care managers take a patient off the roster and bring her back.
+  const canManageRoster = isHospitalAdmin || user.role_code === "care_manager";
 
   return (
     <>
@@ -203,6 +263,9 @@ function PatientProfile({ id }: { id: string }) {
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
+          // Wrap, so the buttons drop below "Back" on a phone instead of
+          // pushing the whole page wider than the screen.
+          flexWrap: "wrap",
           gap: 12,
         }}
       >
@@ -215,10 +278,45 @@ function PatientProfile({ id }: { id: string }) {
             }
           }}
         />
-        {queue && queue.total > 1 && (
-          <PatientQueueNav position={queue} onGo={goToPatient} />
-        )}
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 10,
+            minWidth: 0,
+          }}
+        >
+          {patient.is_active && (
+            <RequestAmbulanceButton
+              patientId={patient.id}
+              name={patient.full_name}
+            />
+          )}
+          {canManageRoster && patient.is_active && (
+            <DeactivateButton patientId={patient.id} name={patient.full_name} />
+          )}
+          {(isHospitalAdmin || user.role_code === "care_manager") && (
+            <button
+              type="button"
+              className="mc-btn-ghost mc-btn-sm"
+              onClick={() => setTransferring(true)}
+            >
+              Transfer to another hospital
+            </button>
+          )}
+          {queue && queue.total > 1 && (
+            <PatientQueueNav position={queue} onGo={goToPatient} />
+          )}
+        </div>
       </div>
+      {transferring && (
+        <RequestTransferModal
+          patient={{ id: patient.id, name: patient.full_name }}
+          ownOrganizationId={org.id}
+          onClose={() => setTransferring(false)}
+        />
+      )}
 
       <ExitNoteModal
         patientId={patient.id}
@@ -238,6 +336,10 @@ function PatientProfile({ id }: { id: string }) {
           }
         }}
       />
+
+      {!patient.is_active && (
+        <InactiveNotice patientId={patient.id} canManage={canManageRoster} />
+      )}
 
       {justEnrolled && (
         <p className="mc-alert mc-alert-success" style={{ marginBottom: 16 }}>
@@ -276,7 +378,7 @@ function PatientProfile({ id }: { id: string }) {
 
             <div className="mc-subnav">
               <nav className="mc-subnav-tabs" aria-label="Patient sections">
-                {TABS.map((t) => (
+                {TABS.filter((t) => t.id !== "mood" || isClinician).map((t) => (
                   <button
                     key={t.id}
                     className="mc-subnav-tab"
@@ -329,7 +431,14 @@ function PatientProfile({ id }: { id: string }) {
 
       {tab === "risk" &&
         (current ? (
-          <RiskPanel pregnancyId={current.id} canVerify={isClinician} />
+          <>
+            <RiskPanel pregnancyId={current.id} canVerify={isClinician} />
+            <DataBoundsEditor
+              scope={{ level: "patient", id }}
+              canEdit={isClinician || isHospitalAdmin}
+              title="Normal ranges for this patient"
+            />
+          </>
         ) : (
           <div className="mc-card">
             <EmptyState
@@ -364,6 +473,87 @@ function PatientProfile({ id }: { id: string }) {
           </div>
         ))}
 
+      {tab === "visits" &&
+        (current ? (
+          <VisitsPanel
+            pregnancyId={current.id}
+            locationName={patient.location_name}
+            hospitalZone={org.timezone || null}
+            weeks={current.gestational_age_weeks}
+            canRecord={isClinician}
+          />
+        ) : (
+          <div className="mc-card">
+            <EmptyState
+              title="No active pregnancy"
+              text="Antenatal visits belong to a pregnancy."
+            />
+          </div>
+        ))}
+      {tab === "reminders" &&
+        (current ? (
+          <RemindersPanel
+            pregnancyId={current.id}
+            hospitalZone={org.timezone || null}
+            canRecord={isClinician}
+          />
+        ) : (
+          <div className="mc-card">
+            <EmptyState
+              title="No active pregnancy"
+              text="Clinical reminders belong to a pregnancy."
+            />
+          </div>
+        ))}
+      {tab === "postnatal" &&
+        (episode ? (
+          <PostnatalPanel
+            pregnancyId={episode.id}
+            episode={episode}
+            locationName={patient.location_name}
+            hospitalZone={org.timezone || null}
+            canRecord={isClinician}
+          />
+        ) : (
+          <div className="mc-card">
+            <EmptyState
+              title="No pregnancy on record"
+              text="The birth and postnatal care belong to a pregnancy."
+            />
+          </div>
+        ))}
+      {tab === "mood" &&
+        isClinician &&
+        (episode ? (
+          <MentalHealthPanel
+            pregnancyId={episode.id}
+            active={episode.status === "active"}
+            locationName={patient.location_name}
+            hospitalZone={org.timezone || null}
+            canRecord={isClinician}
+          />
+        ) : (
+          <div className="mc-card">
+            <EmptyState
+              title="No pregnancy on record"
+              text="Mood screenings belong to a pregnancy."
+            />
+          </div>
+        ))}
+      {tab === "printouts" &&
+        (episode ? (
+          <PrintoutsPanel
+            pregnancyId={episode.id}
+            zone={org.timezone || null}
+          />
+        ) : (
+          <div className="mc-card">
+            <EmptyState
+              title="No pregnancy on record"
+              text="Printouts are made from a pregnancy."
+            />
+          </div>
+        ))}
       {tab === "careplan" &&
         (current ? (
           <CarePlanPanel pregnancyId={current.id} />
@@ -403,6 +593,78 @@ function PatientProfile({ id }: { id: string }) {
           patientId={patient.id}
           pregnancyId={current?.id ?? null}
           patientName={patient.full_name}
+        />
+      )}
+
+      {tab === "consents" && (
+        <ConsentsAndContactsTab
+          patientId={patient.id}
+          zone={org.timezone || null}
+        />
+      )}
+      {tab === "labs" && <PatientLabsPanel patientId={patient.id} canUpload />}
+      {tab === "symptoms" && <SymptomReportsList patientId={patient.id} />}
+      {tab === "medicines" &&
+        (current ? (
+          <AdherencePanel
+            pregnancyId={current.id}
+            canSchedule={user.role_code === "provider"}
+          />
+        ) : (
+          <div className="mc-card">
+            <EmptyState
+              title="No active pregnancy"
+              text="Medicine reminders belong to an active pregnancy."
+            />
+          </div>
+        ))}
+      {tab === "nutrition" &&
+        (episode ? (
+          <NutritionPanel
+            pregnancyId={episode.id}
+            zone={org.timezone || null}
+          />
+        ) : (
+          <div className="mc-card">
+            <EmptyState
+              title="No pregnancy on record"
+              text="The food log belongs to a pregnancy."
+            />
+          </div>
+        ))}
+      {tab === "companion" &&
+        (episode ? (
+          <CompanionPanel
+            pregnancyId={episode.id}
+            zone={org.timezone || null}
+            canReview={isClinician}
+          />
+        ) : (
+          <div className="mc-card">
+            <EmptyState
+              title="No pregnancy on record"
+              text="Her birth plan and her logs belong to a pregnancy."
+            />
+          </div>
+        ))}
+      {tab === "instructions" &&
+        (current ? (
+          <InstructionsPanel pregnancyId={current.id} canWrite={isClinician} />
+        ) : (
+          <div className="mc-card">
+            <EmptyState
+              title="No active pregnancy"
+              text="Instructions are written to a patient for an active pregnancy."
+            />
+          </div>
+        ))}
+      {tab === "appointments" && (
+        <PatientAppointmentsPanel
+          patientId={patient.id}
+          patientName={patient.full_name}
+          hospitalZone={org.timezone || null}
+          myStaffId={user.staff_id ?? undefined}
+          canBook={isClinician || isHospitalAdmin}
         />
       )}
 

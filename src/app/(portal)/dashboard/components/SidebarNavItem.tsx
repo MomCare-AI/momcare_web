@@ -9,6 +9,10 @@ export interface NavItem {
   Icon: LucideIcon;
   clinicalOnly?: boolean;
   adminOnly?: boolean;
+  /** Also shown to a staff member who manages a branch (the reports read only their branches). */
+  locationManagerToo?: boolean;
+  /** An unread count shown beside the label; nothing when 0 or absent. */
+  badge?: number;
 }
 
 interface Props {
@@ -47,6 +51,14 @@ export function SidebarNavItem({ item, active, collapsed, onNavigate }: Props) {
       <span className="mc-sidebar-navitem-label mc-sidebar-fade">
         {item.label}
       </span>
+      {item.badge ? (
+        <span
+          className="mc-sidebar-badge mc-sidebar-fade"
+          aria-label={`${item.badge} unread`}
+        >
+          {item.badge > 99 ? "99+" : item.badge}
+        </span>
+      ) : null}
       {collapsed && (
         <span className="mc-sidebar-tooltip" role="tooltip">
           {item.label}

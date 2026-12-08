@@ -4,8 +4,11 @@ import { useForm } from "react-hook-form";
 import { filtered, keepPhone } from "@/shared/lib/validation";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { DISTRICTS, PROVINCES, type Province } from "../data/pakistan";
+import { useDistricts, useProvinces } from "@/features/geo/hooks";
 import { orgInfoSchema, type OrgInfoData } from "../schemas";
+
+/** The wizard is for Pakistani organizations (CNIC, SECP); the server reads PK too. */
+const COUNTRY = "PK";
 
 interface Props {
   defaultValues?: Partial<OrgInfoData>;
@@ -27,17 +30,21 @@ export default function NgoStep1Organization({
     // Flag a mistake as soon as the user leaves the field, then keep
     // re-checking as they correct it.
     mode: "onTouched",
-    defaultValues: { areasOfOperation: [], website: "", ...defaultValues },
+    defaultValues: { serviceAreas: [], website: "", ...defaultValues },
   });
 
-  const province = watch("province") as Province | undefined;
-  const areas = watch("areasOfOperation") ?? [];
-  const districts = province ? DISTRICTS[province] : [];
+  const province = watch("admin1") as number | undefined;
+  const district = watch("admin2") as number | undefined;
+  const areas = watch("serviceAreas") ?? [];
+  const provinces = useProvinces(COUNTRY);
+  const districts = useDistricts(COUNTRY, province ?? null);
 
-  const toggleArea = (p: string) =>
+  const toggleArea = (id: number, label: string) =>
     setValue(
-      "areasOfOperation",
-      areas.includes(p) ? areas.filter((a) => a !== p) : [...areas, p],
+      "serviceAreas",
+      areas.some((a) => a.admin1 === id)
+        ? areas.filter((a) => a.admin1 !== id)
+        : [...areas, { admin1: id, label }],
       { shouldValidate: true }
     );
 
@@ -128,24 +135,38 @@ export default function NgoStep1Organization({
               Province / administrative area <span className="hw-req">*</span>
             </label>
             <select
-              {...register("province", {
-                onChange: () => setValue("district", ""),
-              })}
               id="province"
-              defaultValue=""
-              className={`hw-input hw-select${errors.province ? " hw-input-err" : ""}`}
+              value={province ?? ""}
+              disabled={provinces.isLoading}
+              onChange={(e) => {
+                const id = Number(e.target.value);
+                setValue("admin1", id, { shouldValidate: true });
+                setValue(
+                  "admin1Name",
+                  provinces.data?.find((a) => a.id === id)?.name ?? ""
+                );
+                // A district belongs to one province.
+                setValue("admin2", undefined as unknown as number);
+                setValue("admin2Name", "");
+              }}
+              className={`hw-input hw-select${errors.admin1 ? " hw-input-err" : ""}`}
             >
               <option value="" disabled>
-                Select province
+                {provinces.isLoading ? "Loading…" : "Select province"}
               </option>
-              {PROVINCES.map((p) => (
-                <option key={p} value={p}>
-                  {p}
+              {provinces.data?.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
                 </option>
               ))}
             </select>
-            {errors.province && (
-              <span className="hw-err-msg">{errors.province.message}</span>
+            {errors.admin1 && (
+              <span className="hw-err-msg">{errors.admin1.message}</span>
+            )}
+            {provinces.isError && (
+              <span className="hw-err-msg" role="alert">
+                The provinces could not be loaded. Reload the page to try again.
+              </span>
             )}
           </div>
           <div className="hw-field">
@@ -153,23 +174,30 @@ export default function NgoStep1Organization({
               District <span className="hw-req">*</span>
             </label>
             <select
-              {...register("district")}
               id="district"
-              defaultValue=""
-              disabled={!province}
-              className={`hw-input hw-select${errors.district ? " hw-input-err" : ""}`}
+              value={district ?? ""}
+              disabled={!province || districts.isLoading}
+              onChange={(e) => {
+                const id = Number(e.target.value);
+                setValue("admin2", id, { shouldValidate: true });
+                setValue(
+                  "admin2Name",
+                  districts.data?.find((a) => a.id === id)?.name ?? ""
+                );
+              }}
+              className={`hw-input hw-select${errors.admin2 ? " hw-input-err" : ""}`}
             >
               <option value="" disabled>
                 {province ? "Select district" : "Choose a province first"}
               </option>
-              {districts.map((d) => (
-                <option key={d} value={d}>
-                  {d}
+              {districts.data?.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
                 </option>
               ))}
             </select>
-            {errors.district && (
-              <span className="hw-err-msg">{errors.district.message}</span>
+            {errors.admin2 && (
+              <span className="hw-err-msg">{errors.admin2.message}</span>
             )}
           </div>
         </div>
@@ -200,17 +228,17 @@ export default function NgoStep1Organization({
             role="group"
             aria-labelledby="areas-label"
           >
-            {PROVINCES.map((p) => {
-              const on = areas.includes(p);
+            {provinces.data?.map((p) => {
+              const on = areas.some((a) => a.admin1 === p.id);
               return (
                 <button
-                  key={p}
+                  key={p.id}
                   type="button"
                   aria-pressed={on}
-                  onClick={() => toggleArea(p)}
+                  onClick={() => toggleArea(p.id, p.name)}
                   className={`hw-chip${on ? " hw-chip-on" : ""}`}
                 >
-                  {p}
+                  {p.name}
                 </button>
               );
             })}
@@ -218,9 +246,10 @@ export default function NgoStep1Organization({
           <span className="hw-hint">
             Select every province or area where you deliver services.
           </span>
-          {errors.areasOfOperation && (
+          {errors.serviceAreas && (
             <span className="hw-err-msg">
-              {errors.areasOfOperation.message}
+              {errors.serviceAreas.message ??
+                "Choose at least one area of operation"}
             </span>
           )}
         </div>

@@ -1,22 +1,18 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useQuery } from "@tanstack/react-query";
 
-import { readNgoSessionRaw, subscribeNgoSession } from "../services/ngoAuth";
+import { fetchNgoSession } from "../services/ngoAuth";
 import type { NgoSession } from "../types";
 
-/** `undefined` = not yet known (server / first paint), `null` = signed out. */
+/** `undefined` = still checking, `null` = signed out (or not an NGO account). */
 export function useNgoSession(): NgoSession | null | undefined {
-  const raw = useSyncExternalStore(
-    subscribeNgoSession,
-    readNgoSessionRaw,
-    () => undefined
-  );
-  if (raw === undefined) return undefined;
-  if (raw === null) return null;
-  try {
-    return JSON.parse(raw) as NgoSession;
-  } catch {
-    return null;
-  }
+  const query = useQuery({
+    queryKey: ["ngo", "session"],
+    queryFn: fetchNgoSession,
+    retry: false,
+    staleTime: 5 * 60 * 1000,
+  });
+  if (query.isPending) return undefined;
+  return query.data ?? null;
 }

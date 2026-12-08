@@ -12,6 +12,7 @@ import {
   useResolveAlert,
 } from "@/features/alerts/hooks/useAlerts";
 import type { Alert, AlertEvent } from "@/features/alerts/types";
+import { RequestAmbulanceButton } from "@/features/hospital-emergencies/components/RequestAmbulance";
 import { RiskBadge } from "@/features/monitoring/components/RiskBadge";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
@@ -186,6 +187,11 @@ function AlertRow({
             <span className="mc-badge mc-badge-neutral">
               {alert.status_display}
             </span>
+            {alert.ambulance_suggested && (
+              <span className="mc-badge mc-badge-high">
+                Ambulance may be needed
+              </span>
+            )}
           </div>
           <div className="mc-alertrow-reasons">
             {alert.reasons.slice(0, 2).map((reason) => (
@@ -283,6 +289,13 @@ function AlertTrail({ alert }: { alert: Alert }) {
         <p className="mc-alert mc-alert-error">{(failed as Error).message}</p>
       )}
 
+      {alert.ambulance_suggested && (
+        <p className="mc-hint">
+          This alert has climbed to the top of the ladder. An ambulance may be
+          needed. Nothing is sent unless a person requests it.
+        </p>
+      )}
+
       <div className="mc-trail-actions">
         <Link
           href={`/dashboard/patients/${alert.patient_id}`}
@@ -290,6 +303,14 @@ function AlertTrail({ alert }: { alert: Alert }) {
         >
           Open patient
         </Link>
+
+        {alert.ambulance_suggested && (
+          <RequestAmbulanceButton
+            patientId={alert.patient_id}
+            name={alert.patient_name}
+            alertId={alert.id}
+          />
+        )}
 
         {isClinician && alert.status === "open" && (
           <button

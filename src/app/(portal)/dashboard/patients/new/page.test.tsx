@@ -36,6 +36,48 @@ const joinRequestData = vi.fn();
 vi.mock("@/features/join-requests/hooks/useJoinRequests", () => ({
   useJoinRequest: () => ({ data: joinRequestData() }),
 }));
+const referralData = vi.fn();
+const referralAskedFor = vi.fn();
+vi.mock("@/features/community-referrals/hooks", () => ({
+  useReferral: (id: string | null) => {
+    referralAskedFor(id);
+    return {
+      data: id ? referralData() : undefined,
+      isPending: false,
+      isError: false,
+    };
+  },
+}));
+// The panel has its own tests; here it is a stub whose buttons make the page do what the real one would.
+const prefill = vi.hoisted(() => ({ patch: {} as Record<string, unknown> }));
+vi.mock("@/features/document-prefill/components/PrefillPanel", () => ({
+  PrefillPanel: (props: {
+    purpose: string;
+    current: Record<string, string>;
+    keep: boolean;
+    onApply: (patch: unknown) => void;
+    onKeep: (keep: boolean) => void;
+    onDocument: (id: string) => void;
+  }) => (
+    <section data-testid={`prefill-${props.purpose}`}>
+      <span data-testid={`current-${props.purpose}`}>
+        {JSON.stringify(props.current)}
+      </span>
+      <button type="button" onClick={() => props.onApply(prefill.patch)}>
+        {`apply ${props.purpose}`}
+      </button>
+      <button type="button" onClick={() => props.onKeep(!props.keep)}>
+        {`keep ${props.purpose}: ${props.keep ? "on" : "off"}`}
+      </button>
+      <button
+        type="button"
+        onClick={() => props.onDocument(`doc-${props.purpose}`)}
+      >
+        {`document ${props.purpose}`}
+      </button>
+    </section>
+  ),
+}));
 vi.mock("../../portal", () => ({ usePortal: vi.fn() }));
 vi.mock("@/features/patients/hooks/usePatients", () => ({
   useClinicians: vi.fn(),
@@ -47,8 +89,11 @@ const mockedUseClinicians = vi.mocked(useClinicians);
 const mockedUseEnrolPatient = vi.mocked(useEnrolPatient);
 
 afterEach(() => {
+  prefill.patch = {};
   searchParams = new URLSearchParams();
   joinRequestData.mockReset();
+  referralData.mockReset();
+  referralAskedFor.mockReset();
   cleanup();
   vi.clearAllMocks();
 });
@@ -125,7 +170,28 @@ function fillRequired() {
   fireEvent.change(fieldInput(/^First name/), {
     target: { value: "Ayesha" },
   });
+  // Strict onboarding: the backend requires a date of birth and one
+  // emergency contact (name and phone) once its flag is on.
+  fireEvent.change(fieldInput(/^Date of birth/), {
+    target: { value: "1996-03-14" },
+  });
+  fireEvent.change(fieldInput(/^Emergency contact/), {
+    target: { value: "Sana Khan" },
+  });
+  fireEvent.change(fieldInput(/^Their phone/), {
+    target: { value: "03001234567" },
+  });
   fillAddress();
+}
+
+/** The booking-visit labs on the Pregnancy step (required with a pregnancy). */
+function fillLabs() {
+  fireEvent.change(fieldInput(/^Hemoglobin \(g\/dL\)/), {
+    target: { value: "11.5" },
+  });
+  fireEvent.change(fieldInput(/^Blood glucose \(mg\/dL\)/), {
+    target: { value: "92" },
+  });
 }
 
 function checkConsent() {
@@ -274,6 +340,9 @@ describe("EnrolPatientPage", () => {
         first_name: "Mariam",
         last_name: "Bibi",
         phone: "03001234567",
+        date_of_birth: "1996-03-14",
+        emergency_contact_name: "Sana Khan",
+        emergency_contact_phone: "03007654321",
         national_id: "61101-1234567-8",
         address_line1: "House 12, Street 4",
         address_line2: "F-7",
@@ -306,12 +375,138 @@ describe("EnrolPatientPage", () => {
     expect(mutateAsync.mock.calls[0][0]).not.toHaveProperty("cnic");
   });
 
+  const REFERRAL = {
+    id: "ref-1",
+    status: "sent",
+    status_label: "Sent",
+    ngo: { name: "Hope Health Trust", phone: null },
+    prefill: {
+      first_name: "Amna",
+      last_name: "Bibi",
+      phone: "03017654321",
+      date_of_birth: "2002-03-04",
+      community_referral: "ref-1",
+    },
+  };
+
+  /** Everything the form still needs once a referral has filled in her name, phone and birth date. */
+  function fillTheRest() {
+    fireEvent.change(fieldInput(/^Emergency contact/), {
+      target: { value: "Sana Khan" },
+    });
+    fireEvent.change(fieldInput(/^Their phone/), {
+      target: { value: "03001234567" },
+    });
+    fillAddress();
+    clickContinue();
+    fireEvent.click(screen.getByLabelText("Record a pregnancy now")); // off
+    clickContinue();
+  }
+
+  it("opens pre-filled from a community referral and sends it so saving tells the NGO", async () => {
+    searchParams = new URLSearchParams("referral=ref-1");
+    referralData.mockReturnValue(REFERRAL);
+    const { mutateAsync } = setup();
+    render(<EnrolPatientPage />);
+
+    expect(referralAskedFor).toHaveBeenCalledWith("ref-1");
+    expect((fieldInput(/^First name/) as HTMLInputElement).value).toBe("Amna");
+    expect((fieldInput(/^Last name/) as HTMLInputElement).value).toBe("Bibi");
+    expect((fieldInput(/^Date of birth/) as HTMLInputElement).value).toBe(
+      "2002-03-04"
+    );
+    expect(
+      screen.getByText(/This woman was referred by Hope Health Trust/)
+    ).toBeTruthy();
+
+    fillTheRest();
+    fireEvent.click(screen.getByRole("button", { name: /Enrol patient/ }));
+
+    await vi.waitFor(() => expect(mutateAsync).toHaveBeenCalled());
+    const sent = mutateAsync.mock.calls[0][0];
+    expect(sent).toMatchObject({
+      community_referral: "ref-1",
+      first_name: "Amna",
+      date_of_birth: "2002-03-04",
+    });
+    expect(sent).not.toHaveProperty("join_request");
+  });
+
+  it("never copies the NGO's own measurements into the first visit", () => {
+    searchParams = new URLSearchParams("referral=ref-1");
+    referralData.mockReturnValue({
+      ...REFERRAL,
+      summary: {
+        screening: {
+          values: { systolic_bp: 152, hemoglobin: 9.4, blood_glucose: 140 },
+        },
+      },
+    });
+    setup();
+    render(<EnrolPatientPage />);
+
+    expect(
+      screen.getByText(/What the NGO measured is not copied in/)
+    ).toBeTruthy();
+    clickContinue(); // -> Pregnancy & Care Team, where the first-visit labs are
+    expect(
+      (fieldInput(/^Hemoglobin \(g\/dL\)/) as HTMLInputElement).value
+    ).toBe("");
+    expect(
+      (fieldInput(/^Blood glucose \(mg\/dL\)/) as HTMLInputElement).value
+    ).toBe("");
+  });
+
+  it("does not link a referral that is no longer open, and says so", async () => {
+    searchParams = new URLSearchParams("referral=ref-1");
+    referralData.mockReturnValue({
+      ...REFERRAL,
+      status: "enrolled",
+      status_label: "Enrolled",
+    });
+    const { mutateAsync } = setup();
+    render(<EnrolPatientPage />);
+
+    expect(
+      screen.getByText(/already enrolled, so it will not be linked/)
+    ).toBeTruthy();
+    expect((fieldInput(/^First name/) as HTMLInputElement).value).toBe("");
+    fillRequired();
+    clickContinue();
+    fireEvent.click(screen.getByLabelText("Record a pregnancy now")); // off
+    clickContinue();
+    fireEvent.click(screen.getByRole("button", { name: /Enrol patient/ }));
+
+    await vi.waitFor(() => expect(mutateAsync).toHaveBeenCalled());
+    expect(mutateAsync.mock.calls[0][0]).not.toHaveProperty(
+      "community_referral"
+    );
+  });
+
+  it("lets a join request win over a referral in the same address, and never asks for the referral", () => {
+    searchParams = new URLSearchParams("request=req-1&referral=ref-1");
+    joinRequestData.mockReturnValue({
+      id: "req-1",
+      profile: { first_name: "Mariam" },
+    });
+    referralData.mockReturnValue(REFERRAL);
+    setup();
+    render(<EnrolPatientPage />);
+
+    expect(referralAskedFor).toHaveBeenCalledWith(null);
+    expect((fieldInput(/^First name/) as HTMLInputElement).value).toBe(
+      "Mariam"
+    );
+    expect(screen.queryByText(/This woman was referred by/)).toBeNull();
+  });
+
   it("refuses to submit without a dating source when recording a pregnancy", async () => {
     const { mutateAsync } = setup();
     render(<EnrolPatientPage />);
 
     fillRequired();
     clickContinue(); // Pregnancy & Care Team — leave dates blank
+    fillLabs();
     clickContinue(); // Consent — the only step the submit button renders on
     fireEvent.click(screen.getByRole("button", { name: /Enrol patient/ }));
 
@@ -336,6 +531,67 @@ describe("EnrolPatientPage", () => {
     expect(payload.pregnancy).toBeUndefined();
   });
 
+  it("sends the first-visit labs with the pregnancy", async () => {
+    const { mutateAsync } = setup();
+    render(<EnrolPatientPage />);
+
+    fillRequired();
+    clickContinue();
+    fireEvent.change(fieldInput(/^Last menstrual period/), {
+      target: { value: "2026-06-01" },
+    });
+    fillLabs();
+    fireEvent.change(fieldInput(/^When was the glucose taken/), {
+      target: { value: "fasting" },
+    });
+    clickContinue();
+    fireEvent.click(screen.getByRole("button", { name: /Enrol patient/ }));
+
+    await vi.waitFor(() => expect(mutateAsync).toHaveBeenCalled());
+    const payload = mutateAsync.mock.calls[0][0];
+    expect(payload.first_visit_labs).toEqual({
+      hemoglobin: 11.5,
+      blood_glucose: 92,
+      glucose_context: "fasting",
+    });
+    expect(payload.date_of_birth).toBe("1996-03-14");
+  });
+
+  it("refuses a pregnancy without the first-visit labs, and shows why", async () => {
+    const { mutateAsync } = setup();
+    render(<EnrolPatientPage />);
+
+    fillRequired();
+    clickContinue();
+    fireEvent.change(fieldInput(/^Last menstrual period/), {
+      target: { value: "2026-06-01" },
+    });
+    clickContinue();
+    fireEvent.click(screen.getByRole("button", { name: /Enrol patient/ }));
+
+    await screen.findByText(/Please correct the highlighted fields/);
+    expect(screen.getByText(/Hemoglobin is required/)).toBeTruthy();
+    expect(screen.getByText(/Blood glucose is required/)).toBeTruthy();
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("refuses to submit without a date of birth or an emergency contact", async () => {
+    const { mutateAsync } = setup();
+    render(<EnrolPatientPage />);
+
+    fireEvent.change(fieldInput(/^First name/), {
+      target: { value: "Ayesha" },
+    });
+    fillAddress();
+    clickContinue();
+    fireEvent.click(screen.getByLabelText("Record a pregnancy now")); // off
+    clickContinue();
+    fireEvent.click(screen.getByRole("button", { name: /Enrol patient/ }));
+
+    await screen.findByText(/Please correct the highlighted fields/);
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
   it("only sends an EDD the user actually typed, letting the server derive it otherwise", async () => {
     const { mutateAsync } = setup();
     render(<EnrolPatientPage />);
@@ -345,6 +601,7 @@ describe("EnrolPatientPage", () => {
     fireEvent.change(fieldInput(/^Last menstrual period/), {
       target: { value: "2026-06-01" },
     });
+    fillLabs();
     clickContinue();
     fireEvent.click(screen.getByRole("button", { name: /Enrol patient/ }));
 
@@ -364,6 +621,7 @@ describe("EnrolPatientPage", () => {
       target: { value: "2026-06-01" },
     });
 
+    fillLabs();
     const group = screen.getByRole("group", { name: "Chronic hypertension" });
     const yesInGroup = group.querySelector(
       "button[aria-pressed]:first-child"
@@ -460,5 +718,223 @@ describe("EnrolPatientPage", () => {
     await vi.waitFor(() =>
       expect(replace).toHaveBeenCalledWith("/login?expired=1")
     );
+  });
+});
+
+describe("EnrolPatientPage: pre-fill from a photo of her documents", () => {
+  const panel = (purpose: string) => screen.getByTestId(`prefill-${purpose}`);
+  const press = (purpose: string, name: RegExp | string) =>
+    fireEvent.click(within(panel(purpose)).getByText(name));
+  const noPatch = { form: {}, pregnancy: {}, labs: {}, risk: {} };
+
+  it("shows the ID panel on the identity step and the record panel on the pregnancy step, both kept mounted", () => {
+    setup();
+    render(<EnrolPatientPage />);
+    expect(panel("id_document").parentElement?.hidden).toBe(false);
+    expect(panel("pregnancy_record").parentElement?.hidden).toBe(true);
+    clickContinue();
+    expect(panel("id_document").parentElement?.hidden).toBe(true);
+    expect(panel("pregnancy_record").parentElement?.hidden).toBe(false);
+  });
+
+  it("tells the panel what the form holds now, by the reader's own keys", () => {
+    setup();
+    render(<EnrolPatientPage />);
+    fireEvent.change(fieldInput(/^First name/), {
+      target: { value: "Ayesha" },
+    });
+    fireEvent.change(fieldInput(/^Date of birth/), {
+      target: { value: "1996-03-14" },
+    });
+    const current = JSON.parse(
+      screen.getByTestId("current-id_document").textContent ?? "{}"
+    );
+    expect(current.first_name).toBe("Ayesha");
+    expect(current.date_of_birth).toBe("1996-03-14");
+  });
+
+  it("puts the ticked identity values on the form through the same filters as typing", () => {
+    setup();
+    prefill.patch = {
+      ...noPatch,
+      form: {
+        first_name: "Ay3sha",
+        date_of_birth: "1994-04-12",
+        blood_group: "O+",
+        address_line1: "House 4, Gulshan",
+      },
+    };
+    render(<EnrolPatientPage />);
+    press("id_document", "apply id_document");
+    expect((fieldInput(/^First name/) as HTMLInputElement).value).toBe("Aysha");
+    expect((fieldInput(/^Date of birth/) as HTMLInputElement).value).toBe(
+      "1994-04-12"
+    );
+    expect((fieldInput(/^Blood group/) as HTMLSelectElement).value).toBe("O+");
+    expect((fieldInput(/^Address line 1/) as HTMLInputElement).value).toBe(
+      "House 4, Gulshan"
+    );
+  });
+
+  it("clears a complaint about a field once a value arrives for it", async () => {
+    const { mutateAsync } = setup();
+    render(<EnrolPatientPage />);
+    fillRequired();
+    fireEvent.change(fieldInput(/^City/), { target: { value: "" } });
+    fireEvent.blur(fieldInput(/^City/));
+    await screen.findByText(/City is required/);
+    prefill.patch = { ...noPatch, form: { city: "Lahore" } };
+    press("id_document", "apply id_document");
+    expect(screen.queryByText(/City is required/)).toBeNull();
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("clears a complaint about a first-visit value once a value arrives for it", async () => {
+    const { mutateAsync } = setup();
+    render(<EnrolPatientPage />);
+    fillRequired();
+    clickContinue();
+    fireEvent.change(fieldInput(/^Last menstrual period/), {
+      target: { value: "2026-06-01" },
+    });
+    clickContinue();
+    fireEvent.click(screen.getByRole("button", { name: /Enrol patient/ }));
+    await screen.findByText(/Hemoglobin is required/);
+    expect(screen.getByText(/Blood glucose is required/)).toBeTruthy();
+    prefill.patch = {
+      ...noPatch,
+      labs: { hemoglobin: "10.8", blood_glucose: "92" },
+    };
+    press("pregnancy_record", "apply pregnancy_record");
+    expect(screen.queryByText(/Hemoglobin is required/)).toBeNull();
+    expect(screen.queryByText(/Blood glucose is required/)).toBeNull();
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("puts record values in the pregnancy section and turns it on if it was off", () => {
+    setup();
+    prefill.patch = {
+      form: { blood_group: "A-" },
+      pregnancy: {
+        lmp: "2026-09-01",
+        edd: "2027-06-08",
+        edd_source: "ultrasound",
+        gravida: "3",
+        para: "2",
+      },
+      labs: {
+        hemoglobin: "10.8",
+        blood_glucose: "92",
+        glucose_context: "fasting",
+      },
+      risk: { previous_c_section: "yes", diabetes: "no" },
+    };
+    render(<EnrolPatientPage />);
+    clickContinue();
+    fireEvent.click(screen.getByLabelText("Record a pregnancy now")); // off
+    expect(
+      (screen.getByLabelText("Record a pregnancy now") as HTMLInputElement)
+        .checked
+    ).toBe(false);
+    press("pregnancy_record", "apply pregnancy_record");
+
+    expect(
+      (screen.getByLabelText("Record a pregnancy now") as HTMLInputElement)
+        .checked
+    ).toBe(true);
+    const lmpLabel = within(
+      screen.getByTestId("enroll-form-panel")
+    ).getAllByText(/^Last menstrual period$/)[0];
+    expect(
+      (lmpLabel.parentElement?.querySelector("input") as HTMLInputElement).value
+    ).toBe("2026-09-01");
+    expect(
+      (fieldInput(/^How was this date determined/) as HTMLSelectElement).value
+    ).toBe("ultrasound");
+    expect(
+      (fieldInput(/^Estimated delivery date/) as HTMLInputElement).value
+    ).toBe("2027-06-08");
+    expect((fieldInput(/^Gravida/) as HTMLInputElement).value).toBe("3");
+    expect((fieldInput(/^Para/) as HTMLInputElement).value).toBe("2");
+    expect(
+      (fieldInput(/^Hemoglobin \(g\/dL\)/) as HTMLInputElement).value
+    ).toBe("10.8");
+    expect(
+      (fieldInput(/^Blood glucose \(mg\/dL\)/) as HTMLInputElement).value
+    ).toBe("92");
+    expect(
+      (fieldInput(/^When was the glucose taken/) as HTMLSelectElement).value
+    ).toBe("fasting");
+    const answer = (group: string) =>
+      within(screen.getByRole("group", { name: group }))
+        .getAllByRole("button", { pressed: true })
+        .map((b) => b.textContent);
+    expect(answer("Previous C-section")).toEqual(["Yes"]);
+    expect(answer("Diabetes")).toEqual(["No"]);
+    // A history item the record did not mention stays Unknown, never No.
+    expect(answer("Chronic hypertension")).toEqual(["Unknown"]);
+  });
+
+  it("does not switch the pregnancy section on for identity values alone", () => {
+    setup();
+    prefill.patch = { ...noPatch, form: { first_name: "Ayesha" } };
+    render(<EnrolPatientPage />);
+    clickContinue();
+    fireEvent.click(screen.getByLabelText("Record a pregnancy now")); // off
+    press("pregnancy_record", "apply pregnancy_record");
+    expect(
+      (screen.getByLabelText("Record a pregnancy now") as HTMLInputElement)
+        .checked
+    ).toBe(false);
+  });
+
+  async function enrolWith(mutateAsync: ReturnType<typeof vi.fn>) {
+    fillRequired();
+    clickContinue();
+    fireEvent.click(screen.getByLabelText("Record a pregnancy now")); // off
+    clickContinue();
+    fireEvent.click(screen.getByRole("button", { name: /Enrol patient/ }));
+    await vi.waitFor(() => expect(mutateAsync).toHaveBeenCalled());
+    return mutateAsync.mock.calls[0][0];
+  }
+
+  it("sends the stored files with the enrolment, and her answer about keeping a copy", async () => {
+    const { mutateAsync } = setup();
+    render(<EnrolPatientPage />);
+    press("id_document", "document id_document");
+    press("pregnancy_record", "document pregnancy_record");
+    press("id_document", /keep id_document/);
+    const payload = await enrolWith(mutateAsync);
+    expect(payload.documents).toEqual([
+      "doc-id_document",
+      "doc-pregnancy_record",
+    ]);
+    expect(payload.document_storage_consent).toBe(true);
+  });
+
+  it("sends keep-a-copy as false unless it was ticked, so the server deletes the files", async () => {
+    const { mutateAsync } = setup();
+    render(<EnrolPatientPage />);
+    press("id_document", "document id_document");
+    const payload = await enrolWith(mutateAsync);
+    expect(payload.documents).toEqual(["doc-id_document"]);
+    expect(payload.document_storage_consent).toBe(false);
+  });
+
+  it("sends neither key when no document was read", async () => {
+    const { mutateAsync } = setup();
+    render(<EnrolPatientPage />);
+    const payload = await enrolWith(mutateAsync);
+    expect("documents" in payload).toBe(false);
+    expect("document_storage_consent" in payload).toBe(false);
+  });
+
+  it("keeps one answer about keeping a copy for both panels", () => {
+    setup();
+    render(<EnrolPatientPage />);
+    press("pregnancy_record", /keep pregnancy_record/);
+    expect(
+      within(panel("id_document")).getByText("keep id_document: on")
+    ).toBeTruthy();
   });
 });

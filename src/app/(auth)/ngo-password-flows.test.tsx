@@ -1,7 +1,9 @@
 /**
- * The NGO account-recovery screens (demo-backed), mirroring the hospital ones
- * in password-flows.test.tsx: same wording, same dead-link and rate-limit
- * behaviour, same refusal to reveal whether an address has an account.
+ * The NGO account-recovery screens and NGO sign-in, against the platform's
+ * shared auth endpoints (fetch is stubbed; nothing here proves the live API).
+ * Same wording and behaviour as the hospital screens in password-flows.test.tsx:
+ * a dead link is caught before the form, a weak password shows the server's
+ * words, and nothing reveals whether an address has an account.
  */
 
 import {
@@ -11,23 +13,40 @@ import {
   screen,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DEMO_NGO_CREDENTIALS } from "@/features/ngo/data/dummy";
-import { setDemoNgoPassword, signInNgo } from "@/features/ngo/services/ngoAuth";
-import {
-  requestNgoPasswordReset,
-  resetNgoPasswordStateForTests,
-} from "@/features/ngo/services/ngoPasswordReset";
+import { completeNgoMfa, signInNgo } from "@/features/ngo/services/ngoAuth";
 import { NgoForgotPasswordClient } from "./forgot-password/ngo/components/NgoForgotPasswordClient";
 import { NgoResetPasswordClient } from "./reset-password/ngo/[uid]/[token]/components/NgoResetPasswordClient";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
+type Reply = { status?: number; body?: unknown };
+let replies: Record<string, Reply>;
+let calls: { path: string; body: unknown }[];
+
+beforeEach(() => {
+  replies = {};
+  calls = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const path = new URL(url, "http://x").pathname;
+      calls.push({
+        path,
+        body: init?.body ? JSON.parse(String(init.body)) : null,
+      });
+      const reply = replies[path] ?? { status: 200, body: {} };
+      return new Response(JSON.stringify(reply.body ?? {}), {
+        status: reply.status ?? 200,
+      });
+    })
+  );
+});
+
 afterEach(() => {
   cleanup();
-  resetNgoPasswordStateForTests();
-  setDemoNgoPassword(DEMO_NGO_CREDENTIALS.password);
+  vi.unstubAllGlobals();
   sessionStorage.clear();
 });
 
@@ -44,23 +63,16 @@ async function requestLink(email: string) {
 }
 
 describe("NGO forgot password", () => {
-  it("confirms a link was sent and offers the demo link for a real account", async () => {
-    await requestLink(DEMO_NGO_CREDENTIALS.email);
-    expect(screen.getByText(/emails are not sent yet/i)).toBeTruthy();
-    expect(
-      screen
-        .getByRole("link", { name: /open the demo reset link/i })
-        .getAttribute("href")
-    ).toMatch(/^\/reset-password\/ngo\/[^/]+\/[^/]+$/);
-  });
-
-  it("says the same thing for an address that has no account", async () => {
-    await requestLink("stranger@nowhere.org");
-    // Same headline and body, and no link that would reveal the difference.
+  it("asks the server for a link and confirms without revealing the account", async () => {
+    await requestLink("someone@ngo.org");
+    expect(calls[0]).toEqual({
+      path: "/api/auth/forgot-password/",
+      body: { email: "someone@ngo.org" },
+    });
     expect(screen.getByText(/belongs to a MomCare NGO account/i)).toBeTruthy();
-    expect(
-      screen.queryByRole("link", { name: /open the demo reset link/i })
-    ).toBeNull();
+    // No demo link, no "preview" notice: the email is the only way in.
+    expect(screen.queryByText(/preview/i)).toBeNull();
+    expect(screen.queryByRole("link", { name: /demo reset link/i })).toBeNull();
   });
 
   it("asks for an email instead of sending nothing", async () => {
@@ -69,10 +81,11 @@ describe("NGO forgot password", () => {
     expect(
       await screen.findByText("Enter the business email you sign in with.")
     ).toBeTruthy();
+    expect(calls).toHaveLength(0);
   });
 
-  it("names the rate limit after too many requests", async () => {
-    for (let i = 0; i < 5; i++) await requestNgoPasswordReset("a@b.org");
+  it("names the rate limit when the server answers 429", async () => {
+    replies["/api/auth/forgot-password/"] = { status: 429, body: {} };
     render(<NgoForgotPasswordClient />);
     type(screen.getByLabelText(/business email/i), "a@b.org");
     fireEvent.click(screen.getByRole("button", { name: /send reset link/i }));
@@ -92,14 +105,6 @@ describe("NGO forgot password", () => {
 });
 
 describe("NGO reset password", () => {
-  async function liveLink() {
-    const { previewPath } = await requestNgoPasswordReset(
-      DEMO_NGO_CREDENTIALS.email
-    );
-    const [, , , uid, token] = previewPath!.split("/");
-    return { uid, token };
-  }
-
   const fill = (password: string, confirm = password) => {
     type(screen.getByLabelText(/^new password$/i), password);
     type(screen.getByLabelText(/confirm password/i), confirm);
@@ -107,9 +112,13 @@ describe("NGO reset password", () => {
   };
 
   it("shows the dead-link state at once, without ever showing the form", async () => {
+    replies["/api/auth/verify-reset-token/"] = {
+      status: 400,
+      body: { detail: "This reset link is not valid." },
+    };
     render(<NgoResetPasswordClient uid="nope" token="nope" />);
     expect(
-      await screen.findByText("This link has expired", {}, SLOW)
+      await screen.findByText("This reset link is not valid.", {}, SLOW)
     ).toBeTruthy();
     expect(screen.queryByLabelText(/^new password$/i)).toBeNull();
     expect(
@@ -119,49 +128,164 @@ describe("NGO reset password", () => {
     ).toBe("/forgot-password/ngo");
   });
 
-  it("catches a mismatch without asking the service", async () => {
-    const { uid, token } = await liveLink();
-    render(<NgoResetPasswordClient uid={uid} token={token} />);
+  it("catches a mismatch without calling the server", async () => {
+    render(<NgoResetPasswordClient uid="u" token="t" />);
     await screen.findByLabelText(/^new password$/i, {}, SLOW);
     fill("Longenough1", "Different1");
     expect(await screen.findByText(/passwords don't match/i)).toBeTruthy();
+    expect(calls.some((c) => c.path === "/api/auth/reset-password/")).toBe(
+      false
+    );
   });
 
-  it("shows the validator's wording for a weak password and keeps the form", async () => {
-    const { uid, token } = await liveLink();
-    render(<NgoResetPasswordClient uid={uid} token={token} />);
+  it("shows the server's wording for a weak password and keeps the form", async () => {
+    replies["/api/auth/reset-password/"] = {
+      status: 400,
+      body: {
+        new_password: [
+          "This password is too short. It must contain at least 8 characters.",
+        ],
+      },
+    };
+    render(<NgoResetPasswordClient uid="u" token="t" />);
     await screen.findByLabelText(/^new password$/i, {}, SLOW);
     fill("short");
     expect(await screen.findByText(/too short/i, {}, SLOW)).toBeTruthy();
     expect(screen.getByLabelText(/^new password$/i)).toBeTruthy();
   });
 
-  it("changes the password, then the link is dead and the old password stops working", async () => {
-    const { uid, token } = await liveLink();
-    const view = render(<NgoResetPasswordClient uid={uid} token={token} />);
+  it("sends the uid, token and new password, then points to NGO sign-in", async () => {
+    const view = render(<NgoResetPasswordClient uid="u1" token="t1" />);
     await screen.findByLabelText(/^new password$/i, {}, SLOW);
     fill("BrandNewPass9");
-
     expect(await screen.findByText("Password changed", {}, SLOW)).toBeTruthy();
+    expect(calls.at(-1)).toEqual({
+      path: "/api/auth/reset-password/",
+      body: { uid: "u1", token: "t1", new_password: "BrandNewPass9" },
+    });
     expect(
       within(view.container)
         .getByRole("link", { name: /go to sign in/i })
         .getAttribute("href")
     ).toBe("/login?portal=ngo");
+  });
+});
 
-    // The new password signs in; the old one no longer does.
-    await expect(
-      signInNgo(DEMO_NGO_CREDENTIALS.email, "BrandNewPass9")
-    ).resolves.toBeTruthy();
-    await expect(
-      signInNgo(DEMO_NGO_CREDENTIALS.email, DEMO_NGO_CREDENTIALS.password)
-    ).rejects.toThrow(/invalid/i);
+describe("NGO sign-in", () => {
+  const ngoUser = {
+    id: "u-1",
+    email: "admin@ngo.org",
+    first_name: "Nadia",
+    last_name: "Rauf",
+    role_code: "ngo_admin",
+    portal: "ngo",
+    ngo_id: "n1",
+    ngo_name: "Sehat Trust",
+    ngo_badge: "Verified by MomCare",
+  };
 
-    // The link works once.
-    cleanup();
-    render(<NgoResetPasswordClient uid={uid} token={token} />);
-    expect(
-      await screen.findByText("This link has expired", {}, SLOW)
-    ).toBeTruthy();
+  it("opens a session for an NGO account", async () => {
+    replies["/api/auth/login/"] = {
+      body: { access: "token", user: ngoUser },
+    };
+    const out = await signInNgo("admin@ngo.org", "pw");
+    expect(out.status).toBe("signed_in");
+    expect(out).toMatchObject({
+      session: {
+        userId: "u-1",
+        organizationName: "Sehat Trust",
+        displayName: "Nadia Rauf",
+        roleCode: "ngo_admin",
+        badge: "Verified by MomCare",
+      },
+    });
+  });
+
+  it("asks for a code, and opens no session, when two-step sign-in is on", async () => {
+    replies["/api/auth/login/"] = {
+      body: {
+        mfa_required: true,
+        mfa_token: "signed-token",
+        mfa_methods: ["totp", "recovery_code"],
+        expires_in: 300,
+      },
+    };
+    const out = await signInNgo("admin@ngo.org", "pw");
+    expect(out).toEqual({
+      status: "mfa_required",
+      challenge: { token: "signed-token", expiresIn: 300 },
+    });
+    expect(calls.some((c) => c.path === "/api/auth/logout/")).toBe(false);
+  });
+
+  it("finishes with the app's code, sending the token and the code only", async () => {
+    replies["/api/auth/mfa/verify/"] = {
+      body: { access: "token", user: ngoUser },
+    };
+    const session = await completeNgoMfa(
+      { token: "signed-token", expiresIn: 300 },
+      { code: "492039" }
+    );
+    expect(session.organizationName).toBe("Sehat Trust");
+    expect(calls.at(-1)).toEqual({
+      path: "/api/auth/mfa/verify/",
+      body: { mfa_token: "signed-token", code: "492039" },
+    });
+  });
+
+  it("sends a recovery code under its own name", async () => {
+    replies["/api/auth/mfa/verify/"] = {
+      body: { access: "token", user: ngoUser },
+    };
+    await completeNgoMfa(
+      { token: "signed-token", expiresIn: 300 },
+      { recoveryCode: "3f9a-1c2b-8d4e-7a60" }
+    );
+    expect(calls.at(-1)?.body).toEqual({
+      mfa_token: "signed-token",
+      recovery_code: "3f9a-1c2b-8d4e-7a60",
+    });
+  });
+
+  it("refuses a hospital account that passes the code step, and closes its session", async () => {
+    replies["/api/auth/mfa/verify/"] = {
+      body: { access: "token", user: { ...ngoUser, portal: "hospital" } },
+    };
+    await expect(
+      completeNgoMfa({ token: "t", expiresIn: 300 }, { code: "492039" })
+    ).rejects.toThrow("Invalid business email or password.");
+    expect(calls.some((c) => c.path === "/api/auth/logout/")).toBe(true);
+  });
+
+  it("shows the server's words for a wrong code", async () => {
+    replies["/api/auth/mfa/verify/"] = {
+      status: 400,
+      body: { detail: "That code is not valid.", code: "invalid_code" },
+    };
+    await expect(
+      completeNgoMfa({ token: "t", expiresIn: 300 }, { code: "000000" })
+    ).rejects.toThrow("That code is not valid.");
+  });
+
+  it("refuses a hospital account with the same words as a wrong password, and closes its session", async () => {
+    replies["/api/auth/login/"] = {
+      body: { access: "token", user: { ...ngoUser, portal: "hospital" } },
+    };
+    await expect(signInNgo("nurse@h.org", "pw")).rejects.toThrow(
+      "Invalid business email or password."
+    );
+    expect(calls.some((c) => c.path === "/api/auth/logout/")).toBe(true);
+  });
+
+  it("shows a suspended organisation's reason and keeps a wrong password generic", async () => {
+    replies["/api/auth/login/"] = {
+      status: 403,
+      body: { detail: "This organisation is suspended." },
+    };
+    await expect(signInNgo("a@b.org", "pw")).rejects.toThrow(/suspended/);
+    replies["/api/auth/login/"] = { status: 401, body: { detail: "nope" } };
+    await expect(signInNgo("a@b.org", "bad")).rejects.toThrow(
+      "Invalid business email or password."
+    );
   });
 });

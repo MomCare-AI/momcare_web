@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Power, UserCheck } from "lucide-react";
+import { MapPinned, Pencil, Power, UserCheck } from "lucide-react";
 
 import { ActionMenu, ActionMenuItem } from "@/shared/ui/ActionMenu";
 import { useReactivateLocation } from "../hooks/useLocations";
 import type { Location } from "../types";
 import { DeactivateLocationModal } from "./DeactivateLocationModal";
 import { EditLocationModal } from "./EditLocationModal";
+import { LocationCoordinatesModal } from "./LocationCoordinatesModal";
+import { hasCoordinates } from "../coordinates";
 
 interface Props {
   location: Location;
@@ -21,6 +23,7 @@ interface Props {
 export function LocationActionMenu({ location, isHospitalAdmin }: Props) {
   const [showEdit, setShowEdit] = useState(false);
   const [showDeactivate, setShowDeactivate] = useState(false);
+  const [showCoordinates, setShowCoordinates] = useState(false);
   const reactivateLocation = useReactivateLocation();
 
   return (
@@ -31,6 +34,15 @@ export function LocationActionMenu({ location, isHospitalAdmin }: Props) {
           label="Edit"
           onClick={() => setShowEdit(true)}
         />
+        {isHospitalAdmin && (
+          <ActionMenuItem
+            icon={<MapPinned size={13} strokeWidth={2} aria-hidden />}
+            label={
+              hasCoordinates(location) ? "Change position" : "Set position"
+            }
+            onClick={() => setShowCoordinates(true)}
+          />
+        )}
         {location.is_active ? (
           <ActionMenuItem
             icon={<Power size={13} strokeWidth={2} aria-hidden />}
@@ -57,6 +69,14 @@ export function LocationActionMenu({ location, isHospitalAdmin }: Props) {
         onClose={() => setShowEdit(false)}
         location={location}
       />
+      {isHospitalAdmin && showCoordinates && (
+        // Mounted only while open, so it always starts from the position now on file.
+        <LocationCoordinatesModal
+          open
+          onClose={() => setShowCoordinates(false)}
+          location={location}
+        />
+      )}
       <DeactivateLocationModal
         open={showDeactivate}
         onClose={() => setShowDeactivate(false)}

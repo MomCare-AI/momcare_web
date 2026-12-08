@@ -1,60 +1,139 @@
-import { DEMO_NGO_CREDENTIALS, DEMO_NGO_SESSION } from "../data/dummy";
+import { API_BASE } from "@/core/api/apiBase";
+import {
+  SessionExpiredError,
+  authJson,
+  clearAccessToken,
+  logout,
+  setAccessToken,
+} from "@/core/api/authFetch";
+import {
+  mfaChallengeFrom,
+  verifyMfa,
+  type MfaChallenge,
+  type MfaInput,
+} from "@/core/api/mfa";
+import { clearQueryCache } from "@/core/query/queryClient";
+
 import type { NgoSession } from "../types";
 
 /**
- * Demo NGO authentication — validated locally, deliberately separate from the
- * hospital auth flow (`@/core/api/authFetch`). To go real, replace
- * `signInNgo` with a call to an NGO login API; callers don't change.
+ * NGO sign-in on the platform's one login endpoint. The account's `portal`
+ * says which web app it belongs in: only `ngo` is admitted here, so a hospital
+ * or platform account typing into this form gets the same answer as a wrong
+ * password and the session the server just opened is closed again.
  */
-const SESSION_KEY = "momcare_ngo_session";
-const SESSION_EVENT = "momcare-ngo-session";
-
 export class NgoAuthError extends Error {}
 
-// DEMO ONLY: the demo account's password can be changed through the reset
-// flow, but only for this page load. A real API stores it server-side.
-let demoPassword: string = DEMO_NGO_CREDENTIALS.password;
+const WRONG = "Invalid business email or password.";
 
-export function setDemoNgoPassword(next: string): void {
-  demoPassword = next;
+interface NgoUserPayload {
+  id?: string;
+  email: string;
+  first_name?: string;
+  last_name?: string;
+  role_code?: string;
+  portal?: string;
+  ngo_id?: string;
+  ngo_name?: string | null;
+  ngo_badge?: string | null;
+}
+
+export function sessionFromUser(user: NgoUserPayload): NgoSession {
+  const name = `${user.first_name ?? ""} ${user.last_name ?? ""}`.trim();
+  return {
+    userId: user.id ?? "",
+    email: user.email,
+    organizationName: user.ngo_name ?? "Your organisation",
+    displayName: name || user.email,
+    roleCode: user.role_code ?? "",
+    badge: user.ngo_badge ?? null,
+  };
+}
+
+export type NgoSignIn =
+  | { status: "signed_in"; session: NgoSession }
+  /** The account has two-step sign-in on: a code finishes it. */
+  | { status: "mfa_required"; challenge: MfaChallenge };
+
+/** Keeps the session only for an NGO account; any other is signed straight back out. */
+async function accept(data: {
+  access?: string;
+  user?: NgoUserPayload & { portal?: string };
+}): Promise<NgoSession> {
+  if (!data?.access || data.user?.portal !== "ngo") {
+    if (data?.access) {
+      setAccessToken(data.access);
+      await logout();
+      clearAccessToken();
+    }
+    throw new NgoAuthError(WRONG);
+  }
+  clearQueryCache();
+  setAccessToken(data.access);
+  return sessionFromUser(data.user);
 }
 
 export async function signInNgo(
   email: string,
   password: string
-): Promise<NgoSession> {
-  // Short delay so the normal loading state is visible, as a real call would.
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  if (
-    email.trim().toLowerCase() !== DEMO_NGO_CREDENTIALS.email ||
-    password !== demoPassword
-  ) {
-    throw new NgoAuthError("Invalid business email or password.");
-  }
-  sessionStorage.setItem(SESSION_KEY, JSON.stringify(DEMO_NGO_SESSION));
-  window.dispatchEvent(new Event(SESSION_EVENT));
-  return DEMO_NGO_SESSION;
-}
-
-export function signOutNgo(): void {
-  sessionStorage.removeItem(SESSION_KEY);
-  window.dispatchEvent(new Event(SESSION_EVENT));
-}
-
-export function subscribeNgoSession(onChange: () => void): () => void {
-  window.addEventListener(SESSION_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(SESSION_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
-
-/** Raw stored string (stable between calls, as useSyncExternalStore needs). */
-export function readNgoSessionRaw(): string | null {
+): Promise<NgoSignIn> {
+  let res: Response;
   try {
-    return sessionStorage.getItem(SESSION_KEY);
+    res = await fetch(`${API_BASE}/api/auth/login/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ email, password }),
+    });
   } catch {
-    return null;
+    throw new NgoAuthError(
+      "Could not connect to the server. Check your connection."
+    );
   }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    if (res.status === 429) {
+      throw new NgoAuthError(
+        "Too many attempts. Wait a few minutes and try again."
+      );
+    }
+    // A suspended or rejected organisation is told so; anything else is the
+    // server's own deliberately uniform "wrong credentials" answer.
+    throw new NgoAuthError(
+      res.status === 403 && typeof data?.detail === "string"
+        ? data.detail
+        : WRONG
+    );
+  }
+  const challenge = mfaChallengeFrom(data);
+  if (challenge) return { status: "mfa_required", challenge };
+  return { status: "signed_in", session: await accept(data) };
+}
+
+/** The second step: the app's code (or a recovery code) finishes the sign-in. */
+export async function completeNgoMfa(
+  challenge: MfaChallenge,
+  input: MfaInput
+): Promise<NgoSession> {
+  return accept(
+    (await verifyMfa(challenge, input)) as Parameters<typeof accept>[0]
+  );
+}
+
+/** The signed-in NGO account, or null when there is none (or it is not an NGO's). */
+export async function fetchNgoSession(): Promise<NgoSession | null> {
+  try {
+    const user = await authJson<NgoUserPayload>("/api/auth/me/");
+    return user.portal === "ngo" ? sessionFromUser(user) : null;
+  } catch (err) {
+    if (err instanceof SessionExpiredError) return null;
+    throw err;
+  }
+}
+
+/** Ends the session on the server, then forgets everything this tab holds. */
+export async function signOutNgo(): Promise<void> {
+  await logout();
+  clearAccessToken();
+  clearQueryCache();
 }

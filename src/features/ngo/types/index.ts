@@ -1,14 +1,24 @@
 export interface NgoSession {
+  /** The signed-in member's own id, to tell which tasks are theirs. */
+  userId: string;
   email: string;
   organizationName: string;
   displayName: string;
+  /** `ngo_admin` or `ngo_coordinator`. */
+  roleCode: string;
+  /** "Verified by MomCare" once the organisation is verified; otherwise null. */
+  badge: string | null;
 }
 
+/** The overview's counts, as the NGO API reports them. */
 export interface NgoDashboardSummary {
-  activePrograms: number;
-  registeredBeneficiaries: number;
-  reportsAvailable: number;
-  unreadMessages: number;
+  loansOpen: number;
+  loansDueThisWeek: number;
+  tasksOpen: number;
+  tasksOverdue: number;
+  membersActive: number;
+  invitesPending: number;
+  applicationsAwaitingBand: number;
 }
 
 export type BandStatus =
@@ -20,18 +30,15 @@ export type BandStatus =
   | "returned"
   | "retired";
 
-export type BandEventType =
-  | "added"
-  | "allocated"
-  | "recall_requested"
-  | "returned"
-  | "restocked"
-  | "retired";
+/** The API's event code; unknown codes fall back to its own `typeLabel`. */
+export type BandEventType = string;
 
 export interface BandEvent {
   id: string;
   at: string;
   type: BandEventType;
+  /** The server's own wording for the event, when it sent one. */
+  typeLabel: string | null;
   note: string;
 }
 
@@ -67,4 +74,20 @@ export interface NgoBandSummary {
   deployed: number;
   needsAttention: number;
   pendingApplications: number;
+}
+
+export type SubsidyLevel = "full" | "partial" | "standard";
+
+export const SUBSIDY_LEVELS: { value: SubsidyLevel; label: string }[] = [
+  { value: "standard", label: "Standard" },
+  { value: "partial", label: "Partly subsidised" },
+  { value: "full", label: "Fully subsidised" },
+];
+
+/** Lending a band in stock to a hospital. Tracking only: no money moves through MomCare. */
+export interface LendInput {
+  organization: string;
+  subsidy_level: SubsidyLevel;
+  due_back_on: string;
+  note: string;
 }

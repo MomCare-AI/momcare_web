@@ -6,14 +6,17 @@ import {
   activateSummaryTemplate,
   createSummaryTemplate,
   getAIProviderConfig,
+  listAvailableModels,
   listSummaryTemplates,
   reviewSummaryTemplate,
+  updateAIProviderConfig,
 } from "../api";
 
 export const platformAIKeys = {
   templates: (page: number) =>
     ["platform-ai", "summary-templates", page] as const,
   config: ["platform-ai", "config"] as const,
+  models: ["platform-ai", "available-models"] as const,
 };
 
 export function useSummaryTemplates(page = 1) {
@@ -60,6 +63,26 @@ export function useActivateSummaryTemplate() {
       queryClient.invalidateQueries({
         queryKey: ["platform-ai", "summary-templates"],
       });
+    },
+  });
+}
+
+/** Fetched only while the picker is open: the catalogue is large and always read fresh. */
+export function useAvailableModels(enabled: boolean) {
+  return useQuery({
+    queryKey: platformAIKeys.models,
+    queryFn: listAvailableModels,
+    enabled,
+    staleTime: 0,
+  });
+}
+
+export function useUpdateAIProviderConfig() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updateAIProviderConfig,
+    onSuccess: (config) => {
+      queryClient.setQueryData(platformAIKeys.config, config);
     },
   });
 }

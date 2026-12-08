@@ -1,16 +1,73 @@
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 
-import { listNgoApplications } from "../api/registerNgo";
+import {
+  renderWithClient,
+  resetNgoTestState,
+} from "@/features/ngo/testing/render";
+import { stubNgoApi, type StubRoute } from "@/features/ngo/testing/stubNgoApi";
+
 import NgoWizard from "./NgoWizard";
 
-afterEach(cleanup);
+resetNgoTestState();
+
+const area = (
+  id: number,
+  name: string,
+  level: 1 | 2,
+  parent: number | null
+) => ({
+  id,
+  name,
+  level,
+  country_code: "PK",
+  parent_id: parent,
+});
+
+/** The platform's own reference rows, as `/api/meta/admin-areas/` sends them. */
+const AREAS: Record<string, unknown[]> = {
+  "1:": [
+    area(11, "Punjab", 1, null),
+    area(12, "Islamabad Capital Territory", 1, null),
+  ],
+  "2:11": [area(112, "Lahore", 2, 11), area(113, "Multan", 2, 11)],
+  "2:12": [area(121, "Islamabad", 2, 12)],
+};
+
+const SUBMIT = "POST /api/ngo-applications/";
+
+function stubRegistration(submit?: StubRoute) {
+  return stubNgoApi({
+    "GET /api/meta/admin-areas/": (req) => ({
+      body: {
+        results:
+          AREAS[
+            `${req.search.get("level")}:${req.search.get("parent") ?? ""}`
+          ] ?? [],
+      },
+    }),
+    [SUBMIT]: submit ?? {
+      status: 201,
+      body: {
+        id: "n1",
+        status: "pending",
+        name: "Helping Hands Foundation",
+        email: "info@helpinghands.org",
+        documents: ["registration_certificate", "authorization_letter"],
+      },
+    },
+  });
+}
+
+/** The province list arrives from the server, so wait for it before choosing. */
+async function chooseProvince(name: string) {
+  const option = await screen.findByRole("option", { name });
+  set(/province/i, (option as HTMLOptionElement).value);
+}
+async function chooseDistrict(name: string) {
+  const option = await screen.findByRole("option", { name });
+  set(/district/i, (option as HTMLOptionElement).value);
+}
 
 const byLabel = (re: RegExp) => screen.getByLabelText(re);
 const set = (re: RegExp, value: string) =>
@@ -27,14 +84,14 @@ const onStep = async (n: number, firstField: RegExp) => {
   await screen.findByLabelText(firstField);
 };
 
-function fillStep1() {
+async function fillStep1() {
   set(/organization name/i, "Helping Hands Foundation");
   set(/official email/i, "info@helpinghands.org");
   set(/official phone/i, "+92 300 1234567");
-  set(/province/i, "Punjab");
-  set(/district/i, "Lahore");
+  await chooseProvince("Punjab");
+  await chooseDistrict("Lahore");
   set(/official address/i, "12 Canal Road, Lahore");
-  fireEvent.click(screen.getByRole("button", { name: "Punjab" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Punjab" }));
 }
 
 function fillStep2() {
@@ -62,7 +119,8 @@ function fillStep3(container: HTMLElement) {
 
 describe("NgoWizard", () => {
   it("uses the shared registration shell: four steps and a counter", () => {
-    render(<NgoWizard />);
+    stubRegistration();
+    renderWithClient(<NgoWizard />);
     for (const label of [
       "Organization",
       "Registration",
@@ -75,7 +133,8 @@ describe("NgoWizard", () => {
   });
 
   it("blocks step 1 until required fields validate", async () => {
-    render(<NgoWizard />);
+    stubRegistration();
+    renderWithClient(<NgoWizard />);
     next();
     expect(
       await screen.findByText("Organization name is required.")
@@ -83,22 +142,51 @@ describe("NgoWizard", () => {
     expect(screen.getByText("Step 1 of 4")).toBeTruthy();
   });
 
-  it("makes the district depend on the province", async () => {
-    render(<NgoWizard />);
+  it("offers the server's provinces, and districts only for the one chosen", async () => {
+    const { calls } = stubRegistration();
+    renderWithClient(<NgoWizard />);
     const district = byLabel(/district/i) as HTMLSelectElement;
     expect(district.disabled).toBe(true);
 
-    set(/province/i, "Islamabad Capital Territory");
+    await chooseProvince("Islamabad Capital Territory");
     await waitFor(() => expect(district.disabled).toBe(false));
-    expect(Array.from(district.options).map((o) => o.value)).toContain(
+    expect(Array.from(district.options).map((o) => o.textContent)).toContain(
       "Islamabad"
     );
+    expect(
+      Array.from(district.options).map((o) => o.textContent)
+    ).not.toContain("Lahore");
+    const districtCall = calls.find((c) => c.search.get("level") === "2");
+    expect(districtCall?.search.get("country")).toBe("PK");
+    expect(districtCall?.search.get("parent")).toBe("12");
+  });
+
+  it("clears the district when the province changes", async () => {
+    stubRegistration();
+    renderWithClient(<NgoWizard />);
+    await chooseProvince("Punjab");
+    await chooseDistrict("Lahore");
+    expect((byLabel(/district/i) as HTMLSelectElement).value).toBe("112");
+
+    await chooseProvince("Islamabad Capital Territory");
+    expect((byLabel(/district/i) as HTMLSelectElement).value).toBe("");
+  });
+
+  it("says so when the provinces cannot be loaded", async () => {
+    stubNgoApi({
+      "GET /api/meta/admin-areas/": { status: 500, body: {} },
+    });
+    renderWithClient(<NgoWizard />);
+    expect(
+      await screen.findByText(/provinces could not be loaded/i)
+    ).toBeTruthy();
   });
 
   it("walks all four steps, requires documents and consent, then submits", async () => {
-    const { container } = render(<NgoWizard />);
+    const { calls } = stubRegistration();
+    const { container } = renderWithClient(<NgoWizard />);
 
-    fillStep1();
+    await fillStep1();
     next();
     await onStep(2, /registration authority/i);
 
@@ -146,16 +234,69 @@ describe("NgoWizard", () => {
       await screen.findByText("Application submitted", {}, { timeout: 3000 })
     ).toBeTruthy();
 
-    // Stored as PENDING, with documents recorded by name only.
-    const [app] = await listNgoApplications();
-    expect(app.status).toBe("pending");
-    expect(app.documents).toHaveLength(2);
-    expect(app.documents.every((d) => d.status === "pending")).toBe(true);
+    // What the server was sent: one multipart application, ids not names, one file per type.
+    const sent = calls.filter((c) => c.method === "POST");
+    expect(sent).toHaveLength(1);
+    const form = sent[0].body as FormData;
+    expect(form.get("name")).toBe("Helping Hands Foundation");
+    expect(form.get("country_code")).toBe("PK");
+    expect(form.get("admin1")).toBe("11");
+    expect(form.get("admin2")).toBe("112");
+    expect(form.get("rep_national_id")).toBe("35202-1234567-1");
+    expect(form.get("declaration_accepted")).toBe("true");
+    expect(JSON.parse(String(form.get("service_areas")))).toEqual([
+      { admin1: 11, admin2: null },
+    ]);
+    expect((form.get("registration_certificate") as File).name).toBe(
+      "registration.pdf"
+    );
+    expect((form.get("authorization_letter") as File).name).toBe(
+      "authorization.pdf"
+    );
+    // No sign-in is involved: a public call with no credentials.
+    expect(form.get("password")).toBeNull();
+  }, 30_000);
+
+  it("shows the server's refusal beside the field it is about, and lets her try again", async () => {
+    stubRegistration({
+      status: 400,
+      body: { rep_email: ["That email already belongs to another account."] },
+    });
+    const { container } = renderWithClient(<NgoWizard />);
+    await fillStep1();
+    next();
+    await onStep(2, /registration authority/i);
+    fillStep2();
+    next();
+    await onStep(3, /full name/i);
+    fillStep3(container);
+    next();
+    await screen.findByText("Check everything before you submit");
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(
+      screen.getByRole("button", { name: /submit registration/i })
+    );
+
+    expect(
+      await screen.findByText(
+        "Representative email: That email already belongs to another account."
+      )
+    ).toBeTruthy();
+    // Still on the review step with everything she entered.
+    expect(screen.getByText("Step 4 of 4")).toBeTruthy();
+    expect(
+      (
+        screen.getByRole("button", {
+          name: /submit registration/i,
+        }) as HTMLButtonElement
+      ).disabled
+    ).toBe(false);
   }, 30_000);
 
   it("lets the reviewer go back to edit a section", async () => {
-    const { container } = render(<NgoWizard />);
-    fillStep1();
+    stubRegistration();
+    const { container } = renderWithClient(<NgoWizard />);
+    await fillStep1();
     next();
     await onStep(2, /registration authority/i);
     fillStep2();

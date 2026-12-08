@@ -4,10 +4,22 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { usePathname } from "next/navigation";
 import {
+  Ambulance,
   BarChart3,
+  Bell,
+  CalendarClock,
+  CreditCard,
+  FlaskConical,
+  ArrowRightLeft,
+  ListChecks,
+  HeartHandshake,
+  HeartPulse,
   LayoutDashboard,
+  LifeBuoy,
   Search,
   ShieldCheck,
+  Upload,
+  UserX,
   UserCog,
   Watch,
 } from "lucide-react";
@@ -18,13 +30,17 @@ import {
 } from "@/core/api/authFetch";
 import { clearQueryCache } from "@/core/query/queryClient";
 import { useAlerts } from "@/features/alerts/hooks/useAlerts";
+import { useUnreadNotifications } from "@/features/notifications/hooks";
+import { useDashboardKpis } from "@/features/patients/hooks/usePatients";
 import { LocationScopeProvider } from "@/features/locations/LocationScopeContext";
+import { useLocations } from "@/features/locations/hooks/useLocations";
 import {
   useAuditLog,
   useCurrentUser,
   useOrganization,
   useRefreshPortal,
 } from "@/features/portal/hooks/usePortalData";
+import { AnnouncementsBanner } from "@/features/hospital-support/components/AnnouncementsBanner";
 import { AppHeader } from "./components/AppHeader";
 import { useIdleTimeout } from "@/shared/hooks/useIdleTimeout";
 import { IdleWarning } from "./components/IdleWarning";
@@ -52,6 +68,27 @@ const NAV: NavItem[] = [
   { href: "/dashboard/lookup", label: "Quick Lookup", Icon: Search },
   { href: "/dashboard/devices", label: "Devices", Icon: Watch },
   {
+    href: "/dashboard/appointments",
+    label: "Appointments",
+    Icon: CalendarClock,
+  },
+  { href: "/dashboard/tasks", label: "Tasks & handovers", Icon: ListChecks },
+  { href: "/dashboard/symptoms", label: "Symptom reports", Icon: HeartPulse },
+  {
+    href: "/dashboard/emergencies",
+    label: "Emergency transport",
+    Icon: Ambulance,
+  },
+  { href: "/dashboard/labs", label: "Lab reports", Icon: FlaskConical },
+  { href: "/dashboard/transfers", label: "Transfers", Icon: ArrowRightLeft },
+  {
+    href: "/dashboard/community-referrals",
+    label: "Community referrals",
+    Icon: HeartHandshake,
+  },
+  { href: "/dashboard/notifications", label: "Notifications", Icon: Bell },
+  { href: "/dashboard/support", label: "Support", Icon: LifeBuoy },
+  {
     href: "/dashboard/account-insights",
     label: "Account Insights",
     Icon: UserCog,
@@ -61,11 +98,30 @@ const NAV: NavItem[] = [
     label: "Executive Dashboard",
     Icon: BarChart3,
     adminOnly: true,
+    locationManagerToo: true,
   },
   {
     href: "/dashboard/governance",
     label: "System Governance",
     Icon: ShieldCheck,
+    adminOnly: true,
+  },
+  {
+    href: "/dashboard/billing",
+    label: "Plan & billing",
+    Icon: CreditCard,
+    adminOnly: true,
+  },
+  {
+    href: "/dashboard/bulk-import",
+    label: "Bulk onboarding",
+    Icon: Upload,
+    adminOnly: true,
+  },
+  {
+    href: "/dashboard/account-closures",
+    label: "Account closures",
+    Icon: UserX,
     adminOnly: true,
   },
 ];
@@ -177,6 +233,13 @@ export default function DashboardLayout({
   const orgQuery = useOrganization();
   const userQuery = useCurrentUser();
   const refresh = useRefreshPortal();
+  // Polled once a minute; a failure leaves the badge as it was.
+  const unread = useUnreadNotifications().data ?? 0;
+  // The hospital's own count of NGO referrals still waiting (null when the switch is off: no badge).
+  const pendingReferrals =
+    useDashboardKpis(null).data?.community_referrals_pending ?? 0;
+  // Who manages a branch decides whether the reports are theirs to open.
+  const locations = useLocations();
 
   const org = orgQuery.data;
   const user = userQuery.data;
@@ -193,9 +256,13 @@ export default function DashboardLayout({
       router.replace("/login?expired=1");
   }, [queryError, router]);
 
-  useEffect(() => {
+  // Close the mobile menu when the route changes. State is adjusted while
+  // rendering (React's pattern for "reset on prop change"), not in an effect.
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
     setMenuOpen(false);
-  }, [pathname]);
+  }
 
   const endSession = (destination: string) => {
     // Fire the server-side blacklist, but never wait on it: the refresh
@@ -255,11 +322,22 @@ export default function DashboardLayout({
     refresh: async () => refresh(),
   };
 
-  const visibleNav = NAV.filter((item) => {
+  const visibleNav = NAV.map((item) =>
+    item.href === "/dashboard/notifications"
+      ? { ...item, badge: unread }
+      : item.href === "/dashboard/community-referrals"
+        ? { ...item, badge: pendingReferrals }
+        : item
+  ).filter((item) => {
     // Hidden rather than disabled. A greyed-out link tells somebody only
     // that they are not trusted with it, without saying why.
     if (item.clinicalOnly && !value.isClinician) return false;
-    if (item.adminOnly && !value.isHospitalAdmin) return false;
+    if (item.adminOnly && !value.isHospitalAdmin) {
+      const managesBranch = (locations.data?.results ?? []).some(
+        (l) => l.is_active && l.location_manager === user.id
+      );
+      if (!(item.locationManagerToo && managesBranch)) return false;
+    }
     return true;
   });
 
@@ -299,7 +377,10 @@ export default function DashboardLayout({
               menuOpen={menuOpen}
               onToggleMenu={() => setMenuOpen((v) => !v)}
             />
-            <div className="mc-page">{children}</div>
+            <div className="mc-page">
+              <AnnouncementsBanner zone={org.timezone || null} />
+              {children}
+            </div>
             <IdleWarning
               secondsLeft={idle.secondsLeft}
               onStay={idle.stay}

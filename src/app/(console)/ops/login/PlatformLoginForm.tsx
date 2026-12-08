@@ -4,13 +4,30 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Lock, Mail, ShieldCheck } from "lucide-react";
 
-import { signInPlatformAdmin } from "@/features/platform-admin/services/platformSignIn";
+import { MfaError, type MfaChallenge, type MfaInput } from "@/core/api/mfa";
+import {
+  completePlatformMfa,
+  signInPlatformAdmin,
+} from "@/features/platform-admin/services/platformSignIn";
+import { MfaStep, type MfaStepTheme } from "@/shared/auth/MfaStep";
 
 const INPUT =
   "w-full pl-11 pr-4 py-3 rounded-xl border border-slate-700 bg-slate-900/60 text-slate-100 placeholder:text-slate-500 focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all";
 
+const MFA_THEME: MfaStepTheme = {
+  heading: "text-xl font-semibold text-slate-100 mb-2",
+  text: "text-sm text-slate-400",
+  input: `${INPUT} pl-4 tracking-widest`,
+  button:
+    "w-full rounded-xl bg-indigo-500 hover:bg-indigo-400 disabled:opacity-60 text-white font-semibold py-3 transition-colors",
+  link: "text-indigo-300 hover:text-indigo-200 font-medium",
+  error:
+    "rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3 text-sm text-red-300",
+};
+
 export function PlatformLoginForm() {
   const router = useRouter();
+  const [challenge, setChallenge] = useState<MfaChallenge | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -29,8 +46,9 @@ export function PlatformLoginForm() {
 
     setLoading(true);
     try {
-      await signInPlatformAdmin(email, password);
-      router.push("/platform");
+      const out = await signInPlatformAdmin(email, password);
+      if (out.status === "mfa_required") setChallenge(out.challenge);
+      else router.push("/platform");
     } catch (err) {
       setError(
         err instanceof TypeError
@@ -39,6 +57,22 @@ export function PlatformLoginForm() {
             ? err.message
             : "Invalid email or password."
       );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleCode = async (input: MfaInput) => {
+    if (!challenge) return;
+    setError(null);
+    setLoading(true);
+    try {
+      await completePlatformMfa(challenge, input);
+      router.push("/platform");
+    } catch (err) {
+      // A spent or expired token means the password step starts again.
+      if (err instanceof MfaError && err.restart) setChallenge(null);
+      setError(err instanceof Error ? err.message : "That code is not valid.");
     } finally {
       setLoading(false);
     }
@@ -61,72 +95,85 @@ export function PlatformLoginForm() {
           </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          <label className="block">
-            <span className="sr-only">Email address</span>
-            <div className="relative">
-              <Mail
-                size={17}
-                aria-hidden
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
-              />
-              <input
-                name="email"
-                type="email"
-                autoComplete="username"
-                placeholder="Email address"
-                className={INPUT}
-              />
-            </div>
-          </label>
+        {challenge ? (
+          <MfaStep
+            theme={MFA_THEME}
+            busy={loading}
+            error={error}
+            onSubmit={handleCode}
+            onBack={() => {
+              setChallenge(null);
+              setError(null);
+            }}
+          />
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <label className="block">
+              <span className="sr-only">Email address</span>
+              <div className="relative">
+                <Mail
+                  size={17}
+                  aria-hidden
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                />
+                <input
+                  name="email"
+                  type="email"
+                  autoComplete="username"
+                  placeholder="Email address"
+                  className={INPUT}
+                />
+              </div>
+            </label>
 
-          <label className="block">
-            <span className="sr-only">Password</span>
-            <div className="relative">
-              <Lock
-                size={17}
-                aria-hidden
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
-              />
-              <input
-                name="password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="current-password"
-                placeholder="Password"
-                className={`${INPUT} pr-11`}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-300"
+            <label className="block">
+              <span className="sr-only">Password</span>
+              <div className="relative">
+                <Lock
+                  size={17}
+                  aria-hidden
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                />
+                <input
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  placeholder="Password"
+                  className={`${INPUT} pr-11`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-300"
+                >
+                  {showPassword ? (
+                    <EyeOff size={17} aria-hidden />
+                  ) : (
+                    <Eye size={17} aria-hidden />
+                  )}
+                </button>
+              </div>
+            </label>
+
+            {error && (
+              <p
+                role="alert"
+                className="rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3 text-sm text-red-300"
               >
-                {showPassword ? (
-                  <EyeOff size={17} aria-hidden />
-                ) : (
-                  <Eye size={17} aria-hidden />
-                )}
-              </button>
-            </div>
-          </label>
+                {error}
+              </p>
+            )}
 
-          {error && (
-            <p
-              role="alert"
-              className="rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3 text-sm text-red-300"
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-xl bg-indigo-500 hover:bg-indigo-400 disabled:opacity-60 text-white font-semibold py-3 transition-colors"
             >
-              {error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-xl bg-indigo-500 hover:bg-indigo-400 disabled:opacity-60 text-white font-semibold py-3 transition-colors"
-          >
-            {loading ? "Signing in…" : "Sign in"}
-          </button>
-        </form>
+              {loading ? "Signing in…" : "Sign in"}
+            </button>
+          </form>
+        )}
       </div>
     </main>
   );

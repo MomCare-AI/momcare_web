@@ -1,39 +1,81 @@
+import { API_BASE } from "@/core/api/apiBase";
 import { validateDocumentFile } from "@/shared/registration/documents";
 
-import {
-  REQUIRED_DOCUMENT_TYPES,
-  type NgoApplication,
-  type NgoDocumentInput,
-} from "../types";
-import {
-  legalSchema,
-  orgInfoSchema,
-  representativeSchema,
-  type NgoRegistrationData,
-} from "../schemas";
+import { REQUIRED_DOCUMENT_TYPES, type NgoDocumentInput } from "../types";
+import type { NgoRegistrationData } from "../schemas";
 
-/**
- * DEMO ONLY: applications live in this module's memory. Ahmed's backend will
- * own storage; `submitNgoApplication` becomes a multipart POST and
- * `listNgoApplications` the admin list endpoint. Files are never kept: only
- * their name and size are recorded, so no identity document sits in the
- * browser.
- */
-let applications: NgoApplication[] = [];
-let nextId = 1;
+/** What the server says back when it accepts an application (nothing is created but a pending application). */
+export interface NgoSubmitResult {
+  id: string;
+  status: string;
+  name: string;
+  email: string;
+  documents: string[];
+}
 
-const delay = () => new Promise((r) => setTimeout(r, 400));
+/** The server's field names, in words a person would use. */
+const FIELD_LABEL: Record<string, string> = {
+  name: "Organization name",
+  email: "Official email",
+  phone: "Official phone",
+  website: "Website",
+  admin1: "Province",
+  admin2: "District",
+  address: "Official address",
+  registration_authority: "Registration authority",
+  registration_type: "Registration type",
+  registration_number: "Registration number",
+  registration_date: "Registration date",
+  registration_expiry_date: "Expiry date",
+  ntn: "NTN / tax number",
+  rep_name: "Representative name",
+  rep_national_id: "Representative CNIC",
+  rep_designation: "Representative designation",
+  rep_email: "Representative email",
+  rep_phone: "Representative phone",
+  service_areas: "Areas of operation",
+  declaration_accepted: "Declaration",
+  registration_certificate: "Registration certificate",
+  authorization_letter: "Authorization letter",
+  incorporation_certificate: "Incorporation certificate",
+  renewal_certificate: "Renewal certificate",
+  ntn_document: "NTN document",
+  other: "Supporting document",
+};
 
+const firstText = (value: unknown): string | null => {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return firstText(value[0]);
+  if (value && typeof value === "object") {
+    for (const v of Object.values(value)) {
+      const text = firstText(v);
+      if (text) return text;
+    }
+  }
+  return null;
+};
+
+/** One sentence from a refusal: the server's own words, led by the field they are about. */
+export function ngoApplicationError(body: unknown, status: number): string {
+  const b = (body ?? {}) as Record<string, unknown>;
+  if (typeof b.detail === "string" && b.detail) return b.detail;
+  for (const [field, value] of Object.entries(b)) {
+    const text = firstText(value);
+    if (!text) continue;
+    const label = FIELD_LABEL[field.replace(/\[\d+\]$/, "")];
+    return label ? `${label}: ${text}` : text;
+  }
+  return status === 429
+    ? "Too many attempts. Please wait a moment and try again."
+    : "Registration failed. Please try again.";
+}
+
+/** The public multipart application. It creates a pending application only: no account, no sign-in. */
 export async function submitNgoApplication(
   data: NgoRegistrationData,
   documents: NgoDocumentInput[]
-): Promise<NgoApplication> {
-  await delay();
-
-  // Stand-in for server-side validation: never trust the form alone.
-  orgInfoSchema.parse(data);
-  legalSchema.parse(data);
-  representativeSchema.parse(data);
+): Promise<NgoSubmitResult> {
+  // The server checks everything again; these catch an obvious gap before an upload.
   for (const type of REQUIRED_DOCUMENT_TYPES) {
     if (!documents.some((d) => d.type === type)) {
       throw new Error("Upload every required document before submitting.");
@@ -44,78 +86,52 @@ export async function submitNgoApplication(
     if (problem) throw new Error(`${d.file.name}: ${problem}`);
   }
 
-  const application: NgoApplication = {
-    id: `ngo-${nextId++}`,
-    status: "pending",
-    statusReason: null,
-    submittedAt: new Date().toISOString(),
-    organization: {
-      name: data.orgName,
-      email: data.orgEmail,
-      phone: data.orgPhone,
-      website: data.website,
-      province: data.province,
-      district: data.district,
-      address: data.address,
-      areasOfOperation: data.areasOfOperation,
-    },
-    legal: {
-      authority: data.authority,
-      type: data.registrationType,
-      registrationNumber: data.registrationNumber,
-      registrationDate: data.registrationDate,
-      expiryDate: data.expiryDate,
-      ntn: data.ntn,
-    },
-    representative: {
-      name: data.repName,
-      cnic: data.cnic,
-      designation: data.designation,
-      email: data.repEmail,
-      phone: data.repPhone,
-    },
-    documents: documents.map((d) => ({
-      id: d.id,
-      type: d.type,
-      fileName: d.file.name,
-      sizeBytes: d.file.size,
-      status: "pending",
-      rejectionReason: null,
-    })),
-    infoRequests: [],
-  };
-  applications = [application, ...applications];
-  return application;
-}
+  const form = new FormData();
+  const put = (key: string, value: string | number) =>
+    form.append(key, String(value));
 
-export async function listNgoApplications(): Promise<NgoApplication[]> {
-  await delay();
-  return applications;
-}
+  put("name", data.orgName);
+  put("email", data.orgEmail);
+  put("phone", data.orgPhone);
+  put("website", data.website);
+  put("country_code", "PK");
+  put("admin1", data.admin1);
+  put("admin2", data.admin2);
+  put("address", data.address);
+  put("registration_authority", data.authority);
+  put("registration_type", data.registrationType);
+  put("registration_number", data.registrationNumber);
+  put("registration_date", data.registrationDate);
+  if (data.expiryDate) put("registration_expiry_date", data.expiryDate);
+  put("ntn", data.ntn);
+  put("rep_name", data.repName);
+  put("rep_national_id", data.cnic);
+  put("rep_designation", data.designation);
+  put("rep_email", data.repEmail);
+  put("rep_phone", data.repPhone);
+  put(
+    "service_areas",
+    JSON.stringify(
+      data.serviceAreas.map((a) => ({ admin1: a.admin1, admin2: null }))
+    )
+  );
+  put("declaration_accepted", "true");
+  // Each file goes under its document type; the server keeps one per type.
+  for (const d of documents) form.append(d.type, d.file, d.file.name);
 
-// ── Hooks for the Platform Admin preview (DEMO ONLY) ─────────────────────
-// The admin screens read and update the same in-memory store the wizard
-// writes to, so an application submitted at /register/ngo shows up there.
-let seeded = false;
-
-/** Adds sample applications once; later calls do nothing. */
-export function seedDemoNgoApplications(items: NgoApplication[]): void {
-  if (seeded) return;
-  seeded = true;
-  applications = [...applications, ...items.map((a) => structuredClone(a))];
-}
-
-export function getNgoApplication(id: string): NgoApplication | undefined {
-  return applications.find((a) => a.id === id);
-}
-
-export function updateNgoApplication(
-  id: string,
-  change: (a: NgoApplication) => NgoApplication
-): NgoApplication {
-  const current = getNgoApplication(id);
-  if (!current) throw new Error("Application not found.");
-  const next = change(current);
-  applications = applications.map((a) => (a.id === id ? next : a));
-  return next;
+  let res: Response;
+  try {
+    // No Content-Type header: the browser adds the multipart boundary itself.
+    res = await fetch(`${API_BASE}/api/ngo-applications/`, {
+      method: "POST",
+      body: form,
+    });
+  } catch {
+    throw new Error(
+      "Could not reach the server. Check your connection and try again."
+    );
+  }
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error(ngoApplicationError(body, res.status));
+  return body as NgoSubmitResult;
 }

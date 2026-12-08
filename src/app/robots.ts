@@ -15,6 +15,7 @@ export default function robots(): MetadataRoute.Robots {
         "/forgot-password",
         "/invite/*",
         "/reset-password/*",
+        "/i-am-with-her",
       ],
     },
     sitemap: `${SITE_URL}/sitemap.xml`,

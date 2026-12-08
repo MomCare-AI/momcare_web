@@ -5,15 +5,29 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 
-import { NgoAuthError, signInNgo } from "../services/ngoAuth";
+import { MfaError, type MfaChallenge, type MfaInput } from "@/core/api/mfa";
+import { MfaStep, type MfaStepTheme } from "@/shared/auth/MfaStep";
+
+import { NgoAuthError, completeNgoMfa, signInNgo } from "../services/ngoAuth";
 
 const REMEMBERED_KEY = "momcare_ngo_remembered_email";
 const INPUT =
   "w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-teal-600 focus:border-transparent outline-none transition-all";
 
-/** The back face of the login card. Demo auth only — see services/ngoAuth. */
+const MFA_THEME: MfaStepTheme = {
+  heading: "text-2xl font-bold text-slate-900 mb-2",
+  text: "text-sm text-slate-500",
+  input: `${INPUT} pl-4 tracking-widest`,
+  button:
+    "w-full rounded-xl bg-teal-600 py-3.5 font-medium text-white shadow-sm transition-all duration-200 hover:bg-teal-700 hover:shadow disabled:bg-slate-300 disabled:cursor-progress",
+  link: "font-medium text-teal-600 hover:text-teal-700",
+  error: "rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700",
+};
+
+/** The back face of the login card. Signs in through the platform login. */
 export function NgoLoginForm() {
   const router = useRouter();
+  const [challenge, setChallenge] = useState<MfaChallenge | null>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -50,7 +64,12 @@ export function NgoLoginForm() {
     }
     setLoading(true);
     try {
-      await signInNgo(email, password);
+      const out = await signInNgo(email, password);
+      if (out.status === "mfa_required") {
+        setChallenge(out.challenge);
+        setLoading(false);
+        return;
+      }
       router.push("/ngo/dashboard");
     } catch (err) {
       setError(
@@ -59,6 +78,36 @@ export function NgoLoginForm() {
       setLoading(false);
     }
   };
+
+  const handleCode = async (input: MfaInput) => {
+    if (!challenge) return;
+    setError(null);
+    setLoading(true);
+    try {
+      await completeNgoMfa(challenge, input);
+      router.push("/ngo/dashboard");
+    } catch (err) {
+      // A spent or expired token means the password step starts again.
+      if (err instanceof MfaError && err.restart) setChallenge(null);
+      setError(err instanceof Error ? err.message : "That code is not valid.");
+      setLoading(false);
+    }
+  };
+
+  if (challenge) {
+    return (
+      <MfaStep
+        theme={MFA_THEME}
+        busy={loading}
+        error={error}
+        onSubmit={handleCode}
+        onBack={() => {
+          setChallenge(null);
+          setError(null);
+        }}
+      />
+    );
+  }
 
   return (
     <form

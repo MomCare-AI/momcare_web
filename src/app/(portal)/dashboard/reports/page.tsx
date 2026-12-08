@@ -39,6 +39,13 @@ import {
 } from "@/features/reports/lib/aggregate";
 import { downloadCsv, toCsv, type CsvColumn } from "@/shared/lib/exportCsv";
 import { formatDateTime } from "@/shared/lib/formatDateTime";
+import { useLocations } from "@/features/locations/hooks/useLocations";
+import {
+  SERVER_TABS,
+  ServerReportPane,
+  type ServerTab,
+} from "@/features/reports/server/components/ServerReports";
+import type { BranchOption } from "@/features/reports/server/components/PeriodBar";
 import { usePortal } from "../portal";
 import { usePageTitle } from "@/hooks/usePageTitle";
 
@@ -87,7 +94,14 @@ function ExportButton<T>({
   );
 }
 
-type Tab = "clinical" | "care-team" | "alerts";
+type Tab = "clinical" | "care-team" | "alerts" | ServerTab;
+
+/** The three tabs built in the browser from the whole roster; hospital administrators only. */
+const ADMIN_TABS: { id: Tab; label: string }[] = [
+  { id: "clinical", label: "Clinical Overview" },
+  { id: "care-team", label: "Care Team" },
+  { id: "alerts", label: "Alerts & Escalation" },
+];
 
 function formatMinutes(minutes: number | null): string {
   if (minutes === null) return "—";
@@ -99,55 +113,71 @@ function formatMinutes(minutes: number | null): string {
 
 export default function ReportsPage() {
   usePageTitle("Executive Dashboard");
-  const { isHospitalAdmin } = usePortal();
+  const { isHospitalAdmin, user } = usePortal();
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>("clinical");
+  const locations = useLocations();
+  const [tab, setTab] = useState<Tab | null>(null);
 
-  // This page is for hospital admins only; anyone else who reaches it by
+  // A hospital administrator reads the whole hospital. A location manager
+  // reads only the branches they manage (the server decides; this only
+  // decides what is worth showing). Anyone else who reaches this page by
   // typing the address is sent back to the dashboard.
+  const every = locations.data?.results ?? [];
+  const managed = every.filter(
+    (l) => l.is_active && l.location_manager === user.id
+  );
+  const isManager = managed.length > 0;
+  const allowed = isHospitalAdmin || isManager;
+  const deciding = !isHospitalAdmin && locations.isPending;
+
   useEffect(() => {
-    if (!isHospitalAdmin) router.replace("/dashboard");
-  }, [isHospitalAdmin, router]);
-  if (!isHospitalAdmin) return null;
+    if (!deciding && !allowed) router.replace("/dashboard");
+  }, [deciding, allowed, router]);
+
+  if (deciding) return <RowSkeleton count={3} />;
+  if (!allowed) return null;
+
+  const branches: BranchOption[] = (isHospitalAdmin ? every : managed).map(
+    (l) => ({ id: l.id, name: l.is_active ? l.name : `${l.name} (inactive)` })
+  );
+  const tabs: { id: Tab; label: string }[] = isHospitalAdmin
+    ? [...ADMIN_TABS, ...SERVER_TABS]
+    : SERVER_TABS;
+  const current: Tab = tab ?? tabs[0].id;
+  const serverTab = SERVER_TABS.some((t) => t.id === current)
+    ? (current as ServerTab)
+    : null;
 
   return (
     <>
       <div className="mc-tabs" role="tablist" aria-label="Report section">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "clinical"}
-          aria-current={tab === "clinical" ? "page" : undefined}
-          className="mc-tab"
-          onClick={() => setTab("clinical")}
-        >
-          Clinical Overview
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "care-team"}
-          aria-current={tab === "care-team" ? "page" : undefined}
-          className="mc-tab"
-          onClick={() => setTab("care-team")}
-        >
-          Care Team
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "alerts"}
-          aria-current={tab === "alerts" ? "page" : undefined}
-          className="mc-tab"
-          onClick={() => setTab("alerts")}
-        >
-          Alerts &amp; Escalation
-        </button>
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={current === t.id}
+            aria-current={current === t.id ? "page" : undefined}
+            className="mc-tab"
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
-      {tab === "clinical" && <ClinicalOverviewTab />}
-      {tab === "care-team" && <CareTeamTab isHospitalAdmin={isHospitalAdmin} />}
-      {tab === "alerts" && <AlertsTab />}
+      {current === "clinical" && <ClinicalOverviewTab />}
+      {current === "care-team" && (
+        <CareTeamTab isHospitalAdmin={isHospitalAdmin} />
+      )}
+      {current === "alerts" && <AlertsTab />}
+      {serverTab && (
+        <ServerReportPane
+          tab={serverTab}
+          branches={branches}
+          isHospitalAdmin={isHospitalAdmin}
+        />
+      )}
     </>
   );
 }

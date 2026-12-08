@@ -4,7 +4,7 @@ import { memo } from "react";
 import Link from "next/link";
 
 import { usePrefetchApplication } from "../hooks/usePlatformAdmin";
-import type { OrgRow } from "../types";
+import type { ApplicationRow } from "../types";
 import { fmtDate } from "./format";
 import { StatusBadge, TypeChip } from "./StatusBadge";
 
@@ -13,7 +13,11 @@ import { StatusBadge, TypeChip } from "./StatusBadge";
  * page's data when the row is hovered, focused or touched so opening it is
  * instant. Memoised so typing in a search box does not re-render every row.
  */
-export const OrgRowItem = memo(function OrgRowItem({ row }: { row: OrgRow }) {
+export const OrgRowItem = memo(function OrgRowItem({
+  row,
+}: {
+  row: ApplicationRow;
+}) {
   const prefetch = usePrefetchApplication();
   const warm = () => void prefetch(row.type, row.id);
 
@@ -40,11 +44,12 @@ export const OrgRowItem = memo(function OrgRowItem({ row }: { row: OrgRow }) {
           <TypeChip type={row.type} />
         </div>
         <div className="mc-row-meta">
-          {row.location} · {row.identifier} · Submitted{" "}
-          {fmtDate(row.submittedAt)}
+          {[row.location, row.identifier].filter(Boolean).join(" · ")}
+          {(row.location || row.identifier) && " · "}Submitted{" "}
+          {fmtDate(row.submitted_at)}
         </div>
       </div>
-      <StatusBadge group={row.group} label={row.statusLabel} />
+      <StatusBadge group={row.group} label={row.status_label} />
     </Link>
   );
 });

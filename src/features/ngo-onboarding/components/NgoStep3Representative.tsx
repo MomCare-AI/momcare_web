@@ -241,8 +241,9 @@ export default function NgoStep3Representative({
             file={null}
             onChange={(f) =>
               f &&
+              // One file per document type: the server keeps a single file for each.
               onDocumentsChange([
-                ...documents,
+                ...documents.filter((x) => x.type !== extraType),
                 { id: newId(), type: extraType, file: f },
               ])
             }

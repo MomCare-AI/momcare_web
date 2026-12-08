@@ -418,6 +418,18 @@ body::-webkit-scrollbar-thumb:hover {
   gap: 1px;
   padding: 0 10px;
   min-height: 0;
+  /* The list is long (admins see 20 or so pages) and the window may be short:
+     the menu scrolls inside its own box. Without this the items that did not
+     fit spilled out of the box and were drawn over the footer (the name card,
+     Settings and Logout). */
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+}
+/* Items keep their height when the box is short, so they scroll instead of squashing. */
+.mc-sidebar-nav > * {
+  flex-shrink: 0;
 }
 
 .mc-sidebar-navitem {
@@ -477,6 +489,20 @@ body::-webkit-scrollbar-thumb:hover {
 .mc-sidebar-navitem-label {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.mc-sidebar-badge {
+  margin-left: auto;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--c-critical);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .mc-sidebar-navitem-danger:hover {
   background: rgba(217, 104, 95, 0.28);
@@ -1431,11 +1457,52 @@ a.mc-kpi:hover {
 .mc-btn-ghost:hover {
   background: var(--c-ground);
 }
+
+/* The button that confirms something that cannot be undone (cancel a case,
+   close an account, void a check). Used on its own it is a solid red button;
+   it only had a `:hover` rule before, so every place that used it alone drew
+   bare text. Kept above `.mc-btn-sm` so a small one still gets small padding. */
+.mc-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: var(--r-control);
+  border: 1px solid var(--c-critical);
+  background: var(--c-critical);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+.mc-btn-danger:hover:not(:disabled) {
+  background: var(--c-critical-text);
+  border-color: var(--c-critical-text);
+}
+.mc-btn-danger:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .mc-btn-sm {
   padding: 6px 12px;
   font-size: 12.5px;
 }
-.mc-btn-danger:hover {
+
+/* Beside `.mc-btn-ghost` it stays the quiet button and only turns red when
+   pointed at: a delete link in a list is not a confirmation. */
+.mc-btn-ghost.mc-btn-danger {
+  border-color: var(--c-border-control);
+  background: var(--c-card);
+  color: var(--c-ink);
+}
+.mc-btn-ghost.mc-btn-danger:hover:not(:disabled) {
+  background: var(--c-ground);
   border-color: var(--c-high);
   color: var(--c-high);
 }
@@ -1494,6 +1561,30 @@ a.mc-kpi:hover {
   gap: 7px;
 }
 
+/* The short names most feature screens use for the same parts of a row, and
+   `mc-meta` for any small muted line in a dialog. None of these had a rule, so
+   a row's title was not bold, its detail line was body-sized, and the text
+   block did not push the buttons to the right. Same look as `mc-row-*`. */
+.mc-row .mc-main {
+  flex: 1;
+  min-width: 170px;
+}
+.mc-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.mc-meta {
+  font-size: 12.5px;
+  color: var(--c-faint);
+  margin-top: 2px;
+}
+/* A unit beside a label: "Systolic (mmHg)". */
+.mc-unit {
+  font-weight: 400;
+  color: var(--c-faint);
+}
+
 /* ── Definition pairs ────────────────────────────────────────────────── */
 .mc-pairs {
   display: grid;
@@ -1544,6 +1635,11 @@ a.mc-kpi:hover {
   transition:
     border-color 0.16s ease,
     box-shadow 0.16s ease;
+}
+/* A compact field, for a number sitting inside a table cell or a small panel. */
+.mc-input.mc-input-sm {
+  padding: 6px 10px;
+  font-size: 13px;
 }
 .mc-input::placeholder {
   color: var(--c-faint);
@@ -3091,6 +3187,11 @@ select.mc-input {
     flex-direction: row;
     flex-wrap: wrap;
     gap: 4px 14px;
+    /* `flex: none` sized this to its widest single line (about 530px), so it
+       never wrapped and the card's `overflow: hidden` cut off the end of it —
+       including "No clinician". Take the row's own width so it can wrap. */
+    flex: 1 1 100%;
+    min-width: 0;
   }
 }
 
@@ -3356,6 +3457,13 @@ a.mc-kpi:hover,
   }
   .mc-kpi-roster-row .mc-kpi-tile {
     width: 100%;
+  }
+  /* `align-items: stretch` above would stretch the bell's wrapper across the
+     whole row. The badge and the dropdown both anchor to that wrapper's
+     right edge, so the badge floated away from the bell. Let the wrapper
+     shrink to the bell and keep it at the far right, as on a wide screen. */
+  .mc-kpi-roster-row .mc-bell-wrap {
+    align-self: flex-end;
   }
 }
 

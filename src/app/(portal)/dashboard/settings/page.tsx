@@ -8,6 +8,8 @@ import { clearQueryCache } from "@/core/query/queryClient";
 import { checkPassword } from "@/shared/lib/validation";
 import { usePortal } from "../portal";
 import { useStaffList } from "@/features/staff/hooks/useStaff";
+import { MfaPanel } from "@/features/security/components/MfaPanel";
+import { SessionsPanel } from "@/features/security/components/SessionsPanel";
 import { StaffCredentialsPanel } from "@/features/staff/components/StaffCredentialsPanel";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { Pair } from "@/shared/ui/Pair";
@@ -39,7 +41,7 @@ function firstMessage(value: unknown): string | null {
 
 export default function SettingsPage() {
   usePageTitle("Settings");
-  const { user, org } = usePortal();
+  const { user, org, isHospitalAdmin } = usePortal();
   // Reuses the same cached query the Staff page uses - free for anyone
   // who's already visited it this session, and cheap enough regardless.
   const staffQuery = useStaffList();
@@ -270,6 +272,10 @@ export default function SettingsPage() {
           </div>
         </form>
       </Card>
+
+      <SessionsPanel />
+
+      {isHospitalAdmin && <MfaPanel />}
     </>
   );
 }

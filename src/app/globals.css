@@ -101,6 +101,15 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* A native file input is as wide as its button plus the chosen file's name,
+   and inside a flex or grid row it will not shrink below that. On a phone the
+   ID-card picker on the enrol form pushed the whole page wider than the
+   screen. Let it shrink to its container; the file name is cut off instead. */
+input[type="file"] {
+  max-width: 100%;
+  min-width: 0;
+}
+
 /* â”€â”€ Keyframes â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 @keyframes float {
   0%,

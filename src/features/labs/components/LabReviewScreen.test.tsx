@@ -1,0 +1,396 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+
+import {
+  renderWithClient,
+  resetNgoTestState,
+} from "@/features/ngo/testing/render";
+import { stubNgoApi } from "@/features/ngo/testing/stubNgoApi";
+
+import { DETAIL, RESULT } from "../testing/labs";
+import type { LabReviewDetail } from "../types";
+import { LabReviewScreen, nameLooksDifferent } from "./LabReviewScreen";
+
+resetNgoTestState();
+
+const GET = "GET /api/lab-reviews/r1/";
+const PATCH = "PATCH /api/lab-reviews/r1/";
+const VERIFY = "POST /api/lab-reviews/r1/verify/";
+const REJECT = "POST /api/lab-reviews/r1/reject/";
+
+const show = (detail: LabReviewDetail = DETAIL, canDecide = true) =>
+  renderWithClient(<LabReviewScreen id="r1" canDecide={canDecide} />);
+
+describe("name check", () => {
+  it("flags a report whose name shares no word with hers", () => {
+    expect(nameLooksDifferent("Ayesha Bibi", "Sana Malik")).toBe(true);
+    expect(nameLooksDifferent("Ayesha Bibi", "Mrs. Ayesha")).toBe(false);
+    expect(nameLooksDifferent("Ayesha Bibi", null)).toBe(false);
+    expect(nameLooksDifferent("Ayesha Bibi", "")).toBe(false);
+  });
+});
+
+describe("reviewing a report", () => {
+  it("puts the photo beside the values, with what was printed and what to double-check", async () => {
+    stubNgoApi({ [GET]: { body: DETAIL } });
+    show();
+
+    const img = (await screen.findByAltText(
+      "The lab report as uploaded"
+    )) as HTMLImageElement;
+    expect(img.src).toBe("https://files.example/lab.png?token=t");
+    expect(screen.getByText(/The link works for 5 minutes/)).toBeTruthy();
+
+    expect(
+      (screen.getByLabelText(/Collected on/) as HTMLInputElement).value
+    ).toBe("2026-12-05");
+    expect(
+      (
+        screen.getByLabelText("Value", {
+          selector: "#lab-v-0",
+        }) as HTMLInputElement
+      ).value
+    ).toBe("10.2");
+    expect(
+      screen.getByText(/Check this one: unit not read; assumed mmol\/L\./)
+    ).toBeTruthy();
+    expect(screen.getByText(/Printed as 5.2 mmol\/L/)).toBeTruthy();
+    expect(screen.queryByText(/does not match/)).toBeNull();
+  });
+
+  it("warns when the name on the report is not hers", async () => {
+    stubNgoApi({
+      [GET]: { body: { ...DETAIL, name_on_report: "Sana Malik" } },
+    });
+    show();
+    expect(
+      await screen.findByText(
+        /The name on the report \(Sana Malik\) does not match Ayesha Bibi/
+      )
+    ).toBeTruthy();
+  });
+
+  it("links a PDF instead of drawing it", async () => {
+    stubNgoApi({
+      [GET]: {
+        body: {
+          ...DETAIL,
+          file_link: {
+            ...DETAIL.file_link!,
+            mime_type: "application/pdf",
+            filename: "lab.pdf",
+          },
+        },
+      },
+    });
+    show();
+    const link = await screen.findByRole("link", {
+      name: "Open lab.pdf in a new tab",
+    });
+    expect(link.getAttribute("rel")).toContain("noopener");
+    expect(screen.queryByAltText("The lab report as uploaded")).toBeNull();
+  });
+
+  it("tells her it is still being read, and when it could not be", async () => {
+    stubNgoApi({
+      [GET]: {
+        body: {
+          ...DETAIL,
+          extraction_status: "queued",
+          fields: { results: [] },
+        },
+      },
+    });
+    const first = show();
+    expect(await screen.findByText(/still being read/)).toBeTruthy();
+    first.unmount();
+
+    stubNgoApi({
+      [GET]: {
+        body: {
+          ...DETAIL,
+          extraction_status: "failed",
+          fields: { results: [] },
+          extraction: {
+            ...DETAIL.extraction!,
+            status: "failed",
+            error: "The image is too blurry.",
+          },
+        },
+      },
+    });
+    show();
+    expect(
+      await screen.findByText(
+        /The image is too blurry\. Type the values from the photo\./
+      )
+    ).toBeTruthy();
+  });
+
+  it("verifies exactly what is on the screen, corrections included", async () => {
+    const { calls } = stubNgoApi({
+      [GET]: { body: DETAIL },
+      [VERIFY]: {
+        body: {
+          ...DETAIL,
+          status: "verified",
+          results: [RESULT],
+          reading: {
+            id: "v1",
+            recorded_at: "2026-12-05T09:00:00Z",
+            hemoglobin: "10.5",
+            blood_glucose: null,
+            glucose_context: "",
+            risk_assessment_id: "ra1",
+            final_risk_level: "Medium",
+          },
+          reading_note: "",
+        },
+      },
+    });
+    show();
+    fireEvent.change(
+      await screen.findByLabelText("Value", { selector: "#lab-v-0" }),
+      { target: { value: "10.5" } }
+    );
+    fireEvent.change(screen.getByLabelText("Unit", { selector: "#lab-u-1" }), {
+      target: { value: "mmol/L" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Verify and add to her record" })
+    );
+
+    expect(
+      await screen.findByText("1 result is now on her record.")
+    ).toBeTruthy();
+    expect(screen.getByText(/risk is Medium/)).toBeTruthy();
+
+    const body = calls.find((c) => c.method === "POST")?.body as {
+      collected_on: string;
+      results: {
+        analyte: string;
+        value: string;
+        unit: string;
+        reference_low: string | null;
+        original_unit: string | null;
+      }[];
+    };
+    expect(body.collected_on).toBe("2026-12-05");
+    expect(body.results[0]).toMatchObject({
+      analyte: "hemoglobin",
+      value: "10.5",
+      unit: "g/dL",
+      reference_low: "11.5",
+      original_unit: "g/dL",
+    });
+    expect(body.results[1]).toMatchObject({
+      analyte: "fasting_glucose",
+      unit: "mmol/L",
+      reference_low: null,
+    });
+  });
+
+  it("explains why a value was not added to her readings", async () => {
+    stubNgoApi({
+      [GET]: { body: DETAIL },
+      [VERIFY]: {
+        body: {
+          ...DETAIL,
+          status: "verified",
+          results: [RESULT],
+          reading: null,
+          reading_note:
+            "Collected before this pregnancy, so stored as results only.",
+        },
+      },
+    });
+    show();
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Verify and add to her record",
+      })
+    );
+    expect(await screen.findByText(/stored as results only/)).toBeTruthy();
+  });
+
+  it("shows the server's complaint under the row it is about, and under the date", async () => {
+    stubNgoApi({
+      [GET]: { body: DETAIL },
+      [VERIFY]: {
+        status: 400,
+        body: {
+          "results[0].value": "Hemoglobin must be between 2 and 25 g/dL.",
+          collected_on: "The collection date cannot be in the future.",
+        },
+      },
+    });
+    show();
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Verify and add to her record",
+      })
+    );
+    expect(
+      await screen.findByText("Hemoglobin must be between 2 and 25 g/dL.")
+    ).toBeTruthy();
+    expect(
+      screen.getByText("The collection date cannot be in the future.")
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Some values were not accepted. Check the fields marked below."
+      )
+    ).toBeTruthy();
+    expect(screen.queryByText(/is now on her record/)).toBeNull();
+  });
+
+  it("will not send a result with no value", async () => {
+    const { calls } = stubNgoApi({ [GET]: { body: DETAIL } });
+    show();
+    fireEvent.change(
+      await screen.findByLabelText("Value", { selector: "#lab-v-1" }),
+      { target: { value: "  " } }
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Verify and add to her record" })
+    );
+    expect(
+      await screen.findByText("Enter a value for Fasting glucose.")
+    ).toBeTruthy();
+    expect(calls.filter((c) => c.method !== "GET")).toHaveLength(0);
+  });
+
+  it("adds and removes a result", async () => {
+    stubNgoApi({ [GET]: { body: DETAIL } });
+    show();
+    await screen.findByLabelText("Value", { selector: "#lab-v-0" });
+    fireEvent.change(screen.getByLabelText("Add a result"), {
+      target: { value: "ferritin" },
+    });
+    expect(
+      (
+        screen.getByLabelText("Unit", {
+          selector: "#lab-u-2",
+        }) as HTMLInputElement
+      ).value
+    ).toBe("ng/mL");
+    fireEvent.click(screen.getByRole("button", { name: "Remove Ferritin" }));
+    expect(
+      screen.queryByLabelText("Value", { selector: "#lab-v-2" })
+    ).toBeNull();
+  });
+
+  it("saves a draft without verifying", async () => {
+    const { calls } = stubNgoApi({
+      [GET]: { body: DETAIL },
+      [PATCH]: { body: { ...DETAIL, edited_at: "2026-12-07T10:00:00Z" } },
+    });
+    show();
+    fireEvent.change(
+      await screen.findByLabelText("Value", { selector: "#lab-v-0" }),
+      { target: { value: "10.9" } }
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(await screen.findByText(/saved as a draft/)).toBeTruthy();
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+    expect(
+      (
+        calls.find((c) => c.method === "PATCH")?.body as {
+          results: { value: string }[];
+        }
+      ).results[0].value
+    ).toBe("10.9");
+  });
+
+  it("rejects only with a reason she can read", async () => {
+    const { calls } = stubNgoApi({
+      [GET]: { body: DETAIL },
+      [REJECT]: {
+        body: {
+          ...DETAIL,
+          status: "rejected",
+          reject_reason: "Please send the whole page.",
+        },
+      },
+    });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
+    const dialog = await screen.findByRole("dialog");
+    const go = within(dialog).getByRole("button", {
+      name: "Reject report",
+    }) as HTMLButtonElement;
+    expect(go.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText(/Reason/), {
+      target: { value: "ab" },
+    });
+    expect(go.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByLabelText(/Reason/), {
+      target: { value: "  Please send the whole page.  " },
+    });
+    fireEvent.click(go);
+    expect(await screen.findByText(/The report was rejected/)).toBeTruthy();
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({
+      reason: "Please send the whole page.",
+    });
+  });
+
+  it("lets someone who is not a clinician look but not decide", async () => {
+    stubNgoApi({ [GET]: { body: DETAIL } });
+    show(DETAIL, false);
+    const value = (await screen.findByLabelText("Value", {
+      selector: "#lab-v-0",
+    })) as HTMLInputElement;
+    expect(value.disabled).toBe(true);
+    expect(
+      screen.queryByRole("button", { name: "Verify and add to her record" })
+    ).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
+    expect(
+      screen.getByText(/Only a clinician or the hospital administrator/)
+    ).toBeTruthy();
+  });
+
+  it("shows a verified report's results and a rejected report's reason, read-only", async () => {
+    stubNgoApi({
+      [GET]: {
+        body: {
+          ...DETAIL,
+          status: "verified",
+          reviewed_by: { id: "u1", name: "Dr Sana" },
+          reviewed_at: "2026-12-06T10:00:00Z",
+          results: [RESULT],
+        },
+      },
+    });
+    const first = show();
+    expect(await screen.findByText("Hemoglobin: 10.2 g/dL")).toBeTruthy();
+    expect(screen.getByText("Outside the printed range")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Save draft" })).toBeNull();
+    first.unmount();
+
+    stubNgoApi({
+      [GET]: {
+        body: {
+          ...DETAIL,
+          status: "rejected",
+          reject_reason: "Not hers.",
+          reviewed_by: { id: "u1", name: "Dr Sana" },
+        },
+      },
+    });
+    show();
+    expect(await screen.findByText("Not hers.")).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Reject" })).toBeNull()
+    );
+  });
+
+  it("says plainly when it cannot be opened", async () => {
+    stubNgoApi({
+      [GET]: { status: 404, body: { detail: "Lab review not found." } },
+    });
+    show();
+    expect(await screen.findByText("Could not open this report")).toBeTruthy();
+    expect(screen.getByText("Lab review not found.")).toBeTruthy();
+  });
+});

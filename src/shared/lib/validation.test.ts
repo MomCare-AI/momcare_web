@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   checkAddressLine,
+  checkBloodGlucose,
   checkCnic,
   checkDateOfBirth,
   checkEmail,
+  checkHemoglobin,
   checkOrgName,
   checkPassword,
   checkPersonName,
@@ -149,5 +151,27 @@ describe("passwords", () => {
     expect(checkPassword("password1")).toMatch(/uppercase/);
     expect(checkPassword("Passwordx")).toMatch(/number/);
     expect(checkPassword("Password1")).toBeNull();
+  });
+});
+
+describe("first-visit labs", () => {
+  it("requires hemoglobin and keeps it inside the backend's plausible range", () => {
+    expect(checkHemoglobin("")).toMatch(/required/);
+    expect(checkHemoglobin("abc")).toMatch(/number/);
+    expect(checkHemoglobin("1.9")).toMatch(/between 2 and 25/);
+    expect(checkHemoglobin("25.1")).toMatch(/between 2 and 25/);
+    expect(checkHemoglobin("11.5")).toBeNull();
+  });
+
+  it("requires blood glucose and keeps it inside the backend's plausible range", () => {
+    expect(checkBloodGlucose("")).toMatch(/required/);
+    expect(checkBloodGlucose("19")).toMatch(/between 20 and 800/);
+    expect(checkBloodGlucose("801")).toMatch(/between 20 and 800/);
+    expect(checkBloodGlucose("92")).toBeNull();
+  });
+
+  it("requires a date of birth when asked to", () => {
+    expect(checkDateOfBirth("", { required: true })).toMatch(/required/);
+    expect(checkDateOfBirth("")).toBeNull();
   });
 });

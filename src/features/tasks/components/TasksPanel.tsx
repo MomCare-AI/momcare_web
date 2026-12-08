@@ -1,0 +1,222 @@
+"use client";
+
+import { useState } from "react";
+
+import { useLocations } from "@/features/locations/hooks/useLocations";
+import { Pager } from "@/features/platform-admin/components/Pager";
+import { EmptyState } from "@/shared/ui/EmptyState";
+import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+
+import { useTasks } from "../hooks";
+import type { Task, TaskFilters } from "../types";
+import { FEATURE_OFF_TEXT, PRIORITIES, isFeatureOff } from "../words";
+import { TaskActionModal } from "./TaskActionModal";
+import { TaskFormModal } from "./TaskFormModal";
+import { TaskRow } from "./TaskRow";
+
+const STATUSES: { value: TaskFilters["status"]; label: string }[] = [
+  { value: "open", label: "Open" },
+  { value: "done", label: "Done" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "", label: "Every status" },
+];
+
+const DUES: { value: TaskFilters["due"]; label: string }[] = [
+  { value: "", label: "Any due time" },
+  { value: "overdue", label: "Overdue" },
+  { value: "today", label: "Due today" },
+  { value: "upcoming", label: "Due later" },
+  { value: "none", label: "No due time" },
+];
+
+/** The care team's to-do list: yours or everyone's, open first, most urgent first. */
+export function TasksPanel({
+  hospitalZone,
+  canAssignToMe,
+}: {
+  hospitalZone: string | null;
+  canAssignToMe: boolean;
+}) {
+  const [filters, setFilters] = useState<TaskFilters>({
+    assigned: canAssignToMe ? "me" : "all",
+    status: "open",
+    priority: "",
+    due: "",
+    page: 1,
+  });
+  const [form, setForm] = useState<{ task?: Task } | null>(null);
+  const [closing, setClosing] = useState<{
+    task: Task;
+    mode: "complete" | "cancel";
+  } | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const tasks = useTasks(filters);
+  const locations = useLocations();
+  const zoneOf = (t: Task) =>
+    (locations.data?.results ?? []).find((l) => l.id === t.location?.id)
+      ?.timezone || hospitalZone;
+  const filter = <K extends keyof TaskFilters>(k: K, v: TaskFilters[K]) =>
+    setFilters((p) => ({ ...p, [k]: v, page: 1 }));
+
+  if (isFeatureOff(tasks.error))
+    return <p className="mc-alert mc-alert-notice">{FEATURE_OFF_TEXT}</p>;
+
+  return (
+    <>
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: 10,
+          alignItems: "end",
+          marginBottom: 14,
+        }}
+      >
+        <div>
+          <label className="mc-label" htmlFor="tasks-whose">
+            Whose tasks
+          </label>
+          <select
+            id="tasks-whose"
+            className="mc-input"
+            value={filters.assigned}
+            onChange={(e) =>
+              filter("assigned", e.target.value as TaskFilters["assigned"])
+            }
+          >
+            {canAssignToMe && <option value="me">Assigned to me</option>}
+            <option value="all">Everyone&apos;s</option>
+          </select>
+        </div>
+        <div>
+          <label className="mc-label" htmlFor="tasks-status">
+            Status
+          </label>
+          <select
+            id="tasks-status"
+            className="mc-input"
+            value={filters.status}
+            onChange={(e) =>
+              filter("status", e.target.value as TaskFilters["status"])
+            }
+          >
+            {STATUSES.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="mc-label" htmlFor="tasks-priority">
+            Priority
+          </label>
+          <select
+            id="tasks-priority"
+            className="mc-input"
+            value={filters.priority}
+            onChange={(e) =>
+              filter("priority", e.target.value as TaskFilters["priority"])
+            }
+          >
+            <option value="">Any priority</option>
+            {PRIORITIES.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="mc-label" htmlFor="tasks-due">
+            Due
+          </label>
+          <select
+            id="tasks-due"
+            className="mc-input"
+            value={filters.due}
+            onChange={(e) =>
+              filter("due", e.target.value as TaskFilters["due"])
+            }
+          >
+            {DUES.map((d) => (
+              <option key={d.value} value={d.value}>
+                {d.label}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div style={{ marginLeft: "auto" }}>
+          <button type="button" className="mc-btn" onClick={() => setForm({})}>
+            New task
+          </button>
+        </div>
+      </div>
+
+      {saved && (
+        <p className="mc-alert mc-alert-success" role="status">
+          {saved}
+        </p>
+      )}
+
+      {tasks.isPending ? (
+        <RowSkeleton count={4} />
+      ) : tasks.isError ? (
+        <p className="mc-alert mc-alert-error" role="alert">
+          {tasks.error instanceof Error
+            ? tasks.error.message
+            : "Could not load the tasks."}
+        </p>
+      ) : tasks.data.results.length === 0 ? (
+        <EmptyState
+          title="No tasks here"
+          text={
+            filters.status === "open"
+              ? "Nothing is waiting. Change the filters to look further back."
+              : "No task matches these filters."
+          }
+        />
+      ) : (
+        <>
+          <div className="mc-rows">
+            {tasks.data.results.map((t) => (
+              <TaskRow
+                key={t.id}
+                task={t}
+                zone={zoneOf(t)}
+                onChange={() => setForm({ task: t })}
+                onDone={() => setClosing({ task: t, mode: "complete" })}
+                onCancel={() => setClosing({ task: t, mode: "cancel" })}
+              />
+            ))}
+          </div>
+          <Pager
+            page={tasks.data.page}
+            totalPages={tasks.data.total_pages}
+            count={tasks.data.count}
+            onPage={(page) => setFilters((p) => ({ ...p, page }))}
+          />
+        </>
+      )}
+
+      {form && (
+        <TaskFormModal
+          task={form.task}
+          hospitalZone={hospitalZone}
+          onClose={() => setForm(null)}
+          onSaved={(t) => {
+            setSaved(form.task ? "Task saved." : `Task “${t.title}” added.`);
+            setForm(null);
+          }}
+        />
+      )}
+      {closing && (
+        <TaskActionModal
+          task={closing.task}
+          mode={closing.mode}
+          onClose={() => setClosing(null)}
+        />
+      )}
+    </>
+  );
+}

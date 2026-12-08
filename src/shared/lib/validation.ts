@@ -282,6 +282,18 @@ export function checkNumberInRange(
   return null;
 }
 
+/** Booking-visit hemoglobin (g/dL). Plausibility range = backend VITAL_LIMITS. */
+export function checkHemoglobin(value: string): Rule {
+  return checkNumberInRange(value, "Hemoglobin", 2, 25, { required: true });
+}
+
+/** Booking-visit blood glucose (mg/dL). Plausibility range = backend VITAL_LIMITS. */
+export function checkBloodGlucose(value: string): Rule {
+  return checkNumberInRange(value, "Blood glucose", 20, 800, {
+    required: true,
+  });
+}
+
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
 /** A date of birth: a real date, not in the future, not over 120 years ago. */

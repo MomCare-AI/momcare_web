@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+
 import {
   useAllocateBand,
   useDecideApplication,
@@ -19,6 +21,14 @@ export default function NgoApplicationsPage() {
   const decide = useDecideApplication();
   const allocate = useAllocateBand();
   const busy = decide.isPending || allocate.isPending;
+  // The application being rejected, and the reason typed so far.
+  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+
+  const closeReject = () => {
+    setRejecting(null);
+    setReason("");
+  };
 
   return (
     <>
@@ -27,12 +37,12 @@ export default function NgoApplicationsPage() {
         Requests for a band from mothers and partner hospitals.
       </p>
 
-      {allocate.error && (
+      {(allocate.error || decide.error) && (
         <p
           role="alert"
           className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
         >
-          {allocate.error.message}
+          {(allocate.error ?? decide.error)?.message}
         </p>
       )}
 
@@ -70,13 +80,13 @@ export default function NgoApplicationsPage() {
                   </span>
                 </td>
                 <td className="px-4 py-3">
-                  {a.status === "pending" && (
+                  {a.status === "pending" && rejecting !== a.id && (
                     <div className="flex gap-2">
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() =>
-                          decide.mutate({ id: a.id, status: "approved" })
+                          decide.mutate({ id: a.id, action: "approve" })
                         }
                         className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-teal-700 disabled:bg-slate-300"
                       >
@@ -85,14 +95,52 @@ export default function NgoApplicationsPage() {
                       <button
                         type="button"
                         disabled={busy}
-                        onClick={() =>
-                          decide.mutate({ id: a.id, status: "rejected" })
-                        }
+                        onClick={() => {
+                          setRejecting(a.id);
+                          setReason("");
+                        }}
                         className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                       >
                         Reject
                       </button>
                     </div>
+                  )}
+                  {a.status === "pending" && rejecting === a.id && (
+                    <form
+                      className="flex flex-col gap-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        decide.mutate(
+                          { id: a.id, action: "reject", note: reason.trim() },
+                          { onSuccess: closeReject }
+                        );
+                      }}
+                    >
+                      <label className="text-xs font-medium text-slate-700">
+                        Reason (the applicant sees this)
+                        <input
+                          value={reason}
+                          onChange={(e) => setReason(e.target.value)}
+                          className="mt-1 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs"
+                        />
+                      </label>
+                      <div className="flex gap-2">
+                        <button
+                          type="submit"
+                          disabled={busy || reason.trim().length === 0}
+                          className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 disabled:bg-slate-300"
+                        >
+                          Confirm reject
+                        </button>
+                        <button
+                          type="button"
+                          onClick={closeReject}
+                          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </form>
                   )}
                   {a.status === "approved" &&
                     (a.allocatedBandSerial ? (

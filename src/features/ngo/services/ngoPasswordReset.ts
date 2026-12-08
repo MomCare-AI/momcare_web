@@ -1,14 +1,13 @@
-import { DEMO_NGO_CREDENTIALS } from "../data/dummy";
-import { setDemoNgoPassword } from "./ngoAuth";
+import { API_BASE } from "@/core/api/apiBase";
 
 /**
- * DEMO ONLY: the NGO "forgot password" flow, mirroring the hospital one
- * (`/api/auth/forgot-password/`, `verify-reset-token/`, `reset-password/`).
- * Tokens live in this module's memory and no email is sent. To go real,
- * replace the three functions with calls to the NGO auth API; the pages
- * don't change.
+ * NGO "forgot password" and invitation links, on the platform's shared auth
+ * endpoints (`forgot-password`, `verify-reset-token`, `reset-password`). An NGO
+ * admin created at approval receives the same kind of link as a first-time
+ * sign-in, so the same two pages serve both.
  */
-export type NgoResetErrorKind = "rate_limit" | "dead_link" | "weak_password";
+export type NgoResetErrorKind =
+  "rate_limit" | "dead_link" | "weak_password" | "network";
 
 export class NgoResetError extends Error {
   constructor(
@@ -19,123 +18,99 @@ export class NgoResetError extends Error {
   }
 }
 
-const LINK_LIFETIME_MS = 60 * 60 * 1000;
-const RATE_LIMIT = 5;
-const RATE_WINDOW_MS = 60 * 1000;
+const NETWORK = "Could not connect to the server. Check your connection.";
 
-interface ResetToken {
-  uid: string;
-  token: string;
-  email: string;
-  createdAt: number;
-  used: boolean;
+/** The first readable message in a DRF error body (string, list or keyed lists). */
+function firstMessage(value: unknown): string | null {
+  if (typeof value === "string" && value.trim()) return value;
+  if (Array.isArray(value)) {
+    for (const v of value) {
+      const m = firstMessage(v);
+      if (m) return m;
+    }
+    return null;
+  }
+  if (value && typeof value === "object") {
+    for (const v of Object.values(value)) {
+      const m = firstMessage(v);
+      if (m) return m;
+    }
+  }
+  return null;
 }
 
-let tokens: ResetToken[] = [];
-let requestTimes: number[] = [];
-
-const delay = () => new Promise((r) => setTimeout(r, 400));
-const random = () => Math.random().toString(36).slice(2, 12);
-
-export interface ResetRequestResult {
-  /**
-   * DEMO ONLY: the path the emailed link would open, so the flow can be tried
-   * without an inbox. Always null for an address with no account, which also
-   * keeps the response shape identical either way.
-   */
-  previewPath: string | null;
+async function post(path: string, body: unknown) {
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => null);
+    return { res, data };
+  } catch {
+    throw new NgoResetError(NETWORK, "network");
+  }
 }
 
-export async function requestNgoPasswordReset(
-  email: string
-): Promise<ResetRequestResult> {
-  await delay();
-
-  const now = Date.now();
-  requestTimes = requestTimes.filter((t) => now - t < RATE_WINDOW_MS);
-  if (requestTimes.length >= RATE_LIMIT) {
+/**
+ * Asks for a link. The server answers the same whether or not the address has
+ * an account, and so does this: nothing here can reveal which NGOs use MomCare.
+ */
+export async function requestNgoPasswordReset(email: string): Promise<void> {
+  const { res, data } = await post("/api/auth/forgot-password/", { email });
+  if (res.status === 429) {
     throw new NgoResetError(
       "Too many attempts. Wait a minute and try again.",
       "rate_limit"
     );
   }
-  requestTimes.push(now);
-
-  // Same answer whether or not the address has an account.
-  if (email.trim().toLowerCase() !== DEMO_NGO_CREDENTIALS.email) {
-    return { previewPath: null };
-  }
-  const entry: ResetToken = {
-    uid: random(),
-    token: random() + random(),
-    email: DEMO_NGO_CREDENTIALS.email,
-    createdAt: now,
-    used: false,
-  };
-  tokens.push(entry);
-  return { previewPath: `/reset-password/ngo/${entry.uid}/${entry.token}` };
-}
-
-function findLive(uid: string, token: string): ResetToken {
-  const entry = tokens.find((t) => t.uid === uid && t.token === token);
-  if (!entry || entry.used || Date.now() - entry.createdAt > LINK_LIFETIME_MS) {
+  if (!res.ok) {
     throw new NgoResetError(
-      "This reset link is not valid. It may have expired or already been used.",
-      "dead_link"
+      firstMessage(data?.detail) ??
+        "Could not send the link. Please try again.",
+      "network"
     );
   }
-  return entry;
 }
 
 export async function verifyNgoResetToken(
   uid: string,
   token: string
 ): Promise<void> {
-  await delay();
-  findLive(uid, token);
+  const { res, data } = await post("/api/auth/verify-reset-token/", {
+    uid,
+    token,
+  });
+  if (!res.ok) {
+    throw new NgoResetError(
+      firstMessage(data?.detail) ??
+        "This reset link is not valid. It may have expired or already been used.",
+      "dead_link"
+    );
+  }
 }
 
-const COMMON = new Set([
-  "password",
-  "password1",
-  "12345678",
-  "123456789",
-  "qwertyui",
-  "iloveyou",
-  "letmein1",
-]);
-
-/** Mirrors the wording of the server's password validators. */
-export function validateNewPassword(
-  password: string,
-  email: string
-): string | null {
-  if (password.length < 8) {
-    return "This password is too short. It must contain at least 8 characters.";
-  }
-  if (/^\d+$/.test(password)) return "This password is entirely numeric.";
-  if (COMMON.has(password.toLowerCase())) return "This password is too common.";
-  if (email && password.toLowerCase() === email.toLowerCase()) {
-    return "The password is too similar to the email address.";
-  }
-  return null;
-}
-
+/** The password rules live on the server; its own wording is shown as written. */
 export async function resetNgoPassword(
   uid: string,
   token: string,
   newPassword: string
 ): Promise<void> {
-  await delay();
-  const entry = findLive(uid, token);
-  const problem = validateNewPassword(newPassword, entry.email);
-  if (problem) throw new NgoResetError(problem, "weak_password");
-  entry.used = true;
-  setDemoNgoPassword(newPassword);
-}
-
-/** Test hook: forget every token and rate-limit hit. */
-export function resetNgoPasswordStateForTests(): void {
-  tokens = [];
-  requestTimes = [];
+  const { res, data } = await post("/api/auth/reset-password/", {
+    uid,
+    token,
+    new_password: newPassword,
+  });
+  if (res.ok) return;
+  const detail =
+    firstMessage(data?.detail) ??
+    firstMessage(data?.new_password) ??
+    firstMessage(data?.non_field_errors);
+  if (detail && /link/i.test(detail))
+    throw new NgoResetError(detail, "dead_link");
+  throw new NgoResetError(
+    detail ?? "Could not set your password. Please try again.",
+    "weak_password"
+  );
 }

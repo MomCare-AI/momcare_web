@@ -1,5 +1,6 @@
 "use client";
 
+import { bandHealth } from "@/features/monitoring/bandStatus";
 import { useState } from "react";
 import { checkRegistrationNumber } from "@/shared/lib/validation";
 import Link from "next/link";
@@ -14,6 +15,7 @@ import { ACQUISITION_OPTIONS, type Device } from "@/features/monitoring/types";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { DeviceActions } from "@/features/device-inventory/components/DeviceActions";
 
 /**
  * The hospital's stock of wearable bands — who has one, and who does not.
@@ -75,10 +77,17 @@ export default function DevicesPage() {
             </button>
           );
         })}
+        <Link
+          href="/dashboard/devices/calibration"
+          className="mc-btn-ghost mc-btn-sm"
+          style={{ marginLeft: "auto", marginBottom: 8, flexShrink: 0 }}
+        >
+          Cuff checks
+        </Link>
         <button
           type="button"
           className="mc-btn mc-btn-sm"
-          style={{ marginLeft: "auto", marginBottom: 8, flexShrink: 0 }}
+          style={{ marginLeft: 8, marginBottom: 8, flexShrink: 0 }}
           onClick={() => setShowForm((v) => !v)}
         >
           <Plus size={14} strokeWidth={2.2} aria-hidden />
@@ -127,6 +136,7 @@ export default function DevicesPage() {
 }
 
 function DeviceRow({ device, index }: { device: Device; index: number }) {
+  const health = bandHealth(device);
   return (
     <motion.div
       className="mc-alertrow"
@@ -153,6 +163,20 @@ function DeviceRow({ device, index }: { device: Device; index: number }) {
               {device.status_display}
             </span>
           </div>
+          <div className="mc-alertrow-reasons" data-testid="band-health">
+            <span className="mc-badge mc-badge-neutral">
+              {health.connection}
+            </span>
+            <span>{health.paired}</span>
+            <span>{health.battery}</span>
+            {health.firmware && <span>{health.firmware}</span>}
+            <span>{health.lastData.text}</span>
+          </div>
+          {health.unverified && (
+            <div className="mc-alertrow-reasons">
+              <span>{health.unverified}</span>
+            </div>
+          )}
           {device.notes && (
             <div className="mc-alertrow-reasons">
               <span>{device.notes}</span>
@@ -176,6 +200,7 @@ function DeviceRow({ device, index }: { device: Device; index: number }) {
           ) : (
             <span>{device.acquisition_display || "Not yet assigned"}</span>
           )}
+          <DeviceActions device={device} />
         </div>
       </div>
     </motion.div>

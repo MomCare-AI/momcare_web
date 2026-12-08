@@ -1,5 +1,6 @@
 "use client";
 
+import { RiskBasis } from "./RiskBasis";
 import { useState } from "react";
 import {
   AlertTriangle,
@@ -118,6 +119,8 @@ export function RiskPanel({ pregnancyId, canVerify = true }: Props) {
                 the level acted on.
               </p>
             )}
+
+            <RiskBasis assessment={current} />
 
             {current.previous_risk_level &&
               current.previous_risk_level !== current.final_risk_level && (

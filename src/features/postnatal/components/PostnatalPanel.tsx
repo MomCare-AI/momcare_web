@@ -1,0 +1,343 @@
+"use client";
+
+import { useState } from "react";
+
+import { useLocations } from "@/features/locations/hooks/useLocations";
+import { RiskBadge } from "@/features/monitoring/components/RiskBadge";
+import type { RiskLevel } from "@/features/monitoring/types";
+import { Pager } from "@/features/platform-admin/components/Pager";
+import { formatDay, formatZoned } from "@/shared/lib/zoned";
+import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import { EmptyState } from "@/shared/ui/EmptyState";
+import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+
+import {
+  useBirthRecord,
+  useNewbornSigns,
+  usePncSchedule,
+  usePncVisits,
+} from "../hooks";
+import type { BirthRecord, Discharged, PncVisit } from "../types";
+import {
+  canCorrectBirth,
+  canCorrectVisit,
+  dischargeReasonLabel,
+  statusLabel,
+} from "../words";
+import { BirthCard } from "./BirthCard";
+import { BirthFormModal } from "./BirthFormModal";
+import { DischargeModal } from "./DischargeModal";
+import { PncSchedulePanel } from "./PncSchedulePanel";
+import { PncVisitModal } from "./PncVisitModal";
+import { PncVisitRow } from "./PncVisitRow";
+
+export interface EpisodeFacts {
+  status: string;
+  discharged_at?: string | null;
+  discharge_reason?: string;
+  discharge_note?: string;
+  outcome_date?: string | null;
+}
+
+/**
+ * The birth and what follows it: the birth record, the four WHO postnatal contacts, the postnatal visits
+ * and the end of her care. Clinicians record; everyone else on the staff reads. Recording the birth turns
+ * the episode postnatal and never ends it: only the discharge ends it.
+ */
+export function PostnatalPanel({
+  pregnancyId,
+  episode,
+  locationName,
+  hospitalZone,
+  canRecord,
+}: {
+  pregnancyId: string;
+  episode: EpisodeFacts;
+  /** The branch she attends: her birth and visits are read on its clock. */
+  locationName: string;
+  hospitalZone: string | null;
+  canRecord: boolean;
+}) {
+  const active = episode.status === "active";
+  const [page, setPage] = useState(1);
+  const [birthForm, setBirthForm] = useState<{ birth?: BirthRecord } | null>(
+    null
+  );
+  const [visitForm, setVisitForm] = useState<{ visit?: PncVisit } | null>(null);
+  const [ending, setEnding] = useState(false);
+  const [notice, setNotice] = useState<{
+    text: string;
+    risk?: RiskLevel | null;
+  } | null>(null);
+  const birthQuery = useBirthRecord(pregnancyId);
+  const birth = birthQuery.data ?? null;
+  const schedule = usePncSchedule(pregnancyId, birth !== null);
+  const visits = usePncVisits(pregnancyId, page, birth !== null);
+  const signs = useNewbornSigns();
+  const locations = useLocations();
+  const zone =
+    locations.data?.results.find((l) => l.name === locationName)?.timezone ||
+    hospitalZone ||
+    null;
+  const signLabels = Object.fromEntries(
+    (signs.data?.signs ?? []).map((s) => [s.code, s.label_en])
+  );
+
+  if (birthQuery.isPending) return <RowSkeleton count={4} />;
+  if (birthQuery.isError)
+    return (
+      <p className="mc-alert mc-alert-error" role="alert">
+        {birthQuery.error instanceof Error
+          ? birthQuery.error.message
+          : "Could not load the birth record."}
+      </p>
+    );
+
+  const done = (d: Discharged) => {
+    setEnding(false);
+    const bands = d.returned_devices.length;
+    setNotice({
+      text: `Her care episode has ended${bands > 0 ? `; ${bands} band${bands === 1 ? "" : "s"} returned to the hospital` : ""}.`,
+    });
+  };
+
+  return (
+    <>
+      {notice && (
+        <p
+          className="mc-alert mc-alert-success"
+          role="status"
+          style={{ marginBottom: 14 }}
+        >
+          {notice.text}
+          {notice.risk ? (
+            <>
+              {" "}
+              Her risk from this reading: <RiskBadge level={notice.risk} />
+            </>
+          ) : null}
+        </p>
+      )}
+
+      <Card style={{ marginBottom: 18 }}>
+        <CardHeader>
+          <div>
+            <h2 className="mc-card-title">The birth</h2>
+            <p className="mc-card-sub">
+              When, where and how she gave birth, and each baby.
+            </p>
+          </div>
+          {birth && canCorrectBirth(birth, canRecord) && (
+            <button
+              type="button"
+              className="mc-btn-ghost mc-btn-sm"
+              onClick={() => setBirthForm({ birth })}
+            >
+              Correct the birth record
+            </button>
+          )}
+        </CardHeader>
+        <CardBody>
+          {birth ? (
+            <BirthCard birth={birth} zone={zone} />
+          ) : (
+            <EmptyState
+              title="No birth recorded"
+              text={
+                active
+                  ? "Record the birth when she delivers. Her care then continues as postnatal care until you end it."
+                  : "No birth was recorded for this pregnancy."
+              }
+            />
+          )}
+          {!birth && active && canRecord && (
+            <div style={{ marginTop: 12 }}>
+              <button
+                type="button"
+                className="mc-btn"
+                onClick={() => setBirthForm({})}
+              >
+                Record the birth
+              </button>
+            </div>
+          )}
+        </CardBody>
+      </Card>
+
+      {birth && (
+        <>
+          <Card style={{ marginBottom: 18 }}>
+            <CardHeader>
+              <div>
+                <h2 className="mc-card-title">Postnatal contacts</h2>
+                <p className="mc-card-sub">
+                  WHO recommends at least four contacts in the first six weeks.
+                </p>
+              </div>
+            </CardHeader>
+            <CardBody>
+              {schedule.isPending ? (
+                <RowSkeleton count={4} />
+              ) : schedule.isError ? (
+                <p className="mc-alert mc-alert-error" role="alert">
+                  Could not load the postnatal contacts.
+                </p>
+              ) : (
+                <PncSchedulePanel schedule={schedule.data} zone={zone} />
+              )}
+            </CardBody>
+          </Card>
+
+          <Card style={{ marginBottom: 18 }}>
+            <CardHeader>
+              <div>
+                <h2 className="mc-card-title">Postnatal visits</h2>
+                <p className="mc-card-sub">
+                  The vitals taken at a visit become one reading and are scored
+                  like any other.
+                </p>
+              </div>
+              {active && canRecord && (
+                <button
+                  type="button"
+                  className="mc-btn"
+                  onClick={() => setVisitForm({})}
+                >
+                  Record a postnatal visit
+                </button>
+              )}
+            </CardHeader>
+            <CardBody>
+              {visits.isPending ? (
+                <RowSkeleton count={3} />
+              ) : visits.isError ? (
+                <p className="mc-alert mc-alert-error" role="alert">
+                  Could not load the postnatal visits.
+                </p>
+              ) : visits.data.results.length === 0 ? (
+                <EmptyState
+                  title="No postnatal visits"
+                  text="Nothing has been recorded since the birth."
+                />
+              ) : (
+                <>
+                  <div className="mc-rows">
+                    {visits.data.results.map((v) => (
+                      <PncVisitRow
+                        key={v.id}
+                        visit={v}
+                        babies={birth.newborns}
+                        zone={zone}
+                        signLabels={signLabels}
+                        canCorrect={canCorrectVisit(v, canRecord)}
+                        onCorrect={() => setVisitForm({ visit: v })}
+                      />
+                    ))}
+                  </div>
+                  <Pager
+                    page={page}
+                    totalPages={visits.data.total_pages}
+                    count={visits.data.count}
+                    onPage={setPage}
+                  />
+                </>
+              )}
+            </CardBody>
+          </Card>
+        </>
+      )}
+
+      <Card>
+        <CardHeader>
+          <div>
+            <h2 className="mc-card-title">Her care episode</h2>
+            <p className="mc-card-sub">
+              Ends only when you end it, not when she gives birth.
+            </p>
+          </div>
+        </CardHeader>
+        <CardBody>
+          {active ? (
+            <>
+              <p className="mc-hint" style={{ marginTop: 0 }}>
+                Her care is open. Ending it stops her reminders and schedules
+                and returns a hospital band. The server refuses while she has a
+                live alert.
+              </p>
+              {canRecord && (
+                <button
+                  type="button"
+                  className="mc-btn-ghost"
+                  onClick={() => setEnding(true)}
+                >
+                  End her care episode
+                </button>
+              )}
+            </>
+          ) : (
+            <p className="mc-meta" style={{ margin: 0 }}>
+              Her care ended
+              {episode.discharged_at
+                ? ` on ${formatZoned(episode.discharged_at, zone)}`
+                : ""}{" "}
+              as {statusLabel(episode.status).toLowerCase()}
+              {episode.outcome_date
+                ? ` (${formatDay(episode.outcome_date)})`
+                : ""}
+              {episode.discharge_reason
+                ? `: ${dischargeReasonLabel(episode.discharge_reason).toLowerCase()}`
+                : ""}
+              .{episode.discharge_note ? ` ${episode.discharge_note}` : ""}
+            </p>
+          )}
+        </CardBody>
+      </Card>
+
+      {birthForm && (
+        <BirthFormModal
+          pregnancyId={pregnancyId}
+          birth={birthForm.birth}
+          zone={zone}
+          onClose={() => setBirthForm(null)}
+          onSaved={(_, created) => {
+            setBirthForm(null);
+            setNotice({
+              text: created
+                ? "The birth was recorded. Her care is now postnatal."
+                : "The birth record was corrected.",
+            });
+          }}
+        />
+      )}
+      {visitForm && birth && (
+        <PncVisitModal
+          pregnancyId={pregnancyId}
+          visit={visitForm.visit}
+          babies={birth.newborns}
+          zone={zone}
+          onClose={() => setVisitForm(null)}
+          onSaved={(v) => {
+            const corrected = Boolean(visitForm.visit);
+            setVisitForm(null);
+            setNotice({
+              text: corrected ? "The visit was corrected." : "Visit saved.",
+              risk: corrected
+                ? null
+                : ((v.reading?.risk_level as RiskLevel | null | undefined) ??
+                  null),
+            });
+          }}
+        />
+      )}
+      {ending && (
+        <DischargeModal
+          pregnancyId={pregnancyId}
+          hasBirth={birth !== null}
+          zone={zone}
+          onClose={() => setEnding(false)}
+          onDone={done}
+        />
+      )}
+    </>
+  );
+}

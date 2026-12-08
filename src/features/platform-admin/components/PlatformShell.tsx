@@ -4,21 +4,38 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Activity,
   Building2,
+  FileText,
   ChevronsLeft,
   ChevronsRight,
   History,
   Inbox,
+  KeyRound,
+  LifeBuoy,
+  UserMinus,
+  ToggleRight,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
+  Power,
   ShieldCheck,
   Sparkles,
+  Users,
+  Watch,
   X,
   type LucideIcon,
+  CreditCard,
+  ClipboardCheck,
+  ChartColumn,
 } from "lucide-react";
 
-import { usePendingCount } from "../hooks/usePlatformAdmin";
+import { useSupportUnread } from "../desk/hooks";
+import {
+  usePendingCount,
+  usePendingDeactivations,
+} from "../hooks/usePlatformAdmin";
 import { usePlatformSidebarCollapsed } from "../hooks/useSidebarCollapsed";
 
 interface NavItem {
@@ -27,20 +44,95 @@ interface NavItem {
   Icon: LucideIcon;
   /** Only the exact path counts as active (the Overview root). */
   exact?: boolean;
-  badge?: "pending";
+  badge?: "pending" | "deactivation" | "support";
 }
 
-const NAV: NavItem[] = [
-  { href: "/platform", label: "Overview", Icon: LayoutDashboard, exact: true },
+interface NavSection {
+  /** Shown above the group; the first group has none. */
+  title?: string;
+  items: NavItem[];
+}
+
+const NAV_SECTIONS: NavSection[] = [
   {
-    href: "/platform/applications",
-    label: "Applications",
-    Icon: Inbox,
-    badge: "pending",
+    items: [
+      {
+        href: "/platform",
+        label: "Overview",
+        Icon: LayoutDashboard,
+        exact: true,
+      },
+    ],
   },
-  { href: "/platform/organizations", label: "Organizations", Icon: Building2 },
-  { href: "/platform/activity", label: "Activity", Icon: History },
-  { href: "/platform/ai-templates", label: "AI templates", Icon: Sparkles },
+  {
+    title: "Review",
+    items: [
+      {
+        href: "/platform/applications",
+        label: "Applications",
+        Icon: Inbox,
+        badge: "pending",
+      },
+      {
+        href: "/platform/organizations",
+        label: "Organizations",
+        Icon: Building2,
+      },
+      {
+        href: "/platform/account-closures",
+        label: "Account closures",
+        Icon: UserMinus,
+      },
+      {
+        href: "/platform/deactivation-requests",
+        label: "Deactivation requests",
+        Icon: Power,
+        badge: "deactivation",
+      },
+      {
+        href: "/platform/support",
+        label: "Support",
+        Icon: LifeBuoy,
+        badge: "support",
+      },
+    ],
+  },
+  {
+    title: "People and audit",
+    items: [
+      { href: "/platform/users", label: "Accounts", Icon: Users },
+      { href: "/platform/activity", label: "Activity", Icon: History },
+      { href: "/platform/security", label: "Security", Icon: ShieldCheck },
+      {
+        href: "/platform/compliance",
+        label: "Compliance",
+        Icon: ClipboardCheck,
+      },
+    ],
+  },
+  {
+    title: "Platform",
+    items: [
+      { href: "/platform/features", label: "Features", Icon: ToggleRight },
+      { href: "/platform/billing", label: "Billing", Icon: CreditCard },
+      { href: "/platform/ai-usage", label: "AI usage", Icon: ChartColumn },
+      {
+        href: "/platform/announcements",
+        label: "Announcements",
+        Icon: Megaphone,
+      },
+      { href: "/platform/content", label: "Content", Icon: FileText },
+      { href: "/platform/device-models", label: "Band models", Icon: Watch },
+      { href: "/platform/ai-templates", label: "AI templates", Icon: Sparkles },
+      { href: "/platform/system", label: "System", Icon: Activity },
+    ],
+  },
+  {
+    title: "You",
+    items: [
+      { href: "/platform/account", label: "My security", Icon: KeyRound },
+    ],
+  },
 ];
 
 const EASE = "duration-300 ease-in-out motion-reduce:transition-none";
@@ -95,6 +187,61 @@ function Sidebar({
 }) {
   const pathname = usePathname();
   const pending = usePendingCount().data ?? 0;
+  const deactivation = usePendingDeactivations().data ?? 0;
+  const support = useSupportUnread().data ?? 0;
+
+  const renderItem = ({ href, label, Icon, exact, badge }: NavItem) => {
+    const active = exact ? pathname === href : pathname.startsWith(href);
+    const count =
+      badge === "pending"
+        ? pending
+        : badge === "deactivation"
+          ? deactivation
+          : badge === "support"
+            ? support
+            : 0;
+    const noun = badge === "support" ? "unread" : "pending";
+    return (
+      <Link
+        key={href}
+        href={href}
+        onClick={onNavigate}
+        aria-current={active ? "page" : undefined}
+        aria-label={
+          collapsed
+            ? count > 0
+              ? `${label}, ${count} ${noun}`
+              : label
+            : undefined
+        }
+        className={`${ITEM} ${
+          active
+            ? "bg-white/15 text-white"
+            : "text-slate-300 hover:bg-white/10 hover:text-white"
+        }`}
+      >
+        <span className="relative shrink-0">
+          <Icon size={18} strokeWidth={1.9} aria-hidden />
+          {collapsed && count > 0 && (
+            <span
+              aria-hidden
+              className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-slate-900"
+            />
+          )}
+        </span>
+        <Label collapsed={collapsed}>{label}</Label>
+        {!collapsed && count > 0 && (
+          <span
+            className="rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-slate-900"
+            aria-label={`${count} ${noun}`}
+          >
+            {count}
+          </span>
+        )}
+        <Tooltip show={collapsed} text={label} />
+      </Link>
+    );
+  };
 
   return (
     <div className="flex h-full flex-col bg-slate-900 text-slate-100">
@@ -120,50 +267,22 @@ function Sidebar({
           collapsed ? "overflow-visible" : "overflow-y-auto"
         }`}
       >
-        {NAV.map(({ href, label, Icon, exact, badge }) => {
-          const active = exact ? pathname === href : pathname.startsWith(href);
-          const count = badge === "pending" ? pending : 0;
-          return (
-            <Link
-              key={href}
-              href={href}
-              onClick={onNavigate}
-              aria-current={active ? "page" : undefined}
-              aria-label={
-                collapsed
-                  ? count > 0
-                    ? `${label}, ${count} pending`
-                    : label
-                  : undefined
-              }
-              className={`${ITEM} ${
-                active
-                  ? "bg-white/15 text-white"
-                  : "text-slate-300 hover:bg-white/10 hover:text-white"
-              }`}
-            >
-              <span className="relative shrink-0">
-                <Icon size={18} strokeWidth={1.9} aria-hidden />
-                {collapsed && count > 0 && (
-                  <span
-                    aria-hidden
-                    className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-amber-400 ring-2 ring-slate-900"
-                  />
-                )}
-              </span>
-              <Label collapsed={collapsed}>{label}</Label>
-              {!collapsed && count > 0 && (
-                <span
-                  className="rounded-full bg-amber-400 px-2 py-0.5 text-xs font-bold text-slate-900"
-                  aria-label={`${count} pending`}
-                >
-                  {count}
-                </span>
-              )}
-              <Tooltip show={collapsed} text={label} />
-            </Link>
-          );
-        })}
+        {NAV_SECTIONS.map((section, i) => (
+          <div key={section.title ?? "top"} className={i === 0 ? "" : "pt-3"}>
+            {section.title &&
+              (collapsed ? (
+                <div
+                  aria-hidden
+                  className="mx-2 mb-2 border-t border-white/10"
+                />
+              ) : (
+                <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  {section.title}
+                </p>
+              ))}
+            <div className="space-y-1">{section.items.map(renderItem)}</div>
+          </div>
+        ))}
       </nav>
 
       <div className="border-t border-white/10 px-3 py-4">

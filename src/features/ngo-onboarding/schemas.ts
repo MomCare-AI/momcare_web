@@ -14,9 +14,6 @@ import {
   REGISTRATION_AUTHORITIES,
   REGISTRATION_TYPES,
 } from "./types";
-import { PROVINCES } from "./data/pakistan";
-
-const required = (msg: string) => z.string().trim().min(1, msg);
 
 export const orgInfoSchema = z.object({
   orgName: zOrgName("Organization name"),
@@ -29,11 +26,16 @@ export const orgInfoSchema = z.object({
       (v) => v === "" || /^https?:\/\/\S+\.\S+$/.test(v),
       "Enter a full URL, e.g. https://example.org"
     ),
-  province: z.enum(PROVINCES, { message: "Select a province" }),
-  district: required("Select a district"),
+  // Provinces and districts are the platform's own reference rows: the ids go
+  // to the server, the names are kept only to show on the review step.
+  admin1: z.number({ message: "Select a province" }).int().positive(),
+  admin1Name: z.string(),
+  admin2: z.number({ message: "Select a district" }).int().positive(),
+  admin2Name: z.string(),
   address: zAddressLine("Official address"),
-  areasOfOperation: z
-    .array(z.string())
+  /** Whole provinces where it works; the server reads a missing district as the entire province. */
+  serviceAreas: z
+    .array(z.object({ admin1: z.number().int().positive(), label: z.string() }))
     .min(1, "Choose at least one area of operation"),
 });
 

@@ -15,3 +15,29 @@ export const maskCnic = (cnic: string) =>
   /^\d{5}-\d{7}-\d$/.test(cnic)
     ? `${cnic.slice(0, 5)}-*******-${cnic.slice(-1)}`
     : "••••••••";
+
+/** "Email sent", "Email queued", "Email failed", or nothing when no email went out. */
+export const emailLabel = (status: string | null | undefined) =>
+  status === "sent"
+    ? "Email sent"
+    : status === "queued"
+      ? "Email queued"
+      : status === "failed"
+        ? "Email failed"
+        : "";
+
+/** A closing sentence for a decision notice, led by a space; empty when no email went out. */
+export const emailOutcome = (status: string | null | undefined) =>
+  status === "sent" || status === "queued"
+    ? " The applicant was emailed."
+    : status === "failed"
+      ? " The email to the applicant could not be sent."
+      : "";
+
+/** Any national ID keeps only its last character visible, so a screenshot does not carry it. */
+export const maskNationalId = (id: string) =>
+  /^\d{5}-\d{7}-\d$/.test(id)
+    ? maskCnic(id)
+    : id.length > 2
+      ? `${"•".repeat(id.length - 1)}${id.slice(-1)}`
+      : "••••";

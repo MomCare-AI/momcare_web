@@ -1,0 +1,49 @@
+import type { NotificationTarget } from "./types";
+
+/**
+ * Where a notification leads, when the server's target names something the portal can open.
+ * Targets that only carry an id the portal cannot turn into a page (an OCR extraction, a care plan) lead nowhere.
+ */
+export function targetHref(t: NotificationTarget | null): string | null {
+  if (!t) return null;
+  switch (t.kind) {
+    case "alert":
+      return "/dashboard/alerts";
+    case "lab_review":
+      return `/dashboard/labs/${t.id}`;
+    case "patient":
+      return `/dashboard/patients/${t.id}`;
+    case "device":
+      return "/dashboard/devices";
+    case "appointment":
+      return "/dashboard/appointments";
+    case "symptom_report":
+      return "/dashboard/symptoms";
+    case "task":
+      return "/dashboard/tasks";
+    case "handover":
+      return "/dashboard/tasks?tab=handovers";
+    case "patient_transfer":
+      return "/dashboard/transfers";
+    case "import_job":
+      return "/dashboard/bulk-import";
+    case "emergency":
+      return `/dashboard/emergencies?case=${t.id}`;
+    default:
+      return null;
+  }
+}
+
+export const TARGET_WORDS: Record<string, string> = {
+  alert: "Open alerts",
+  lab_review: "Open the lab report",
+  patient: "Open the patient",
+  device: "Open devices",
+  appointment: "Open appointments",
+  symptom_report: "Open symptom reports",
+  task: "Open the tasks",
+  handover: "Open the handover",
+  patient_transfer: "Open transfers",
+  import_job: "Open bulk onboarding",
+  emergency: "Open the emergency",
+};

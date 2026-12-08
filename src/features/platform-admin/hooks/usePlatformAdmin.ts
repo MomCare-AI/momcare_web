@@ -8,14 +8,15 @@ import {
   type QueryClient,
 } from "@tanstack/react-query";
 
-import { useCurrentUser } from "@/features/portal/hooks/usePortalData";
 import { platformAdminRepository as repo } from "../repositories/platformAdminRepository";
 import type {
+  AccountAction,
+  AccountFilters,
+  ActivityFilters,
   ApplicationFilters,
+  DirectoryFilters,
   HospitalAction,
-  HospitalApplication,
   NgoAction,
-  NgoApplication,
   OrgType,
 } from "../types";
 
@@ -35,10 +36,11 @@ export const useApplications = (filters: ApplicationFilters) =>
     placeholderData: keepPreviousData,
   });
 
-export const useOrganizations = () =>
+export const useOrganizations = (filters: DirectoryFilters) =>
   useQuery({
-    queryKey: [...KEY, "organizations"],
-    queryFn: () => repo.listOrganizations(),
+    queryKey: [...KEY, "organizations", filters],
+    queryFn: () => repo.listOrganizations(filters),
+    placeholderData: keepPreviousData,
   });
 
 export const useOverview = () =>
@@ -47,10 +49,11 @@ export const useOverview = () =>
     queryFn: () => repo.getOverview(),
   });
 
-export const useActivity = () =>
+export const useActivity = (filters: ActivityFilters) =>
   useQuery({
-    queryKey: [...KEY, "activity"],
-    queryFn: () => repo.listActivity(),
+    queryKey: [...KEY, "activity", filters],
+    queryFn: () => repo.listActivity(filters),
+    placeholderData: keepPreviousData,
   });
 
 export const usePendingCount = () =>
@@ -59,16 +62,26 @@ export const usePendingCount = () =>
     queryFn: () => repo.pendingCount(),
   });
 
+/** How many deactivation requests are waiting (the sidebar badge). */
+export const usePendingDeactivations = () =>
+  useQuery({
+    queryKey: [...KEY, "pending-deactivations"],
+    queryFn: async () =>
+      (await repo.listDeactivationRequests("pending", 1)).count,
+  });
+
 export const useHospital = (id: string) =>
   useQuery({
     queryKey: detailKey("hospital", id),
     queryFn: () => repo.getHospital(id),
+    retry: false,
   });
 
 export const useNgo = (id: string) =>
   useQuery({
     queryKey: detailKey("ngo", id),
     queryFn: () => repo.getNgo(id),
+    retry: false,
   });
 
 /**
@@ -93,23 +106,16 @@ export function usePrefetchApplication() {
   };
 }
 
-/** Name recorded as the reviewer on every decision. */
-export function useActorName(): string {
-  const user = useCurrentUser().data;
-  const name = user ? `${user.first_name} ${user.last_name}`.trim() : "";
-  return name || "Platform admin";
-}
-
 /**
- * After a decision: put the new record straight into the page's cache so the
- * screen updates at once, then refresh everything else (lists, counts,
- * activity) in the background.
+ * After a decision the server sends the refreshed review page: put it straight
+ * into the page's cache so the screen updates at once, then refresh everything
+ * else (lists, counts, activity) in the background.
  */
 function afterDecision(
   qc: QueryClient,
   type: OrgType,
   id: string,
-  next: HospitalApplication | NgoApplication
+  next: unknown
 ) {
   qc.setQueryData(detailKey(type, id), next);
   return qc.invalidateQueries({
@@ -119,44 +125,107 @@ function afterDecision(
   });
 }
 
+/** The review page without the decision outcome the server sends beside it. */
+function withoutOutcome(out: object) {
+  const page: Record<string, unknown> = { ...out };
+  delete page.decision;
+  delete page.email_sent;
+  delete page.email_status;
+  return page;
+}
+
 export function useDecideHospital(id: string) {
-  const by = useActorName();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { action: HospitalAction; note: string }) =>
-      repo.decideHospital(id, v.action, v.note, by),
-    onSuccess: (next) => afterDecision(qc, "hospital", id, next),
+      repo.decideHospital(id, v.action, v.note),
+    onSuccess: (out) => afterDecision(qc, "hospital", id, withoutOutcome(out)),
   });
 }
 
 export function useDecideNgo(id: string) {
-  const by = useActorName();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: { action: NgoAction; note: string }) =>
-      repo.decideNgo(id, v.action, v.note, by),
-    onSuccess: (next) => afterDecision(qc, "ngo", id, next),
+      repo.decideNgo(id, v.action, v.note),
+    onSuccess: (out) => afterDecision(qc, "ngo", id, withoutOutcome(out)),
   });
 }
 
 export function useDecideNgoDocument(id: string) {
-  const by = useActorName();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (v: {
       documentId: string;
       decision: "verified" | "rejected";
       reason: string;
-    }) => repo.decideNgoDocument(id, v.documentId, v.decision, v.reason, by),
-    onSuccess: (next) => afterDecision(qc, "ngo", id, next),
+    }) => repo.decideNgoDocument(id, v.documentId, v.decision, v.reason),
+    onSuccess: (out) => afterDecision(qc, "ngo", id, out.application),
   });
 }
 
 export function useRequestNgoInfo(id: string) {
-  const by = useActorName();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (message: string) => repo.requestNgoInfo(id, message, by),
-    onSuccess: (next) => afterDecision(qc, "ngo", id, next),
+    mutationFn: (message: string) => repo.requestNgoInfo(id, message),
+    onSuccess: (out) => afterDecision(qc, "ngo", id, out.application),
   });
 }
+
+export const useDeactivationRequests = (
+  status: "" | "pending" | "approved" | "dismissed",
+  page: number
+) =>
+  useQuery({
+    queryKey: [...KEY, "deactivation-requests", status, page],
+    queryFn: () => repo.listDeactivationRequests(status, page),
+    placeholderData: keepPreviousData,
+  });
+
+export function useDecideDeactivation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: {
+      id: string;
+      decision: "approve" | "dismiss";
+      note: string;
+    }) => repo.decideDeactivation(v.id, v.decision, v.note),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
+export const useAccounts = (filters: AccountFilters) =>
+  useQuery({
+    queryKey: [...KEY, "accounts", filters],
+    queryFn: () => repo.listAccounts(filters),
+    placeholderData: keepPreviousData,
+  });
+
+export const useAccount = (id: string | null) =>
+  useQuery({
+    queryKey: [...KEY, "account", id],
+    queryFn: () => repo.getAccount(id as string),
+    enabled: id !== null,
+  });
+
+export function useAccountAction() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; action: AccountAction; reason: string }) =>
+      repo.accountAction(v.id, v.action, v.reason),
+    onSuccess: () => qc.invalidateQueries({ queryKey: KEY }),
+  });
+}
+
+export const useSystemHealth = () =>
+  useQuery({
+    queryKey: [...KEY, "system-health"],
+    queryFn: () => repo.getSystemHealth(),
+    refetchInterval: 30_000,
+  });
+
+export const usePlatformSettings = () =>
+  useQuery({
+    queryKey: [...KEY, "settings"],
+    queryFn: () => repo.getSettings(),
+  });

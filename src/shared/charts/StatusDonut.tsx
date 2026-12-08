@@ -34,12 +34,13 @@ export function StatusDonut({
     return <p className="mc-hint">{emptyText}</p>;
   }
 
-  let cursor = 0;
-  const stops = slices.map((s) => {
-    const pct = (s.count / total) * 100;
-    const from = cursor;
-    cursor += pct;
-    return `${s.color} ${from}% ${cursor}%`;
+  const stops = slices.map((s, i) => {
+    const before = slices
+      .slice(0, i)
+      .reduce((sum, earlier) => sum + earlier.count, 0);
+    const from = (before / total) * 100;
+    const to = ((before + s.count) / total) * 100;
+    return `${s.color} ${from}% ${to}%`;
   });
   const gradient = `conic-gradient(${stops.join(", ")})`;
 
