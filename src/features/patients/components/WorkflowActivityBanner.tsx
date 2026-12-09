@@ -18,6 +18,7 @@ import {
   Users,
 } from "lucide-react";
 import { AlertBell } from "@/features/alerts/components/AlertBell";
+import { HubAside } from "@/shared/ui/HubAside";
 import type { DashboardKpis } from "../types";
 
 type ListTab = "patients" | "requests";
@@ -273,28 +274,30 @@ export function WorkflowActivityBanner({
 
   return (
     <>
-      {/* ── Patient roster split ─────────────────────────────── */}
-      <div className="mc-kpi-roster-row">
-        <div className="mc-kpi-roster-group">
-          <div className="mc-kpi-tile" style={{ cursor: "default" }}>
-            <TileContent
-              label="Active Patients"
-              value={activePatients}
-              icon={<Users size={16} strokeWidth={1.9} aria-hidden />}
-              selected={false}
-            />
+      {/* ── Patient roster split, on the same row as the hub's tabs ── */}
+      <HubAside>
+        <div className="mc-kpi-roster-row">
+          <div className="mc-kpi-roster-group">
+            <div className="mc-kpi-tile" style={{ cursor: "default" }}>
+              <TileContent
+                label="Active Patients"
+                value={activePatients}
+                icon={<Users size={16} strokeWidth={1.9} aria-hidden />}
+                selected={false}
+              />
+            </div>
+            <div className="mc-kpi-tile" style={{ cursor: "default" }}>
+              <TileContent
+                label="Inactive Patients"
+                value={inactivePatients}
+                icon={<UserMinus size={16} strokeWidth={1.9} aria-hidden />}
+                selected={false}
+              />
+            </div>
           </div>
-          <div className="mc-kpi-tile" style={{ cursor: "default" }}>
-            <TileContent
-              label="Inactive Patients"
-              value={inactivePatients}
-              icon={<UserMinus size={16} strokeWidth={1.9} aria-hidden />}
-              selected={false}
-            />
-          </div>
+          <AlertBell />
         </div>
-        <AlertBell />
-      </div>
+      </HubAside>
 
       <div className="mc-hero" style={{ padding: "18px 20px" }}>
         <div className="mc-kpi-columns">

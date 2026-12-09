@@ -43,6 +43,29 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 11. Pushed on your "push"; Overview's tabs and patient counts on one row, 9 Dec (night)
+
+**Backend (lab-report vitals)**
+
+- `TESTED` Commit `6da3e69` fast-forwarded onto `main` (no PR: `gh` is not signed in on this machine; same route as the three fixes before it).
+- `SEEN` Railway: `web` and `ocr-worker` both SUCCESS, both built from `6da3e69` on `main` (deployment metadata). `ocr-worker` did not start on its
+  own; I redeployed it from source. `/health/` all OK afterwards (database, redis, worker, escalation, AI). `worker` and `beat` were not redeployed
+  (no auto-deploy; the change does not run in them).
+- `NOT DONE` A real report read on production with the new rules. Needs an upload by you (a consenting patient, then the review screen).
+
+**Overview: "Overview | Quick lookup" and the patient counts in one row (your screenshot)**
+
+- `DONE` The layout's hub tab row now has a spot a page may fill (`shared/ui/HubAside.tsx`, a portal); the Overview puts Active/Inactive Patients and
+  the alert bell there. Other pages are unchanged (an empty spot is hidden). Where it does not fit, and under 860 px, the counts go to the line below,
+  which is the old layout.
+- `TESTED` 3 new tests (in place without the row; moved into the spot; nothing shown twice while the spot attaches). Patients + dashboard folders
+  27 files passed; `tsc` clean; `eslint` clean on the changed files. The commit hook's full run: see the commit.
+- `SEEN` On a temporary page (deleted, not committed) with the real tab component and CSS, by screenshot and measurement: at the full width the pills,
+  both counts and the bell share one row, centred; with a 600 px or 420 px container the counts sit on the line below.
+- `NOT DONE` The real Overview with your data after the Vercel deploy (I cannot sign in; your screenshot after a reload is the check).
+
+---
+
 ### 10. Lab-report vitals, the patient record's tab groups, and a wrong claim about alerts, 9 Dec (evening)
 
 You asked for: fewer tabs on the patient record, and for the OCR to extract the vitals from a submitted lab report and store them. You then

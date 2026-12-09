@@ -28,6 +28,7 @@ import { DashboardSkeleton } from "./components/DashboardSkeleton";
 import { MobileSidebarDrawer } from "./components/MobileSidebarDrawer";
 import { Sidebar } from "./components/Sidebar";
 import { HubTabs } from "./components/HubTabs";
+import { HubAsideContext } from "@/shared/ui/HubAside";
 import { hubNavItems, hubTabRowFor } from "./hubs";
 import "../../portal.css";
 import {
@@ -177,6 +178,9 @@ export default function DashboardLayout({
   // Close the mobile menu when the route changes. State is adjusted while
   // rendering (React's pattern for "reset on prop change"), not in an effect.
   const [menuPath, setMenuPath] = useState(pathname);
+  // The spot beside the hub's tabs where a page may put a few things of its
+  // own (the Overview's patient counts and bell): see shared/ui/HubAside.
+  const [hubAsideNode, setHubAsideNode] = useState<HTMLDivElement | null>(null);
   if (menuPath !== pathname) {
     setMenuPath(pathname);
     setMenuOpen(false);
@@ -287,8 +291,17 @@ export default function DashboardLayout({
             />
             <div className="mc-page">
               <AnnouncementsBanner zone={org.timezone || null} />
-              {tabRow && <HubTabs row={tabRow} pathname={pathname} />}
-              {children}
+              <HubAsideContext.Provider
+                value={{ present: tabRow !== null, node: hubAsideNode }}
+              >
+                {tabRow && (
+                  <div className="mc-hubrow">
+                    <HubTabs row={tabRow} pathname={pathname} />
+                    <div className="mc-hubrow-aside" ref={setHubAsideNode} />
+                  </div>
+                )}
+                {children}
+              </HubAsideContext.Provider>
             </div>
             <IdleWarning
               secondsLeft={idle.secondsLeft}
