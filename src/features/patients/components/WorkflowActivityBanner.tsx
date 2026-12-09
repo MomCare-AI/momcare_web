@@ -36,8 +36,9 @@ interface Props {
   requestsCount: number;
   /** From GET /api/patients/dashboard-kpis/ — undefined while loading or on
    *  error, in which case every tile below shows "—" rather than a
-   *  fabricated 0. */
-  totalPatients?: number;
+   *  fabricated 0. `rosterPatients` is what "All Patients" lists: the active
+   *  patients (deactivated ones are behind the Inactive Patients tile). */
+  rosterPatients?: number;
   activePatients?: number;
   inactivePatients?: number;
   workflow?: DashboardKpis["workflow"];
@@ -47,6 +48,8 @@ interface Props {
    *  same way the tab strip highlights `activeTab`. */
   activeWorkflowFilter?: string | null;
   activeCareActivityFilter?: string | null;
+  /** The list is showing deactivated patients (`?status=inactive`). */
+  showingInactive?: boolean;
 }
 
 function tileClassName(selected: boolean): string {
@@ -214,7 +217,9 @@ function SectionHeader({
  * 1. Patient roster split — Active/Inactive only — sits above the tinted
  *    Workflow/Care Activity box as its own plain row, matching the
  *    reference's own separate top boxes rather than living inside it.
- * 2. Workflow / Care Activity — "All Patients" (total_patients) is the
+ *    The Inactive tile is a link: `/dashboard?status=inactive` lists the
+ *    deactivated patients, who are off the roster everywhere else.
+ * 2. Workflow / Care Activity — "All Patients" (active_patients) is the
  *    reset-to-default tile (clears any `?workflow=`/`?care_activity=`
  *    filter) and leads the Workflow row; Risk Review and Low Confidence
  *    (`workflow.*`) are real links to `/dashboard?workflow=...`; every
@@ -231,18 +236,21 @@ export function WorkflowActivityBanner({
   activeTab,
   onSelect,
   requestsCount,
-  totalPatients,
+  rosterPatients,
   activePatients,
   inactivePatients,
   workflow,
   careActivities,
   activeWorkflowFilter,
   activeCareActivityFilter,
+  showingInactive = false,
 }: Props) {
   const showingDefault =
     activeTab === "patients" &&
     !activeWorkflowFilter &&
-    !activeCareActivityFilter;
+    !activeCareActivityFilter &&
+    !showingInactive;
+  const inactiveSelected = activeTab === "patients" && showingInactive;
   const workflowRowRef = useRef<HTMLDivElement>(null);
   const careActivityRowRef = useRef<HTMLDivElement>(null);
 
@@ -286,14 +294,19 @@ export function WorkflowActivityBanner({
                 selected={false}
               />
             </div>
-            <div className="mc-kpi-tile" style={{ cursor: "default" }}>
+            {/* Deactivated patients are off the roster; this tile lists them. */}
+            <Link
+              href="/dashboard?status=inactive"
+              onClick={() => onSelect("patients")}
+              className={tileClassName(inactiveSelected)}
+            >
               <TileContent
                 label="Inactive Patients"
                 value={inactivePatients}
                 icon={<UserMinus size={16} strokeWidth={1.9} aria-hidden />}
-                selected={false}
+                selected={inactiveSelected}
               />
-            </div>
+            </Link>
           </div>
           <AlertBell />
         </div>
@@ -313,7 +326,7 @@ export function WorkflowActivityBanner({
               >
                 <TileContent
                   label="All Patients"
-                  value={totalPatients}
+                  value={rosterPatients}
                   icon={<Users size={16} strokeWidth={1.9} aria-hidden />}
                   selected={showingDefault}
                 />

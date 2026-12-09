@@ -97,6 +97,9 @@ export function listPatients(
     /** `?location=` — one site's roster. Combines with the filters above,
      *  which the per-location sub-resource endpoint cannot do. */
     location?: string | null;
+    /** `?is_active=` -- true for the roster, false for deactivated patients
+     *  only, left out for both (searches and reports find everyone). */
+    isActive?: boolean;
   } = {}
 ) {
   const query = new URLSearchParams();
@@ -110,6 +113,8 @@ export function listPatients(
   if (params.workflow) query.set("workflow", params.workflow);
   if (params.careActivity) query.set("care_activity", params.careActivity);
   if (params.location) query.set("location", params.location);
+  if (params.isActive !== undefined)
+    query.set("is_active", params.isActive ? "true" : "false");
   const suffix = query.toString() ? `?${query}` : "";
   return authJson<Paginated<PatientListItem>>(`/api/patients/${suffix}`);
 }

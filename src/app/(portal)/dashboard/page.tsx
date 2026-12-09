@@ -98,11 +98,20 @@ export default function OverviewPage() {
   // was showing before this navigation (client-side nav to the same route
   // doesn't remount the page, so `listTab`'s own initial value wouldn't
   // otherwise change).
-  const filterKey = `${workflowFilter ?? ""}|${careActivityFilter ?? ""}`;
+  // `?status=inactive` (the Inactive Patients tile): the deactivated patients
+  // instead of the roster. Every other list is the roster -- active patients
+  // only -- except a workflow/care-activity list, which shows exactly the
+  // patients its tile counted.
+  const showingInactive =
+    searchParams.get("status") === "inactive" &&
+    !workflowFilter &&
+    !careActivityFilter;
+  const filterKey = `${workflowFilter ?? ""}|${careActivityFilter ?? ""}|${showingInactive}`;
   const [seenFilterKey, setSeenFilterKey] = useState(filterKey);
   if (seenFilterKey !== filterKey) {
     setSeenFilterKey(filterKey);
-    if (workflowFilter || careActivityFilter) setListTab("patients");
+    if (workflowFilter || careActivityFilter || showingInactive)
+      setListTab("patients");
   }
 
   // page_size=100: the whole hospital's list fetched once, so Search and
@@ -120,7 +129,12 @@ export default function OverviewPage() {
     careActivityFilter,
     // Each KPI tile (and each location) is a different list, so switching
     // shows the skeleton rather than the previous one's patients.
-    { keepPreviousData: false, location: selectedLocationId }
+    {
+      keepPreviousData: false,
+      location: selectedLocationId,
+      isActive:
+        workflowFilter || careActivityFilter ? undefined : !showingInactive,
+    }
   );
 
   // `?location=` combines with the workflow and care-activity filters on the
@@ -137,11 +151,16 @@ export default function OverviewPage() {
   }, [listResult.error, router]);
 
   const listPatients = activeResult.data?.results ?? [];
-  // The current query's own result count — the filtered subset while a
-  // workflow/care-activity filter is applied, the full roster otherwise.
-  const listCount = activeResult.data?.count ?? 0;
 
   const hasStaff = org.staff_count > 0;
+
+  // The roster is empty only because everyone on it was deactivated: say so
+  // rather than "No patients enrolled yet".
+  const rosterEmptyButSomeInactive =
+    !showingInactive &&
+    !workflowFilter &&
+    !careActivityFilter &&
+    (dashboardKpis.data?.inactive_patients ?? 0) > 0;
 
   // Only used to word the empty state; the tile itself shows the active filter.
   const activeFilterLabel = workflowFilter
@@ -155,9 +174,9 @@ export default function OverviewPage() {
       <WorkflowActivityBanner
         activeTab={listTab}
         onSelect={setListTab}
-        // Always the true, unfiltered roster total — dashboard-kpis' own
-        // count, not the currently-filtered list's.
-        totalPatients={dashboardKpis.data?.total_patients ?? listCount}
+        // The roster: active patients, which is what "All Patients" lists.
+        // Deactivated ones are behind the Inactive Patients tile.
+        rosterPatients={dashboardKpis.data?.active_patients}
         requestsCount={
           dashboardKpis.data?.pending_join_requests ??
           joinRequests.data?.count ??
@@ -169,6 +188,7 @@ export default function OverviewPage() {
         careActivities={dashboardKpis.data?.care_activities}
         activeWorkflowFilter={workflowFilter}
         activeCareActivityFilter={careActivityFilter}
+        showingInactive={showingInactive}
       />
 
       {isClinician && <PopulationInsightCard />}
@@ -201,24 +221,35 @@ export default function OverviewPage() {
                 <EmptyState
                   icon={<Users size={20} strokeWidth={1.9} aria-hidden />}
                   title={
-                    workflowFilter && WORKFLOW_EMPTY_TITLES[workflowFilter]
-                      ? WORKFLOW_EMPTY_TITLES[workflowFilter]
-                      : activeFilterLabel
-                        ? `No patients need ${activeFilterLabel.toLowerCase()}`
-                        : scopedToLocation
-                          ? "No patients at this location"
-                          : "No patients enrolled yet"
+                    showingInactive
+                      ? "No inactive patients"
+                      : rosterEmptyButSomeInactive
+                        ? "No active patients"
+                        : workflowFilter &&
+                            WORKFLOW_EMPTY_TITLES[workflowFilter]
+                          ? WORKFLOW_EMPTY_TITLES[workflowFilter]
+                          : activeFilterLabel
+                            ? `No patients need ${activeFilterLabel.toLowerCase()}`
+                            : scopedToLocation
+                              ? "No patients at this location"
+                              : "No patients enrolled yet"
                   }
                   text={
-                    activeFilterLabel
-                      ? "This is a real, current result — nobody in the roster matches this filter right now, not a loading or error state."
-                      : scopedToLocation
-                        ? "Switch locations, or clear the filter to see the whole hospital."
-                        : "Enrol your first patient to start tracking her pregnancy."
+                    showingInactive
+                      ? "A patient you deactivate is listed here. Nothing about her is deleted, and she can be reactivated from her record."
+                      : rosterEmptyButSomeInactive
+                        ? "Every patient here is deactivated. The Inactive Patients tile lists them."
+                        : activeFilterLabel
+                          ? "This is a real, current result — nobody in the roster matches this filter right now, not a loading or error state."
+                          : scopedToLocation
+                            ? "Switch locations, or clear the filter to see the whole hospital."
+                            : "Enrol your first patient to start tracking her pregnancy."
                   }
                   actions={
                     !scopedToLocation &&
-                    !activeFilterLabel && (
+                    !activeFilterLabel &&
+                    !showingInactive &&
+                    !rosterEmptyButSomeInactive && (
                       <Link href="/dashboard/patients/new" className="mc-btn">
                         <UserPlus size={15} strokeWidth={2} aria-hidden />
                         Enrol patient

@@ -45,12 +45,21 @@ export const patientKeys = {
     assignedToMe: boolean,
     workflow?: PatientWorkflowFilter,
     careActivity?: PatientCareActivityFilter,
-    location?: string | null
+    location?: string | null,
+    isActive?: boolean
   ) =>
     [
       ...patientKeys.all,
       "list",
-      { search, page, assignedToMe, workflow, careActivity, location },
+      {
+        search,
+        page,
+        assignedToMe,
+        workflow,
+        careActivity,
+        location,
+        isActive,
+      },
     ] as const,
   detail: (id: string) => [...patientKeys.all, "detail", id] as const,
   pregnancies: (id: string) => [...patientKeys.all, "pregnancies", id] as const,
@@ -78,9 +87,14 @@ export function usePatientList(
   pageSize?: number,
   workflow?: PatientWorkflowFilter,
   careActivity?: PatientCareActivityFilter,
-  options: { keepPreviousData?: boolean; location?: string | null } = {}
+  options: {
+    keepPreviousData?: boolean;
+    location?: string | null;
+    /** Roster (true) or deactivated patients (false); undefined = both. */
+    isActive?: boolean;
+  } = {}
 ) {
-  const { keepPreviousData = true, location = null } = options;
+  const { keepPreviousData = true, location = null, isActive } = options;
   return useQuery({
     queryKey: [
       ...patientKeys.list(
@@ -89,7 +103,8 @@ export function usePatientList(
         assignedToMe,
         workflow,
         careActivity,
-        location
+        location,
+        isActive
       ),
       pageSize,
     ],
@@ -102,6 +117,7 @@ export function usePatientList(
         workflow,
         careActivity,
         location,
+        isActive,
       }),
     retry: retryUnlessSessionExpired,
     // Keeps the previous page on screen while the next one loads, so paging

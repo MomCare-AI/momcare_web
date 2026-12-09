@@ -49,3 +49,20 @@ describe("location-scoped patient requests", () => {
     expect(authJson.mock.calls[0][0]).not.toContain("location");
   });
 });
+
+describe("active and inactive patients", () => {
+  it("asks for the roster or the deactivated patients when told to", async () => {
+    await listPatients({ isActive: true });
+    await listPatients({ isActive: false });
+    const sent = authJson.mock.calls.map(
+      (call) => new URLSearchParams((call[0] as string).split("?")[1])
+    );
+    expect(sent[0].get("is_active")).toBe("true");
+    expect(sent[1].get("is_active")).toBe("false");
+  });
+
+  it("asks for everyone when it is not said (searches, reports)", async () => {
+    await listPatients({ search: "Ayesha" });
+    expect(authJson.mock.calls[0][0]).not.toContain("is_active");
+  });
+});

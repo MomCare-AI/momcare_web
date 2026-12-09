@@ -43,6 +43,22 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 12. "Delete these 4 patients": deactivate, and the list shows active patients by default, 9 Dec (night)
+
+- `READ` The project's rules: patients are never deleted (`CLAUDE.md`: records are never physically deleted; admin must never allow deleting
+  patients). The server has `POST /api/patients/{id}/deactivate/` (hospital admin or care manager; reason optional; kept with who and when).
+- `WRONG, CORRECTED` I told you the portal had no button for it. **It has one**: "Deactivate" in the patient page's header
+  (`patient-record/components/ActiveControl.tsx`, since 8 Dec), and "Reactivate her" on a deactivated record. My search missed that folder.
+- `DONE` What was really missing: a deactivated patient still showed in the Overview's All Patients list (marked Inactive). Now the default list asks
+  `?is_active=true`; the Inactive Patients tile is a link (`/dashboard?status=inactive`) that lists the deactivated ones; "All Patients" counts the
+  active patients, the list it opens. A workflow or care-activity list is unchanged (it shows exactly the patients its tile counted). Searches, Quick
+  lookup and reports still find everyone. Empty lists say "No inactive patients" / "No active patients" instead of "No patients enrolled yet".
+- `TESTED` 6 new tests (list call sends `is_active` only when told; tile counts, link and highlight). **Fault injection**: with the tile rules undone,
+  2 of the 4 tile tests failed; restored, all pass. Dashboard + patients + lookup: 27 files, 171 tests. `tsc` clean; `eslint` 0 errors (2 old warnings).
+- `NOT DONE` Not pushed (needs your OK). Not seen on screen. The 4 patients are not deactivated: that is your click on each record.
+
+---
+
 ### 11. Pushed on your "push"; Overview's tabs and patient counts on one row, 9 Dec (night)
 
 **Backend (lab-report vitals)**
@@ -63,6 +79,7 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 - `SEEN` On a temporary page (deleted, not committed) with the real tab component and CSS, by screenshot and measurement: at the full width the pills,
   both counts and the bell share one row, centred; with a 600 px or 420 px container the counts sit on the line below.
 - `NOT DONE` The real Overview with your data after the Vercel deploy (I cannot sign in; your screenshot after a reload is the check).
+- `SEEN` Vercel: `15757d8` live about 45 s after the push (the live stylesheet carries the new `mc-hubrow` and `mc-pagetabs` rules, fetched with curl).
 
 ---
 
