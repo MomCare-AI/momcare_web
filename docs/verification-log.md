@@ -36,10 +36,58 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 | Band (IoT) end to end                                                                  | Not achieved; no reading ever arrived                                                                  | SEEN (entry 7)     |
 | Automated tests                                                                        | See entry 8: every file that ran passed; two files were dropped by worker timeouts, re-run named there | TESTED (entry 8)   |
 | NGO and platform sidebars, NGO page area and card sizes                                | Changed to the hospital's components and theme; **not looked at in a browser**                         | NOT DONE (entry 8) |
+| Hospital portal menu: 18 entries regrouped into 7 hubs with a tab row                  | Built and unit-tested; **not looked at in a browser**, not pushed                                      | TESTED (entry 9)   |
+| Lab report review: what the screen says when the automatic reading gives nothing       | Built and unit-tested; **why the real report was not read is not established**                         | TESTED (entry 9)   |
 
 ---
 
 ## Entries (newest first)
+
+### 9. Hospital portal regrouped into hubs; lab-report reading messages, 9 Dec
+
+You asked for: the hospital portal's many separate screens grouped so related things sit inside one tab; and the report you submitted with the
+patient's consent, from which OCR extracted nothing.
+
+**Grouping (DONE in code, not pushed)**
+
+- `READ` The flat menu had 18 entries (`NAV` in `dashboard/layout.tsx`). It is replaced by 7 hubs, defined only in `dashboard/hubs.ts`:
+  Patients (Overview, Quick lookup), Care work (Alerts, Tasks & handovers, Symptom reports, Lab reports, Appointments), Transfers & referrals
+  (Emergency transport, Patient transfers, Community referrals), Devices (Bands, Calibration checks), Inbox & help (Notifications, Support),
+  Reports & insights (Executive dashboard, Account insights), Administration (Governance, Bulk onboarding, Account closures, Plan & billing).
+  Settings stays in the sidebar footer. Every page keeps its address, so links, notifications and the back button work as before.
+- `DONE` The sidebar lists hubs and highlights the hub for any page in it, sub-pages included (`pathIsUnder`, `matches` on a nav item). A
+  row of round tabs (`HubTabs`) sits above each hub page; it is not drawn on a page one level down (a patient's record, a report's review)
+  or when the person can open only one page of the hub. Counts: notifications (unread) and community referrals (waiting) show on their tab
+  and add up on the hub's sidebar entry.
+- `TESTED` Who sees what is unchanged from the old menu: a test lists the 18 old pages with who could open each and checks admin, clinician and
+  branch manager against it. Another test walks every `page.tsx` under the dashboard and fails if a page is in no hub (Settings is the one
+  named exception); a third checks no address is listed twice.
+- `TESTED` `tsc --noEmit` clean; `eslint` 0 errors on the touched folders (warnings are old ones). Full run, nothing else running: **198 of 198 test
+  files, 2470 tests passed**, no worker timeouts (196 files before + the 2 new ones: `hubs.test.ts`, `HubTabs.test.tsx`).
+- `NOT DONE` **No browser check.** The tab row, its colours on the hospital theme, the phone/tablet widths and the sidebar highlight were not
+  looked at. The round "pill" tabs are my choice so they read as a level above a page's own underlined tabs (Governance, Quick lookup); say if
+  you want them different.
+- `INFERRED` Hub names ("Transfers & referrals", "Inbox & help", "Reports & insights") and the tab order are my grouping, not tested with staff.
+
+**Lab report reading (PARTLY DONE: messages only; the cause is not found)**
+
+- `NOT DONE` **I could not read the production OCR state.** An attempt to run a read-only check on the server over SSH was refused by the
+  permission system and I did not work around it. So I do not know whether your report was never picked up, was read but showed no text, or was
+  read and contained no test the parser knows.
+- `READ` What the code allows. The reading runs only on a separate OCR worker (`ocr` queue) which, unlike the web service, is not redeployed
+  automatically; if it is stopped or stale, a report stays "queued" forever. If it runs and finds no words, the extraction ends `ready` with
+  error code `no_text`. The lab parser recognises only haemoglobin, glucose (fasting/random), HbA1c, ferritin, platelets, white cell count,
+  TSH and creatinine; a typical antenatal panel (blood group, urine, HBsAg, HIV, ultrasound) yields zero rows without any error.
+- `READ` The review screen hid all three of those outcomes: nothing for `no_text`, nothing for zero rows, and "still being read" for ever on a
+  stuck queue.
+- `DONE` `readingNotice()` (`labs/words.ts`) now makes the screen say which it is: still being read; waited over 4 minutes (the reading service
+  may be busy or off); no text found; read but none of the recognised tests; or the server's own failure message. It says nothing once a
+  clinician has edited the form.
+- `TESTED` 4 new screen tests (stuck, no text, nothing recognised, quiet when values exist or a clinician edited). Fault-injected: with the
+  4-minute threshold made huge, the "waited too long" test fails; restored, 19 of 19 pass.
+- `NOT DONE` Nothing was changed on the backend or the worker. Widening the parser's test list, or confirming the worker is running, needs the
+  backend owner or a server check. To find the cause: open the report in the review screen and read which message it now shows, or allow one
+  read-only check of the OCR job's status and error code for that report.
 
 ### 8. NGO and platform-admin chrome moved onto the hospital's sidebar and theme, 9 Dec
 

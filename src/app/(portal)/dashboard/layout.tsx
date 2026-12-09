@@ -4,26 +4,6 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { usePathname } from "next/navigation";
 import {
-  Ambulance,
-  BarChart3,
-  Bell,
-  CalendarClock,
-  CreditCard,
-  FlaskConical,
-  ArrowRightLeft,
-  ListChecks,
-  HeartHandshake,
-  HeartPulse,
-  LayoutDashboard,
-  LifeBuoy,
-  Search,
-  ShieldCheck,
-  Upload,
-  UserX,
-  UserCog,
-  Watch,
-} from "lucide-react";
-import {
   clearAccessToken,
   logout,
   SessionExpiredError,
@@ -47,7 +27,8 @@ import { IdleWarning } from "./components/IdleWarning";
 import { DashboardSkeleton } from "./components/DashboardSkeleton";
 import { MobileSidebarDrawer } from "./components/MobileSidebarDrawer";
 import { Sidebar } from "./components/Sidebar";
-import type { NavItem } from "./components/SidebarNavItem";
+import { HubTabs } from "./components/HubTabs";
+import { hubNavItems, hubTabRowFor } from "./hubs";
 import "../../portal.css";
 import {
   PortalContext,
@@ -62,69 +43,6 @@ const IDLE_SIGN_OUT_MS = 30 * 60 * 1000;
 const IDLE_WARNING_MS = 60 * 1000;
 
 const CLINICAL_ROLES = new Set(["provider", "nurse", "care_manager"]);
-
-const NAV: NavItem[] = [
-  { href: "/dashboard", label: "Clinical Overview", Icon: LayoutDashboard },
-  { href: "/dashboard/lookup", label: "Quick Lookup", Icon: Search },
-  { href: "/dashboard/devices", label: "Devices", Icon: Watch },
-  {
-    href: "/dashboard/appointments",
-    label: "Appointments",
-    Icon: CalendarClock,
-  },
-  { href: "/dashboard/tasks", label: "Tasks & handovers", Icon: ListChecks },
-  { href: "/dashboard/symptoms", label: "Symptom reports", Icon: HeartPulse },
-  {
-    href: "/dashboard/emergencies",
-    label: "Emergency transport",
-    Icon: Ambulance,
-  },
-  { href: "/dashboard/labs", label: "Lab reports", Icon: FlaskConical },
-  { href: "/dashboard/transfers", label: "Transfers", Icon: ArrowRightLeft },
-  {
-    href: "/dashboard/community-referrals",
-    label: "Community referrals",
-    Icon: HeartHandshake,
-  },
-  { href: "/dashboard/notifications", label: "Notifications", Icon: Bell },
-  { href: "/dashboard/support", label: "Support", Icon: LifeBuoy },
-  {
-    href: "/dashboard/account-insights",
-    label: "Account Insights",
-    Icon: UserCog,
-  },
-  {
-    href: "/dashboard/reports",
-    label: "Executive Dashboard",
-    Icon: BarChart3,
-    adminOnly: true,
-    locationManagerToo: true,
-  },
-  {
-    href: "/dashboard/governance",
-    label: "System Governance",
-    Icon: ShieldCheck,
-    adminOnly: true,
-  },
-  {
-    href: "/dashboard/billing",
-    label: "Plan & billing",
-    Icon: CreditCard,
-    adminOnly: true,
-  },
-  {
-    href: "/dashboard/bulk-import",
-    label: "Bulk onboarding",
-    Icon: Upload,
-    adminOnly: true,
-  },
-  {
-    href: "/dashboard/account-closures",
-    label: "Account closures",
-    Icon: UserX,
-    adminOnly: true,
-  },
-];
 
 const COLLAPSE_STORAGE_KEY = "mc-sidebar-collapsed";
 const DESKTOP_QUERY = "(min-width: 1024px)";
@@ -322,24 +240,14 @@ export default function DashboardLayout({
     refresh: async () => refresh(),
   };
 
-  const visibleNav = NAV.map((item) =>
-    item.href === "/dashboard/notifications"
-      ? { ...item, badge: unread }
-      : item.href === "/dashboard/community-referrals"
-        ? { ...item, badge: pendingReferrals }
-        : item
-  ).filter((item) => {
-    // Hidden rather than disabled. A greyed-out link tells somebody only
-    // that they are not trusted with it, without saying why.
-    if (item.clinicalOnly && !value.isClinician) return false;
-    if (item.adminOnly && !value.isHospitalAdmin) {
-      const managesBranch = (locations.data?.results ?? []).some(
-        (l) => l.is_active && l.location_manager === user.id
-      );
-      if (!(item.locationManagerToo && managesBranch)) return false;
-    }
-    return true;
-  });
+  // Who may open what is decided in hubs.ts (the old flat menu's rules, kept).
+  const managesBranch = (locations.data?.results ?? []).some(
+    (l) => l.is_active && l.location_manager === user.id
+  );
+  const hubContext = { isAdmin: value.isHospitalAdmin, managesBranch };
+  const hubCounts = { unread, referrals: pendingReferrals };
+  const visibleNav = hubNavItems(hubContext, hubCounts);
+  const tabRow = hubTabRowFor(pathname, hubContext, hubCounts);
 
   const identity = {
     orgName: org.name,
@@ -379,6 +287,7 @@ export default function DashboardLayout({
             />
             <div className="mc-page">
               <AnnouncementsBanner zone={org.timezone || null} />
+              {tabRow && <HubTabs row={tabRow} pathname={pathname} />}
               {children}
             </div>
             <IdleWarning

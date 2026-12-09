@@ -17,6 +17,9 @@ export interface NavItem {
   badgeNoun?: string;
   /** Only the exact path counts as active (a section's own root page). */
   exact?: boolean;
+  /** Addresses that all count as this entry (a hub: its pages and their
+   *  sub-pages). When set, `href` is only where the link goes. */
+  matches?: string[];
   /** A heading shown above this item when it starts a new group in the menu. */
   section?: string;
 }

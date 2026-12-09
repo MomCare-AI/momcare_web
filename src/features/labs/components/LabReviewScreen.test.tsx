@@ -96,6 +96,8 @@ describe("reviewing a report", () => {
       [GET]: {
         body: {
           ...DETAIL,
+          // Just uploaded; an old report left queued reads differently (below).
+          created_at: new Date().toISOString(),
           extraction_status: "queued",
           fields: { results: [] },
         },
@@ -125,6 +127,84 @@ describe("reviewing a report", () => {
         /The image is too blurry\. Type the values from the photo\./
       )
     ).toBeTruthy();
+  });
+
+  it("says so when a report has waited too long to be read, instead of waiting forever", async () => {
+    stubNgoApi({
+      [GET]: {
+        body: {
+          ...DETAIL,
+          created_at: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
+          extraction_status: "queued",
+          fields: { results: [] },
+        },
+      },
+    });
+    show();
+    expect(
+      await screen.findByText(/has waited 30 minutes to be read/)
+    ).toBeTruthy();
+    expect(screen.queryByText(/still being read/)).toBeNull();
+  });
+
+  it("says when the photo had no readable text", async () => {
+    stubNgoApi({
+      [GET]: {
+        body: {
+          ...DETAIL,
+          extraction_status: "ready",
+          fields: { results: [] },
+          extraction: {
+            ...DETAIL.extraction!,
+            error_code: "no_text",
+            error: "No text could be found in this image.",
+          },
+        },
+      },
+    });
+    show();
+    expect(
+      await screen.findByText(
+        /No text could be found in this image\. Type the values from the photo, or ask for a clearer one\./
+      )
+    ).toBeTruthy();
+  });
+
+  it("says when the report was read but none of its tests are ones the system picks up", async () => {
+    stubNgoApi({
+      [GET]: {
+        body: {
+          ...DETAIL,
+          extraction_status: "ready",
+          fields: { results: [] },
+        },
+      },
+    });
+    show();
+    expect(
+      await screen.findByText(/none of the tests this system picks up/)
+    ).toBeTruthy();
+  });
+
+  it("stays quiet when values were found, or when a clinician has already edited the form", async () => {
+    stubNgoApi({ [GET]: { body: DETAIL } });
+    const first = show();
+    await screen.findByAltText("The lab report as uploaded");
+    expect(screen.queryByRole("status")).toBeNull();
+    first.unmount();
+
+    stubNgoApi({
+      [GET]: {
+        body: {
+          ...DETAIL,
+          fields: { results: [] },
+          edited_at: "2026-12-08T10:00:00Z",
+        },
+      },
+    });
+    show();
+    await screen.findByAltText("The lab report as uploaded");
+    expect(screen.queryByText(/none of the tests/)).toBeNull();
   });
 
   it("verifies exactly what is on the screen, corrections included", async () => {

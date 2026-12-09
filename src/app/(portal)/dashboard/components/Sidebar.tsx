@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ChevronLeft, LogOut, Settings } from "lucide-react";
 
 import { LocationSwitcher } from "@/features/locations/components/LocationSwitcher";
+import { pathIsUnder } from "./pathIsUnder";
 import { SidebarNavItem, type NavItem } from "./SidebarNavItem";
 
 export interface SidebarIdentity {
@@ -51,6 +52,7 @@ interface Props extends SidebarIdentity, SidebarOptions {
 }
 
 function isItemActive(item: NavItem, pathname: string): boolean {
+  if (item.matches) return item.matches.some((m) => pathIsUnder(pathname, m));
   // Sub-pages keep their section highlighted — /dashboard/patients/123 should
   // still show Patients as current. Overview matches exactly, or it would
   // light up on every page. Same rule the old top nav used.

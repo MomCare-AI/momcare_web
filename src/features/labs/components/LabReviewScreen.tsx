@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { ApiError } from "@/core/api/request";
 import { formatDateTime } from "@/shared/lib/formatDateTime";
+import { useNow } from "@/shared/lib/useNow";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { Modal } from "@/shared/ui/Modal";
@@ -16,7 +17,7 @@ import {
   ANALYTES,
   analyteLabel,
   collectedOn,
-  isReading,
+  readingNotice,
   readingState,
   rowErrors,
   SOURCE_LABEL,
@@ -128,6 +129,9 @@ function Editor({
 }) {
   const save = useSaveLab();
   const verify = useVerifyLab();
+  // Re-read now and then, so a report left waiting turns into "waited too
+  // long" without a reload.
+  const reading = readingNotice(review, useNow());
   const [date, setDate] = useState(collectedOn(review.fields));
   const [rows, setRows] = useState<ReviewResult[]>(startingRows(review.fields));
   const [adding, setAdding] = useState("");
@@ -232,21 +236,19 @@ function Editor({
         </div>
       </CardHeader>
       <CardBody>
-        {isReading(review.extraction_status) && (
-          <div className="mc-alert" role="status" style={{ marginBottom: 12 }}>
-            This report is still being read. The values will appear here in a
-            moment; you can also type them from the photo.
-          </div>
-        )}
-        {review.extraction_status === "failed" && (
+        {reading && (
           <div
-            className="mc-alert mc-alert-error"
-            role="alert"
+            className={
+              reading.tone === "error"
+                ? "mc-alert mc-alert-error"
+                : reading.tone === "warn"
+                  ? "mc-alert mc-alert-notice"
+                  : "mc-alert"
+            }
+            role={reading.tone === "error" ? "alert" : "status"}
             style={{ marginBottom: 12 }}
           >
-            {review.extraction?.error ||
-              "The report could not be read automatically."}{" "}
-            Type the values from the photo.
+            {reading.text}
           </div>
         )}
 

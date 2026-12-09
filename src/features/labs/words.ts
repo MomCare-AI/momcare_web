@@ -57,6 +57,75 @@ export const readingState = (s: string | null) =>
 export const isReading = (s: string | null) =>
   s === "queued" || s === "running";
 
+/**
+ * A report waiting this long was probably never picked up. A normal reading
+ * takes seconds and a ten-page PDF about two minutes; the server stops a job
+ * at four.
+ */
+export const STUCK_AFTER_MS = 4 * 60 * 1000;
+
+/** What the review screen tells the person about the automatic reading. */
+export interface ReadingNotice {
+  tone: "info" | "warn" | "error";
+  text: string;
+}
+
+const RECOGNISED_TESTS =
+  "haemoglobin, glucose, HbA1c, ferritin, platelets, white cell count, TSH and creatinine";
+
+/**
+ * Says why the form may be empty, so an empty form never looks like "the
+ * reading did nothing": still waiting, waiting too long (the reading service
+ * is probably off or busy), no text found in the photo, read but nothing it
+ * recognises, or failed. Null when there is nothing to say (values were found,
+ * or a clinician has already decided or edited).
+ */
+export const readingNotice = (
+  review: LabReviewDetail,
+  now: number
+): ReadingNotice | null => {
+  if (review.status !== "pending") return null;
+  const state = review.extraction_status;
+  if (state === null) return null;
+
+  if (isReading(state)) {
+    const waited = now - Date.parse(review.created_at);
+    if (Number.isFinite(waited) && waited > STUCK_AFTER_MS) {
+      const minutes = Math.round(waited / 60000);
+      return {
+        tone: "warn",
+        text: `This report has waited ${minutes} minutes to be read, which is longer than a reading takes. The reading service may be busy or switched off. Type the values from the photo, and tell the platform administrator if reports keep stopping here.`,
+      };
+    }
+    return {
+      tone: "info",
+      text: "This report is still being read. The values will appear here in a moment; you can also type them from the photo.",
+    };
+  }
+
+  if (state === "failed") {
+    return {
+      tone: "error",
+      text: `${review.extraction?.error || "The report could not be read automatically."} Type the values from the photo.`,
+    };
+  }
+
+  if (review.extraction?.error_code === "no_text") {
+    return {
+      tone: "warn",
+      text: `${review.extraction.error || "No text was found in this photo."} Type the values from the photo, or ask for a clearer one.`,
+    };
+  }
+
+  if ((review.fields?.results ?? []).length === 0 && !review.edited_at) {
+    return {
+      tone: "warn",
+      text: `The report was read, but none of the tests this system picks up by itself were found in it (${RECOGNISED_TESTS}). Add the values you need from the photo.`,
+    };
+  }
+  return null;
+};
+
 export const collectedOn = (f: LabReviewDetail["fields"]): string => {
   const c = f?.collected_on;
   if (!c) return "";
