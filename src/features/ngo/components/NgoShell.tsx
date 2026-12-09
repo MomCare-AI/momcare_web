@@ -2,156 +2,217 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronsLeft, ChevronsRight, Menu, X } from "lucide-react";
+import {
+  BarChart3,
+  Bell,
+  Boxes,
+  CalendarDays,
+  CheckSquare,
+  ClipboardList,
+  FolderKanban,
+  HeartHandshake,
+  LayoutDashboard,
+  LifeBuoy,
+  Siren,
+  Truck,
+  Users,
+  Watch,
+} from "lucide-react";
 
-import { useNgoSession } from "../hooks/useNgoSession";
+import { AppHeader } from "@/app/(portal)/dashboard/components/AppHeader";
+import { MobileSidebarDrawer } from "@/app/(portal)/dashboard/components/MobileSidebarDrawer";
+import { Sidebar } from "@/app/(portal)/dashboard/components/Sidebar";
+import type { NavItem } from "@/app/(portal)/dashboard/components/SidebarNavItem";
+import { useIsDesktopTier } from "@/shared/hooks/useIsDesktopTier";
+import { initialsOf } from "@/shared/lib/initials";
+
+import { useIncomingCount } from "../emergencies/hooks";
+import { useNgoSessionState } from "../hooks/useNgoSession";
 import { useSidebarCollapsed } from "../hooks/useSidebarCollapsed";
+import { useUnreadCount } from "../notifications/hooks";
 import { signOutNgo } from "../services/ngoAuth";
-import { NgoShellSkeleton } from "./NgoSkeletons";
+import type { NgoSession } from "../types";
 import { AnnouncementBanner } from "../support/components/AnnouncementBanner";
-import { NgoSidebar } from "./NgoSidebar";
+import { NgoShellSkeleton } from "./NgoSkeletons";
 
-const EASE = "duration-300 ease-in-out motion-reduce:transition-none";
+const NAV: NavItem[] = [
+  { href: "/ngo/dashboard", label: "Dashboard", Icon: LayoutDashboard },
+  { href: "/ngo/bands", label: "Bands", Icon: Watch },
+  { href: "/ngo/applications", label: "Applications", Icon: ClipboardList },
+  { href: "/ngo/emergencies", label: "Emergencies", Icon: Siren },
+  { href: "/ngo/fleet", label: "Fleet", Icon: Truck },
+  { href: "/ngo/tasks", label: "Tasks", Icon: CheckSquare },
+  { href: "/ngo/beneficiaries", label: "Beneficiaries", Icon: Users },
+  { href: "/ngo/programs", label: "Programs", Icon: FolderKanban },
+  { href: "/ngo/camps", label: "Camps", Icon: CalendarDays },
+  { href: "/ngo/community", label: "Community", Icon: HeartHandshake },
+  { href: "/ngo/supplies", label: "Supplies", Icon: Boxes },
+  { href: "/ngo/reports", label: "Reports", Icon: BarChart3 },
+  { href: "/ngo/notifications", label: "Notifications", Icon: Bell },
+  { href: "/ngo/support", label: "Support", Icon: LifeBuoy },
+];
 
-/** Lightweight NGO shell: auth guard + sidebar (drawer on small screens). */
-export function NgoShell({ children }: { children: React.ReactNode }) {
+const ROLE_LABEL: Record<string, string> = {
+  ngo_admin: "Administrator",
+  ngo_coordinator: "Coordinator",
+};
+
+/**
+ * The signed-in NGO page: the same sidebar, drawer, header and page area as
+ * the hospital portal (one implementation, so the two cannot drift apart),
+ * with an NGO's own menu. Rendered only once the session is known, so the
+ * badge counts are never asked for before there is a token.
+ */
+function NgoFrame({
+  session,
+  children,
+}: {
+  session: NgoSession;
+  children: React.ReactNode;
+}) {
   const router = useRouter();
   const pathname = usePathname();
-  const session = useNgoSession();
-  const [open, setOpen] = useState(false);
-  const [collapsed, setCollapsed] = useSidebarCollapsed();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [manualCollapsed, setManualCollapsed] = useSidebarCollapsed();
+  const isDesktopTier = useIsDesktopTier();
+  const unread = useUnreadCount().data ?? 0;
+  const waiting = useIncomingCount().data ?? 0;
 
-  useEffect(() => {
-    if (session === null) router.replace("/login");
-  }, [session, router]);
+  // Only the desktop tier reads the preference; the tablet tier is always the
+  // icon rail, and the drawer is always full width.
+  const collapsed = isDesktopTier ? manualCollapsed : true;
+
+  // Close the mobile menu when the route changes (adjusted while rendering,
+  // React's pattern for "reset on prop change", as the hospital layout does).
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
+    setMenuOpen(false);
+  }
 
   // Ctrl/Cmd+B toggles the sidebar, as in most editors and admin tools.
   useEffect(() => {
+    if (!isDesktopTier) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
         e.preventDefault();
-        setCollapsed(!collapsed);
+        setManualCollapsed(!manualCollapsed);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [collapsed, setCollapsed]);
+  }, [isDesktopTier, manualCollapsed, setManualCollapsed]);
 
-  // Mobile drawer: Esc closes it, and the page behind it doesn't scroll.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.style.overflow = previous;
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [open]);
-
-  if (!session) {
-    return <NgoShellSkeleton />;
-  }
+  const navItems = NAV.map((item) =>
+    item.href === "/ngo/notifications"
+      ? { ...item, badge: unread }
+      : item.href === "/ngo/emergencies"
+        ? { ...item, badge: waiting }
+        : item
+  );
 
   const signOut = async () => {
     await signOutNgo();
     router.replace("/login");
   };
-  const toggleLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
+
+  const identity = {
+    orgName: session.organizationName,
+    userDisplayName: session.displayName,
+    roleLabel: ROLE_LABEL[session.roleCode] ?? "Team member",
+    initials: initialsOf(session.displayName),
+  };
+  // An NGO has no branches, its settings live under /ngo, and its long menu
+  // scrolls inside its box without drawing a scrollbar.
+  const options = {
+    showLocationSwitcher: false,
+    settingsHref: "/ngo/settings",
+    hideScrollbar: true,
+  };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <aside
-        className={`fixed inset-y-0 left-0 z-30 hidden transition-[width] will-change-[width] md:block ${EASE} ${
-          collapsed ? "w-16" : "w-64"
-        }`}
-      >
-        <NgoSidebar
-          session={session}
-          pathname={pathname}
-          collapsed={collapsed}
-          onSignOut={signOut}
+    <div className="mc-portal mc-ngo">
+      <Sidebar
+        variant="desktop"
+        collapsed={collapsed}
+        navItems={navItems}
+        pathname={pathname}
+        onSignOut={signOut}
+        onToggleCollapse={
+          isDesktopTier ? () => setManualCollapsed(!manualCollapsed) : undefined
+        }
+        {...identity}
+        {...options}
+      />
+
+      <MobileSidebarDrawer
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        navItems={navItems}
+        pathname={pathname}
+        onSignOut={signOut}
+        {...identity}
+        {...options}
+      />
+
+      <div className="mc-shell">
+        <AppHeader
+          showMenuTrigger
+          menuOpen={menuOpen}
+          onToggleMenu={() => setMenuOpen((v) => !v)}
         />
-        <button
-          type="button"
-          onClick={() => setCollapsed(!collapsed)}
-          aria-label={toggleLabel}
-          aria-expanded={!collapsed}
-          title={`${toggleLabel} (Ctrl+B)`}
-          className="absolute -right-3 top-6 z-40 flex h-6 w-6 items-center justify-center rounded-full border border-teal-700 bg-white text-teal-700 shadow transition-colors hover:bg-teal-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
-        >
-          {collapsed ? (
-            <ChevronsRight size={14} aria-hidden />
-          ) : (
-            <ChevronsLeft size={14} aria-hidden />
-          )}
-        </button>
-      </aside>
-
-      <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3 md:hidden">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Open menu"
-          className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-100"
-        >
-          <Menu size={20} aria-hidden />
-        </button>
-        <span className="text-sm font-semibold">
-          {session.organizationName}
-        </span>
-      </header>
-
-      {/* Always mounted so it can slide; inert + pointer-events off when shut. */}
-      <div
-        className={`fixed inset-0 z-40 md:hidden ${open ? "" : "pointer-events-none"}`}
-        inert={!open}
-      >
-        <div
-          className={`absolute inset-0 bg-slate-900/40 transition-opacity ${EASE} ${
-            open ? "opacity-100" : "opacity-0"
-          }`}
-          onClick={() => setOpen(false)}
-          aria-hidden
-        />
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Navigation menu"
-          className={`absolute inset-y-0 left-0 w-64 shadow-xl transition-transform ${EASE} ${
-            open ? "translate-x-0" : "-translate-x-full"
-          }`}
-        >
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            aria-label="Close menu"
-            className="absolute right-2 top-2 z-10 rounded-lg p-1.5 text-teal-50 hover:bg-white/10"
-          >
-            <X size={18} aria-hidden />
-          </button>
-          <NgoSidebar
-            session={session}
-            pathname={pathname}
-            onNavigate={() => setOpen(false)}
-            onSignOut={signOut}
-          />
-        </div>
-      </div>
-
-      <main
-        className={`transition-[padding-left] ${EASE} ${
-          collapsed ? "md:pl-16" : "md:pl-64"
-        }`}
-      >
-        <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
+        <div className="mc-page">
           <AnnouncementBanner />
           {children}
         </div>
-      </main>
+      </div>
     </div>
   );
+}
+
+/** NGO shell: the sign-in guard, then the portal frame. */
+export function NgoShell({ children }: { children: React.ReactNode }) {
+  const router = useRouter();
+  const { session, error, retry } = useNgoSessionState();
+
+  useEffect(() => {
+    if (session === null) router.replace("/login");
+  }, [session, router]);
+
+  if (!session && error) {
+    // The check itself failed (slow server, busy network): the person is not
+    // known to be signed out, so say what happened instead of sending them
+    // to the sign-in page or leaving a skeleton on screen forever.
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
+        <div role="alert" className="max-w-sm text-center text-slate-900">
+          <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+            {error.message}
+          </p>
+          <div className="mt-4 flex justify-center gap-3">
+            <button
+              type="button"
+              onClick={retry}
+              className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+            >
+              Try again
+            </button>
+            <button
+              type="button"
+              onClick={() => router.replace("/login")}
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Back to sign in
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return <NgoShellSkeleton />;
+  }
+
+  return <NgoFrame session={session}>{children}</NgoFrame>;
 }

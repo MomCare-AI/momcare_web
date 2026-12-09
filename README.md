@@ -7,8 +7,10 @@ a pure client for a separate **Django REST API** backend; there is no database
 or server-owned data layer in this repo.
 
 Auth is token-based and **connected to the real Django API**. Login returns a JWT
-access token; the refresh token lives in an HttpOnly cookie and never passes
-through JavaScript. Authenticated requests go through `src/core/api/authFetch.ts`,
+access token, held **in memory only** (not `localStorage`); the refresh token
+lives in an HttpOnly cookie and never passes through JavaScript, so a reload or
+new tab restores the session from that cookie. The portal also signs out after
+30 minutes of inactivity. Authenticated requests go through `src/core/api/authFetch.ts`,
 which attaches the token and, on a 401, refreshes once and retries before giving
 up — so an hour-old session recovers silently instead of dumping a clinician at
 the login screen mid-task.
@@ -36,9 +38,11 @@ and they set their own password at `/invite/<token>`.
 ## Architecture at a glance
 
 - `src/app/` — routing only, via Next.js App Router. `(auth)` (login,
-  register, invite, password reset) and `(portal)` (the authenticated
-  hospital dashboard at `/dashboard`) are route groups; the marketing
-  page lives at the root.
+  register, invite, password reset), `(portal)` (the authenticated
+  hospital dashboard at `/dashboard`), `(platform-admin)` and `(console)`
+  (the platform admin console and its hidden sign-in) are route groups;
+  `ngo/` is the NGO band-program portal (**demo data only — no backend
+  yet**); the marketing page lives at the root.
 - `src/core/` — infrastructure aware of this specific app (auth, the shared
   API client, authorization, config, and `query/` — a shared TanStack Query
   client for fetching data from Django) but not tied to one clinical domain.
@@ -105,8 +109,12 @@ src/
   app/          routes only (App Router)
   core/         app-aware infrastructure — auth/, api/, authorization/,
                 config/, guards/, notifications/, query/
-  features/     business domains — patients, monitoring, alerts, staff,
-                portal, hospital-onboarding, dashboard
+  features/     business domains — patients, monitoring, monitoring-notes,
+                alerts, care-plans, staff, staff-audit, governance,
+                locations, statuses, secondary-providers, note-templates,
+                join-requests, lookup, reports, dashboard, portal,
+                hospital-onboarding, ngo, ngo-onboarding, platform-admin,
+                platform-ai
   shared/       zero-business-awareness UI (ui/, components/, widgets/,
                 charts/, forms/)
   hooks/        generic cross-feature hooks

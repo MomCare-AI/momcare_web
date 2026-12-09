@@ -3,10 +3,10 @@
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
-import { Sidebar, type SidebarIdentity } from "./Sidebar";
+import { Sidebar, type SidebarIdentity, type SidebarOptions } from "./Sidebar";
 import type { NavItem } from "./SidebarNavItem";
 
-interface Props extends SidebarIdentity {
+interface Props extends SidebarIdentity, SidebarOptions {
   open: boolean;
   onClose: () => void;
   navItems: NavItem[];

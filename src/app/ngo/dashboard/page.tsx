@@ -3,12 +3,16 @@
 import {
   AlertCircle,
   CheckSquare,
+  ClipboardList,
   HandHeart,
+  Truck,
   Users,
+  Watch,
   type LucideIcon,
 } from "lucide-react";
 
-import { StatValueSkeleton } from "@/features/ngo/components/NgoSkeletons";
+import { Skeleton } from "@/components/ui/skeleton";
+import { PageHeader } from "@/features/ngo/components/ui";
 import { useNGODashboard } from "@/features/ngo/hooks/useNGODashboard";
 import { useNgoBandSummary } from "@/features/ngo/hooks/useNgoBands";
 
@@ -50,17 +54,32 @@ export default function NgoDashboardPage() {
     },
   ];
 
+  const programme: Card[] = [
+    { label: "In stock", value: fmt(bands?.inStock), Icon: Watch },
+    { label: "Deployed", value: fmt(bands?.deployed), Icon: Truck },
+    {
+      label: "Needs attention",
+      value: fmt(bands?.needsAttention),
+      Icon: AlertCircle,
+    },
+    {
+      label: "Pending applications",
+      value: fmt(bands?.pendingApplications),
+      Icon: ClipboardList,
+    },
+  ];
+
   return (
     <>
-      <h1 className="text-2xl font-bold text-slate-900">NGO Dashboard</h1>
-      <p className="mt-1 text-sm text-slate-500">
-        Welcome to the MomCare NGO portal.
-      </p>
+      <PageHeader
+        title="NGO Dashboard"
+        subtitle="Welcome to the MomCare NGO portal."
+      />
 
       {isError && (
         <p
           role="alert"
-          className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
         >
           {error instanceof Error
             ? error.message
@@ -68,53 +87,43 @@ export default function NgoDashboardPage() {
         </p>
       )}
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map(({ label, value, hint, Icon }) => (
-          <div
-            key={label}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-          >
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-              <Icon size={15} aria-hidden />
-              {label}
-            </div>
-            {value ? (
-              <>
-                <p className="mt-3 text-xl font-bold text-slate-900">{value}</p>
-                {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
-              </>
-            ) : (
-              <StatValueSkeleton />
-            )}
-          </div>
-        ))}
-      </div>
+      <Tiles cards={cards} />
 
-      <h2 className="mt-8 text-sm font-semibold uppercase tracking-wide text-slate-500">
+      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
         Band program
       </h2>
-      <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          ["In stock", bands?.inStock],
-          ["Deployed", bands?.deployed],
-          ["Needs attention", bands?.needsAttention],
-          ["Pending applications", bands?.pendingApplications],
-        ].map(([label, value]) => (
-          <div
-            key={label}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-          >
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              {label}
-            </p>
-            {value === undefined ? (
-              <StatValueSkeleton />
-            ) : (
-              <p className="mt-3 text-2xl font-bold text-slate-900">{value}</p>
-            )}
-          </div>
-        ))}
-      </div>
+      <Tiles cards={programme} />
     </>
+  );
+}
+
+/** A number, or nothing while it is still loading. */
+function fmt(value: number | undefined): string | undefined {
+  return value === undefined ? undefined : String(value);
+}
+
+/** One row of the hospital portal's KPI tiles (icon, label, value, note). */
+function Tiles({ cards }: { cards: Card[] }) {
+  return (
+    <section className="mc-kpis mc-kpis-4col">
+      {cards.map(({ label, value, hint, Icon }) => (
+        <div key={label} className="mc-kpi">
+          <div className="mc-kpi-top">
+            <span className="mc-kpi-label">{label}</span>
+            <span className="mc-kpi-icon mc-kpi-icon-brand">
+              <Icon size={17} strokeWidth={1.9} aria-hidden />
+            </span>
+          </div>
+          {value ? (
+            <>
+              <span className="mc-kpi-value">{value}</span>
+              {hint && <span className="mc-kpi-foot">{hint}</span>}
+            </>
+          ) : (
+            <Skeleton className="my-1 h-7 w-24" aria-hidden />
+          )}
+        </div>
+      ))}
+    </section>
   );
 }

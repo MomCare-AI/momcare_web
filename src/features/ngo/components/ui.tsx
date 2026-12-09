@@ -1,14 +1,19 @@
 import type { ReactNode } from "react";
 
-/** Class names the NGO pages share, so the teal look is defined once. */
+/**
+ * Class names the NGO pages share, so the look is defined once. The sizes are
+ * the hospital portal's (14px fields with 9px/12px padding, 13.5px semibold
+ * buttons with 9px/16px padding); the colours and corners come from the
+ * portal theme in `app/ngo/ngo-theme.css`.
+ */
 export const field =
-  "w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-teal-600 disabled:bg-slate-50";
+  "w-full rounded-xl border border-slate-300 bg-white px-3 py-[9px] text-sm text-slate-900 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 disabled:bg-slate-50";
 export const btnPrimary =
-  "rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-700 disabled:bg-slate-300";
+  "rounded-xl bg-teal-600 px-4 py-[9px] text-[13.5px] font-semibold text-white hover:bg-teal-700 disabled:bg-slate-300";
 export const btnGhost =
-  "rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
+  "rounded-xl border border-slate-300 px-4 py-[9px] text-[13.5px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 export const btnSmall =
-  "rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50";
+  "rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50";
 export const btnSmallDanger =
   "rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50";
 
@@ -22,10 +27,10 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className="mc-head">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
+        <h1 className="mc-h1">{title}</h1>
+        {subtitle && <p className="mc-sub">{subtitle}</p>}
       </div>
       {action}
     </div>
@@ -127,7 +132,7 @@ export function Pill({
   };
   return (
     <span
-      className={`inline-block rounded-full px-2.5 py-1 text-xs font-medium ${tones[tone]}`}
+      className={`inline-block rounded-full px-[11px] py-1 text-xs font-semibold ${tones[tone]}`}
     >
       {children}
     </span>

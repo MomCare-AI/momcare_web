@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -157,18 +157,43 @@ describe("Platform Admin shell", () => {
     expect(toggle().getAttribute("aria-expanded")).toBe("true");
   });
 
-  it("opens the mobile drawer, locks scroll, and closes on Escape", () => {
+  it("opens the mobile drawer, locks scroll, and closes on Escape", async () => {
     stubBadges();
     renderShell();
-    const drawer = screen.getByRole("dialog", { name: "Navigation menu" });
-    expect(drawer.parentElement?.hasAttribute("inert")).toBe(true);
+    // Shut, the drawer is not in the page at all.
+    expect(screen.queryByRole("dialog")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
-    expect(drawer.parentElement?.hasAttribute("inert")).toBe(false);
+    const drawer = await screen.findByRole("dialog", {
+      name: "Main navigation",
+    });
+    expect(
+      drawer.querySelector("a[href='/platform/applications']")
+    ).toBeTruthy();
     expect(document.body.style.overflow).toBe("hidden");
 
-    fireEvent.keyDown(window, { key: "Escape" });
-    expect(drawer.parentElement?.hasAttribute("inert")).toBe(true);
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(document.body.style.overflow).not.toBe("hidden");
+  });
+
+  it("shows the account under the menu, and the groups' headings", () => {
+    stubBadges();
+    renderShell();
+    expect(screen.getByText("Sam Admin")).toBeTruthy();
+    expect(screen.getByText("sam@momcare.example")).toBeTruthy();
+    for (const heading of ["Review", "People and audit", "Platform", "You"]) {
+      expect(screen.getByText(heading)).toBeTruthy();
+    }
+  });
+
+  it("draws no scrollbar on the menu, and has no Settings link of its own", () => {
+    stubBadges();
+    const { container } = renderShell();
+    expect(
+      container.querySelector(".mc-sidebar")?.getAttribute("data-scrollbar")
+    ).toBe("hidden");
+    // "My security" is in the menu; the shared footer's Settings link is off.
+    expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
   });
 });

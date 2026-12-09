@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, LogOut, Settings } from "lucide-react";
@@ -18,7 +19,22 @@ export interface SidebarIdentity {
   initials: string;
 }
 
-interface Props extends SidebarIdentity {
+/**
+ * What differs between the portals that share this sidebar. Every field has
+ * the hospital's own value as its default, so the hospital passes nothing.
+ */
+export interface SidebarOptions {
+  /** The hospital branch picker. An NGO has no branches, so it turns it off. */
+  showLocationSwitcher?: boolean;
+  /** Where the Settings link goes; null leaves the link out. */
+  settingsHref?: string | null;
+  /** The menu's accessible name. */
+  navLabel?: string;
+  /** Keeps the menu scrollable (wheel, keys, touch) but draws no scrollbar. */
+  hideScrollbar?: boolean;
+}
+
+interface Props extends SidebarIdentity, SidebarOptions {
   /** Desktop: a permanent column, width driven by `collapsed` (only honoured
    *  at the desktop breakpoint in CSS; the tablet tier forces its own width
    *  regardless). Drawer: the mobile off-canvas panel, always fully expanded
@@ -38,7 +54,7 @@ function isItemActive(item: NavItem, pathname: string): boolean {
   // Sub-pages keep their section highlighted — /dashboard/patients/123 should
   // still show Patients as current. Overview matches exactly, or it would
   // light up on every page. Same rule the old top nav used.
-  return item.href === "/dashboard"
+  return item.exact || item.href === "/dashboard"
     ? pathname === item.href
     : pathname.startsWith(item.href);
 }
@@ -61,6 +77,10 @@ export function Sidebar({
   onNavigate,
   onSignOut,
   onToggleCollapse,
+  showLocationSwitcher = true,
+  settingsHref = "/dashboard/settings",
+  navLabel = "Main",
+  hideScrollbar = false,
 }: Props) {
   // The drawer is always full width, so "collapsed" only ever applies to the
   // desktop column — collapsing it here would just hide labels on mobile
@@ -72,6 +92,7 @@ export function Sidebar({
       className="mc-sidebar"
       data-variant={variant}
       data-collapsed={iconOnly}
+      data-scrollbar={hideScrollbar ? "hidden" : undefined}
     >
       <div className="mc-sidebar-brand">
         <span
@@ -109,26 +130,40 @@ export function Sidebar({
             className="mc-sidebar-collapse-btn"
             onClick={onToggleCollapse}
             aria-label={iconOnly ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!iconOnly}
           >
             <ChevronLeft size={14} strokeWidth={2.2} aria-hidden />
           </button>
         )}
       </div>
 
-      <LocationSwitcher collapsed={iconOnly} />
+      {showLocationSwitcher && <LocationSwitcher collapsed={iconOnly} />}
 
       <div className="mc-sidebar-divider" />
 
-      <nav className="mc-sidebar-nav" aria-label="Main">
-        {navItems.map((item) => (
-          <SidebarNavItem
-            key={item.href}
-            item={item}
-            active={isItemActive(item, pathname)}
-            collapsed={iconOnly}
-            onNavigate={onNavigate}
-          />
-        ))}
+      <nav className="mc-sidebar-nav" aria-label={navLabel}>
+        {navItems.map((item, i) => {
+          // A heading where a new group starts (collapsed: a thin rule).
+          const startsGroup =
+            item.section !== undefined &&
+            item.section !== navItems[i - 1]?.section;
+          return (
+            <Fragment key={item.href}>
+              {startsGroup &&
+                (iconOnly ? (
+                  <div className="mc-sidebar-section-rule" aria-hidden />
+                ) : (
+                  <p className="mc-sidebar-section">{item.section}</p>
+                ))}
+              <SidebarNavItem
+                item={item}
+                active={isItemActive(item, pathname)}
+                collapsed={iconOnly}
+                onNavigate={onNavigate}
+              />
+            </Fragment>
+          );
+        })}
       </nav>
 
       <div className="mc-sidebar-footer">
@@ -147,24 +182,26 @@ export function Sidebar({
           </span>
         </div>
 
-        <Link
-          href="/dashboard/settings"
-          className="mc-sidebar-navitem"
-          aria-label={iconOnly ? "Settings" : undefined}
-          onClick={onNavigate}
-        >
-          <span className="mc-sidebar-navitem-icon">
-            <Settings size={17} strokeWidth={1.9} aria-hidden />
-          </span>
-          <span className="mc-sidebar-navitem-label mc-sidebar-fade">
-            Settings
-          </span>
-          {iconOnly && (
-            <span className="mc-sidebar-tooltip" role="tooltip">
+        {settingsHref !== null && (
+          <Link
+            href={settingsHref}
+            className="mc-sidebar-navitem"
+            aria-label={iconOnly ? "Settings" : undefined}
+            onClick={onNavigate}
+          >
+            <span className="mc-sidebar-navitem-icon">
+              <Settings size={17} strokeWidth={1.9} aria-hidden />
+            </span>
+            <span className="mc-sidebar-navitem-label mc-sidebar-fade">
               Settings
             </span>
-          )}
-        </Link>
+            {iconOnly && (
+              <span className="mc-sidebar-tooltip" role="tooltip">
+                Settings
+              </span>
+            )}
+          </Link>
+        )}
 
         <button
           type="button"

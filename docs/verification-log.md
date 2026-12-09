@@ -1,0 +1,219 @@
+# Verification log
+
+What was actually done and checked, with the evidence for each claim. This file exists so that nobody (a person or an AI
+assistant) states something as done or working that was never observed. It is the first place to look before saying
+"it works", and the first place to write after doing something.
+
+## Rules for this file
+
+1. **Write it when it happens**, not at the end. One dated entry per piece of work.
+2. **Every claim carries an evidence label**:
+   - `SEEN` - observed on the live site or the live server in that session (page text, a status code, a row).
+   - `TESTED` - an automated test or a build/lint/typecheck run, with its result.
+   - `READ` - read in the code or a document. Says what the code does, not what the live system does.
+   - `INFERRED` - a conclusion drawn from the above, not observed directly. Said as such.
+   - `NOT DONE` - not attempted, or attempted and not finished.
+3. **Unknown stays unknown.** If a thing was not observed, it goes under "Not verified", never under "works".
+4. **Failures are written down**, with the output, and are not removed when a rerun passes. A pass after a fail is a new line.
+5. **A correction is a new entry** naming the earlier wrong statement. The wrong statement stays visible.
+6. **Backend is read-only for us.** Anything found there is listed under "For the backend owner" with its evidence, never fixed here.
+7. Keep `frontend-progress.md` (the per-step table) in step with this file: a "Verified live" cell changes only because of an entry here.
+
+Live targets: web `https://momcare.solutions`, API `https://api.momcare.solutions`. Times below are local (UTC+5) unless marked UTC.
+
+---
+
+## State at a glance (9 Dec 2026)
+
+| Area                                                                                   | State                                                                                                  | Evidence           |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------ |
+| Platform console pages (exact count not established)                                   | Opened; real data where there is some                                                                  | SEEN (entry 1)     |
+| Platform console, actions (decide, suspend, publish, switch, edit)                     | Not exercised, except the NGO review done on 8-9 Dec                                                   | NOT DONE (entry 1) |
+| NGO portal, all 15 pages                                                               | Opened                                                                                                 | SEEN (entry 2)     |
+| NGO portal, create/edit actions                                                        | Exercised on bands, programmes, supplies, fleet, camps, screening, checklists, surveys, support, tasks | SEEN (entry 2)     |
+| NGO portal: applications, beneficiaries, band lending, emergencies, field app, exports | Not exercised                                                                                          | NOT DONE (entry 2) |
+| Hospital portal                                                                        | Not walked this session                                                                                | NOT DONE           |
+| Band (IoT) end to end                                                                  | Not achieved; no reading ever arrived                                                                  | SEEN (entry 7)     |
+| Automated tests                                                                        | See entry 8: every file that ran passed; two files were dropped by worker timeouts, re-run named there | TESTED (entry 8)   |
+| NGO and platform sidebars, NGO page area and card sizes                                | Changed to the hospital's components and theme; **not looked at in a browser**                         | NOT DONE (entry 8) |
+
+---
+
+## Entries (newest first)
+
+### 8. NGO and platform-admin chrome moved onto the hospital's sidebar and theme, 9 Dec
+
+You asked for: no scrollbar in the NGO and admin sidebars, the NGO sidebar and page "like hospital management" (logo, text size, full width,
+card size, font).
+
+- `READ/DONE` The NGO shell and the platform shell now render the hospital's own `Sidebar`, `MobileSidebarDrawer` and `AppHeader` (one
+  implementation). Options added to the shared sidebar: no scrollbar, no location switcher, optional Settings link, menu name, group
+  headings, exact-path matching, count badges with their own noun ("pending"/"unread"), `aria-expanded` on the collapse button. The NGO page
+  area uses the hospital's `.mc-shell/.mc-page` (full width beside the sidebar). The NGO tokens (colour, radius, shadow, font) are remapped
+  onto the hospital's in `src/app/ngo/ngo-theme.css`; NGO headers, KPI tiles, buttons and fields use the hospital's sizes.
+- `TESTED` `tsc --noEmit` clean; `eslint src` 0 errors (26 warnings, none new from this work that I checked); `prettier` run on the touched files.
+- `TESTED` Sidebar-related tests (5 files, 22 tests) pass, including the rewritten `PlatformShell.test.tsx` (drawer mounted only when open and
+  named "Main navigation", group headings, no scrollbar attribute, no Settings link) and the new `initials.test.ts`.
+- `TESTED` Full run, first pass: 177 files / 2203 tests passed, but 17 files could not start a worker ("Timeout starting threads runner")
+  because two test runs and the backend suite were using the machine at once; those 17 were re-run alone: 17 files / 240 tests passed.
+  196 test files exist on disk, so **2 files were unaccounted for** in that pass; a verbose full run to name them was started (result below
+  if it finished).
+- `NOT DONE` **No browser check** of the NGO or platform pages after these changes (the QA harness was not run). Other NGO pages still use
+  their own Tailwind stat cards in places (supplies, tasks, camps, beneficiaries, support, emergencies); they inherit the colour and radius
+  remap but were not re-measured against the hospital's sizes. The tablet and phone tiers were not looked at.
+- `INFERRED` The platform console is now the hospital blue, not navy; revert if you want it distinct.
+
+### 7. Band (IoT) status, 8-9 Dec
+
+- `SEEN` The firmware's clock fallback and the demo setup were built earlier in the session. The server-side watcher (it prints a line only
+  when the state changes) printed one line, its starting state, and then expired after 15 minutes:
+  `STATE band_status=in_stock paired=False band_sessions=0 readings=0 last_seen=None`. So nothing changed in that window: no band sign-in, no
+  reading. That is the last band state observed.
+- `NOT VERIFIED` Firmware and demo-setup build or test results are not recorded in this log (a first draft claimed they passed; that could
+  not be confirmed and was removed).
+- `SEEN` In the Claude app browser pane the simulator's console showed "wifi status=0", "DIAG RESULT: Wi-Fi NOT connected", then
+  "WebSocket connection to 'wss://netwi.wokwi.com/' failed" and "WiFi Internet error". Whether it works in a normal Chrome was **not
+  observed**.
+- `NOT DONE` No live band test. Nothing about how the band behaves on the live API can be claimed.
+
+### 6. Server reads (read-only, through Railway SSH)
+
+- `SEEN` A read-only check script (`ngo_tasks_check.py`, in the scratchpad) was run through Railway SSH while the two tasks were still
+  missing; the exact output is not copied here. The tasks appeared in the portal at 09:39 (local), see entry 2.
+- `NOT VERIFIED` "Object storage not configured (uploads lost on deploy)" and "Resend domain unverified" are carried over from earlier
+  session notes. A first draft of this log said they were seen in a server banner on 9 Dec; that could not be confirmed and is withdrawn.
+- No writes were made through SSH in this part of the work (as far as the record shows).
+
+### 5. Test, lint and typecheck runs
+
+- `TESTED` First full run: exit code 0 but **"7 errors"** ("Timeout starting threads runner"): 188 files and 2416 tests ran, so **7 test files
+  never ran**. Exit code 0 hid it. This run is not counted as a pass.
+- `TESTED` Second full run (4 workers): 195 files; **2442 passed, 1 failed**, exit 1. The failure:
+  `HospitalWizard.test.tsx > advances after a valid step, and Back keeps what was typed` (15.4 s, "Unable to find an element with the
+  placeholder text of: John"). Whether anything else was loading the machine at that moment is **not recorded**.
+- `TESTED` Re-run on its own, without the full suite: the HospitalWizard test file, the NGO rota tests and the NGO programs test: 4 files,
+  27 tests, all passed.
+- `READ` A search of `HospitalWizard.tsx` and the step components found no timer and no animation library; the stylesheet was **not**
+  checked. The cause of the slow step is **not proven**; machine load is a suspicion, not an observation. The same test failed once before
+  and was then "not reproducible" (`frontend-progress.md`). Treat it as an unexplained, intermittent test, not as fixed.
+- `TESTED` `tsc --noEmit`: exit 0 (after all of today's edits). `eslint .`: 0 errors, 26 warnings (the same 26 as before).
+- `NOT DONE` Production build (`next build`) was not re-run after today's edits.
+- `TESTED` Fault injection: with the 429 line removed from `authFetch.ts`, the two new 429 tests fail; restored, they pass. The new
+  `NgoShell` and platform-layout tests were **not** fault-injected.
+
+### 4. Date format on Programs and Training
+
+- `SEEN` Live pages showed raw ISO dates: "2026-12-10 onwards" (Programs), "2025-12-20" and "2026-12-30 (in 21 days)" (Training).
+- Changed to the shared `formatDay` helper (`src/shared/lib/zoned.ts`, bare dates, no timezone shift): "10 Dec 2026", "30 Dec 2026 (in 21 days)".
+- `TESTED` The TrainingTab test's expected text was updated to the new format and passes.
+- `NOT DONE` Not seen live: the change is not deployed.
+
+### 3. Session ended by a rate limit (frontend bug, found live)
+
+- `SEEN` Opening `/ngo/settings` by typing the address sent me to the sign-in page. A call from the page to `POST /api/auth/refresh/` returned
+  **429** with `{"detail":"Request was throttled. Expected available in 21327 seconds."}` (about 5 h 55 min). Other pages had loaded
+  fine until then; each address typed into the browser is a full page load, and a full page load asks the refresh endpoint for a token.
+- `READ` Frontend: `authFetch.ts` treated every 4xx from refresh as "the token was rejected", so a 429 showed as an expired session. The NGO
+  shell turned any failed session check into "signed out" (redirect to sign-in), and the platform layout showed an empty skeleton forever on
+  any failed check.
+- `READ` Backend: `RefreshView` (`core/users/api/auth.py`) sets no `throttle_classes`, so DRF's defaults apply, which include
+  `AnonRateThrottle` at 100 per day (`config/settings/base.py`, `DEFAULT_THROTTLE_CLASSES` / `DEFAULT_THROTTLE_RATES`).
+- `INFERRED` The 429 came from that default daily limit being used up for this network address, mostly by my own page loads during testing. A
+  hospital behind one shared address would use it faster. Which throttle bucket answered was not directly observed.
+- Fix (frontend only, uncommitted): a 429 from refresh no longer ends the session and says "Too many sign-in checks came from your network just
+  now. Wait a few minutes, then reload this page."; the NGO shell and platform layout show the message with "Try again" and "Back to sign in".
+  Files: `src/core/api/authFetch.ts`, `src/features/ngo/hooks/useNgoSession.ts`, `src/features/ngo/components/NgoShell.tsx`,
+  `src/app/(platform-admin)/platform/layout.tsx`, plus tests (see entry 5).
+- `NOT DONE` Not deployed, so the live site still behaves the old way. The backend half of the cure is in "For the backend owner".
+- After this I used only in-app link clicks (no full page loads) for the NGO checks; a marker kept on the page survived, so no reload happened.
+
+### 2. NGO portal walk-through and test data (demo NGO "MomCare Demo NGO", signed in as its administrator)
+
+All 15 routes opened: dashboard, bands, applications, notifications, tasks, emergencies, beneficiaries, programs, reports, community,
+supplies, fleet, camps, support, settings.
+
+`SEEN` Empty states first (the NGO had no data): every page showed its empty message, no error screens.
+
+`SEEN` Actions done with obviously test-named data (you approved test data in chat):
+
+| Page                 | What was done                                                                                                                                                                                                      | Result seen                                                                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bands                | Added 3 (batch `TEST-2026-A`)                                                                                                                                                                                      | Serials `MCB-MDN-0001` to `0003` assigned by the server, status In stock; dashboard shows 3 in stock                                                                                                       |
+| Programs             | Created "TEST Programme - Lahore pilot" (targets 50 mothers, 3 bands, 1 camp, starts 2026-12-10)                                                                                                                   | Shown with progress "0 of 50", "0 of 3", "0 of 1"                                                                                                                                                          |
+| Supplies             | Item "TEST Iron-folic acid 60-tablet strips" (reorder 20); received 100; tried to give 500; gave 90                                                                                                                | 500 refused: "Only 100 tablet(s) ... on hand; record the receipt first."; after 90 stock is 10, "Running low"                                                                                              |
+| Fleet                | Ambulance `TEST-AMB-001`; crew "TEST Crew Driver" on it; training "TEST Basic life support" (expires 2026-12-30) marked checked; a shift covering now; a second overlapping shift                                  | Shift shows "On duty now"; overlap refused ("This person is already on a shift from 09 Dec 03:27 to 09 Dec 11:27."); training "Expiring soon", "Checked by Demo Representative"                            |
+| Camps                | Scheduled "TEST Antenatal screening camp" (Lahore, 40 expected, linked to the programme); tried a screening dated outside the camp; edited the camp to run today; recorded one walk-in (BP 168/112, HR 88, Hb 6.4) | Outside-the-camp refused ("measured_at must fall during the camp (up to two hours either side of its times)."); walk-in shown "Out of range: refer today"; camp figures show "<5"                          |
+| Community            | Checklist "TEST Antenatal home visit" saved as draft then published; survey "TEST Satisfaction survey" saved as draft                                                                                              | Checklist "In use" (only New version / Retire remain); survey "Draft"                                                                                                                                      |
+| Support              | A request containing an ID-shaped number; then a clean request                                                                                                                                                     | ID refused ("This looks like it contains patient details (a national ID number)..."); ticket `T-F621D393` created, status Open                                                                             |
+| Reports              | Opened Activity and Impact                                                                                                                                                                                         | Counts match the data above (3 bands, 1 camp, 1 programme, screenings "<5"); SDG 3.1 context with 3.1.1 and 3.1.2 "Not computable"                                                                         |
+| Tasks, notifications | Waited for the 15-minute job                                                                                                                                                                                       | At 09:39: two tasks (Supply low: reorder; Training certificate expiring) and two unread notifications appeared. Took the supply task (assigned to the administrator) and started it (status "In progress") |
+| Settings             | Opened Organisation, Team, Service areas, Notifications, Security tabs                                                                                                                                             | All render; Team shows the administrator with last sign-in "Never" (see backend list)                                                                                                                      |
+
+`NOT DONE` in the NGO portal: Applications (needs a band application from a mother or a hospital), Beneficiaries (needs an approved
+application), band lending, emergencies (needs an SOS or a hospital request), the field app, referrals, home visits, members (they come
+from the field app), inviting a team member (would email an invented address), editing the organisation profile, PDF and CSV report
+downloads (a download needs your OK), completing or releasing a task, the platform-side view of ticket `T-F621D393`.
+
+### 1. Platform console walk-through (signed in as the platform administrator)
+
+`SEEN` The console was walked page by page. **The exact number of pages opened is not established.** Console addresses that appear in the
+session record: home, account (my security), account-closures, activity, ai-templates, ai-usage, announcements, applications (+ two
+hospital detail pages and the NGO detail page), billing (+ plans, usage, one hospital's usage), compliance (+ retention), content (+
+email_template), deactivation-requests, device-models, features, organizations, security (+ events, ip-rules), support, system, users.
+That is about 25 list pages and 4 detail pages by address, but an address in the record can be a mention and not a visit, so treat it as
+an upper bound. An earlier message of mine said "27 list pages and 5 detail pages", which this record does not reproduce either; I
+first "corrected" it to 24 + 5 in this log, which was equally unsupported, and that correction is withdrawn (see Corrections).
+
+`SEEN` (checked against page text in the session record, 9 Dec) overview: Active patients 10, Active accounts 18 (an earlier read of
+the same card showed 16), system health "All clear"; AI usage: 266 calls, 0 failed, 206,750 tokens, US$0.0621 cost reported by the
+provider, over 2026-11-09 to 2026-12-08. Empty states seen with their own "No ... here" messages: band models, plans, invoices,
+announcements, requests, rules, deactivation requests, subscription.
+
+`NOT DONE / UNVERIFIED` An earlier draft of this entry also said "1 approved hospital", "1 verified NGO", and "16 sign-ins and 10 failed
+sign-ins in 30 days". I could not find these in the session record, so they are removed. The security-centre figures are therefore
+**not verified**. Console and network errors were not logged for every page.
+
+`INFERRED` Routes that need a record that does not exist were probably not opened (no such address appears in the record): `device-models/[id]`,
+`support/[id]`, `announcements/[id]`, `content/[type]/[key]`, `billing/invoices/[id]`. Actions were not exercised: approving or rejecting a hospital, suspending or reactivating an account, publishing an
+announcement or content, switching a feature, creating a plan or band model, changing a retention period or an IP rule, enrolling two-step
+sign-in. (Earlier, on 8-9 Dec, the NGO review was done in this console: start review, two documents verified, NGO verified; those actions
+are in the Activity page.)
+
+---
+
+## For the backend owner (found, not changed)
+
+| #   | Finding                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Evidence                                                                                                                                          |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **FIXED IN A BACKEND BRANCH, not live until merged.** **Refresh endpoint limited to the default anonymous allowance (100 per day per address).** Every full page load spends one, so a hospital behind one address can lock its own staff out of reloads for hours. Give `RefreshView` its own, much higher limit.                                                                                                                                            | SEEN: 429 "Expected available in 21327 seconds". READ: no `throttle_classes` on `RefreshView`; defaults in `base.py`. INFERRED: the exact bucket. |
+| 2   | **FIXED IN A BACKEND BRANCH, not live until merged.** **Last sign-in is never filled in.** Every account shows none in the console ("Last sign-in -") and the NGO team list says "Never", although these accounts signed in during this work (the NGO administrator, the platform administrator). `SIMPLE_JWT.UPDATE_LAST_LOGIN` is True, but login mints tokens through `sessions.start_session` and no call to `update_last_login` was found outside tests. | SEEN: both lists. READ: `base.py:620`, grep. INFERRED: the cause.                                                                                 |
+| 3   | **FIXED IN A BACKEND BRANCH, not live until merged.** **Overlapping-shift message gives UTC times without saying UTC**, while the rota shows local times ("08:27 AM to 04:27 PM" against "03:27 to 11:27").                                                                                                                                                                                                                                                   | SEEN.                                                                                                                                             |
+| 4   | **Object storage not configured**: uploads (licence scans, documents) are lost on the next deploy.                                                                                                                                                                                                                                                                                                                                                            | NOT VERIFIED: from earlier session notes (entry 6).                                                                                               |
+| 5   | Error reporting (Sentry) not set up; no OCR worker configured.                                                                                                                                                                                                                                                                                                                                                                                                | NOT VERIFIED: from earlier session notes; not re-read on the System page.                                                                         |
+| 6   | Email: an earlier session found the sending domain unverified, so "email sent" messages may not be true.                                                                                                                                                                                                                                                                                                                                                      | Earlier session; **not re-checked on 9 Dec**.                                                                                                     |
+
+## Test data now in production (demo NGO, safe to retire)
+
+3 bands (`MCB-MDN-0001` to `0003`), programme "TEST Programme - Lahore pilot", supply item "TEST Iron-folic acid 60-tablet strips" with
+2 ledger rows, ambulance `TEST-AMB-001`, crew "TEST Crew Driver", training record "TEST Basic life support", one shift, camp "TEST Antenatal
+screening camp" with one walk-in screening, checklist "TEST Antenatal home visit" v1 (published, cannot be edited, can be retired), survey
+"TEST Satisfaction survey" (draft), support ticket `T-F621D393`, and two generated tasks with two notifications.
+Earlier demo records (the NGO itself, its administrator account, the demo patient account and pregnancy) are from 8-9 Dec.
+
+## Corrections to earlier statements
+
+- "27 pages" of the platform console (an earlier message of mine): **not reproduced** by the record. My first draft of this log replaced it
+  with "24 list + 5 detail" without evidence; that was wrong too. The count is unknown; about 25 + 4 addresses appear (entry 1).
+- The first full test run was reported by its exit code (0) as passing; it had skipped 7 files (entry 5).
+- The first draft of this log also contained "1 approved hospital", "1 verified NGO", "16 sign-ins and 10 failed sign-ins", firmware
+  build results, and a list of earlier mistakes about band pairing, the demo patient's date of birth and the Wokwi time server. None could
+  be confirmed from the session record when I checked, so they were removed instead of being left as facts. This is the log's own first
+  failure of its rule, kept here on purpose.
+
+## Housekeeping
+
+- Uncommitted, unpushed: today's changes (listed in `git status`: `authFetch`, `NgoShell`, `useNgoSession`, platform layout, Programs,
+  TrainingTab, their tests, the new `NgoShell.test.tsx`, this file and `frontend-progress.md`) and four files from before today
+  (`.env.example`, `CLAUDE.md`, `README.md`, `docs/architecture-decisions.md`). Nothing is pushed without a fresh OK.
+- A temporary SSH key (`momcare-temp-claude`) is still registered on Railway and on this machine (`~/.ssh/momcare_temp_claude`); it is to be
+  removed when the server checks are finished.

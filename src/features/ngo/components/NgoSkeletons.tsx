@@ -68,27 +68,29 @@ export function NgoPageSkeleton() {
 }
 
 /**
- * Silhouette of the real shell (teal sidebar + content) shown while the NGO
- * session is still being read, so the page doesn't flash blank.
+ * Silhouette of the real shell (blue sidebar + page area, the same frame the
+ * hospital portal has) shown while the NGO session is still being read, so
+ * the page doesn't flash blank.
  */
 export function NgoShellSkeleton() {
   return (
-    <div className="min-h-screen bg-slate-50" role="status" aria-busy="true">
+    <div className="mc-portal mc-ngo" role="status" aria-busy="true">
       <span className="sr-only">Loading…</span>
-      <aside
+      <div
         aria-hidden
-        className="fixed inset-y-0 left-0 hidden w-64 flex-col gap-3 bg-teal-700 p-5 md:flex"
+        className="hidden flex-none flex-col gap-2.5 px-4 py-5 md:flex"
+        style={{ width: 208, height: "100vh", background: "var(--c-teal)" }}
       >
-        <Skeleton className="mb-4 h-[91px] w-32 rounded-xl bg-white/20" />
+        <Skeleton className="mb-4 h-7 w-3/4 bg-white/15" />
         {Array.from({ length: 7 }).map((_, i) => (
-          <Skeleton key={i} className="h-9 w-full bg-white/15" />
+          <Skeleton key={i} className="h-8 w-full bg-white/10" />
         ))}
-      </aside>
-      <main className="md:pl-64">
-        <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-8">
+      </div>
+      <div className="mc-shell">
+        <div className="mc-page">
           <PageHeadingSkeleton />
         </div>
-      </main>
+      </div>
     </div>
   );
 }

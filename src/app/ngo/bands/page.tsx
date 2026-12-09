@@ -9,6 +9,7 @@ import { BAND_STATUS } from "@/features/ngo/components/bandStatus";
 import { useNgoBands } from "@/features/ngo/hooks/useNgoBands";
 import type { BandStatus } from "@/features/ngo/types";
 import { TableRowsSkeleton } from "@/features/ngo/components/NgoSkeletons";
+import { PageHeader, btnPrimary } from "@/features/ngo/components/ui";
 
 export default function NgoBandsPage() {
   const { data, isLoading } = useNgoBands();
@@ -30,23 +31,20 @@ export default function NgoBandsPage() {
 
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Bands</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Inventory of NGO-owned health bands. Shows status only — no clinical
-            data.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
-          className="flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-teal-700"
-        >
-          <Plus size={16} aria-hidden />
-          Add bands
-        </button>
-      </div>
+      <PageHeader
+        title="Bands"
+        subtitle="Inventory of NGO-owned health bands. Shows status only — no clinical data."
+        action={
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className={`flex items-center gap-2 ${btnPrimary}`}
+          >
+            <Plus size={16} aria-hidden />
+            Add bands
+          </button>
+        }
+      />
 
       <div className="mt-6 flex flex-wrap gap-3">
         <input

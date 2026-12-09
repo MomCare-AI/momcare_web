@@ -11,18 +11,30 @@ touching both produces two commits).
 Read `../docs/PLAN.md` first: it holds the current status, the decisions not to
 revisit, and the rules below in fuller form.
 
+**Read `docs/verification-log.md` before saying anything works, is tested or is
+live, and write to it as you go.** It records what was actually seen, run or only
+read, each with its evidence label (SEEN, TESTED, READ, INFERRED, NOT DONE), plus
+what is not verified and what is owed to the backend owner. Never state a claim it
+does not support; a "Verified live" cell in `docs/frontend-progress.md` changes only
+because of an entry there. A wrong earlier statement is corrected in a new entry,
+never silently removed.
+
 ## Layout
 
 ```
 src/
 ├── app/
-│   ├── (auth)/        login · register · invite/[token]
-│   └── (portal)/dashboard/   layout.tsx is the shell; exports usePortal()
+│   ├── (auth)/        login · register · invite/[token] · password reset
+│   ├── (portal)/dashboard/   layout.tsx is the shell; exports usePortal()
+│   ├── (platform-admin)/ (console)/   platform admin console + hidden sign-in
+│   └── ngo/           NGO band-program portal — DEMO DATA ONLY, no backend yet
 ├── core/              infrastructure that knows this app, not one clinical domain
 │   ├── api/authFetch.ts      THE api client — do not add a second one
 │   └── query/                TanStack Query client + clearQueryCache()
 ├── features/          one folder per clinical domain, owning its types/api/hooks
-│   ├── patients/  monitoring/  alerts/  staff/  portal/
+│   ├── patients/  monitoring/  monitoring-notes/  alerts/  care-plans/
+│   ├── staff/  governance/  locations/  statuses/  reports/  dashboard/  portal/
+│   └── ngo/  platform-admin/  … (ls src/features for the full list)
 └── shared/            zero MomCare awareness — a button must not know what a patient is
 ```
 

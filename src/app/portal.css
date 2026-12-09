@@ -432,6 +432,38 @@ body::-webkit-scrollbar-thumb:hover {
   flex-shrink: 0;
 }
 
+/* A heading above a group of menu items (the platform console groups its
+   pages); on the icon rail it becomes a thin rule between the groups. */
+.mc-sidebar-section {
+  padding: 12px 10px 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sb-text-muted);
+  opacity: 0.75;
+  white-space: nowrap;
+}
+.mc-sidebar-section-rule {
+  height: 1px;
+  margin: 8px 8px 6px;
+  background: var(--sb-border);
+}
+
+/* A sidebar that asks for no scrollbar (the NGO portal): the menu still
+   scrolls with the wheel, keys and touch when the window is short, it just
+   draws no bar. Chromium and Firefox each need their own switch. */
+.mc-sidebar[data-scrollbar="hidden"],
+.mc-sidebar[data-scrollbar="hidden"] .mc-sidebar-nav {
+  scrollbar-width: none;
+}
+.mc-sidebar[data-scrollbar="hidden"]::-webkit-scrollbar,
+.mc-sidebar[data-scrollbar="hidden"] .mc-sidebar-nav::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 .mc-sidebar-navitem {
   position: relative;
   display: flex;
@@ -570,6 +602,9 @@ body::-webkit-scrollbar-thumb:hover {
 .mc-sidebar-identity-role {
   font-size: 10.5px;
   color: var(--sb-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Sidebar-only now — the compact header's own avatar link was removed. */

@@ -9,6 +9,7 @@ import {
 } from "@/features/ngo/hooks/useNgoBands";
 import type { ApplicationStatus } from "@/features/ngo/types";
 import { TableRowsSkeleton } from "@/features/ngo/components/NgoSkeletons";
+import { PageHeader } from "@/features/ngo/components/ui";
 
 const STATUS: Record<ApplicationStatus, string> = {
   pending: "bg-amber-50 text-amber-800",
@@ -32,10 +33,10 @@ export default function NgoApplicationsPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold text-slate-900">Band applications</h1>
-      <p className="mt-1 text-sm text-slate-500">
-        Requests for a band from mothers and partner hospitals.
-      </p>
+      <PageHeader
+        title="Band applications"
+        subtitle="Requests for a band from mothers and partner hospitals."
+      />
 
       {(allocate.error || decide.error) && (
         <p

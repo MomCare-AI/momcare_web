@@ -334,3 +334,14 @@ removal — and `README.md` was still (wrongly) documenting it as the app's
 HTTP client. Removed from `package.json`; `package-lock.json` regenerated
 via `npm install` (11 packages dropped, its transitive deps). `README.md`
 corrected to describe the real client, `authFetch.ts`.
+
+## 2026-10-16 — Access token held in memory, not `localStorage`
+
+Supersedes the 2026-08-09 decision above to keep the token in `localStorage`.
+Any script injected into the page could read it there. It now lives only in
+memory; a reload or new tab restores it from the HttpOnly refresh cookie.
+Tabs take turns refreshing (the refresh token rotates), sign-out reaches every
+tab, and a token left over from the old scheme is deleted. Development keeps
+it for the tab so `localhost` works across the cross-origin API. Also added
+6 Oct: a Content-Security-Policy with standard security headers, and
+sign-out of the hospital portal after 30 minutes of inactivity.

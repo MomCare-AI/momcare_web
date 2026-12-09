@@ -1,0 +1,52 @@
+/* ══════════════════════════════════════════════════════════════════════
+   NGO PORTAL ON THE HOSPITAL PORTAL'S LOOK
+   The NGO pages are written with Tailwind's teal and slate colours. Inside
+   the portal frame (`.mc-portal.mc-ngo`, see NgoShell) those palettes, the
+   corner radii and the card shadow are replaced by the hospital portal's
+   own values from portal.css, so every NGO page carries that look without
+   each file being rewritten. The font, base size and page padding come from
+   `.mc-portal` itself.
+
+   Tailwind v4 reads its colours and radii from CSS variables at the point
+   of use, so redefining them on the wrapper reaches every descendant.
+   Nothing outside `.mc-ngo` is touched.
+   ══════════════════════════════════════════════════════════════════════ */
+
+.mc-ngo {
+  /* Brand: the portal blue (--c-teal #4662e8) in place of Tailwind teal.
+     600 is the brand, 700 its hover, 500 its pressed shade, 50 its wash. */
+  --color-teal-50: #eef1ff;
+  --color-teal-100: #e1e7ff;
+  --color-teal-200: #c8d3fc;
+  --color-teal-300: #a4b4f8;
+  --color-teal-400: #7c92f1;
+  --color-teal-500: #5b73ec;
+  --color-teal-600: #4662e8;
+  --color-teal-700: #3b56d4;
+  --color-teal-800: #3047b0;
+  --color-teal-900: #283b8f;
+
+  /* Greys: the portal's ground, surface, border, body and ink colours.
+     400 stays at the portal's own "faint" value, which is the lightest grey
+     that still reads as text (about 4.6:1 on white). */
+  --color-slate-50: #f6f8f9;
+  --color-slate-100: #eff3f4;
+  --color-slate-200: #e2e9ec;
+  --color-slate-300: #d3dde2;
+  --color-slate-400: #677783;
+  --color-slate-500: #607582;
+  --color-slate-600: #4a6071;
+  --color-slate-700: #354f61;
+  --color-slate-800: #25465a;
+  --color-slate-900: #193b4d;
+
+  /* Corners: 13px cards (--r-card), 9px controls (--r-control). */
+  --radius-lg: 9px;
+  --radius-xl: 9px;
+  --radius-2xl: 13px;
+}
+
+/* Cards use the portal's soft shadow, not Tailwind's darker one. */
+.mc-ngo .shadow-sm {
+  box-shadow: var(--shadow-card);
+}

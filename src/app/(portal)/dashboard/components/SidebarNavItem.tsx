@@ -13,6 +13,12 @@ export interface NavItem {
   locationManagerToo?: boolean;
   /** An unread count shown beside the label; nothing when 0 or absent. */
   badge?: number;
+  /** What the badge counts, said to screen readers: "unread" unless told otherwise. */
+  badgeNoun?: string;
+  /** Only the exact path counts as active (a section's own root page). */
+  exact?: boolean;
+  /** A heading shown above this item when it starts a new group in the menu. */
+  section?: string;
 }
 
 interface Props {
@@ -35,6 +41,7 @@ interface Props {
  */
 export function SidebarNavItem({ item, active, collapsed, onNavigate }: Props) {
   const { Icon } = item;
+  const noun = item.badgeNoun ?? "unread";
 
   return (
     <Link
@@ -42,7 +49,14 @@ export function SidebarNavItem({ item, active, collapsed, onNavigate }: Props) {
       className="mc-sidebar-navitem"
       data-active={active}
       aria-current={active ? "page" : undefined}
-      aria-label={collapsed ? item.label : undefined}
+      // Collapsed, the badge is hidden, so the count moves into the name.
+      aria-label={
+        collapsed
+          ? item.badge
+            ? `${item.label}, ${item.badge} ${noun}`
+            : item.label
+          : undefined
+      }
       onClick={onNavigate}
     >
       <span className="mc-sidebar-navitem-icon">
@@ -54,7 +68,7 @@ export function SidebarNavItem({ item, active, collapsed, onNavigate }: Props) {
       {item.badge ? (
         <span
           className="mc-sidebar-badge mc-sidebar-fade"
-          aria-label={`${item.badge} unread`}
+          aria-label={`${item.badge} ${noun}`}
         >
           {item.badge > 99 ? "99+" : item.badge}
         </span>
