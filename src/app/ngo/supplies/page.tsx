@@ -11,6 +11,7 @@ import {
   btnPrimary,
   btnSmall,
   field,
+  filterField,
 } from "@/features/ngo/components/ui";
 import { SupplyDrawer } from "@/features/ngo/supplies/components/SupplyDrawer";
 import { useSupplies, useSupplyMutations } from "@/features/ngo/supplies/hooks";
@@ -173,7 +174,7 @@ export default function NgoSuppliesPage() {
           aria-label="Filter by kind"
           value={filters.category}
           onChange={(e) => setFilters({ ...filters, category: e.target.value })}
-          className={`${field} max-w-xs`}
+          className={filterField}
         >
           <option value="">All kinds</option>
           {CATEGORIES.map((c) => (
@@ -186,7 +187,7 @@ export default function NgoSuppliesPage() {
           aria-label="Filter by state"
           value={filters.active}
           onChange={(e) => setFilters({ ...filters, active: e.target.value })}
-          className={`${field} max-w-xs`}
+          className={filterField}
         >
           <option value="true">In use</option>
           <option value="false">Retired</option>

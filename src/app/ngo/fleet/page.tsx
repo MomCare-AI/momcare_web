@@ -29,11 +29,12 @@ export default function NgoFleetPage() {
         title="Fleet"
         subtitle="Your ambulances, the people who crew them, who is on shift and their training. An ambulance on an open case is shown as busy."
       />
-      <Tabs tabs={TABS} active={tab} onChange={setTab} />
-      {tab === "ambulances" && <AmbulancesTab country={country} />}
-      {tab === "crew" && <CrewTab />}
-      {tab === "rota" && <RotaTab />}
-      {tab === "training" && <TrainingTab />}
+      <Tabs tabs={TABS} active={tab} onChange={setTab}>
+        {tab === "ambulances" && <AmbulancesTab country={country} />}
+        {tab === "crew" && <CrewTab />}
+        {tab === "rota" && <RotaTab />}
+        {tab === "training" && <TrainingTab />}
+      </Tabs>
     </>
   );
 }

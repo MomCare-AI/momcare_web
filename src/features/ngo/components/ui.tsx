@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+
+import { HubAsideContext } from "@/shared/ui/HubAside";
 
 /**
  * Class names the NGO pages share, so the look is defined once. The sizes are
@@ -8,6 +10,9 @@ import type { ReactNode } from "react";
  */
 export const field =
   "w-full rounded-xl border border-slate-300 bg-white px-3 py-[9px] text-sm text-slate-900 outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/20 disabled:bg-slate-50";
+/** A filter above a list: the field's look at a fixed width, so two or three
+ *  sit side by side on one row instead of each taking the full width. */
+export const filterField = `${field.replace("w-full ", "")} w-56 max-w-full`;
 export const btnPrimary =
   "rounded-xl bg-teal-600 px-4 py-[9px] text-[13.5px] font-semibold text-white hover:bg-teal-700 disabled:bg-slate-300";
 export const btnGhost =
@@ -86,33 +91,41 @@ export function Tabs<T extends string>({
   tabs,
   active,
   onChange,
+  children,
 }: {
   tabs: { id: T; label: string }[];
   active: T;
   onChange: (id: T) => void;
+  /** The open tab's own content: a tab wraps its "Add ..." button in
+   *  <HubAside> to put it on the right of this row. */
+  children?: ReactNode;
 }) {
+  const [spot, setSpot] = useState<HTMLDivElement | null>(null);
   return (
-    <div
-      role="tablist"
-      className="mt-6 flex flex-wrap gap-1 border-b border-slate-200"
-    >
-      {tabs.map((t) => (
-        <button
-          key={t.id}
-          type="button"
-          role="tab"
-          aria-selected={active === t.id}
-          onClick={() => onChange(t.id)}
-          className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-medium ${
-            active === t.id
-              ? "border-teal-600 text-teal-700"
-              : "border-transparent text-slate-500 hover:text-slate-800"
-          }`}
-        >
-          {t.label}
-        </button>
-      ))}
-    </div>
+    <HubAsideContext.Provider value={{ present: true, node: spot }}>
+      <div className="mt-6 flex flex-wrap items-end gap-x-3 border-b border-slate-200">
+        <div role="tablist" className="flex flex-wrap gap-1">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={active === t.id}
+              onClick={() => onChange(t.id)}
+              className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-medium ${
+                active === t.id
+                  ? "border-teal-600 text-teal-700"
+                  : "border-transparent text-slate-500 hover:text-slate-800"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <div ref={setSpot} className="ml-auto pb-2 empty:hidden" />
+      </div>
+      {children}
+    </HubAsideContext.Provider>
   );
 }
 
@@ -132,7 +145,7 @@ export function Pill({
   };
   return (
     <span
-      className={`inline-block rounded-full px-[11px] py-1 text-xs font-semibold ${tones[tone]}`}
+      className={`inline-block whitespace-nowrap rounded-full px-[11px] py-1 text-xs font-semibold ${tones[tone]}`}
     >
       {children}
     </span>

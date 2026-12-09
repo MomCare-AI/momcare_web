@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { HubAside } from "@/shared/ui/HubAside";
 import { useNgoMembers } from "../../account/hooks";
 import {
   ErrorNote,
@@ -61,7 +62,7 @@ export function CrewTab() {
   return (
     <div className="mt-6 space-y-4">
       {editing === null && (
-        <div className="flex justify-end">
+        <HubAside>
           <button
             type="button"
             className={btnPrimary}
@@ -72,7 +73,7 @@ export function CrewTab() {
           >
             Add a crew member
           </button>
-        </div>
+        </HubAside>
       )}
 
       {editing !== null && (

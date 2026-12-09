@@ -220,7 +220,7 @@ export default function NgoProgramsPage() {
 
       <ErrorNote error={list.error ?? close.error} />
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
+      <div className="mt-6 grid gap-4">
         {list.isLoading && <p className="text-sm text-slate-500">Loading…</p>}
         {list.data?.length === 0 && (
           <p className="text-sm text-slate-500">No programs yet.</p>

@@ -43,6 +43,38 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 14. NGO portal: green, seven menu sections, tidier rows and tables, 9 Dec (night)
+
+From your screenshots of the NGO portal.
+
+- `DONE` Colour: the NGO portal is green (`#15803d`, white text on it about 5:1) instead of the hospital blue. One place: `app/ngo/ngo-theme.css`
+  (the hospital tokens `--c-teal*` and the Tailwind teal palette, inside `.mc-ngo` only). The hospital portal is unchanged.
+- `DONE` Menu: 14 entries became 7 sections (`features/ngo/ngoHubs.ts`): Dashboard; Bands (Bands, Applications, Beneficiaries); Emergencies
+  (Emergencies, Fleet); Outreach (Community, Camps, Programs); Tasks & supplies; Reports; Inbox (Notifications, Support). A section's pages show as
+  tabs above the page, like the hospital's hubs; every page keeps its address; the waiting/unread counts are added up on the section.
+- `DONE` Programs: cards one per row, full width (was two columns).
+- `DONE` Fleet: "Add an ambulance" / "Add a crew member" sit on the right of the Ambulances | Crew | Rota | Training row (the NGO `Tabs` got a
+  right-hand spot, same portal technique as the Overview row).
+- `DONE` Referrals (and Supplies, Beneficiaries) filters are a fixed width (`filterField`), so both filters and "New referral" fit one row.
+- `DONE` Tasks and Camps: the row buttons are one "⋮" menu per row (`shared/ui/ActionMenu`); the confirm forms (Mark done, Mark held, Cancel)
+  still open in the row. Status pills no longer wrap ("In progress").
+- `READ` "Mock data": the NGO code holds none. The TEST rows are real production records from the 8-9 Dec walk-through; **not deleted** (needs
+  your yes; records are retired, not deleted).
+- `TESTED` New `ngoHubs.test.ts` (every NGO page is in exactly one section, 7 sections, counts, tab rows). Tasks/Camps tests now open the row menu.
+  NGO tests: 30 files, 207 passed. `tsc` clean. `eslint` on the NGO code: 0 problems.
+- `SEEN` On a temporary local page (real sidebar, tabs, filters, pills, menu; deleted after): sidebar green `rgb(21, 128, 61)` with the 7
+  sections and counts; Fleet button on the tab row; both filters and the button on one row; "In progress" on one line; the menu opens with
+  Start/Complete. Not seen on the real NGO pages (no sign-in on the local server).
+- `NOT DONE` Not pushed.
+
+### 13. Small map in "Request an ambulance", 9 Dec (night)
+
+- `DONE` A small OpenStreetMap map (`shared/ui/MapPicker.tsx`, Leaflet) above Latitude/Longitude: click or drag the pin and the numbers fill in;
+  it opens on the branch's saved location if it has one. CSP `img-src` allows `https://tile.openstreetmap.org`.
+- `TESTED` Commit `b9d6eaf`; the commit hook ran the full suite: 202 files, 2495 tests passed.
+- `SEEN` On a temporary local page: map loads, a click moves the pin and fills the numbers.
+- `NOT DONE` Not pushed; not seen in the real modal.
+
 ### 12. "Delete these 4 patients": deactivate, and the list shows active patients by default, 9 Dec (night)
 
 - `READ` The project's rules: patients are never deleted (`CLAUDE.md`: records are never physically deleted; admin must never allow deleting
@@ -55,7 +87,9 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
   lookup and reports still find everyone. Empty lists say "No inactive patients" / "No active patients" instead of "No patients enrolled yet".
 - `TESTED` 6 new tests (list call sends `is_active` only when told; tile counts, link and highlight). **Fault injection**: with the tile rules undone,
   2 of the 4 tile tests failed; restored, all pass. Dashboard + patients + lookup: 27 files, 171 tests. `tsc` clean; `eslint` 0 errors (2 old warnings).
-- `NOT DONE` Not pushed (needs your OK). Not seen on screen. The 4 patients are not deactivated: that is your click on each record.
+- `SEEN` Pushed on your "push" (`2a419e4`); live about 75 s later (a live script chunk carries the new `/dashboard?status=inactive` link,
+  fetched with curl).
+- `NOT DONE` Not seen on screen with your data. The 4 patients are not deactivated: that is your click on each record.
 
 ---
 

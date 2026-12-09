@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CheckCircle2, ClipboardList, Pencil, XCircle } from "lucide-react";
 
 import { useNgoMembers, useNgoSettings } from "@/features/ngo/account/hooks";
 import { AdminAreaPicker } from "@/features/geo/components/AdminAreaPicker";
@@ -12,10 +13,10 @@ import {
   btnGhost,
   btnPrimary,
   btnSmall,
-  btnSmallDanger,
   field,
 } from "@/features/ngo/components/ui";
 import { CampScreeningsDrawer } from "@/features/ngo/screenings/components/CampScreeningsDrawer";
+import { ActionMenu, ActionMenuItem } from "@/shared/ui/ActionMenu";
 import { isoToLocal, localToIso } from "@/features/ngo/outreach/dates";
 import {
   useCampDetail,
@@ -512,95 +513,87 @@ export default function NgoCampsPage() {
                 </td>
                 <td className="px-4 py-3">
                   {finishing?.id !== c.id && (
-                    <div className="mb-2">
-                      <button
-                        type="button"
-                        className={btnSmall}
-                        aria-label={`Screenings at ${c.title}`}
+                    <ActionMenu label={`Actions for ${c.title}`}>
+                      <ActionMenuItem
+                        icon={<ClipboardList size={15} aria-hidden />}
+                        label="Screenings"
                         onClick={() => setScreeningId(c.id)}
-                      >
-                        Screenings
-                      </button>
-                    </div>
+                      />
+                      {c.status === "scheduled" && (
+                        <>
+                          <ActionMenuItem
+                            icon={<Pencil size={15} aria-hidden />}
+                            label="Edit"
+                            onClick={() => {
+                              setLoadedFor(null);
+                              setEditing(c.id);
+                            }}
+                          />
+                          <ActionMenuItem
+                            icon={<CheckCircle2 size={15} aria-hidden />}
+                            label="Mark held"
+                            onClick={() => {
+                              setFinishing({ id: c.id, kind: "complete" });
+                              setText("");
+                              setAttendance("");
+                            }}
+                          />
+                          <ActionMenuItem
+                            icon={<XCircle size={15} aria-hidden />}
+                            label="Cancel"
+                            danger
+                            onClick={() => {
+                              setFinishing({ id: c.id, kind: "cancel" });
+                              setText("");
+                            }}
+                          />
+                        </>
+                      )}
+                    </ActionMenu>
                   )}
-                  {c.status === "scheduled" &&
-                    (finishing?.id === c.id ? (
-                      <form className="flex flex-col gap-2" onSubmit={finish}>
-                        {finishing.kind === "complete" && (
-                          <label className="text-xs font-medium text-slate-700">
-                            How many people came?
-                            <input
-                              required
-                              type="number"
-                              min={0}
-                              value={attendance}
-                              onChange={(e) => setAttendance(e.target.value)}
-                              className={`${field} mt-1 py-1.5 text-xs`}
-                            />
-                          </label>
-                        )}
+                  {c.status === "scheduled" && finishing?.id === c.id && (
+                    <form className="flex flex-col gap-2" onSubmit={finish}>
+                      {finishing.kind === "complete" && (
                         <label className="text-xs font-medium text-slate-700">
-                          {finishing.kind === "complete"
-                            ? "Note (optional)"
-                            : "Why is it cancelled?"}
+                          How many people came?
                           <input
-                            value={text}
-                            onChange={(e) => setText(e.target.value)}
+                            required
+                            type="number"
+                            min={0}
+                            value={attendance}
+                            onChange={(e) => setAttendance(e.target.value)}
                             className={`${field} mt-1 py-1.5 text-xs`}
                           />
                         </label>
-                        <div className="flex gap-2">
-                          <button
-                            type="submit"
-                            className={btnSmall}
-                            disabled={complete.isPending || cancel.isPending}
-                          >
-                            Confirm
-                          </button>
-                          <button
-                            type="button"
-                            className={btnSmall}
-                            onClick={() => setFinishing(null)}
-                          >
-                            Back
-                          </button>
-                        </div>
-                      </form>
-                    ) : (
-                      <div className="flex flex-wrap gap-2">
+                      )}
+                      <label className="text-xs font-medium text-slate-700">
+                        {finishing.kind === "complete"
+                          ? "Note (optional)"
+                          : "Why is it cancelled?"}
+                        <input
+                          value={text}
+                          onChange={(e) => setText(e.target.value)}
+                          className={`${field} mt-1 py-1.5 text-xs`}
+                        />
+                      </label>
+                      <div className="flex gap-2">
                         <button
-                          type="button"
+                          type="submit"
                           className={btnSmall}
-                          onClick={() => {
-                            setLoadedFor(null);
-                            setEditing(c.id);
-                          }}
+                          disabled={complete.isPending || cancel.isPending}
                         >
-                          Edit
+                          Confirm
                         </button>
                         <button
                           type="button"
                           className={btnSmall}
-                          onClick={() => {
-                            setFinishing({ id: c.id, kind: "complete" });
-                            setText("");
-                            setAttendance("");
-                          }}
+                          onClick={() => setFinishing(null)}
                         >
-                          Mark held
-                        </button>
-                        <button
-                          type="button"
-                          className={btnSmallDanger}
-                          onClick={() => {
-                            setFinishing({ id: c.id, kind: "cancel" });
-                            setText("");
-                          }}
-                        >
-                          Cancel
+                          Back
                         </button>
                       </div>
-                    ))}
+                    </form>
+                  )}
                 </td>
               </tr>
             ))}

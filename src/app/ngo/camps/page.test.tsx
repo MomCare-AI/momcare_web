@@ -88,6 +88,12 @@ const ROUTES = {
       : { body: page([]) },
 };
 
+/** Row actions sit in a menu: open the row's menu, then pick one. */
+async function chooseAction(name: string) {
+  fireEvent.click(await screen.findByRole("button", { name: /^Actions for/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
+}
+
 describe("NGO camps page", () => {
   it("lists camps with their place, status and expected people", async () => {
     stubNgoApi(ROUTES);
@@ -180,7 +186,7 @@ describe("NGO camps page", () => {
     });
     renderWithClient(<NgoCampsPage />);
     await screen.findByText(CAMP.title);
-    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    await chooseAction("Edit");
     await waitFor(() =>
       expect(
         (screen.getByLabelText("Nadia Rauf") as HTMLInputElement).checked
@@ -212,7 +218,7 @@ describe("NGO camps page", () => {
     });
     renderWithClient(<NgoCampsPage />);
     await screen.findByText(CAMP.title);
-    fireEvent.click(screen.getByRole("button", { name: "Mark held" }));
+    await chooseAction("Mark held");
     fireEvent.change(screen.getByLabelText("How many people came?"), {
       target: { value: "42" },
     });
@@ -239,7 +245,7 @@ describe("NGO camps page", () => {
     });
     renderWithClient(<NgoCampsPage />);
     await screen.findByText(CAMP.title);
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await chooseAction("Cancel");
     fireEvent.change(screen.getByLabelText("Why is it cancelled?"), {
       target: { value: "Flood on the road" },
     });
@@ -264,7 +270,7 @@ describe("NGO camps page", () => {
     });
     renderWithClient(<NgoCampsPage />);
     await screen.findByText(CAMP.title);
-    fireEvent.click(screen.getByRole("button", { name: "Mark held" }));
+    await chooseAction("Mark held");
     fireEvent.change(screen.getByLabelText("How many people came?"), {
       target: { value: "10" },
     });
@@ -301,7 +307,10 @@ describe("NGO camps page", () => {
     renderWithClient(<NgoCampsPage />);
     await screen.findByText(CAMP.title);
     fireEvent.click(
-      screen.getByRole("button", { name: `Screenings at ${CAMP.title}` })
+      screen.getByRole("button", { name: `Actions for ${CAMP.title}` })
+    );
+    fireEvent.click(
+      await screen.findByRole("menuitem", { name: "Screenings" })
     );
     const dialog = await screen.findByRole("dialog", {
       name: "Camp screenings",

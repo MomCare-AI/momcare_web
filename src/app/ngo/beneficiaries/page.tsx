@@ -13,6 +13,7 @@ import {
   btnSmall,
   btnSmallDanger,
   field,
+  filterField,
 } from "@/features/ngo/components/ui";
 import {
   useBeneficiaries,
@@ -177,7 +178,7 @@ export default function NgoBeneficiariesPage() {
           aria-label="Filter by program"
           value={programme}
           onChange={(e) => setProgramme(e.target.value)}
-          className={`${field} max-w-xs`}
+          className={filterField}
         >
           <option value="">All programs</option>
           {programmes.data?.map((p) => (

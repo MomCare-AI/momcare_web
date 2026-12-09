@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CheckCircle2, Play, UserMinus, UserPlus } from "lucide-react";
 
 import { useNgoSession } from "@/features/ngo/hooks/useNgoSession";
 import {
@@ -13,6 +14,7 @@ import {
 } from "@/features/ngo/components/ui";
 import { useNgoTasks, useTaskAction } from "@/features/ngo/tasks/hooks";
 import type { NgoTask, TaskFilter } from "@/features/ngo/tasks/types";
+import { ActionMenu, ActionMenuItem } from "@/shared/ui/ActionMenu";
 
 const FILTERS: { id: TaskFilter; label: string }[] = [
   { id: "open", label: "Open" },
@@ -136,34 +138,30 @@ export default function NgoTasksPage() {
                   </td>
                   <td className="px-4 py-3">
                     {isOpen && completing !== t.id && (
-                      <div className="flex flex-wrap gap-2">
+                      <ActionMenu label={`Actions for ${t.title}`}>
                         {t.status === "open" && (
-                          <button
-                            type="button"
-                            className={btnSmall}
+                          <ActionMenuItem
+                            icon={<Play size={15} aria-hidden />}
+                            label="Start"
                             disabled={act.isPending}
                             onClick={() =>
                               act.mutate({ kind: "start", id: t.id })
                             }
-                          >
-                            Start
-                          </button>
+                          />
                         )}
-                        <button
-                          type="button"
-                          className={btnSmall}
+                        <ActionMenuItem
+                          icon={<CheckCircle2 size={15} aria-hidden />}
+                          label="Complete"
                           disabled={act.isPending}
                           onClick={() => {
                             setCompleting(t.id);
                             setNote("");
                           }}
-                        >
-                          Complete
-                        </button>
+                        />
                         {unassigned && session && (
-                          <button
-                            type="button"
-                            className={btnSmall}
+                          <ActionMenuItem
+                            icon={<UserPlus size={15} aria-hidden />}
+                            label="Take it"
                             disabled={act.isPending}
                             onClick={() =>
                               act.mutate({
@@ -172,14 +170,12 @@ export default function NgoTasksPage() {
                                 memberId: session.userId,
                               })
                             }
-                          >
-                            Take it
-                          </button>
+                          />
                         )}
                         {mine && (
-                          <button
-                            type="button"
-                            className={btnSmall}
+                          <ActionMenuItem
+                            icon={<UserMinus size={15} aria-hidden />}
+                            label="Release"
                             disabled={act.isPending}
                             onClick={() =>
                               act.mutate({
@@ -188,11 +184,9 @@ export default function NgoTasksPage() {
                                 memberId: null,
                               })
                             }
-                          >
-                            Release
-                          </button>
+                          />
                         )}
-                      </div>
+                      </ActionMenu>
                     )}
                     {isOpen && completing === t.id && (
                       <form

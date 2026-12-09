@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════════════
-   NGO PORTAL ON THE HOSPITAL PORTAL'S LOOK
+   NGO PORTAL ON THE HOSPITAL PORTAL'S LOOK, IN GREEN
    The NGO pages are written with Tailwind's teal and slate colours. Inside
    the portal frame (`.mc-portal.mc-ngo`, see NgoShell) those palettes, the
    corner radii and the card shadow are replaced by the hospital portal's
@@ -12,19 +12,30 @@
    Nothing outside `.mc-ngo` is touched.
    ══════════════════════════════════════════════════════════════════════ */
 
+/* Two classes, so the green wins over portal.css's `.mc-portal` blue whatever
+   order the two stylesheets load in. */
+.mc-portal.mc-ngo,
 .mc-ngo {
-  /* Brand: the portal blue (--c-teal #4662e8) in place of Tailwind teal.
-     600 is the brand, 700 its hover, 500 its pressed shade, 50 its wash. */
-  --color-teal-50: #eef1ff;
-  --color-teal-100: #e1e7ff;
-  --color-teal-200: #c8d3fc;
-  --color-teal-300: #a4b4f8;
-  --color-teal-400: #7c92f1;
-  --color-teal-500: #5b73ec;
-  --color-teal-600: #4662e8;
-  --color-teal-700: #3b56d4;
-  --color-teal-800: #3047b0;
-  --color-teal-900: #283b8f;
+  /* Brand: the NGO portal is green, so NGO staff and hospital staff can
+     tell their portals apart at a glance; layout and sizes stay the
+     hospital's. The hospital's own components read --c-teal*, and the NGO
+     pages' Tailwind teal classes read --color-teal-*: both are remapped
+     here. #15803d keeps white text at 5:1 (sidebar, buttons). */
+  --c-teal: #15803d;
+  --c-teal-hover: #166534;
+  --c-teal-active: #16a34a;
+  --c-teal-soft: #86efac;
+  --c-teal-wash: #effaf2;
+  --color-teal-50: #effaf2;
+  --color-teal-100: #dcfce7;
+  --color-teal-200: #bbf7d0;
+  --color-teal-300: #86efac;
+  --color-teal-400: #4ade80;
+  --color-teal-500: #16a34a;
+  --color-teal-600: #15803d;
+  --color-teal-700: #166534;
+  --color-teal-800: #14532d;
+  --color-teal-900: #103f23;
 
   /* Greys: the portal's ground, surface, border, body and ink colours.
      400 stays at the portal's own "faint" value, which is the lightest grey

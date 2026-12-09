@@ -2,55 +2,23 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  BarChart3,
-  Bell,
-  Boxes,
-  CalendarDays,
-  CheckSquare,
-  ClipboardList,
-  FolderKanban,
-  HeartHandshake,
-  LayoutDashboard,
-  LifeBuoy,
-  Siren,
-  Truck,
-  Users,
-  Watch,
-} from "lucide-react";
 
 import { AppHeader } from "@/app/(portal)/dashboard/components/AppHeader";
 import { MobileSidebarDrawer } from "@/app/(portal)/dashboard/components/MobileSidebarDrawer";
 import { Sidebar } from "@/app/(portal)/dashboard/components/Sidebar";
-import type { NavItem } from "@/app/(portal)/dashboard/components/SidebarNavItem";
+import { HubTabs } from "@/app/(portal)/dashboard/components/HubTabs";
 import { useIsDesktopTier } from "@/shared/hooks/useIsDesktopTier";
 import { initialsOf } from "@/shared/lib/initials";
 
 import { useIncomingCount } from "../emergencies/hooks";
 import { useNgoSessionState } from "../hooks/useNgoSession";
 import { useSidebarCollapsed } from "../hooks/useSidebarCollapsed";
+import { ngoNavItems, ngoTabRowFor } from "../ngoHubs";
 import { useUnreadCount } from "../notifications/hooks";
 import { signOutNgo } from "../services/ngoAuth";
 import type { NgoSession } from "../types";
 import { AnnouncementBanner } from "../support/components/AnnouncementBanner";
 import { NgoShellSkeleton } from "./NgoSkeletons";
-
-const NAV: NavItem[] = [
-  { href: "/ngo/dashboard", label: "Dashboard", Icon: LayoutDashboard },
-  { href: "/ngo/bands", label: "Bands", Icon: Watch },
-  { href: "/ngo/applications", label: "Applications", Icon: ClipboardList },
-  { href: "/ngo/emergencies", label: "Emergencies", Icon: Siren },
-  { href: "/ngo/fleet", label: "Fleet", Icon: Truck },
-  { href: "/ngo/tasks", label: "Tasks", Icon: CheckSquare },
-  { href: "/ngo/beneficiaries", label: "Beneficiaries", Icon: Users },
-  { href: "/ngo/programs", label: "Programs", Icon: FolderKanban },
-  { href: "/ngo/camps", label: "Camps", Icon: CalendarDays },
-  { href: "/ngo/community", label: "Community", Icon: HeartHandshake },
-  { href: "/ngo/supplies", label: "Supplies", Icon: Boxes },
-  { href: "/ngo/reports", label: "Reports", Icon: BarChart3 },
-  { href: "/ngo/notifications", label: "Notifications", Icon: Bell },
-  { href: "/ngo/support", label: "Support", Icon: LifeBuoy },
-];
 
 const ROLE_LABEL: Record<string, string> = {
   ngo_admin: "Administrator",
@@ -103,13 +71,11 @@ function NgoFrame({
     return () => window.removeEventListener("keydown", onKey);
   }, [isDesktopTier, manualCollapsed, setManualCollapsed]);
 
-  const navItems = NAV.map((item) =>
-    item.href === "/ngo/notifications"
-      ? { ...item, badge: unread }
-      : item.href === "/ngo/emergencies"
-        ? { ...item, badge: waiting }
-        : item
-  );
+  // Related pages are grouped into sections (ngoHubs.ts): the sidebar lists
+  // the sections, and a section's pages are a row of tabs above the page.
+  const counts = { unread, waiting };
+  const navItems = ngoNavItems(counts);
+  const tabRow = ngoTabRowFor(pathname, counts);
 
   const signOut = async () => {
     await signOutNgo();
@@ -163,6 +129,7 @@ function NgoFrame({
         />
         <div className="mc-page">
           <AnnouncementBanner />
+          {tabRow && <HubTabs row={tabRow} pathname={pathname} />}
           {children}
         </div>
       </div>

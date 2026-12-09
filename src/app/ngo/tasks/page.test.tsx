@@ -31,6 +31,12 @@ const TASK = {
   created_at: "2026-11-30T00:00:00Z",
 };
 
+/** Row actions sit in a menu: open the row's menu, then pick one. */
+async function chooseAction(name: string) {
+  fireEvent.click(await screen.findByRole("button", { name: /^Actions for/ }));
+  fireEvent.click(await screen.findByRole("menuitem", { name }));
+}
+
 describe("NGO tasks page", () => {
   it("lists tasks with their subject, status and owner", async () => {
     stubNgoApi({
@@ -71,7 +77,7 @@ describe("NGO tasks page", () => {
     });
     renderWithClient(<NgoTasksPage />);
     await screen.findByText(TASK.title);
-    fireEvent.click(await screen.findByRole("button", { name: "Take it" }));
+    await chooseAction("Take it");
     await waitFor(() =>
       expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({
         assigned_to: "u-1",
@@ -87,7 +93,7 @@ describe("NGO tasks page", () => {
     });
     renderWithClient(<NgoTasksPage />);
     await screen.findByText(TASK.title);
-    fireEvent.click(screen.getByRole("button", { name: "Complete" }));
+    await chooseAction("Complete");
     fireEvent.change(screen.getByLabelText(/What was done/), {
       target: { value: "  Charged and returned " },
     });
@@ -113,7 +119,7 @@ describe("NGO tasks page", () => {
     });
     renderWithClient(<NgoTasksPage />);
     await screen.findByText(TASK.title);
-    fireEvent.click(await screen.findByRole("button", { name: "Start" }));
+    await chooseAction("Start");
     expect(
       await screen.findByText("This task is assigned to someone else.")
     ).toBeTruthy();

@@ -11,6 +11,7 @@ import {
   btnSmall,
   btnSmallDanger,
   field,
+  filterField,
 } from "../../components/ui";
 import {
   CANCEL_REASONS,
@@ -308,7 +309,7 @@ export function ReferralsTab() {
             aria-label="Filter by status"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className={`${field} max-w-xs`}
+            className={filterField}
           >
             {STATUSES.map(([v, l]) => (
               <option key={v} value={v}>
@@ -320,7 +321,7 @@ export function ReferralsTab() {
             aria-label="Filter by urgency"
             value={urgency}
             onChange={(e) => setUrgency(e.target.value)}
-            className={`${field} max-w-xs`}
+            className={filterField}
           >
             <option value="">Any urgency</option>
             <option value="emergency">Emergency</option>
