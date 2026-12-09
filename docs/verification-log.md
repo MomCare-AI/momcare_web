@@ -43,6 +43,59 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 10. Lab-report vitals, the patient record's tab groups, and a wrong claim about alerts, 9 Dec (evening)
+
+You asked for: fewer tabs on the patient record, and for the OCR to extract the vitals from a submitted lab report and store them. You then
+answered four questions (build the 6-group tabs; store only after Verify; keep the latest of Admission/Discharge; a report vital may raise an
+alert only if it is her newest reading).
+
+**Lab-report vitals (BUILT on backend branch `feat/lab-report-vitals`; not committed, not merged, not deployed)**
+
+- `READ` Before: the parser recognised 8 tests and no vital sign; Verify stored one reading and only for haemoglobin and glucose.
+- `DONE` Parser reads blood pressure (only as a `120/80` pair), heart rate, respiratory rate, temperature (°C converted to °F), SpO2; a unit
+  printed in the label's brackets; a report with a moment header (Admission/Discharge, Previous/Current) keeps the latest value per row and quotes
+  the other in the row's note. Verify puts the vitals into the one reading it makes (no second reading path, nothing stored before Verify).
+- `TESTED` Parser tests on OCR-shaped text (including the layout of your hospital summary: heart rate 62, respiratory rate 18, blood pressure
+  154/58, haemoglobin 8.5 from the Discharge column; WBC from Admission with a note because Discharge is empty) and Verify integration tests.
+  **Fault injection**: removing each protection made its tests fail (older-report alert guard: 2 failed; blood-pressure pair rule: 1; latest-column
+  rule: 2; look-alike label guard: 6); files restored afterwards.
+- `TESTED` Gates: `ruff` clean, `mypy` 0 issues (1172 files), `lint-imports` 2 kept / 0 broken, `spectacular --validate --fail-on-warn` exit 0.
+  **Full backend suite: 3733 passed, 1 skipped, 0 failed** (clean rerun, nothing else running, 13 min).
+- `FAILED, THEN CLEARED` My first full run (24 min) reported **1 failed**: `test_a_transfer_refuses_to_finish_if_a_copy_did_not_move`. I had run other
+  commands during it (including a `git stash`/`pop` and a second pytest) and edited two files mid-run. The test passed alone, the whole transfers folder
+  passed 3 of 3, and the clean rerun passed. **The cause of that one failure was not found**; I am treating it as interference from my own concurrent
+  commands, which is `INFERRED`, not shown.
+- `SEEN` **A claim I made to you was wrong.** I said an old report could raise an alert only if it was her newest data. A probe test showed the
+  opposite: a report from 5 days ago with BP 170/115 raised a **High** alert (clinician notified, family emailed) although she had a normal reading
+  from today. It already did this for haemoglobin and glucose from reports. Fixed for report readings only (`is_superseded_report_reading`: scored and
+  kept, no alert raised or sharpened, Verify says so); two tests, each failing without the guard. This also changes the old haemoglobin/glucose
+  behaviour for an older report.
+- `NOT DONE` **No real photo has been read with these rules.** Only OCR-shaped text. What EasyOCR actually returned for your 18:13 upload is not
+  known to me (the server log shows the job received at 13:13:29 UTC and model-loading warnings; no result line, and I cannot read the database now).
+  The server still runs the A1c fix (`647a9ad`), not the vitals. Whether a real Admission/Discharge photo comes out as one segment per cell is
+  unmeasured; if two values come out as one cell the row is flagged and the later value kept (tested on synthetic text only).
+- `NOT DONE` Postman descriptions and `CLAUDE.md` are updated; `docs/HANDOFF.md` is not yet (it should say what is merged).
+
+**Patient record tab groups (BUILT, not pushed)**
+
+- `SEEN` (your screenshot) 22 tabs in one row ran off the screen at "Lab repor…".
+- `DONE` Six groups (Overview, Monitoring, Pregnancy care, Birth & after, Records, Coordination) with the open group's pages as a second row; each page
+  keeps its `?tab=` value; opening a group lands on the page last used in it. `patients/[id]/patientTabGroups.ts` is the one place; `PatientTabs.tsx`.
+- `TESTED` 14 new tests: every one of the 22 pages is in exactly one group, the pages the record renders match the groups (read from `page.tsx`), no
+  group over 6 pages, old `?tab=` values still valid, mood screening for clinicians only, last-used page remembered, group of a linked page opens.
+  `tsc` clean; `eslint` 0 errors (2 old warnings). **Full frontend suite: 200 of 200 files, 2484 tests**, nothing else running.
+- `SEEN` On a temporary page in the preview pane (deleted afterwards, not in the diff) at desktop width: the six groups with the open one underlined and
+  the pages as pills beneath. At a 360 px container, by script: both rows scroll sideways (`overflow-x: auto`, no wrapping), nothing cut mid-word.
+- `NOT DONE` The real patient page with real data (the local server has no hospital sign-in), the sticky header's behaviour with the extra row while
+  scrolling, and any live check. The pane's phone emulation reported a 610 px page, so I did not count it as a phone check.
+- A file-name clash found on the way: `PatientTabs.tsx` and `patientTabs.ts` collide on a case-insensitive disk (Windows), so the config is
+  `patientTabGroups.ts`.
+
+**Frontend, lab review screen**: the "Add a result" list gains the six vital signs and the "nothing recognised" message names them (`TESTED`, 1 new
+test, lab folder 32 passed).
+
+---
+
 ### 9. Hospital portal regrouped into hubs; lab-report reading messages, 9 Dec
 
 You asked for: the hospital portal's many separate screens grouped so related things sit inside one tab; and the report you submitted with the
@@ -64,9 +117,11 @@ patient's consent, from which OCR extracted nothing.
   named exception); a third checks no address is listed twice.
 - `TESTED` `tsc --noEmit` clean; `eslint` 0 errors on the touched folders (warnings are old ones). Full run, nothing else running: **198 of 198 test
   files, 2470 tests passed**, no worker timeouts (196 files before + the 2 new ones: `hubs.test.ts`, `HubTabs.test.tsx`).
-- `NOT DONE` **No browser check.** The tab row, its colours on the hospital theme, the phone/tablet widths and the sidebar highlight were not
-  looked at. The round "pill" tabs are my choice so they read as a level above a page's own underlined tabs (Governance, Quick lookup); say if
-  you want them different.
+- `SEEN` (your screenshot, desktop Chrome, signed in, `/dashboard/governance`, 9 Dec evening) **the hub grouping is live and renders as designed**:
+  seven hubs in the sidebar with Administration highlighted, and the round tab row above the page (System governance, Bulk onboarding, Account
+  closures, Plan & billing) with the page's own underlined tabs (Locations, Staff ...) beneath it.
+- `NOT DONE` Tablet and phone widths, the notification and referral count badges on real data, and a non-admin account (no Administration hub)
+  were not looked at. The pill style and hub names are still my choice; say if you want them different.
 - `INFERRED` Hub names ("Transfers & referrals", "Inbox & help", "Reports & insights") and the tab order are my grouping, not tested with staff.
 
 **Lab report reading (PARTLY DONE: messages only; the cause is not found)**

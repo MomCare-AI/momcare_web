@@ -68,6 +68,8 @@ Portal specifics: teal `#087F73`, ground `#F6F9F9`, white cards, 1px `#E2EBE9`
 borders, 12–14px radii, Lucide icons (**never emoji**), tabular numerals,
 a left sidebar of seven hubs (`dashboard/hubs.ts` is the one place the grouping lives; each hub's pages are a row of tabs above the page,
 every page keeps its own URL; add a page by adding it to a hub, and a test fails for any page in no hub), icon rail 860–1023px, mobile drawer under 860px.
+A patient's record has 22 pages in six groups (`patients/[id]/patientTabGroups.ts` is the one place; a second row under the open group shows its
+pages, each page keeps its own `?tab=` value; add a page there and a test fails for any page the record renders that is in no group).
 
 ## Interface rules that are not negotiable
 

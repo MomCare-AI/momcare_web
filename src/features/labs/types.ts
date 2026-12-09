@@ -105,6 +105,13 @@ export interface VerifiedReading {
   hemoglobin: string | null;
   blood_glucose: string | null;
   glucose_context: string;
+  /** The vital signs the report printed, when it printed them. */
+  systolic_bp?: string | null;
+  diastolic_bp?: string | null;
+  heart_rate?: string | null;
+  respiratory_rate?: string | null;
+  body_temp_f?: string | null;
+  spo2?: string | null;
   risk_assessment_id: string | null;
   final_risk_level: string | null;
 }

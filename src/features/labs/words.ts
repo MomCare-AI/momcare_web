@@ -18,6 +18,13 @@ export const ANALYTES: { code: string; label: string; unit: string }[] = [
   { code: "wbc", label: "White cell count", unit: "x10^3/µL" },
   { code: "tsh", label: "TSH", unit: "mIU/L" },
   { code: "creatinine", label: "Creatinine", unit: "mg/dL" },
+  // Vital signs a report can print. Verify puts them into the one reading it makes.
+  { code: "systolic_bp", label: "Systolic BP", unit: "mmHg" },
+  { code: "diastolic_bp", label: "Diastolic BP", unit: "mmHg" },
+  { code: "heart_rate", label: "Heart rate", unit: "bpm" },
+  { code: "respiratory_rate", label: "Respiratory rate", unit: "/min" },
+  { code: "temperature", label: "Temperature", unit: "°F" },
+  { code: "spo2", label: "SpO2", unit: "%" },
 ];
 
 export const analyteLabel = (code: string) =>
@@ -71,7 +78,7 @@ export interface ReadingNotice {
 }
 
 const RECOGNISED_TESTS =
-  "haemoglobin, glucose, HbA1c, ferritin, platelets, white cell count, TSH and creatinine";
+  "haemoglobin, glucose, HbA1c, ferritin, platelets, white cell count, TSH, creatinine, blood pressure, heart rate, respiratory rate, temperature and oxygen saturation";
 
 /**
  * Says why the form may be empty, so an empty form never looks like "the

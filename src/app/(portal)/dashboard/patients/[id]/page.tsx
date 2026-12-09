@@ -64,6 +64,8 @@ import { EmptyState } from "@/shared/ui/EmptyState";
 import { usePortal } from "../../portal";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { formatGestationalAge } from "@/shared/lib/gestation";
+import { PatientTabs } from "./PatientTabs";
+import { isPatientTab, type PatientTab } from "./patientTabGroups";
 
 // Lazy-loaded: the patient detail route was shipping ~850KB of JS (2-3x
 // every other route) because these four tab panels were statically
@@ -111,54 +113,7 @@ const RiskPanel = dynamic(() =>
   import("@/features/monitoring/components/RiskPanel").then((m) => m.RiskPanel)
 );
 
-type Tab =
-  | "overview"
-  | "readings"
-  | "risk"
-  | "pregnancy"
-  | "visits"
-  | "reminders"
-  | "postnatal"
-  | "mood"
-  | "printouts"
-  | "careplan"
-  | "notes"
-  | "devices"
-  | "documents"
-  | "consents"
-  | "labs"
-  | "appointments"
-  | "symptoms"
-  | "medicines"
-  | "nutrition"
-  | "companion"
-  | "instructions"
-  | "history";
-
-const TABS: { id: Tab; label: string }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "readings", label: "Readings" },
-  { id: "risk", label: "Risk" },
-  { id: "pregnancy", label: "Pregnancy" },
-  { id: "visits", label: "Visits" },
-  { id: "reminders", label: "Reminders" },
-  { id: "postnatal", label: "Birth & postnatal" },
-  { id: "mood", label: "Mood screening" },
-  { id: "printouts", label: "Printouts" },
-  { id: "careplan", label: "Care Plan" },
-  { id: "notes", label: "Clinical Notes" },
-  { id: "devices", label: "Devices" },
-  { id: "documents", label: "Documents" },
-  { id: "consents", label: "Consents & contacts" },
-  { id: "labs", label: "Lab reports" },
-  { id: "appointments", label: "Appointments" },
-  { id: "symptoms", label: "Symptoms" },
-  { id: "medicines", label: "Medicines" },
-  { id: "nutrition", label: "Food log" },
-  { id: "companion", label: "Birth plan & logs" },
-  { id: "instructions", label: "Instructions" },
-  { id: "history", label: "History" },
-];
+type Tab = PatientTab;
 
 export default function PatientProfilePage({
   params,
@@ -180,7 +135,7 @@ function PatientProfile({ id }: { id: string }) {
 
   // A link can open the page on a given tab (the care-plan lists do).
   const [tab, setTab] = useState<Tab>(
-    TABS.some((t) => t.id === requestedTab) ? (requestedTab as Tab) : "overview"
+    isPatientTab(requestedTab) ? requestedTab : "overview"
   );
   // The header's live "time on this patient" timer, lifted up here so the
   // Back button can prompt to log it before navigating away instead of
@@ -376,22 +331,7 @@ function PatientProfile({ id }: { id: string }) {
               scrolled={collapsed}
             />
 
-            <div className="mc-subnav">
-              <nav className="mc-subnav-tabs" aria-label="Patient sections">
-                {TABS.filter((t) => t.id !== "mood" || isClinician).map((t) => (
-                  <button
-                    key={t.id}
-                    className="mc-subnav-tab"
-                    aria-current={tab === t.id ? "page" : undefined}
-                    onClick={() => setTab(t.id)}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </nav>
-
-              <div className="mc-subnav-aside" />
-            </div>
+            <PatientTabs tab={tab} onSelect={setTab} ctx={{ isClinician }} />
           </>
         )}
       </PatientStickyHeader>

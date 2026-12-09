@@ -1979,6 +1979,57 @@ select.mc-input {
   flex: none;
 }
 
+/* The patient record's second row: the pages of the open group, under the
+   six groups. The groups' row loses its bottom margin so the two read as one
+   bar; the second row carries the gap to the page instead. */
+.mc-subnav:has(+ .mc-pagetabs) {
+  margin-bottom: 0;
+}
+.mc-pagetabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0 12px;
+  margin-bottom: 20px;
+  background: var(--c-ground);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mc-pagetabs::-webkit-scrollbar {
+  display: none;
+}
+.mc-pagetab {
+  flex: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--c-border);
+  background: var(--c-card);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-body);
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease,
+    border-color 0.18s ease;
+}
+.mc-pagetab:hover {
+  color: var(--c-ink);
+  border-color: var(--c-teal);
+}
+.mc-pagetab:focus-visible {
+  outline: 2px solid var(--c-teal);
+  outline-offset: 2px;
+}
+.mc-pagetab[aria-current="page"] {
+  background: var(--c-teal);
+  border-color: var(--c-teal);
+  color: #fff;
+  font-weight: 600;
+}
+
 /* Below 720px there isn't room for breadcrumb + tabs + badges on one 52px
    row without clipping mid-word — two rows instead: identity+status on
    top, the full tab strip (still horizontally scrollable if it needs to

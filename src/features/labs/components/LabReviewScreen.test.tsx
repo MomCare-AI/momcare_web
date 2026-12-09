@@ -360,6 +360,27 @@ describe("reviewing a report", () => {
     ).toBeNull();
   });
 
+  it("offers the vital signs a report can print, in the platform's units", async () => {
+    stubNgoApi({ [GET]: { body: DETAIL } });
+    show();
+    await screen.findByLabelText("Value", { selector: "#lab-v-0" });
+    const units: Record<string, string> = {
+      systolic_bp: "mmHg",
+      diastolic_bp: "mmHg",
+      heart_rate: "bpm",
+      respiratory_rate: "/min",
+      temperature: "°F",
+      spo2: "%",
+    };
+    for (const [code, unit] of Object.entries(units)) {
+      fireEvent.change(screen.getByLabelText("Add a result"), {
+        target: { value: code },
+      });
+      const rows = screen.getAllByLabelText("Unit") as HTMLInputElement[];
+      expect(rows[rows.length - 1].value).toBe(unit);
+    }
+  });
+
   it("saves a draft without verifying", async () => {
     const { calls } = stubNgoApi({
       [GET]: { body: DETAIL },
