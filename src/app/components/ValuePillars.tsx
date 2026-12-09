@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
-import { ThumbsDown, ShieldCheck, Circle } from "lucide-react";
+import { Circle } from "lucide-react";
 
 // Honest bullets only — real capabilities already documented elsewhere on
 // the site, not invented claims like "EHR" or fabricated certifications.
@@ -58,7 +58,7 @@ export function ValuePillars() {
           className="text-3xl md:text-5xl font-bold tracking-tight"
           style={{ color: "var(--text)", fontFamily: "var(--font-display)" }}
         >
-          What Sets MomCare Apart
+          What Sets MomCare <span className="accent">Apart</span>
         </motion.h2>
         <motion.p
           initial={{ opacity: 0, y: 16 }}
@@ -82,7 +82,6 @@ export function ValuePillars() {
           className="relative mt-4 rounded-3xl p-6 md:p-12 bg-white shadow-xl ring-1 ring-black/5"
         >
           <span className="absolute -top-4 md:-top-5 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 bg-white shadow-md rounded-full px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-semibold text-zinc-700 whitespace-nowrap">
-            <ThumbsDown size={13} className="text-red-400" strokeWidth={2.5} />
             Traditional Care
           </span>
 
@@ -113,14 +112,12 @@ export function ValuePillars() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-100px" }}
           transition={{ duration: 0.6, delay: 0.15, ease: [0.23, 1, 0.32, 1] }}
-          className="relative mt-4 rounded-3xl p-6 md:p-12 shadow-xl"
-          style={{ background: "var(--primary-dark)" }}
+          className="vp-dark relative mt-4 rounded-3xl p-6 md:p-12 shadow-xl"
         >
           <span
             className="absolute -top-4 md:-top-5 left-1/2 -translate-x-1/2 inline-flex items-center gap-2 bg-white shadow-md rounded-full px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-semibold whitespace-nowrap"
             style={{ color: "var(--primary)" }}
           >
-            <ShieldCheck size={13} strokeWidth={2.5} />
             The MomCare Standard
           </span>
 

@@ -3,12 +3,8 @@
 import Image from "next/image";
 import { motion } from "motion/react";
 import {
-  Activity,
-  Apple,
   ArrowRight,
   BatteryFull,
-  Dumbbell,
-  MessageCircle,
   SignalHigh,
   Smartphone,
   Wifi,
@@ -22,22 +18,18 @@ import {
 // Play Store listing that doesn't exist.
 const APP_PILLARS = [
   {
-    icon: Activity,
     label: "Vitals",
     detail: "Her own readings, synced straight from the wearable band.",
   },
   {
-    icon: Apple,
     label: "Nutrition",
     detail: "Guidance scoped to each trimester, not generic advice.",
   },
   {
-    icon: Dumbbell,
     label: "Exercise",
     detail: "Movement guidance safe for where she is in the pregnancy.",
   },
   {
-    icon: MessageCircle,
     label: "Care team chat",
     detail: "A direct line to the hospital that's actually monitoring her.",
   },
@@ -59,8 +51,7 @@ function PhoneMockup() {
         <div
           className="w-full h-full rounded-[26px] overflow-hidden flex flex-col relative"
           style={{
-            background:
-              "linear-gradient(165deg, #3648c9 0%, var(--primary) 30%, #7788f7 65%, #cfd8fc 100%)",
+            background: "var(--primary)",
           }}
         >
           {/* Notch */}
@@ -206,17 +197,6 @@ export function MobileAppSection() {
           <div className="flex flex-col gap-4 max-w-[380px] mb-10">
             {APP_PILLARS.map((p) => (
               <div key={p.label} className="flex items-start gap-3">
-                <span
-                  className="flex items-center justify-center rounded-lg flex-shrink-0"
-                  style={{
-                    width: 32,
-                    height: 32,
-                    background: "#eef2ff",
-                    color: "var(--primary)",
-                  }}
-                >
-                  <p.icon size={16} strokeWidth={2.25} />
-                </span>
                 <div>
                   <div className="text-sm font-semibold text-slate-800">
                     {p.label}

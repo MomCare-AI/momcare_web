@@ -64,7 +64,7 @@ export function ThreePillars() {
             className="text-4xl md:text-[44px] font-bold tracking-tight leading-[1.1]"
             style={{ color: "var(--text)", fontFamily: "var(--font-display)" }}
           >
-            One pipeline, three jobs.
+            One pipeline, <span className="accent">three jobs.</span>
           </h2>
         </motion.div>
 
@@ -76,13 +76,13 @@ export function ThreePillars() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-80px" }}
               transition={{ duration: 0.55, delay: i * 0.1 }}
-              className="rounded-3xl overflow-hidden border"
+              className="pillar-card rounded-3xl overflow-hidden border"
               style={{
                 background: "var(--bg)",
                 borderColor: "rgba(23, 41, 58, 0.06)",
               }}
             >
-              <div className="relative w-full aspect-[4/3]">
+              <div className="pillar-media relative w-full aspect-[4/3]">
                 <Image
                   src={pillar.image}
                   alt={pillar.alt}

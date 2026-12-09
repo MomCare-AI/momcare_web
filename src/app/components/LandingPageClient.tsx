@@ -6,22 +6,11 @@ import Image from "next/image";
 import dynamic from "next/dynamic";
 import { motion, AnimatePresence } from "motion/react";
 import { animate } from "animejs";
-import {
-  ClipboardList,
-  Lock,
-  HeartPulse,
-  ShieldCheck,
-  Building2,
-  HeartHandshake,
-  CheckCircle2,
-  Phone,
-  Mail,
-  Menu,
-  X,
-} from "lucide-react";
+import { Phone, Mail, Menu, X } from "lucide-react";
 import { AboutFlip } from "./AboutFlip";
 import { MobileAppSection } from "./MobileAppSection";
 import { ThreePillars } from "./ThreePillars";
+import "../landing.css";
 import { RegisterMenu } from "./RegisterMenu";
 import {
   FaqCarouselSkeleton,
@@ -73,54 +62,37 @@ import {
   TooltipProvider,
 } from "@/components/animate-ui/components/animate/tooltip";
 
-// A drawn mark, not the system emoji glyph — the Unicode ♥ renders
-function HeartMark({
-  size = 20,
-  className = "",
-}: {
-  size?: number;
-  className?: string;
-}) {
-  return <HeartPulse size={size} className={className} strokeWidth={2.5} />;
-}
-
 // What's actually true today, not fabricated certifications or client
 // names — MomCare has no real hospitals onboarded yet, and claiming HIPAA
 // or ISO 27001 compliance without an audit would be a false claim, not a
 // design choice.
 const TRUST_BADGES = [
   {
-    icon: ShieldCheck,
     label: "Row-Level Security (Postgres)",
     detail:
       "The database-level second layer — built and tested, not yet live in production.",
   },
   {
-    icon: ClipboardList,
     label: "Documented clinical thresholds",
     detail:
       "Every risk tier is defined by a rule anyone can read, not a black-box score.",
   },
   {
-    icon: Building2,
     label: "Built for hospitals across Pakistan",
     detail:
       "MomCare is a B2B platform — hospitals onboard, not individual patients.",
   },
   {
-    icon: HeartHandshake,
     label: "Escalation ladder, three tiers",
     detail:
       "Clinician, then hospital admin — each tier has its own response deadline.",
   },
   {
-    icon: CheckCircle2,
     label: "Append-only audit trail",
     detail:
       "Every escalation step is written down and never edited, only added to.",
   },
   {
-    icon: Lock,
     label: "Every hospital, walled off",
     detail:
       "Every request is scoped to your hospital before it ever reaches a query.",
@@ -459,18 +431,6 @@ export function LandingPageClient() {
 
       {/* ── Hero: full-viewport video, the nav pill floats over it ─ */}
       <section className="hero-video">
-        <video
-          className="hero-video-bg"
-          autoPlay
-          loop
-          muted
-          playsInline
-          poster="/images/hero-prenatal-checkup.jpg"
-        >
-          <source src="/videos/hero-pregnancy.mp4" type="video/mp4" />
-        </video>
-        <div className="hero-video-scrim" />
-
         <div className="hero-video-inner">
           <motion.div
             className="hero-video-left"
@@ -479,23 +439,14 @@ export function LandingPageClient() {
             transition={{ duration: 0.8, ease: [0.23, 1, 0.32, 1] }}
           >
             <p className="hero-video-pill" style={{ opacity: 0 }}>
-              <span className="hero-video-pill-icon">
-                <HeartMark size={12} />
-              </span>
               Remote Maternal Health Monitoring
             </p>
-            <h1
-              className="hero-video-headline text-white"
-              style={{ textShadow: "0 4px 20px rgba(0,0,0,0.3)" }}
-            >
+            <h1 className="hero-video-headline">
               Every Heartbeat,
               <br />
-              Watched Over.
+              <span className="hero-accent">Watched Over.</span>
             </h1>
-            <p
-              className="hero-video-sub text-gray-200 max-w-[500px] leading-relaxed"
-              style={{ opacity: 0 }}
-            >
+            <p className="hero-video-sub" style={{ opacity: 0 }}>
               MomCare connects wearable vitals, a documented clinical risk
               engine, and a timed escalation ladder — so a warning sign never
               waits for the next scheduled visit.
@@ -505,14 +456,34 @@ export function LandingPageClient() {
                 whileHover={{ scale: 1.05, y: -4 }}
                 whileTap={{ scale: 0.97 }}
               >
-                <Link
-                  href="/register"
-                  className="btn-primary"
-                  style={{ boxShadow: "0 10px 30px rgba(67, 97, 238, 0.4)" }}
-                >
+                <Link href="/register" className="btn-primary">
                   Register your hospital
                 </Link>
               </motion.div>
+            </div>
+          </motion.div>
+
+          <motion.div
+            className="hero-stage"
+            initial={{ opacity: 0, y: 28 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: 0.9,
+              delay: 0.15,
+              ease: [0.23, 1, 0.32, 1],
+            }}
+          >
+            <div className="hero-media">
+              <video
+                className="hero-video-bg"
+                autoPlay
+                loop
+                muted
+                playsInline
+                poster="/images/hero-prenatal-checkup.jpg"
+              >
+                <source src="/videos/hero-pregnancy.mp4" type="video/mp4" />
+              </video>
             </div>
           </motion.div>
         </div>
@@ -528,16 +499,10 @@ export function LandingPageClient() {
           <div className="trust-marquee-track">
             {[...TRUST_BADGES, ...TRUST_BADGES, ...TRUST_BADGES].map(
               (badge, i) => {
-                const Icon = badge.icon;
                 return (
                   <Tooltip key={i}>
                     <TooltipTrigger asChild>
-                      <div className="trust-badge">
-                        <div className="trust-badge-icon">
-                          <Icon size={20} strokeWidth={2.5} />
-                        </div>
-                        {badge.label}
-                      </div>
+                      <div className="trust-badge">{badge.label}</div>
                     </TooltipTrigger>
                     <TooltipContent className="max-w-[240px]">
                       {badge.detail}
@@ -552,16 +517,10 @@ export function LandingPageClient() {
               .reverse()
               .concat([...TRUST_BADGES].reverse(), [...TRUST_BADGES].reverse())
               .map((badge, i) => {
-                const Icon = badge.icon;
                 return (
                   <Tooltip key={i}>
                     <TooltipTrigger asChild>
-                      <div className="trust-badge">
-                        <div className="trust-badge-icon">
-                          <Icon size={20} strokeWidth={2.5} />
-                        </div>
-                        {badge.label}
-                      </div>
+                      <div className="trust-badge">{badge.label}</div>
                     </TooltipTrigger>
                     <TooltipContent className="max-w-[240px]">
                       {badge.detail}
@@ -583,7 +542,7 @@ export function LandingPageClient() {
         className="section"
         id="cta"
         style={{
-          background: "var(--primary-dark)",
+          background: "var(--primary)",
           borderRadius: "var(--radius-lg)",
           width: "calc(100% - 48px)",
           maxWidth: "1180px",
@@ -720,14 +679,14 @@ export function LandingPageClient() {
         >
           <div
             style={{
-              background: "#4361ee",
+              background: "var(--primary)",
               borderRadius: "16px",
               padding: "clamp(24px, 6vw, 40px) clamp(20px, 7vw, 60px)",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
               color: "#fff",
-              boxShadow: "0 20px 40px rgba(67, 97, 238, 0.2)",
+              boxShadow: "0 20px 40px rgba(96, 40, 104, 0.2)",
               flexWrap: "wrap",
               gap: "32px",
             }}
@@ -807,7 +766,7 @@ export function LandingPageClient() {
                   style={{
                     flexShrink: 0,
                     background: "#fff",
-                    color: "#4361ee",
+                    color: "var(--primary)",
                     padding: "10px 18px",
                     borderRadius: "6px",
                     fontWeight: 600,
@@ -845,7 +804,7 @@ export function LandingPageClient() {
                 gap: "40px",
                 flexWrap: "wrap",
                 paddingBottom: "40px",
-                borderBottom: "1px solid #eaeaea",
+                borderBottom: "1px solid #f0e6ec",
               }}
             >
               {/* Brand & Disclaimer */}
@@ -1108,7 +1067,7 @@ export function LandingPageClient() {
                       gap: "12px",
                     }}
                   >
-                    <Phone size={18} color="#4361ee" />
+                    <Phone size={18} color="var(--primary)" />
                     <span>(92) 300 1234 567</span>
                   </div>
                   <div
@@ -1118,7 +1077,7 @@ export function LandingPageClient() {
                       gap: "12px",
                     }}
                   >
-                    <Mail size={18} color="#4361ee" />
+                    <Mail size={18} color="var(--primary)" />
                     <span>support@momcare.solutions</span>
                   </div>
                 </div>

@@ -77,7 +77,7 @@ export function FaqCarousel() {
           >
             Frequently
             <br />
-            Asked <span style={{ color: "var(--primary)" }}>Questions</span>
+            Asked <span className="accent">Questions</span>
           </h2>
           <div
             style={{
@@ -106,12 +106,12 @@ export function FaqCarousel() {
                   width: "48px",
                   height: "48px",
                   borderRadius: "50%",
-                  border: "1px solid #cbd5e1",
+                  border: "1px solid #d6c8d0",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   background: activeIndex === 0 ? "transparent" : "#fff",
-                  color: activeIndex === 0 ? "#94a3b8" : "var(--text)",
+                  color: activeIndex === 0 ? "#a698ab" : "var(--text)",
                   cursor: activeIndex === 0 ? "default" : "pointer",
                   transition: "all 0.2s",
                 }}
@@ -130,7 +130,7 @@ export function FaqCarousel() {
                   alignItems: "center",
                   justifyContent: "center",
                   background:
-                    activeIndex === faqs.length - 1 ? "#cbd5e1" : "var(--text)",
+                    activeIndex === faqs.length - 1 ? "#d6c8d0" : "var(--text)",
                   color: "#fff",
                   cursor:
                     activeIndex === faqs.length - 1 ? "default" : "pointer",
@@ -171,7 +171,7 @@ export function FaqCarousel() {
                 animate={{
                   width: isActive ? activeSize : inactiveWidth,
                   height: isActive ? activeSize : inactiveHeight,
-                  backgroundColor: isActive ? "var(--primary)" : "#e2e8f0",
+                  backgroundColor: isActive ? "var(--primary)" : "#f1e9ed",
                   color: isActive ? "#ffffff" : "var(--text)",
                 }}
                 transition={{

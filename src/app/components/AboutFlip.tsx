@@ -47,7 +47,7 @@ export function AboutFlip() {
         >
           <span
             className="inline-block font-bold text-xs tracking-wider uppercase px-3 py-1 rounded-full w-fit mb-5"
-            style={{ background: "#ccfbf1", color: "var(--primary-dark)" }}
+            style={{ background: "var(--blush)", color: "var(--primary-dark)" }}
           >
             About MomCare
           </span>
@@ -57,7 +57,7 @@ export function AboutFlip() {
             style={{ color: "var(--text)", fontFamily: "var(--font-display)" }}
           >
             Continuous risk monitoring{" "}
-            <span style={{ color: "var(--primary)" }}>across every ward.</span>
+            <span className="accent">across every ward.</span>
           </h2>
 
           <p className="text-lg leading-relaxed text-slate-600 max-w-lg mb-8">
@@ -154,7 +154,7 @@ export function AboutFlip() {
               <ol className="relative flex flex-col gap-4 md:gap-8">
                 <div
                   className="absolute left-[15px] md:left-[19px] top-2 bottom-2 border-l-2 border-dashed"
-                  style={{ borderColor: "#e2e8f0" }}
+                  style={{ borderColor: "#eadfe5" }}
                   aria-hidden
                 />
                 {ROADMAP.map((step) => (

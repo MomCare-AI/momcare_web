@@ -63,7 +63,6 @@ const drawLine = {
 };
 
 function Node({
-  icon: Icon,
   label,
   detail,
   align,
@@ -85,15 +84,10 @@ function Node({
           transition={{ duration: 0.5, delay }}
           whileHover={{
             y: -2,
-            boxShadow: "0 8px 20px rgba(67, 97, 238, 0.18)",
+            boxShadow: "0 8px 20px rgba(96, 40, 104, 0.18)",
           }}
           className="inline-flex items-center gap-2.5 bg-white rounded-xl shadow-md px-5 py-3 whitespace-nowrap cursor-default"
         >
-          <Icon
-            size={16}
-            strokeWidth={2.25}
-            style={{ color: "var(--primary)" }}
-          />
           <span className="text-sm font-semibold text-slate-700">{label}</span>
         </motion.div>
       </TooltipTrigger>
@@ -103,7 +97,6 @@ function Node({
 }
 
 function FlipCard({
-  icon: Icon,
   iconColor,
   title,
   frontBody,
@@ -150,20 +143,15 @@ function FlipCard({
         <div
           className="absolute inset-0 [backface-visibility:hidden] rounded-3xl p-8 shadow-xl border flex flex-col"
           style={{
-            background:
-              "linear-gradient(155deg, rgba(191, 219, 254, 0.75) 0%, rgba(255, 255, 255, 0.35) 55%, rgba(255, 255, 255, 0.55) 100%)",
-            backdropFilter: "blur(16px) saturate(160%)",
-            WebkitBackdropFilter: "blur(16px) saturate(160%)",
-            borderColor: "rgba(255, 255, 255, 0.8)",
-            boxShadow:
-              "0 20px 44px rgba(67, 97, 238, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 40px rgba(255, 255, 255, 0.15)",
-            willChange: "transform, backdrop-filter",
+            background: "#ffffff",
+            borderColor: "var(--line)",
+            boxShadow: "none",
+            willChange: "transform",
             transform: "translateZ(0)",
           }}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Icon size={18} style={{ color: iconColor }} strokeWidth={2.5} />
               <h3 className="text-lg font-semibold text-slate-900">{title}</h3>
             </div>
             <span
@@ -213,8 +201,7 @@ export function IntegrationHub() {
       id="engine"
       className="py-24"
       style={{
-        background:
-          "linear-gradient(180deg, #eef2ff 0%, #f6f8fe 45%, #f8fafc 100%)",
+        background: "var(--tint)",
         scrollMarginTop: 110,
       }}
     >
@@ -252,7 +239,7 @@ export function IntegrationHub() {
           >
             <motion.path
               d="M 20 27 C 35 27, 35 46, 50 46"
-              stroke="#e2e8f0"
+              stroke="#eadfe5"
               strokeWidth="0.6"
               variants={drawLine}
               initial="hidden"
@@ -261,7 +248,7 @@ export function IntegrationHub() {
             />
             <motion.path
               d="M 20 65 C 35 65, 35 50, 50 50"
-              stroke="#e2e8f0"
+              stroke="#eadfe5"
               strokeWidth="0.6"
               variants={drawLine}
               initial="hidden"
@@ -271,7 +258,7 @@ export function IntegrationHub() {
             />
             <motion.path
               d="M 80 27 C 65 27, 65 46, 50 46"
-              stroke="#e2e8f0"
+              stroke="#eadfe5"
               strokeWidth="0.6"
               variants={drawLine}
               initial="hidden"
@@ -281,7 +268,7 @@ export function IntegrationHub() {
             />
             <motion.path
               d="M 80 65 C 65 65, 65 50, 50 50"
-              stroke="#e2e8f0"
+              stroke="#eadfe5"
               strokeWidth="0.6"
               variants={drawLine}
               initial="hidden"
@@ -352,35 +339,6 @@ export function IntegrationHub() {
 
       {/* ── Trunk line into the cards ───────────────────────── */}
       <div className="relative max-w-6xl mx-auto px-6 mt-16">
-        {/* Decorative colour blobs — a glass panel needs something with
-            actual colour and contrast behind it to visibly blur, or the
-            frosted effect just reads as plain white. */}
-        <div
-          className="pointer-events-none absolute -top-16 left-[6%] w-72 h-72 rounded-full opacity-70"
-          style={{
-            background: "radial-gradient(circle, #60a5fa 0%, transparent 70%)",
-            filter: "blur(34px)",
-          }}
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute top-24 right-[8%] w-80 h-80 rounded-full opacity-60"
-          style={{
-            background: "radial-gradient(circle, #a78bfa 0%, transparent 70%)",
-            filter: "blur(40px)",
-          }}
-          aria-hidden
-        />
-        <div
-          className="pointer-events-none absolute -bottom-10 left-[38%] w-72 h-72 rounded-full opacity-50"
-          style={{
-            background:
-              "radial-gradient(circle, var(--primary) 0%, transparent 70%)",
-            filter: "blur(36px)",
-          }}
-          aria-hidden
-        />
-
         <svg
           className="hidden md:block absolute -top-16 left-0 w-full h-16"
           viewBox="0 0 100 100"
@@ -389,7 +347,7 @@ export function IntegrationHub() {
         >
           <motion.path
             d="M 50 0 L 50 40 L 16.6 40 L 16.6 100 M 50 40 L 83.3 40 L 83.3 100 M 50 40 L 50 100"
-            stroke="#e2e8f0"
+            stroke="#eadfe5"
             strokeWidth="0.6"
             variants={drawLine}
             initial="hidden"

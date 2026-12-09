@@ -29,8 +29,7 @@ export function EngineShowcase() {
             className="text-4xl md:text-[44px] font-bold tracking-tight leading-[1.1] max-w-xl"
             style={{ color: "var(--text)", fontFamily: "var(--font-display)" }}
           >
-            One Engine Behind{" "}
-            <span style={{ color: "var(--primary)" }}>Every Reading.</span>
+            One Engine Behind <span className="accent">Every Reading.</span>
           </motion.h2>
 
           <motion.div
@@ -62,8 +61,8 @@ export function EngineShowcase() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.7, delay: 0.15 }}
-          className="relative rounded-3xl overflow-hidden shadow-xl mb-10"
-          style={{ boxShadow: "var(--neu-md)", background: "#0f1115" }}
+          className="engine-video relative rounded-3xl overflow-hidden shadow-xl mb-10"
+          style={{ boxShadow: "var(--neu-md)", background: "#241230" }}
         >
           <video
             ref={videoRef}

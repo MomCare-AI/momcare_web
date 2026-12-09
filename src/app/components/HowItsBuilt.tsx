@@ -12,9 +12,9 @@ function DotGrid() {
   const rows = 4;
   const accents: Record<number, string> = {
     2: "var(--primary)",
-    6: "#e2e8f0",
+    6: "#eadfe5",
     9: "var(--coral)",
-    13: "#e2e8f0",
+    13: "#eadfe5",
     16: "var(--text)",
   };
   return (
@@ -34,7 +34,7 @@ function DotGrid() {
             className="block rounded-full aspect-square"
             style={{
               background: filled ? accents[i] : "#ffffff",
-              border: filled ? "none" : "1px solid #e2e8f0",
+              border: filled ? "none" : "1px solid #eadfe5",
               width: "clamp(10px, 2vw, 18px)",
             }}
           />
@@ -79,8 +79,8 @@ export function HowItsBuilt() {
           transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }}
           className="md:col-span-2 rounded-3xl p-8 md:p-12 grid grid-cols-1 md:grid-cols-2 gap-8 items-center"
           style={{
-            background: "#eef2ff",
-            border: "1px solid rgba(67, 97, 238, 0.1)",
+            background: "var(--blush)",
+            border: "1px solid rgba(96, 40, 104, 0.1)",
           }}
         >
           <div className="max-w-[220px] mx-auto md:mx-0">
@@ -119,7 +119,7 @@ export function HowItsBuilt() {
           transition={{ duration: 0.6, delay: 0.1, ease: [0.23, 1, 0.32, 1] }}
           className="rounded-3xl p-8"
           style={{
-            background: "#fff3ec",
+            background: "#fff0ee",
             border: "1px solid rgba(249, 115, 22, 0.12)",
           }}
         >
@@ -181,7 +181,7 @@ export function HowItsBuilt() {
         >
           <span
             className="text-xs font-bold uppercase tracking-[0.12em] mb-4"
-            style={{ color: "#94a3b8" }}
+            style={{ color: "#a698ab" }}
           >
             Built honestly
           </span>
