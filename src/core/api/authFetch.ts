@@ -85,7 +85,23 @@ export function clearAccessToken(): void {
  *  not the same thing as a genuinely expired session, and must not force
  *  one. See the docstring on refreshAccessToken. */
 const REFRESH_UNAVAILABLE = Symbol("refresh-unavailable");
-type RefreshOutcome = string | null | typeof REFRESH_UNAVAILABLE;
+/** The server refused to look at the refresh token at all, because this
+ *  network has asked too often (HTTP 429). The token was never judged, so the
+ *  session is not over -- and saying "expired" would be a lie. */
+const REFRESH_THROTTLED = Symbol("refresh-throttled");
+type RefreshOutcome =
+  string | null | typeof REFRESH_UNAVAILABLE | typeof REFRESH_THROTTLED;
+
+const UNAVAILABLE_MESSAGE = "Could not reach the server. Please try again.";
+const THROTTLED_MESSAGE =
+  "Too many sign-in checks came from your network just now. Wait a few minutes, then reload this page.";
+
+/** Turns a refresh outcome that is not a token into the error to show. */
+function refreshFailure(outcome: RefreshOutcome): Error | null {
+  if (outcome === REFRESH_THROTTLED) return new Error(THROTTLED_MESSAGE);
+  if (outcome === REFRESH_UNAVAILABLE) return new Error(UNAVAILABLE_MESSAGE);
+  return null;
+}
 
 /** In-flight refresh, shared so parallel 401s trigger one call, not several. */
 let refreshInFlight: Promise<RefreshOutcome> | null = null;
@@ -97,6 +113,11 @@ let refreshInFlight: Promise<RefreshOutcome> | null = null;
  * production backend does do (a cold start can take 10s+) -- treating that
  * the same as a rejection was logging clinicians out for a slow backend,
  * not an expired session.
+ *
+ * A 429 is the one 4xx that is not a verdict on the token: the request was
+ * turned away before it was read. The endpoint shares a per-network allowance
+ * with every other anonymous call, so one hospital behind one address can use
+ * it up, and every reload would then look like an expired session.
  */
 async function refreshAccessToken(): Promise<RefreshOutcome> {
   if (refreshInFlight) return refreshInFlight;
@@ -107,6 +128,7 @@ async function refreshAccessToken(): Promise<RefreshOutcome> {
         method: "POST",
         credentials: "include",
       });
+      if (res.status === 429) return REFRESH_THROTTLED;
       if (res.status >= 500) return REFRESH_UNAVAILABLE;
       if (!res.ok) return null;
       const { access } = await res.json();
@@ -176,29 +198,29 @@ export async function authFetch(
     // A new tab or a reloaded page: no token in memory yet, but the secure
     // cookie may still be good.
     const restored = await refreshAccessToken();
-    if (restored === REFRESH_UNAVAILABLE) {
-      throw new Error("Could not reach the server. Please try again.");
-    }
+    const failure = refreshFailure(restored);
+    if (failure) throw failure;
     if (!restored) throw new SessionExpiredError();
-    token = restored;
+    token = restored as string;
   }
 
   let response = await call(token);
   if (response.status !== 401) return response;
 
   const refreshed = await refreshAccessToken();
-  if (refreshed === REFRESH_UNAVAILABLE) {
+  const failure = refreshFailure(refreshed);
+  if (failure) {
     // Not a rejection -- the access token may still be perfectly valid, and
     // clearing it here would force a real logout over what might just be a
-    // slow backend. Surface it as an ordinary failure instead.
-    throw new Error("Could not reach the server. Please try again.");
+    // slow backend or a busy network. Surface it as an ordinary failure.
+    throw failure;
   }
   if (!refreshed) {
     clearAccessToken();
     throw new SessionExpiredError();
   }
 
-  response = await call(refreshed);
+  response = await call(refreshed as string);
   if (response.status === 401) {
     clearAccessToken();
     throw new SessionExpiredError();

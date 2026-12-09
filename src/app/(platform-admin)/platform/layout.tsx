@@ -59,9 +59,37 @@ function AuthedPlatformLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
+  if (
+    !user &&
+    userQuery.error &&
+    !(userQuery.error instanceof SessionExpiredError)
+  ) {
+    // The role check failed (slow server, busy network) -- not an expired
+    // session. Nothing of the console is shown, but say why, rather than
+    // leaving a skeleton on screen with no way out.
+    return (
+      <div className="mc-portal">
+        <div className="mc-loading">
+          <div style={{ textAlign: "center", maxWidth: 380 }}>
+            <p className="mc-alert mc-alert-error" role="alert">
+              {userQuery.error instanceof Error
+                ? userQuery.error.message
+                : "Could not reach the server."}
+            </p>
+            <button onClick={() => void userQuery.refetch()} className="mc-btn">
+              Try again
+            </button>{" "}
+            <button onClick={signOut} className="mc-btn-ghost">
+              Back to sign in
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   if (!user || user.role_code !== "platform_admin") {
-    // Mid-redirect (effect above) or a genuinely failed fetch — either way
-    // there's nothing safe to render here.
+    // Mid-redirect (effect above) — there's nothing safe to render here.
     return (
       <div className="mc-portal">
         <PlatformShellSkeleton />

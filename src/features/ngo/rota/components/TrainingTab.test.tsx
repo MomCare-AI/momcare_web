@@ -110,12 +110,12 @@ describe("Training tab", () => {
     const row = (await screen.findByText("Basic life support")).closest("tr")!;
     expect(within(row).getByText("Imran Khan")).toBeTruthy();
     expect(within(row).getByText("Expiring soon")).toBeTruthy();
-    expect(within(row).getByText("2026-12-18 (in 10 days)")).toBeTruthy();
+    expect(within(row).getByText("18 Dec 2026 (in 10 days)")).toBeTruthy();
     expect(within(row).getByText("Not checked yet")).toBeTruthy();
 
     const expired = screen.getByText("Neonatal resuscitation").closest("tr")!;
     expect(within(expired).getByText("Expired")).toBeTruthy();
-    expect(within(expired).getByText("2026-12-05 (3 days ago)")).toBeTruthy();
+    expect(within(expired).getByText("5 Dec 2026 (3 days ago)")).toBeTruthy();
     expect(within(expired).getByText("Checked by Bilal Ahmed")).toBeTruthy();
 
     const own = screen.getByText("Midwifery refresher").closest("tr")!;

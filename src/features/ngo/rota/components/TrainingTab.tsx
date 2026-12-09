@@ -17,6 +17,7 @@ import {
 import { useCrew } from "../../fleet/hooks";
 import { dayString } from "../../outreach/dates";
 import { useNgoSession } from "../../hooks/useNgoSession";
+import { formatDay } from "@/shared/lib/zoned";
 import { useTraining, useTrainingMutations } from "../hooks";
 import type { TrainingFilters, TrainingRecord, TrainingStatus } from "../types";
 
@@ -66,11 +67,11 @@ const STATUS_FILTERS: { value: TrainingFilters["status"]; label: string }[] = [
 
 function expiryText(r: TrainingRecord) {
   if (!r.expires_on) return "Does not expire";
-  if (r.days_to_expiry === null) return r.expires_on;
-  if (r.days_to_expiry < 0)
-    return `${r.expires_on} (${-r.days_to_expiry} days ago)`;
-  if (r.days_to_expiry === 0) return `${r.expires_on} (today)`;
-  return `${r.expires_on} (in ${r.days_to_expiry} days)`;
+  const on = formatDay(r.expires_on);
+  if (r.days_to_expiry === null) return on;
+  if (r.days_to_expiry < 0) return `${on} (${-r.days_to_expiry} days ago)`;
+  if (r.days_to_expiry === 0) return `${on} (today)`;
+  return `${on} (in ${r.days_to_expiry} days)`;
 }
 
 export function TrainingTab() {
@@ -367,7 +368,9 @@ export function TrainingTab() {
                       .join(" · ")}
                   </p>
                 </td>
-                <td className="px-4 py-3 text-slate-600">{r.completed_on}</td>
+                <td className="px-4 py-3 text-slate-600">
+                  {formatDay(r.completed_on)}
+                </td>
                 <td className="px-4 py-3">
                   <Pill tone={STATUS_TONE[r.status]}>
                     {STATUS_LABEL[r.status]}

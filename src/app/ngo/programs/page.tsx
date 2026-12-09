@@ -19,6 +19,7 @@ import {
   useProgrammes,
 } from "@/features/ngo/outreach/hooks";
 import type { Programme, ProgrammeInput } from "@/features/ngo/outreach/types";
+import { formatDay } from "@/shared/lib/zoned";
 
 const BLANK: ProgrammeInput = {
   name: "",
@@ -233,8 +234,8 @@ export default function NgoProgramsPage() {
               <div>
                 <h2 className="font-semibold text-slate-900">{p.name}</h2>
                 <p className="text-xs text-slate-500">
-                  {p.starts_on}
-                  {p.ends_on ? ` to ${p.ends_on}` : " onwards"}
+                  {formatDay(p.starts_on)}
+                  {p.ends_on ? ` to ${formatDay(p.ends_on)}` : " onwards"}
                   {p.funder ? ` · ${p.funder}` : ""}
                 </p>
               </div>

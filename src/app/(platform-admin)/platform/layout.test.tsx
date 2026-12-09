@@ -94,6 +94,21 @@ describe("platform admin layout", () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it("says why, with a way to retry, when the role check failed", () => {
+    const refetch = vi.fn();
+    useCurrentUser.mockReturnValue({
+      isPending: false,
+      data: undefined,
+      error: new Error("Too many sign-in checks from your network."),
+      refetch,
+    });
+    renderLayout();
+    expect(screen.getByRole("alert").textContent).toContain("Too many");
+    screen.getByRole("button", { name: "Try again" }).click();
+    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it("sends an expired session to the sign-in page", () => {
     useCurrentUser.mockReturnValue({
       isPending: false,

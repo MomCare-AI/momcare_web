@@ -178,6 +178,40 @@ describe("authFetch", () => {
     expect(getAccessToken()).toBe("expired");
   });
 
+  it("does not call it an expired session when refresh is rate-limited (429)", async () => {
+    // The endpoint turned the request away before reading the cookie. One
+    // hospital behind one address can use the whole allowance, and each reload
+    // would then send a perfectly good session to the sign-in page.
+    setAccessToken("expired");
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({}, 401))
+      .mockResolvedValueOnce(
+        json(
+          {
+            detail:
+              "Request was throttled. Expected available in 21327 seconds.",
+          },
+          429
+        )
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const failure = authFetch("/api/patients/");
+    await expect(failure).rejects.not.toBeInstanceOf(SessionExpiredError);
+    await expect(failure).rejects.toThrow(/Too many sign-in checks/);
+    expect(getAccessToken()).toBe("expired");
+  });
+
+  it("says the same on a reload, when there is no token to fall back on", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(json({}, 429));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const failure = authFetch("/api/patients/");
+    await expect(failure).rejects.not.toBeInstanceOf(SessionExpiredError);
+    await expect(failure).rejects.toThrow(/Too many sign-in checks/);
+  });
+
   it("does not log out when the refresh call throws (network blip)", async () => {
     setAccessToken("expired");
     const fetchMock = vi
