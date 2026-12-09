@@ -43,6 +43,25 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 16. Live walkthrough as real users: register, approve, hospital set-up, first patient, 9-10 Dec (night)
+
+Full record with every step, all 33 issues and the test records created: `docs/live-walkthrough-2026-12-09.md`. Backend points for Ahmed:
+`docs/notes-for-ahmed-2026-12-10.md`.
+
+- `TESTED` Registered a hospital (Gulnar Mother & Child Hospital) and an NGO (Roshni Maternal Health Trust) on the live site; approved both
+  in the console (you signed in; you typed every password).
+- `SEEN` All console pages and their tabs, and all 21 hospital portal pages, open with no console error other than the expected
+  `ai-summary/` 404.
+- `TESTED` Console: band model, plan "Standard", the hospital's trial subscription (shown the same on the hospital's billing page),
+  an announcement to platform admins only (published, then withdrawn).
+- `TESTED` Hospital: three staff invited, a second branch, a patient status, patient Fatima Noor enrolled, a manual reading, a support
+  ticket (the patient-details screen refused a message with her national ID).
+- `TESTED` Local run of `momcare_model.predict` on her values: the live High comes from the missing stress/activity scores (High 0.98
+  missing, Low 0.97 with stress 3 + activity 5).
+- `READ` Worker log (addresses and links hidden): every email still refused by Resend, 403 domain not verified, last at 20:48 UTC 9 Dec.
+- `NOT DONE` Clinician work (answer an alert, visits, care plans, appointments) and the whole NGO portal: the staff and the NGO admin cannot
+  set a password until email works. Nothing was changed in code.
+
 ### 15. Quick lookup gets its own hospital sidebar entry; the platform admin sidebar is black, 9 Dec (night)
 
 - `DONE` Hospital: "Quick lookup" is its own sidebar entry (`dashboard/hubs.ts`, 8 entries now), no longer a tab beside Overview. With no
@@ -51,7 +70,9 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
   class). Nothing else in the console changes colour.
 - `TESTED` Hub tests updated (8 entries; no tab row on Overview or Quick lookup). Hospital, platform and shared tests: 62 files, 475 passed.
 - `SEEN` On a temporary local page (deleted after): both sidebars side by side; Quick lookup lit on its page; the admin one black.
-- `NOT DONE` Not pushed; the real Overview with your data not looked at.
+- `SEEN` Pushed on your "push" with entries 13 and 14 (`2a419e4..3ed685f`); about 60 s later the live stylesheets carry the black
+  sidebar (`#111418`) and the NGO green (`#15803d`) (curl).
+- `NOT DONE` The real pages with your data not looked at.
 
 ### 14. NGO portal: green, seven menu sections, tidier rows and tables, 9 Dec (night)
 
