@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { ApiError, refusalMessages } from "@/core/api/request";
+import { useLocations } from "@/features/locations/hooks/useLocations";
 import { useConsents } from "@/features/patient-record/hooks";
 import { keepPhone } from "@/shared/lib/validation";
+import { MapPicker, type MapPoint } from "@/shared/ui/MapPicker";
 import { Modal } from "@/shared/ui/Modal";
 
 import { useRequestAmbulance } from "../hooks";
@@ -18,6 +20,33 @@ import {
   requestProblems,
   type RequestForm,
 } from "../words";
+
+/** Both boxes hold a usable number: the pin shows that point. */
+const pointOf = (latitude: string, longitude: string): MapPoint | null => {
+  if (latitude.trim() === "" || longitude.trim() === "") return null;
+  const lat = Number(latitude);
+  const lng = Number(longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat, lng };
+};
+
+/** Where the map opens when nothing is picked yet: a branch of this hospital
+ *  whose admin saved its coordinates (else the map shows the world). */
+const firstBranchPoint = (
+  locations: {
+    is_active: boolean;
+    latitude: string | number | null;
+    longitude: string | number | null;
+  }[]
+): MapPoint | null => {
+  for (const l of locations) {
+    if (!l.is_active || l.latitude == null || l.longitude == null) continue;
+    const point = pointOf(String(l.latitude), String(l.longitude));
+    if (point) return point;
+  }
+  return null;
+};
 
 /** The open case behind a "she already has one" refusal: the server names it. */
 const openCaseOf = (e: unknown): string | null => {
@@ -38,6 +67,8 @@ function RequestModal({
   onClose: () => void;
 }) {
   const consents = useConsents(patientId);
+  const locations = useLocations();
+  const branchPoint = firstBranchPoint(locations.data?.results ?? []);
   const request = useRequestAmbulance();
   const [f, setF] = useState<RequestForm>(emptyRequest);
   const [problems, setProblems] = useState<Record<string, string>>({});
@@ -193,6 +224,20 @@ function RequestModal({
               {problems.phone}
             </p>
           )}
+        </div>
+        <div>
+          <span className="mc-label">Her location on the map</span>
+          <MapPicker
+            label="Map: click where she is to fill in latitude and longitude"
+            value={pointOf(f.latitude, f.longitude)}
+            start={branchPoint}
+            onPick={(p) =>
+              set({ latitude: String(p.lat), longitude: String(p.lng) })
+            }
+          />
+          <p className="mc-hint">
+            Click where she is, or drag the pin; the numbers below fill in.
+          </p>
         </div>
         <div>
           <label className="mc-label" htmlFor="amb-lat">

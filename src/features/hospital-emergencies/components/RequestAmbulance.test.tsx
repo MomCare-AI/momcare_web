@@ -18,6 +18,35 @@ import {
 } from "@/features/ngo/testing/stubNgoApi";
 
 import { REQUESTED } from "../testing/emergencies";
+
+// A real map cannot draw in the test browser: this stand-in "clicks" a point
+// the way the map does, and shows where the pin is.
+vi.mock("@/shared/ui/MapPicker", () => ({
+  MapPicker: ({
+    value,
+    start,
+    onPick,
+  }: {
+    value: { lat: number; lng: number } | null;
+    start?: { lat: number; lng: number } | null;
+    onPick: (p: { lat: number; lng: number }) => void;
+  }) => (
+    <div>
+      <span data-testid="pin">
+        {value ? `${value.lat},${value.lng}` : "none"}
+      </span>
+      <span data-testid="map-start">
+        {start ? `${start.lat},${start.lng}` : "world"}
+      </span>
+      <button
+        type="button"
+        onClick={() => onPick({ lat: 31.520412, lng: 74.358749 })}
+      >
+        Point on the map
+      </button>
+    </div>
+  ),
+}));
 import { RequestAmbulanceButton } from "./RequestAmbulance";
 
 resetNgoTestState();
@@ -208,6 +237,52 @@ describe("the request", () => {
       latitude: 31.5204,
       longitude: 74.3587,
     });
+  });
+
+  it("fills the coordinates from a point on the map and sends them", async () => {
+    const { calls } = await start();
+    choose("Urgent");
+    fireEvent.click(await dialog().findByLabelText(/She agrees to share/));
+    expect(dialog().getByTestId("pin").textContent).toBe("none");
+    fireEvent.click(dialog().getByRole("button", { name: "Point on the map" }));
+    expect(
+      (dialog().getByLabelText("Latitude") as HTMLInputElement).value
+    ).toBe("31.520412");
+    expect(
+      (dialog().getByLabelText("Longitude") as HTMLInputElement).value
+    ).toBe("74.358749");
+    expect(dialog().getByTestId("pin").textContent).toBe("31.520412,74.358749");
+    send();
+    await waitFor(() => expect(posts(calls)).toHaveLength(1));
+    expect(posts(calls)[0].body).toMatchObject({
+      latitude: 31.520412,
+      longitude: 74.358749,
+    });
+  });
+
+  it("moves the pin when the numbers are typed, and opens on her hospital's branch", async () => {
+    await start({
+      "GET /api/locations/": {
+        body: {
+          count: 2,
+          results: [
+            { id: "l0", is_active: false, latitude: "1", longitude: "2" },
+            { id: "l1", is_active: true, latitude: "31.5", longitude: "74.3" },
+          ],
+        },
+      },
+    });
+    await waitFor(() =>
+      expect(dialog().getByTestId("map-start").textContent).toBe("31.5,74.3")
+    );
+    fireEvent.change(dialog().getByLabelText("Latitude"), {
+      target: { value: "24.86" },
+    });
+    expect(dialog().getByTestId("pin").textContent).toBe("none");
+    fireEvent.change(dialog().getByLabelText("Longitude"), {
+      target: { value: "67.01" },
+    });
+    expect(dialog().getByTestId("pin").textContent).toBe("24.86,67.01");
   });
 
   it("says what a blank address and number mean", async () => {
