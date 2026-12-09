@@ -1,8 +1,8 @@
 /**
  * How the hospital portal's pages are grouped.
  *
- * The sidebar used to list every page (up to 18 entries). It now lists seven
- * "hubs"; each hub shows its pages as a row of tabs above the page. Related
+ * The sidebar used to list every page (up to 18 entries). It now lists eight
+ * "hubs" (Quick lookup has its own entry, at the owner's request); each hub shows its pages as a row of tabs above the page. Related
  * work sits in one place, and every page keeps its own address, so links,
  * notifications, bookmarks and the back button behave exactly as before.
  *
@@ -17,6 +17,7 @@ import {
   BarChart3,
   Bell,
   ClipboardList,
+  Search,
   ShieldCheck,
   Users,
   Watch,
@@ -70,8 +71,13 @@ export const HUBS: Hub[] = [
         // A patient's own page, and the old /dashboard/patients list address.
         owns: ["/dashboard/patients"],
       },
-      { href: "/dashboard/lookup", label: "Quick lookup" },
     ],
+  },
+  {
+    key: "lookup",
+    label: "Quick lookup",
+    Icon: Search,
+    tabs: [{ href: "/dashboard/lookup", label: "Quick lookup" }],
   },
   {
     key: "care",

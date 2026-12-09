@@ -87,10 +87,11 @@ describe("the grouping keeps what the flat menu had", () => {
 });
 
 describe("the sidebar", () => {
-  it("shows seven entries to an admin instead of eighteen", () => {
+  it("shows eight entries to an admin instead of eighteen", () => {
     const items = hubNavItems(admin, none);
     expect(items.map((i) => i.label)).toEqual([
       "Patients",
+      "Quick lookup",
       "Care work",
       "Transfers & referrals",
       "Devices",
@@ -113,6 +114,7 @@ describe("the sidebar", () => {
       hubNavItems(admin, none).map((i) => [i.label, i.href])
     );
     expect(byLabel["Patients"]).toBe("/dashboard");
+    expect(byLabel["Quick lookup"]).toBe("/dashboard/lookup");
     expect(byLabel["Care work"]).toBe("/dashboard/alerts");
     expect(byLabel["Administration"]).toBe("/dashboard/governance");
     // A clinician has no executive dashboard, so the hub opens on insights.
@@ -153,6 +155,9 @@ describe("the tab row above a page", () => {
     expect(hubTabRowFor("/dashboard/labs/abc", admin, none)).toBeNull();
     expect(hubTabRowFor("/dashboard/patients/abc", admin, none)).toBeNull();
     expect(hubTabRowFor("/dashboard/settings", admin, none)).toBeNull();
+    // Overview and Quick lookup are separate sidebar entries, each one page.
+    expect(hubTabRowFor("/dashboard", admin, none)).toBeNull();
+    expect(hubTabRowFor("/dashboard/lookup", admin, none)).toBeNull();
   });
 
   it("is not drawn when the person can open only one page of the hub", () => {

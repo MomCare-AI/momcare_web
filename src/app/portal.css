@@ -179,6 +179,13 @@ body::-webkit-scrollbar-thumb:hover {
   transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: width;
 }
+/* The platform admin's sidebar is black (owner's choice, 9 Dec), so the
+   console never looks like a hospital's portal. Only the sidebar changes;
+   the white-on-colour text tokens above read the same on black. */
+.mc-platform .mc-sidebar {
+  --sb-bg: #111418;
+}
+
 .mc-sidebar[data-collapsed="true"] {
   width: 68px;
 }

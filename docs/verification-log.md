@@ -43,6 +43,16 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 15. Quick lookup gets its own hospital sidebar entry; the platform admin sidebar is black, 9 Dec (night)
+
+- `DONE` Hospital: "Quick lookup" is its own sidebar entry (`dashboard/hubs.ts`, 8 entries now), no longer a tab beside Overview. With no
+  tab row on the Overview, its Active/Inactive tiles sit where they stood before the 15757d8 change (HubAside's own fallback).
+- `DONE` Platform admin: sidebar background `#111418` (`.mc-platform .mc-sidebar` in `portal.css`; the console frame got the `mc-platform`
+  class). Nothing else in the console changes colour.
+- `TESTED` Hub tests updated (8 entries; no tab row on Overview or Quick lookup). Hospital, platform and shared tests: 62 files, 475 passed.
+- `SEEN` On a temporary local page (deleted after): both sidebars side by side; Quick lookup lit on its page; the admin one black.
+- `NOT DONE` Not pushed; the real Overview with your data not looked at.
+
 ### 14. NGO portal: green, seven menu sections, tidier rows and tables, 9 Dec (night)
 
 From your screenshots of the NGO portal.

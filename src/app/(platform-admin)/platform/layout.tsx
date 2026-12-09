@@ -53,7 +53,7 @@ function AuthedPlatformLayout({ children }: { children: React.ReactNode }) {
 
   if (userQuery.isPending) {
     return (
-      <div className="mc-portal">
+      <div className="mc-portal mc-platform">
         <PlatformShellSkeleton />
       </div>
     );
@@ -68,7 +68,7 @@ function AuthedPlatformLayout({ children }: { children: React.ReactNode }) {
     // session. Nothing of the console is shown, but say why, rather than
     // leaving a skeleton on screen with no way out.
     return (
-      <div className="mc-portal">
+      <div className="mc-portal mc-platform">
         <div className="mc-loading">
           <div style={{ textAlign: "center", maxWidth: 380 }}>
             <p className="mc-alert mc-alert-error" role="alert">
@@ -91,14 +91,14 @@ function AuthedPlatformLayout({ children }: { children: React.ReactNode }) {
   if (!user || user.role_code !== "platform_admin") {
     // Mid-redirect (effect above) — there's nothing safe to render here.
     return (
-      <div className="mc-portal">
+      <div className="mc-portal mc-platform">
         <PlatformShellSkeleton />
       </div>
     );
   }
 
   return (
-    <div className="mc-portal">
+    <div className="mc-portal mc-platform">
       <PlatformShell
         userLabel={[`${user.first_name} ${user.last_name}`.trim(), user.email]
           .filter(Boolean)
