@@ -93,6 +93,7 @@ export function DeviceStatusModal({
           className="mc-input"
           rows={3}
           value={reason}
+          maxLength={500}
           onChange={(e) => setReason(e.target.value)}
         />
 

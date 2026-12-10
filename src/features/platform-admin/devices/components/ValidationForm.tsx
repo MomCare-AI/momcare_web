@@ -133,6 +133,7 @@ export function ValidationForm({
               className="mc-input"
               rows={3}
               value={reference}
+              maxLength={500}
               onChange={(e) => setReference(e.target.value)}
             />
             <span className="mc-hint">
@@ -150,6 +151,7 @@ export function ValidationForm({
             className="mc-input"
             rows={3}
             value={note}
+            maxLength={2000}
             onChange={(e) => setNote(e.target.value)}
           />
           <span className="mc-hint">

@@ -207,6 +207,7 @@ export default function NgoStep1Organization({
             Official address <span className="hw-req">*</span>
           </label>
           <textarea
+            maxLength={200}
             {...register("address")}
             id="address"
             rows={3}

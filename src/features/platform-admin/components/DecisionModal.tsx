@@ -71,6 +71,7 @@ export function DecisionModal({
         className="mc-input"
         rows={4}
         value={text}
+        maxLength={2000}
         onChange={(e) => setText(e.target.value)}
         autoFocus
       />

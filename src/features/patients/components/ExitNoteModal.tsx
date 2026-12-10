@@ -149,6 +149,7 @@ export function ExitNoteModal({
           className="mc-input"
           rows={4}
           value={note}
+          maxLength={5000}
           onChange={(e) => setNote(e.target.value)}
           placeholder="What was discussed or found — required to save a note"
         />
