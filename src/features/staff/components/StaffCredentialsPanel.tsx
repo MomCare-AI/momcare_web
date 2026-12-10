@@ -123,6 +123,7 @@ export function StaffCredentialsPanel({
               Qualifications
             </label>
             <input
+              maxLength={255}
               id={`qual-${member.id}`}
               className="mc-input"
               value={qualifications}
@@ -141,6 +142,7 @@ export function StaffCredentialsPanel({
               Specialty
             </label>
             <input
+              maxLength={150}
               id={`spec-${member.id}`}
               className="mc-input"
               value={specialty}
@@ -159,6 +161,7 @@ export function StaffCredentialsPanel({
               Registration number
             </label>
             <input
+              maxLength={100}
               id={`regno-${member.id}`}
               className="mc-input"
               value={registrationNumber}
@@ -179,6 +182,7 @@ export function StaffCredentialsPanel({
               Registering authority
             </label>
             <input
+              maxLength={150}
               id={`regauth-${member.id}`}
               className="mc-input"
               value={registrationAuthority}

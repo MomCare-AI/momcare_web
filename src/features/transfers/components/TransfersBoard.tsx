@@ -263,6 +263,7 @@ function TransferredOut() {
           Search by name
         </label>
         <input
+          maxLength={100}
           id="tr-search-out"
           className="mc-input"
           value={search}

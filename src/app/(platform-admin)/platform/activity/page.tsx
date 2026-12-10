@@ -85,6 +85,7 @@ export default function ActivityPage() {
           ))}
         </select>
         <input
+          maxLength={100}
           className="mc-input"
           style={{ width: 150 }}
           placeholder="Action, e.g. hospital"
@@ -113,6 +114,7 @@ export default function ActivityPage() {
           />
         </label>
         <input
+          maxLength={100}
           type="search"
           className="mc-input"
           style={{ flex: "1 1 200px", maxWidth: 300, marginLeft: "auto" }}

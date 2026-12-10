@@ -84,6 +84,7 @@ export function CrewTab() {
             <label className="text-sm font-medium text-slate-700">
               Name
               <input
+                maxLength={120}
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -228,6 +229,7 @@ export function CrewTab() {
                       <label className="text-xs font-medium text-slate-700">
                         Why are they leaving the crew?
                         <input
+                          maxLength={500}
                           value={reason}
                           onChange={(e) => setReason(e.target.value)}
                           className={`${field} mt-1 py-1.5 text-xs`}

@@ -180,6 +180,7 @@ export default function HwOrgStep3Location({
             Address line 1 <span className="hw-req">*</span>
           </label>
           <input
+            maxLength={200}
             id="hw-addressLine1"
             {...register("addressLine1")}
             type="text"
@@ -196,6 +197,7 @@ export default function HwOrgStep3Location({
             Address line 2 <span className="hw-opt-tag">optional</span>
           </label>
           <input
+            maxLength={200}
             id="hw-addressLine2"
             {...register("addressLine2")}
             type="text"
@@ -210,6 +212,7 @@ export default function HwOrgStep3Location({
               City <span className="hw-req">*</span>
             </label>
             <input
+              maxLength={80}
               id="hw-city"
               {...filtered(register("city"), keepPlace)}
               type="text"
@@ -228,6 +231,7 @@ export default function HwOrgStep3Location({
               State / Province <span className="hw-req">*</span>
             </label>
             <input
+              maxLength={80}
               id="hw-stateProvince"
               {...filtered(register("stateProvince"), keepPlace)}
               type="text"
@@ -246,6 +250,7 @@ export default function HwOrgStep3Location({
               Postal code <span className="hw-req">*</span>
             </label>
             <input
+              maxLength={20}
               id="hw-postalCode"
               {...register("postalCode")}
               type="text"
@@ -309,6 +314,7 @@ export default function HwOrgStep3Location({
             <span className="hw-req">*</span>
           </label>
           <input
+            maxLength={100}
             id="hw-licenseNo"
             {...register("licenseNo")}
             type="text"

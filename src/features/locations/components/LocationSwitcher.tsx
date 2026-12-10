@@ -140,6 +140,7 @@ export function LocationSwitcher({ collapsed }: Props) {
             <div className="mc-locationswitch-search">
               <Search size={13} strokeWidth={2} aria-hidden />
               <input
+                maxLength={100}
                 autoFocus
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}

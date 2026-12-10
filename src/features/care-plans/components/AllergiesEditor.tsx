@@ -79,6 +79,7 @@ export function AllergiesEditor({
               <span className="mc-hint">(separate with commas)</span>
             </label>
             <input
+              maxLength={2000}
               id="cp-allergies"
               className="mc-input"
               value={allergies}

@@ -109,6 +109,7 @@ export default function NgoStep3Representative({
               Full name <span className="hw-req">*</span>
             </label>
             <input
+              maxLength={120}
               {...filtered(register("repName"), keepName)}
               id="repName"
               type="text"

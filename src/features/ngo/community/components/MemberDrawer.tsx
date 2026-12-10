@@ -150,6 +150,7 @@ function Detail({ member }: { member: MemberDetail }) {
             <label className="text-sm font-medium text-slate-700 sm:col-span-2">
               Name
               <input
+                maxLength={60}
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -159,6 +160,7 @@ function Detail({ member }: { member: MemberDetail }) {
             <label className="text-sm font-medium text-slate-700">
               Phone
               <input
+                maxLength={20}
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 className={`${field} mt-1`}
@@ -167,6 +169,7 @@ function Detail({ member }: { member: MemberDetail }) {
             <label className="text-sm font-medium text-slate-700">
               Village or street
               <input
+                maxLength={80}
                 value={form.village}
                 onChange={(e) => setForm({ ...form, village: e.target.value })}
                 className={`${field} mt-1`}

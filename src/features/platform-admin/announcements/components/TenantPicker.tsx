@@ -126,6 +126,7 @@ export function TenantPicker({
         )}
       </div>
       <input
+        maxLength={100}
         type="search"
         className="mc-input"
         style={{ marginTop: 8, maxWidth: 320 }}

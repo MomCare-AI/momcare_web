@@ -161,6 +161,7 @@ export function PlanForm({
               Monthly price
             </label>
             <input
+              maxLength={12}
               id="plan-price"
               className="mc-input"
               inputMode="decimal"
@@ -189,6 +190,7 @@ export function PlanForm({
               Free trial (days)
             </label>
             <input
+              maxLength={4}
               id="plan-trial"
               className="mc-input"
               inputMode="numeric"
@@ -222,6 +224,7 @@ export function PlanForm({
                 </div>
                 <div>
                   <input
+                    maxLength={12}
                     className="mc-input"
                     inputMode="numeric"
                     aria-label={`Included ${COUNTER_LABEL[c]}`}
@@ -233,6 +236,7 @@ export function PlanForm({
                 </div>
                 <div>
                   <input
+                    maxLength={12}
                     className="mc-input"
                     inputMode="decimal"
                     aria-label={`Price per extra unit of ${COUNTER_LABEL[c]}`}

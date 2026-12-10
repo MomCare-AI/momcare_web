@@ -92,6 +92,7 @@ export function EditProviderModal({ open, onClose, provider }: Props) {
               Name <span className="mc-req">*</span>
             </label>
             <input
+              maxLength={150}
               id="edit-sp-name"
               className="mc-input"
               required
@@ -112,6 +113,7 @@ export function EditProviderModal({ open, onClose, provider }: Props) {
               Affiliation
             </label>
             <input
+              maxLength={200}
               id="edit-sp-affiliation"
               className="mc-input"
               value={form.affiliation}
@@ -125,6 +127,7 @@ export function EditProviderModal({ open, onClose, provider }: Props) {
               Phone
             </label>
             <input
+              maxLength={20}
               id="edit-sp-phone"
               className="mc-input"
               value={form.phone}

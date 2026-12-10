@@ -110,6 +110,7 @@ export function ActionModal({
                   Which dose <span className="mc-req">*</span>
                 </label>
                 <input
+                  maxLength={2}
                   id="rem-dose"
                   className="mc-input"
                   inputMode="numeric"

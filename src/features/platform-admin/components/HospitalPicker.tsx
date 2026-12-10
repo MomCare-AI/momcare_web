@@ -28,6 +28,7 @@ export function HospitalPicker({
   return (
     <div>
       <input
+        maxLength={100}
         type="search"
         className="mc-input"
         style={{ maxWidth: 360 }}

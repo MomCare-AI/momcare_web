@@ -66,6 +66,7 @@ export default function NgoStep1Organization({
             Organization name <span className="hw-req">*</span>
           </label>
           <input
+            maxLength={150}
             {...register("orgName")}
             id="orgName"
             type="text"

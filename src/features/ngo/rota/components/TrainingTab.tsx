@@ -411,6 +411,7 @@ export function TrainingTab() {
                       <label className="text-xs font-medium text-slate-700">
                         Why is it withdrawn?
                         <input
+                          maxLength={500}
                           value={reason}
                           onChange={(e) => setReason(e.target.value)}
                           className={`${field} mt-1 py-1.5 text-xs`}

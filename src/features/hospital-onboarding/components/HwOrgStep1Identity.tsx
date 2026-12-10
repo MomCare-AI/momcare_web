@@ -45,6 +45,7 @@ export default function HwOrgStep1Identity({
             Hospital / organization name <span className="hw-req">*</span>
           </label>
           <input
+            maxLength={200}
             {...register("orgName")}
             id="hw-org-name"
             type="text"

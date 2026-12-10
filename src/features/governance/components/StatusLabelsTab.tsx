@@ -71,6 +71,7 @@ export function StatusLabelsTab() {
                 }}
               />
               <input
+                maxLength={100}
                 className="mc-input"
                 style={{ paddingLeft: 30 }}
                 value={search}

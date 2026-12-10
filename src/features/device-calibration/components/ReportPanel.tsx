@@ -67,6 +67,7 @@ export function ReportPanel() {
               Firmware version
             </label>
             <input
+              maxLength={64}
               id="cr-firmware-text"
               className="mc-input"
               placeholder="All versions"

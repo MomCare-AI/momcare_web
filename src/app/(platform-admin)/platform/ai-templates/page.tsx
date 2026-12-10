@@ -325,6 +325,7 @@ function CreateTemplateModal({
           Name <span className="mc-req">*</span>
         </label>
         <input
+          maxLength={200}
           id="template-name"
           className="mc-input"
           value={name}

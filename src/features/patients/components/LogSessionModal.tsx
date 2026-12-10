@@ -321,6 +321,7 @@ export function LogSessionModal({
           )}
           <div style={{ display: "flex", gap: 8 }}>
             <input
+              maxLength={100}
               className="mc-input"
               value={tagDraft}
               onChange={(e) => setTagDraft(e.target.value)}

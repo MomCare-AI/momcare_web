@@ -200,6 +200,7 @@ export function PncVisitModal({
               </span>
             </label>
             <input
+              maxLength={6}
               id="pnc-weight"
               className="mc-input"
               inputMode="decimal"
@@ -264,6 +265,7 @@ export function PncVisitModal({
                       </span>
                     </label>
                     <input
+                      maxLength={6}
                       id={sid("weight")}
                       className="mc-input"
                       inputMode="numeric"

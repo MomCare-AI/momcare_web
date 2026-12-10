@@ -194,6 +194,7 @@ function Body({ item }: { item: SupplyItem }) {
               <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                 Name
                 <input
+                  maxLength={100}
                   required
                   value={edit.name}
                   onChange={(e) => setEdit({ ...edit, name: e.target.value })}
@@ -219,6 +220,7 @@ function Body({ item }: { item: SupplyItem }) {
               <label className="text-sm font-medium text-slate-700">
                 Counted in
                 <input
+                  maxLength={20}
                   required
                   value={edit.unit}
                   onChange={(e) => setEdit({ ...edit, unit: e.target.value })}
@@ -240,6 +242,7 @@ function Body({ item }: { item: SupplyItem }) {
               <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                 Description (optional)
                 <input
+                  maxLength={500}
                   value={edit.description}
                   onChange={(e) =>
                     setEdit({ ...edit, description: e.target.value })
@@ -326,6 +329,7 @@ function Body({ item }: { item: SupplyItem }) {
               <label className="text-sm font-medium text-slate-700">
                 Batch number (optional)
                 <input
+                  maxLength={40}
                   value={mv.batch_number}
                   onChange={(e) =>
                     setMv({ ...mv, batch_number: e.target.value })
@@ -385,6 +389,7 @@ function Body({ item }: { item: SupplyItem }) {
               <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                 {mv.kind === "adjust" ? "Why (required)" : "Note (optional)"}
                 <input
+                  maxLength={500}
                   required={mv.kind === "adjust"}
                   value={mv.note}
                   onChange={(e) => setMv({ ...mv, note: e.target.value })}
@@ -448,6 +453,7 @@ function Body({ item }: { item: SupplyItem }) {
               <label className="block text-sm font-medium text-slate-700">
                 Why is it being retired? (optional)
                 <input
+                  maxLength={500}
                   value={retiring}
                   onChange={(e) => setRetiring(e.target.value)}
                   className={`${field} mt-1`}

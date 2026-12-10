@@ -120,6 +120,7 @@ export default function NgoApplicationsPage() {
                       <label className="text-xs font-medium text-slate-700">
                         Reason (the applicant sees this)
                         <input
+                          maxLength={500}
                           value={reason}
                           onChange={(e) => setReason(e.target.value)}
                           className="mt-1 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs"

@@ -146,6 +146,7 @@ export function ContentKeys({ type }: { type: string }) {
         }}
       >
         <input
+          maxLength={100}
           type="search"
           className="mc-input"
           style={{ maxWidth: 300 }}
@@ -173,6 +174,7 @@ export function ContentKeys({ type }: { type: string }) {
                   : "Add a new one (a short name)"}
               </label>
               <input
+                maxLength={80}
                 id="new-key"
                 className="mc-input"
                 value={fresh}

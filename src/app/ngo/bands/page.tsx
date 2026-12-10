@@ -48,6 +48,7 @@ export default function NgoBandsPage() {
 
       <div className="mt-6 flex flex-wrap gap-3">
         <input
+          maxLength={100}
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}

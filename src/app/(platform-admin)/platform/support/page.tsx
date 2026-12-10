@@ -185,6 +185,7 @@ export default function SupportQueuePage() {
           ))}
         </select>
         <input
+          maxLength={100}
           type="search"
           className="mc-input"
           style={{ flex: "1 1 200px", minWidth: 200, maxWidth: 320 }}

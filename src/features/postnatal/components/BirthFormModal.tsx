@@ -188,6 +188,7 @@ export function BirthFormModal({
             </span>
           </label>
           <input
+            maxLength={5}
             id="birth-loss"
             className="mc-input"
             inputMode="numeric"
@@ -400,6 +401,7 @@ function BabyFields({
             </span>
           </label>
           <input
+            maxLength={6}
             id={id("weight")}
             className="mc-input"
             inputMode="numeric"
@@ -412,6 +414,7 @@ function BabyFields({
             {who}: Apgar at 1 minute
           </label>
           <input
+            maxLength={2}
             id={id("apgar1")}
             className="mc-input"
             inputMode="numeric"
@@ -424,6 +427,7 @@ function BabyFields({
             {who}: Apgar at 5 minutes
           </label>
           <input
+            maxLength={2}
             id={id("apgar5")}
             className="mc-input"
             inputMode="numeric"

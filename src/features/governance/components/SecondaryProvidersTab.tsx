@@ -112,6 +112,7 @@ export function SecondaryProvidersTab() {
                 }}
               />
               <input
+                maxLength={100}
                 className="mc-input"
                 style={{ paddingLeft: 30 }}
                 value={search}
@@ -224,6 +225,7 @@ export function SecondaryProvidersTab() {
                   Name <span className="mc-req">*</span>
                 </label>
                 <input
+                  maxLength={150}
                   id="new-sp-name"
                   className="mc-input"
                   required
@@ -245,6 +247,7 @@ export function SecondaryProvidersTab() {
                   Affiliation
                 </label>
                 <input
+                  maxLength={200}
                   id="new-sp-affiliation"
                   className="mc-input"
                   value={form.affiliation}
@@ -259,6 +262,7 @@ export function SecondaryProvidersTab() {
                   Phone
                 </label>
                 <input
+                  maxLength={20}
                   id="new-sp-phone"
                   className="mc-input"
                   value={form.phone}

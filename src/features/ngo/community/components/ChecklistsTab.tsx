@@ -155,6 +155,7 @@ function ChecklistForm({
             <label className="text-sm font-medium text-slate-700">
               Name
               <input
+                maxLength={100}
                 required
                 disabled={editingId !== null}
                 value={name}
@@ -179,6 +180,7 @@ function ChecklistForm({
             <label className="text-sm font-medium text-slate-700 sm:col-span-2">
               What it is for (optional)
               <input
+                maxLength={500}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 className={`${field} mt-1`}
@@ -196,6 +198,7 @@ function ChecklistForm({
                 className="mt-2 grid gap-2 rounded-xl bg-slate-50 p-3 sm:grid-cols-6"
               >
                 <input
+                  maxLength={200}
                   aria-label={`Question ${i + 1}`}
                   placeholder="Question"
                   value={r.label}
@@ -225,6 +228,7 @@ function ChecklistForm({
                 </label>
                 {r.type === "choice" && (
                   <input
+                    maxLength={1000}
                     aria-label={`Choices ${i + 1}`}
                     placeholder="Choices, separated by commas"
                     value={r.choices}
@@ -251,6 +255,7 @@ function ChecklistForm({
                       className={`${field} sm:col-span-2`}
                     />
                     <input
+                      maxLength={20}
                       aria-label={`Unit ${i + 1}`}
                       placeholder="Unit"
                       value={r.unit}

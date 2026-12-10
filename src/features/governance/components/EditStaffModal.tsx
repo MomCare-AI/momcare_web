@@ -160,6 +160,7 @@ export function EditStaffModal({ open, onClose, member }: Props) {
               First name <span className="mc-req">*</span>
             </label>
             <input
+              maxLength={60}
               id="edit-staff-first"
               className="mc-input"
               required
@@ -178,6 +179,7 @@ export function EditStaffModal({ open, onClose, member }: Props) {
               Last name
             </label>
             <input
+              maxLength={60}
               id="edit-staff-last"
               className="mc-input"
               value={lastName}
@@ -195,6 +197,7 @@ export function EditStaffModal({ open, onClose, member }: Props) {
               Phone
             </label>
             <input
+              maxLength={20}
               id="edit-staff-phone"
               className="mc-input"
               value={phone}

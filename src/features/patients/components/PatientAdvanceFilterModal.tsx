@@ -166,6 +166,7 @@ export function PatientAdvanceFilterModal({
           VALUE
         </label>
         <input
+          maxLength={100}
           id="filter-value"
           className="mc-input"
           value={value}

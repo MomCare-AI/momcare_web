@@ -41,6 +41,7 @@ export default function HwStep1Personal({ defaultValues, onSubmit }: Props) {
               First name <span className="hw-req">*</span>
             </label>
             <input
+              maxLength={60}
               id="hw-firstName"
               {...filtered(register("firstName"), keepName)}
               type="text"
@@ -57,6 +58,7 @@ export default function HwStep1Personal({ defaultValues, onSubmit }: Props) {
               Last name <span className="hw-req">*</span>
             </label>
             <input
+              maxLength={60}
               id="hw-lastName"
               {...filtered(register("lastName"), keepName)}
               type="text"

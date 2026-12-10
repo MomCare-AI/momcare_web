@@ -63,6 +63,7 @@ export function PatientSearch({
   return (
     <>
       <input
+        maxLength={100}
         id={id}
         className="mc-input"
         placeholder="Search by name, MRN or phone"

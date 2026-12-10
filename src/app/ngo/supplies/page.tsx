@@ -88,6 +88,7 @@ export default function NgoSuppliesPage() {
               <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                 Name
                 <input
+                  maxLength={100}
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -113,6 +114,7 @@ export default function NgoSuppliesPage() {
               <label className="text-sm font-medium text-slate-700">
                 Counted in
                 <input
+                  maxLength={20}
                   required
                   value={form.unit}
                   onChange={(e) => setForm({ ...form, unit: e.target.value })}
@@ -134,6 +136,7 @@ export default function NgoSuppliesPage() {
               <label className="text-sm font-medium text-slate-700">
                 Description (optional)
                 <input
+                  maxLength={500}
                   value={form.description}
                   onChange={(e) =>
                     setForm({ ...form, description: e.target.value })

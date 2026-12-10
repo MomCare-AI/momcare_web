@@ -128,6 +128,7 @@ export function EditLocationModal({ open, onClose, location }: Props) {
               Location name <span className="mc-req">*</span>
             </label>
             <input
+              maxLength={120}
               id="edit-loc-name"
               className="mc-input"
               required
@@ -166,6 +167,7 @@ export function EditLocationModal({ open, onClose, location }: Props) {
               Address line 1
             </label>
             <input
+              maxLength={255}
               id="edit-loc-addr1"
               className="mc-input"
               value={form.address_line1}
@@ -185,6 +187,7 @@ export function EditLocationModal({ open, onClose, location }: Props) {
               Address line 2
             </label>
             <input
+              maxLength={255}
               id="edit-loc-addr2"
               className="mc-input"
               value={form.address_line2}
@@ -204,6 +207,7 @@ export function EditLocationModal({ open, onClose, location }: Props) {
               Phone
             </label>
             <input
+              maxLength={20}
               id="edit-loc-phone"
               className="mc-input"
               value={form.phone}
@@ -241,6 +245,7 @@ export function EditLocationModal({ open, onClose, location }: Props) {
               Country
             </label>
             <input
+              maxLength={100}
               id="edit-loc-country"
               className="mc-input"
               value={form.country}
@@ -260,6 +265,7 @@ export function EditLocationModal({ open, onClose, location }: Props) {
               State / province
             </label>
             <input
+              maxLength={120}
               id="edit-loc-state"
               className="mc-input"
               value={form.state}
@@ -279,6 +285,7 @@ export function EditLocationModal({ open, onClose, location }: Props) {
               City
             </label>
             <input
+              maxLength={120}
               id="edit-loc-city"
               className="mc-input"
               value={form.city}
@@ -298,6 +305,7 @@ export function EditLocationModal({ open, onClose, location }: Props) {
               Postal code
             </label>
             <input
+              maxLength={20}
               id="edit-loc-postal"
               className="mc-input"
               value={form.postal_code}

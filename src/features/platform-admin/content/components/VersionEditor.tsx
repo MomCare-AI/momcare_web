@@ -24,6 +24,21 @@ import { Modal } from "@/shared/ui/Modal";
 
 const MAX_LINES = 5;
 
+// The server's limits (content kinds' checks), so a box stops where the check would
+// refuse. A kind may allow less than these (a tip title is 120, a consent title 150): the
+// server still checks each draft on save and names its own limit.
+const HELPLINE_MAX = { name: 100, number: 30, hours: 100, note: 200 } as const;
+const LINE_MAX: Record<string, number> = {
+  version: 32,
+  subject: 200,
+  label_en: 120,
+  label_ur: 120,
+  title_en: 150,
+  title_ur: 150,
+  source_name: 200,
+  source_url: 300,
+};
+
 function Lines({
   value,
   onChange,
@@ -62,6 +77,7 @@ function Lines({
                 {label} (line {i + 1})
               </label>
               <input
+                maxLength={HELPLINE_MAX[field]}
                 id={`line-${i}-${field}`}
                 className="mc-input"
                 value={l[field]}
@@ -159,6 +175,7 @@ function Field({
             />
           ) : (
             <input
+              maxLength={spec.kind === "int" ? 6 : (LINE_MAX[spec.name] ?? 300)}
               id={id}
               className="mc-input"
               type={

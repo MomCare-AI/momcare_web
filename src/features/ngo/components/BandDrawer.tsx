@@ -56,6 +56,7 @@ function LendForm({
       <label className={label}>
         Find a hospital
         <input
+          maxLength={100}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Name or city"
@@ -271,6 +272,7 @@ export function BandDrawer({
                   : "Why is this band being retired? This cannot be undone."}
               </label>
               <input
+                maxLength={500}
                 id="reason"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}

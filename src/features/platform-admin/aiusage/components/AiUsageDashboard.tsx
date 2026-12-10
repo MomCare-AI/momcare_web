@@ -172,6 +172,7 @@ export function AiUsageDashboard() {
             Model
           </label>
           <input
+            maxLength={200}
             id="ai-model"
             className="mc-input"
             placeholder="All models"

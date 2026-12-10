@@ -206,6 +206,7 @@ export default function NgoCampsPage() {
               <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                 Title
                 <input
+                  maxLength={150}
                   required
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
@@ -215,6 +216,7 @@ export default function NgoCampsPage() {
               <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                 Description (optional)
                 <input
+                  maxLength={2000}
                   value={form.description}
                   onChange={(e) =>
                     setForm({ ...form, description: e.target.value })
@@ -225,6 +227,7 @@ export default function NgoCampsPage() {
               <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                 Services offered (separate with commas)
                 <input
+                  maxLength={1000}
                   value={form.services}
                   onChange={(e) =>
                     setForm({ ...form, services: e.target.value })
@@ -269,6 +272,7 @@ export default function NgoCampsPage() {
               <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                 Address
                 <input
+                  maxLength={255}
                   required
                   value={form.address}
                   onChange={(e) =>
@@ -375,6 +379,7 @@ export default function NgoCampsPage() {
                 {form.resources.map((r, i) => (
                   <div key={i} className="mt-2 flex gap-2">
                     <input
+                      maxLength={80}
                       aria-label={`Resource ${i + 1}`}
                       placeholder="Item"
                       value={r.item}
@@ -571,6 +576,7 @@ export default function NgoCampsPage() {
                           ? "Note (optional)"
                           : "Why is it cancelled?"}
                         <input
+                          maxLength={500}
                           value={text}
                           onChange={(e) => setText(e.target.value)}
                           className={`${field} mt-1 py-1.5 text-xs`}

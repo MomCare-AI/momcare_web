@@ -173,6 +173,7 @@ export function EditOrganizationModal({ open, onClose }: Props) {
                 Hospital name
               </label>
               <input
+                maxLength={255}
                 id="org-name"
                 className="mc-input"
                 value={form.name}
@@ -190,6 +191,7 @@ export function EditOrganizationModal({ open, onClose }: Props) {
                 Licence number
               </label>
               <input
+                maxLength={100}
                 id="org-license"
                 className="mc-input"
                 value={form.license_number}
@@ -225,6 +227,7 @@ export function EditOrganizationModal({ open, onClose }: Props) {
                 Phone
               </label>
               <input
+                maxLength={20}
                 id="org-phone"
                 className="mc-input"
                 value={form.phone}
@@ -263,6 +266,7 @@ export function EditOrganizationModal({ open, onClose }: Props) {
                 Address line 1
               </label>
               <input
+                maxLength={255}
                 id="org-address1"
                 className="mc-input"
                 value={form.address_line1}
@@ -280,6 +284,7 @@ export function EditOrganizationModal({ open, onClose }: Props) {
                 Address line 2
               </label>
               <input
+                maxLength={255}
                 id="org-address2"
                 className="mc-input"
                 value={form.address_line2}
@@ -297,6 +302,7 @@ export function EditOrganizationModal({ open, onClose }: Props) {
                 City
               </label>
               <input
+                maxLength={120}
                 id="org-city"
                 className="mc-input"
                 value={form.city}
@@ -314,6 +320,7 @@ export function EditOrganizationModal({ open, onClose }: Props) {
                 State / province
               </label>
               <input
+                maxLength={120}
                 id="org-state"
                 className="mc-input"
                 value={form.state}
@@ -331,6 +338,7 @@ export function EditOrganizationModal({ open, onClose }: Props) {
                 Postal code
               </label>
               <input
+                maxLength={20}
                 id="org-postal"
                 className="mc-input"
                 value={form.postal_code}
@@ -348,6 +356,7 @@ export function EditOrganizationModal({ open, onClose }: Props) {
                 Country
               </label>
               <input
+                maxLength={100}
                 id="org-country"
                 className="mc-input"
                 value={form.country}

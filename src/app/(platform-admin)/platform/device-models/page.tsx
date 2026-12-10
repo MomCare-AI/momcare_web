@@ -84,6 +84,7 @@ export default function DeviceModelsPage() {
           />
         ))}
         <input
+          maxLength={100}
           type="search"
           className="mc-input"
           style={{ maxWidth: 300 }}

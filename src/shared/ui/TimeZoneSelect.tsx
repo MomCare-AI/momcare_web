@@ -56,6 +56,7 @@ export function TimeZoneSelect({
         </select>
       ) : (
         <input
+          maxLength={64}
           id={id}
           className="mc-input"
           value={value}

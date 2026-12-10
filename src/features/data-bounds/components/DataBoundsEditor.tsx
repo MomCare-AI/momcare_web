@@ -153,6 +153,7 @@ export function DataBoundsEditor({
                         </td>
                         <td>
                           <input
+                            maxLength={8}
                             id={minId}
                             aria-label={`${b.label} normal from`}
                             className="mc-input"
@@ -173,6 +174,7 @@ export function DataBoundsEditor({
                         </td>
                         <td>
                           <input
+                            maxLength={8}
                             id={maxId}
                             aria-label={`${b.label} normal to`}
                             className="mc-input"

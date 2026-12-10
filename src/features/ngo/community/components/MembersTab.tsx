@@ -48,6 +48,7 @@ export function MembersTab() {
         <label className="text-sm font-medium text-slate-700">
           Search
           <input
+            maxLength={100}
             value={draft.search}
             onChange={(e) => setDraft({ ...draft, search: e.target.value })}
             placeholder="Name, phone or village"

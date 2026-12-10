@@ -95,6 +95,7 @@ export function DeviceModelForm({
             Model name
           </label>
           <input
+            maxLength={100}
             id="dm-model"
             className="mc-input"
             value={modelName}

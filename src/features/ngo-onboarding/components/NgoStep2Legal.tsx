@@ -95,6 +95,7 @@ export default function NgoStep2Legal({ defaultValues, onSubmit }: Props) {
             Registration number <span className="hw-req">*</span>
           </label>
           <input
+            maxLength={40}
             {...register("registrationNumber")}
             id="registrationNumber"
             type="text"
@@ -151,6 +152,7 @@ export default function NgoStep2Legal({ defaultValues, onSubmit }: Props) {
             NTN / tax number <span className="hw-opt-tag">optional</span>
           </label>
           <input
+            maxLength={50}
             {...register("ntn")}
             id="ntn"
             type="text"

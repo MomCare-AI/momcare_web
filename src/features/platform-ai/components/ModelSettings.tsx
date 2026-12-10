@@ -106,6 +106,7 @@ function ChangeModal({
             Model
           </label>
           <input
+            maxLength={100}
             id="ai-model-search"
             type="search"
             className="mc-input"
@@ -174,6 +175,7 @@ function ChangeModal({
             Word limit for a summary
           </label>
           <input
+            maxLength={5}
             id="ai-max-words"
             className="mc-input"
             style={{ maxWidth: 140 }}

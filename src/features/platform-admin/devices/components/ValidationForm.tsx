@@ -91,6 +91,7 @@ export function ValidationForm({
             Firmware version
           </label>
           <input
+            maxLength={64}
             id="dv-firmware"
             className="mc-input"
             value={firmware}

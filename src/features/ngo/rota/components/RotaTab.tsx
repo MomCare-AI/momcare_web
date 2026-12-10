@@ -310,6 +310,7 @@ export function RotaTab() {
             <label className="block text-sm font-medium text-slate-700">
               Why is the shift cancelled?
               <input
+                maxLength={500}
                 required
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}

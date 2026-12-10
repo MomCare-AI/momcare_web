@@ -80,6 +80,7 @@ export function NoteTemplatesTab() {
                 }}
               />
               <input
+                maxLength={100}
                 className="mc-input"
                 style={{ paddingLeft: 30 }}
                 value={search}
@@ -333,6 +334,7 @@ function TemplateFormModal({
             Title <span className="mc-req">*</span>
           </label>
           <input
+            maxLength={255}
             id="template-title"
             className="mc-input"
             required

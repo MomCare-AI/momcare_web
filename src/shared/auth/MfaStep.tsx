@@ -74,6 +74,7 @@ export function MfaStep({
         <label className="block">
           <span className="sr-only">Recovery code</span>
           <input
+            maxLength={32}
             key="recovery"
             name="recovery"
             type="text"

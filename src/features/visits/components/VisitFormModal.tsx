@@ -124,6 +124,7 @@ export function VisitFormModal({
         </span>
       </label>
       <input
+        maxLength={8}
         id={id}
         className="mc-input"
         inputMode="decimal"

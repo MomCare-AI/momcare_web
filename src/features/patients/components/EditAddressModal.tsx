@@ -25,6 +25,16 @@ export const ADDRESS_KEYS = [
 ] as const;
 
 type AddressKey = (typeof ADDRESS_KEYS)[number];
+
+// The patient record's limits on the server.
+const ADDRESS_MAX: Record<AddressKey, number> = {
+  address_line1: 255,
+  address_line2: 255,
+  city: 120,
+  state: 120,
+  postal_code: 20,
+  country: 100,
+};
 type AddressForm = Record<AddressKey, string>;
 
 const FIELDS: { key: AddressKey; label: string; placeholder?: string }[] = [
@@ -143,6 +153,7 @@ export function EditAddressModal({
                 {f.label} <span className="mc-req">*</span>
               </label>
               <input
+                maxLength={ADDRESS_MAX[f.key]}
                 id={`addr-${f.key}`}
                 className="mc-input"
                 value={form[f.key]}

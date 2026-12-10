@@ -78,6 +78,7 @@ function ChangeModal({
             Keep for ({row.unit})
           </label>
           <input
+            maxLength={6}
             id="ret-value"
             className="mc-input"
             style={{ maxWidth: 160 }}

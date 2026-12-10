@@ -202,6 +202,7 @@ export default function NgoTasksPage() {
                         <label className="text-xs font-medium text-slate-700">
                           What was done? (optional)
                           <input
+                            maxLength={2000}
                             value={note}
                             onChange={(e) => setNote(e.target.value)}
                             className={`${field} mt-1 py-1.5 text-xs`}

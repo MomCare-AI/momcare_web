@@ -170,6 +170,7 @@ export function NewReferral({
           <label className="text-sm font-medium text-slate-700">
             Find a hospital
             <input
+              maxLength={100}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Name or city"

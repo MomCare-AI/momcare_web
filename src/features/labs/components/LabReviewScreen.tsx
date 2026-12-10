@@ -358,6 +358,7 @@ function Editor({
                   Value
                 </label>
                 <input
+                  maxLength={12}
                   id={`lab-v-${i}`}
                   className="mc-input"
                   inputMode="decimal"
@@ -369,6 +370,7 @@ function Editor({
                   Unit
                 </label>
                 <input
+                  maxLength={20}
                   id={`lab-u-${i}`}
                   className="mc-input"
                   value={r.unit ?? ""}
@@ -379,6 +381,7 @@ function Editor({
                   Range from
                 </label>
                 <input
+                  maxLength={12}
                   id={`lab-lo-${i}`}
                   className="mc-input"
                   inputMode="decimal"
@@ -393,6 +396,7 @@ function Editor({
                   to
                 </label>
                 <input
+                  maxLength={12}
                   id={`lab-hi-${i}`}
                   className="mc-input"
                   inputMode="decimal"

@@ -690,6 +690,7 @@ export default function EnrolPatientPage() {
                       onBlur={() => blurField("first_name")}
                     >
                       <input
+                        maxLength={60}
                         className="mc-input"
                         value={form.first_name}
                         onChange={(e) => set("first_name", e.target.value)}
@@ -701,6 +702,7 @@ export default function EnrolPatientPage() {
                       onBlur={() => blurField("last_name")}
                     >
                       <input
+                        maxLength={60}
                         className="mc-input"
                         value={form.last_name}
                         onChange={(e) => set("last_name", e.target.value)}
@@ -727,6 +729,7 @@ export default function EnrolPatientPage() {
                       onBlur={() => blurField("phone")}
                     >
                       <input
+                        maxLength={20}
                         className="mc-input"
                         value={form.phone}
                         onChange={(e) => set("phone", e.target.value)}
@@ -740,6 +743,7 @@ export default function EnrolPatientPage() {
                       onBlur={() => blurField("national_id")}
                     >
                       <input
+                        maxLength={20}
                         className="mc-input"
                         value={form.national_id}
                         onChange={(e) => set("national_id", e.target.value)}
@@ -770,6 +774,7 @@ export default function EnrolPatientPage() {
                       onBlur={() => blurField("emergency_contact_name")}
                     >
                       <input
+                        maxLength={60}
                         className="mc-input"
                         value={form.emergency_contact_name}
                         onChange={(e) =>
@@ -785,6 +790,7 @@ export default function EnrolPatientPage() {
                       onBlur={() => blurField("emergency_contact_phone")}
                     >
                       <input
+                        maxLength={20}
                         className="mc-input"
                         value={form.emergency_contact_phone}
                         onChange={(e) =>
@@ -798,6 +804,7 @@ export default function EnrolPatientPage() {
                       onBlur={() => blurField("emergency_contact_relation")}
                     >
                       <input
+                        maxLength={50}
                         className="mc-input"
                         value={form.emergency_contact_relation}
                         onChange={(e) =>
@@ -837,6 +844,7 @@ export default function EnrolPatientPage() {
                       onBlur={() => blurField("address_line1")}
                     >
                       <input
+                        maxLength={200}
                         className="mc-input"
                         value={form.address_line1}
                         onChange={(e) => set("address_line1", e.target.value)}
@@ -850,6 +858,7 @@ export default function EnrolPatientPage() {
                       onBlur={() => blurField("address_line2")}
                     >
                       <input
+                        maxLength={200}
                         className="mc-input"
                         value={form.address_line2}
                         onChange={(e) => set("address_line2", e.target.value)}
@@ -863,6 +872,7 @@ export default function EnrolPatientPage() {
                       onBlur={() => blurField("city")}
                     >
                       <input
+                        maxLength={80}
                         className="mc-input"
                         value={form.city}
                         onChange={(e) => set("city", e.target.value)}
@@ -875,6 +885,7 @@ export default function EnrolPatientPage() {
                       onBlur={() => blurField("state")}
                     >
                       <input
+                        maxLength={80}
                         className="mc-input"
                         value={form.state}
                         onChange={(e) => set("state", e.target.value)}
@@ -887,6 +898,7 @@ export default function EnrolPatientPage() {
                       onBlur={() => blurField("postal_code")}
                     >
                       <input
+                        maxLength={20}
                         className="mc-input"
                         value={form.postal_code}
                         onChange={(e) => set("postal_code", e.target.value)}
@@ -899,6 +911,7 @@ export default function EnrolPatientPage() {
                       onBlur={() => blurField("country")}
                     >
                       <input
+                        maxLength={100}
                         className="mc-input"
                         value={form.country}
                         onChange={(e) => set("country", e.target.value)}

@@ -65,6 +65,7 @@ export function LocationCoordinatesModal({ open, onClose, location }: Props) {
               Latitude
             </label>
             <input
+              maxLength={12}
               id="loc-lat"
               className="mc-input"
               inputMode="decimal"
@@ -78,6 +79,7 @@ export function LocationCoordinatesModal({ open, onClose, location }: Props) {
               Longitude
             </label>
             <input
+              maxLength={12}
               id="loc-lon"
               className="mc-input"
               inputMode="decimal"

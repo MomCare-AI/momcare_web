@@ -142,6 +142,7 @@ export default function NgoBeneficiariesPage() {
               <label className="text-sm font-medium text-slate-700">
                 Notes (optional)
                 <input
+                  maxLength={500}
                   value={form.eligibility_notes}
                   onChange={(e) =>
                     setForm({ ...form, eligibility_notes: e.target.value })
@@ -273,6 +274,7 @@ export default function NgoBeneficiariesPage() {
                         <label className="text-xs font-medium text-slate-700">
                           Why is she leaving? (optional)
                           <input
+                            maxLength={500}
                             value={reason}
                             onChange={(e) => setReason(e.target.value)}
                             className={`${field} mt-1 py-1.5 text-xs`}

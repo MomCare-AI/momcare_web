@@ -260,6 +260,7 @@ export default function UsersPage() {
           <option value="false">Suspended only</option>
         </select>
         <input
+          maxLength={100}
           type="search"
           className="mc-input"
           style={{ flex: "1 1 220px", maxWidth: 320, marginLeft: "auto" }}

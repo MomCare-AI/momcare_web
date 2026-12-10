@@ -117,6 +117,7 @@ function SurveyForm({
           <label className="block text-sm font-medium text-slate-700">
             Title
             <input
+              maxLength={150}
               required
               value={title}
               onChange={(e) => setTitle(e.target.value)}
@@ -126,6 +127,7 @@ function SurveyForm({
           <label className="block text-sm font-medium text-slate-700">
             Why you are asking (optional)
             <input
+              maxLength={1000}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className={`${field} mt-1`}
@@ -176,6 +178,7 @@ function SurveyForm({
                 className="mt-2 grid gap-2 rounded-xl bg-slate-50 p-3 sm:grid-cols-6"
               >
                 <input
+                  maxLength={300}
                   aria-label={`Question ${i + 1}`}
                   placeholder="Question"
                   value={r.text}
@@ -207,6 +210,7 @@ function SurveyForm({
                 </label>
                 {r.type === "choice" && (
                   <input
+                    maxLength={1000}
                     aria-label={`Choices ${i + 1}`}
                     placeholder="Two to ten choices, separated by commas"
                     value={r.choices}

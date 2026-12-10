@@ -130,6 +130,7 @@ export default function NgoProgramsPage() {
               <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                 Name
                 <input
+                  maxLength={150}
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -139,6 +140,7 @@ export default function NgoProgramsPage() {
               <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                 What it is for (optional)
                 <input
+                  maxLength={2000}
                   value={form.description}
                   onChange={(e) =>
                     setForm({ ...form, description: e.target.value })
@@ -149,6 +151,7 @@ export default function NgoProgramsPage() {
               <label className="text-sm font-medium text-slate-700">
                 Funder (optional)
                 <input
+                  maxLength={150}
                   value={form.funder}
                   onChange={(e) => setForm({ ...form, funder: e.target.value })}
                   className={`${field} mt-1`}

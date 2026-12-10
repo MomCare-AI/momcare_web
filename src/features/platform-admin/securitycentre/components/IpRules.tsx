@@ -169,6 +169,7 @@ function RuleForm({
               Network
             </label>
             <input
+              maxLength={50}
               id="ip-cidr"
               className="mc-input"
               placeholder="203.0.113.0/24"

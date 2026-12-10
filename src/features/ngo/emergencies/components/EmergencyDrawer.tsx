@@ -405,6 +405,7 @@ function Steps({ c, act }: { c: NgoCase; act: Act }) {
                 ? "What happened? (required before a handover, e.g. treated at the scene)"
                 : "Closing note (optional)")}
             <input
+              maxLength={500}
               value={text}
               onChange={(e) => setText(e.target.value)}
               className={`${field} mt-1`}
@@ -524,6 +525,7 @@ function Steps({ c, act }: { c: NgoCase; act: Act }) {
           <label className="block text-sm font-medium text-slate-700">
             Search hospitals
             <input
+              maxLength={100}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className={`${field} mt-1`}

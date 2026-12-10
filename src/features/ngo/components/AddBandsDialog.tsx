@@ -62,6 +62,7 @@ export function AddBandsDialog({ onClose }: { onClose: () => void }) {
             Batch label
           </label>
           <input
+            maxLength={40}
             ref={batchRef}
             id="batch"
             name="batch"

@@ -118,6 +118,7 @@ export function AmbulancesTab({ country }: { country: string }) {
             <label className="text-sm font-medium text-slate-700">
               Registration number
               <input
+                maxLength={40}
                 required
                 value={form.registration_number}
                 onChange={(e) =>
@@ -196,6 +197,7 @@ export function AmbulancesTab({ country }: { country: string }) {
             <label className="text-sm font-medium text-slate-700 sm:col-span-2">
               Base address (optional)
               <input
+                maxLength={255}
                 value={form.base_address}
                 onChange={(e) =>
                   setForm({ ...form, base_address: e.target.value })
@@ -206,6 +208,7 @@ export function AmbulancesTab({ country }: { country: string }) {
             <label className="text-sm font-medium text-slate-700 sm:col-span-2">
               Remarks (optional)
               <input
+                maxLength={500}
                 value={form.remarks}
                 onChange={(e) => setForm({ ...form, remarks: e.target.value })}
                 className={`${field} mt-1`}
@@ -298,6 +301,7 @@ export function AmbulancesTab({ country }: { country: string }) {
                       <label className="text-xs font-medium text-slate-700">
                         Why is it leaving the fleet?
                         <input
+                          maxLength={500}
                           value={reason}
                           onChange={(e) => setReason(e.target.value)}
                           className={`${field} mt-1 py-1.5 text-xs`}

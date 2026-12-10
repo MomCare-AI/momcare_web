@@ -24,6 +24,7 @@ export function VitalsFieldset<F extends VitalsFields>({
         </span>
       </label>
       <input
+        maxLength={8}
         id={id}
         className="mc-input"
         inputMode="decimal"

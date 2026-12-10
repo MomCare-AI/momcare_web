@@ -100,6 +100,7 @@ export function RequestTransferModal({
       ) : (
         <>
           <input
+            maxLength={100}
             id="tr-search"
             className="mc-input"
             placeholder="Search by hospital name or city"

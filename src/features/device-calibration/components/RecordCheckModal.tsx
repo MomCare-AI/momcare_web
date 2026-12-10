@@ -132,6 +132,7 @@ export function RecordCheckModal({
             Systolic pressure (mmHg)
           </label>
           <input
+            maxLength={6}
             id="cc-sys"
             className="mc-input"
             inputMode="numeric"
@@ -144,6 +145,7 @@ export function RecordCheckModal({
             Diastolic pressure (mmHg)
           </label>
           <input
+            maxLength={6}
             id="cc-dia"
             className="mc-input"
             inputMode="numeric"
@@ -156,6 +158,7 @@ export function RecordCheckModal({
             Pulse (beats a minute)
           </label>
           <input
+            maxLength={6}
             id="cc-hr"
             className="mc-input"
             inputMode="numeric"

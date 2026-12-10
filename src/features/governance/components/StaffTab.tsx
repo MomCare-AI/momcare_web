@@ -276,6 +276,7 @@ export function StaffTab({ initialHighlightId = null }: Props) {
                   First name
                 </label>
                 <input
+                  maxLength={60}
                   id="staff-first"
                   className="mc-input"
                   value={form.first_name}
@@ -296,6 +297,7 @@ export function StaffTab({ initialHighlightId = null }: Props) {
                   Last name
                 </label>
                 <input
+                  maxLength={60}
                   id="staff-last"
                   className="mc-input"
                   value={form.last_name}
@@ -316,6 +318,7 @@ export function StaffTab({ initialHighlightId = null }: Props) {
                   Phone
                 </label>
                 <input
+                  maxLength={20}
                   id="staff-phone"
                   className="mc-input"
                   value={form.phone}
@@ -451,6 +454,7 @@ export function StaffTab({ initialHighlightId = null }: Props) {
                   }}
                 />
                 <input
+                  maxLength={100}
                   className="mc-input"
                   style={{ paddingLeft: 30 }}
                   value={search}

@@ -208,6 +208,7 @@ function RequestModal({
             Number to call her on
           </label>
           <input
+            maxLength={20}
             id="amb-phone"
             className="mc-input"
             inputMode="tel"
@@ -244,6 +245,7 @@ function RequestModal({
             Latitude
           </label>
           <input
+            maxLength={12}
             id="amb-lat"
             className="mc-input"
             inputMode="decimal"
@@ -265,6 +267,7 @@ function RequestModal({
             Longitude
           </label>
           <input
+            maxLength={12}
             id="amb-lng"
             className="mc-input"
             inputMode="decimal"
