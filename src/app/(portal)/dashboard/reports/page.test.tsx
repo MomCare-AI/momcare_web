@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setAccessToken } from "@/core/api/authFetch";
@@ -111,6 +111,10 @@ describe("who reaches the reports page, and what they see", () => {
       "Alert response",
       "Files",
     ]);
+    // The period sits on the tab row as one button; its form opens under it.
+    fireEvent.click(
+      screen.getByRole("button", { name: "Last 6 months · All my branches" })
+    );
     const branch = screen.getByLabelText("Branch") as HTMLSelectElement;
     expect(Array.from(branch.options).map((o) => o.textContent)).toEqual([
       "All my branches",
@@ -160,6 +164,11 @@ describe("who reaches the reports page, and what they see", () => {
     show("hospital_admin", "admin1", true);
     const tab = await screen.findByRole("tab", { name: "Executive report" });
     tab.click();
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Last 6 months · All my branches",
+      })
+    );
     const branch = (await screen.findByLabelText(
       "Branch"
     )) as HTMLSelectElement;

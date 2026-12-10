@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { ApiError } from "@/core/api/request";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { TabActions, useOnTabRow } from "@/shared/ui/TabActions";
 
 import { useAlertResponse, useAncReport, useExecutiveReport } from "../hooks";
 import type { GroupBy, ReportFilters } from "../types";
@@ -12,7 +13,7 @@ import { AlertResponseReport } from "./AlertResponseReport";
 import { AncReport } from "./AncReport";
 import { ExecutiveReport } from "./ExecutiveReport";
 import { ExportsPanel } from "./ExportsPanel";
-import { PeriodBar, type BranchOption } from "./PeriodBar";
+import { PeriodPicker, type BranchOption } from "./PeriodBar";
 
 export type ServerTab = "executive" | "anc" | "alert-response" | "files";
 
@@ -50,7 +51,7 @@ function ExecutivePane({ branches }: { branches: BranchOption[] }) {
   const q = useExecutiveReport(applied);
   return (
     <>
-      <PeriodBar
+      <PeriodPicker
         applied={applied}
         onApply={setApplied}
         branches={branches}
@@ -72,7 +73,7 @@ function AncPane({ branches }: { branches: BranchOption[] }) {
   const q = useAncReport(applied);
   return (
     <>
-      <PeriodBar
+      <PeriodPicker
         applied={applied}
         onApply={setApplied}
         branches={branches}
@@ -89,35 +90,54 @@ function AncPane({ branches }: { branches: BranchOption[] }) {
   );
 }
 
+/** "Group by" for the alert response report: on the tab row as a compact picker, or labelled above the report. */
+function GroupByPicker({
+  value,
+  onChange,
+}: {
+  value: GroupBy;
+  onChange: (g: GroupBy) => void;
+}) {
+  const onTabRow = useOnTabRow();
+  const select = (
+    <select
+      id="rep-group"
+      className="mc-input"
+      aria-label={onTabRow ? "Group by" : undefined}
+      value={value}
+      onChange={(e) => onChange(e.target.value as GroupBy)}
+    >
+      {GROUPS.map((g) => (
+        <option key={g.value} value={g.value}>
+          {onTabRow ? `By ${g.label.toLowerCase()}` : g.label}
+        </option>
+      ))}
+    </select>
+  );
+  if (onTabRow) return <TabActions>{select}</TabActions>;
+  return (
+    <div style={{ marginBottom: 14, maxWidth: 260 }}>
+      <label className="mc-label" htmlFor="rep-group">
+        Group by
+      </label>
+      {select}
+    </div>
+  );
+}
+
 function AlertResponsePane({ branches }: { branches: BranchOption[] }) {
   const [applied, setApplied] = useState(EMPTY);
   const [groupBy, setGroupBy] = useState<GroupBy>("clinician");
   const q = useAlertResponse(applied, groupBy);
   return (
     <>
-      <PeriodBar
+      <PeriodPicker
         applied={applied}
         onApply={setApplied}
         branches={branches}
         serverError={dateProblem(q.error)}
       />
-      <div style={{ marginBottom: 14, maxWidth: 260 }}>
-        <label className="mc-label" htmlFor="rep-group">
-          Group by
-        </label>
-        <select
-          id="rep-group"
-          className="mc-input"
-          value={groupBy}
-          onChange={(e) => setGroupBy(e.target.value as GroupBy)}
-        >
-          {GROUPS.map((g) => (
-            <option key={g.value} value={g.value}>
-              {g.label}
-            </option>
-          ))}
-        </select>
-      </div>
+      <GroupByPicker value={groupBy} onChange={setGroupBy} />
       {q.isPending ? (
         <RowSkeleton count={4} />
       ) : (

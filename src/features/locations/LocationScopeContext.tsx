@@ -66,3 +66,8 @@ export function useLocationScope(): LocationScopeValue {
   }
   return ctx;
 }
+
+/** The branch chosen in the sidebar, or `null` (all branches, or no provider: a test, a page outside the portal). */
+export function useSelectedLocationId(): string | null {
+  return useContext(LocationScopeContext)?.selectedLocationId ?? null;
+}

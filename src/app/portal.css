@@ -2072,6 +2072,63 @@ select.mc-input {
   border-bottom: 1px solid var(--c-border);
   margin-bottom: 20px;
   overflow-x: auto;
+  /* The active tab's underline sits 1px below the row, which made the row
+     scrollable and drew a scrollbar beside the tabs on desktop. A row too
+     long for the screen still scrolls by touch, trackpad or shift+wheel. */
+  scrollbar-width: none;
+}
+.mc-tabs::-webkit-scrollbar {
+  display: none;
+}
+/* A tab row with the current tab's actions (Export CSV) at its right end. */
+.mc-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--c-border);
+  margin-bottom: 20px;
+}
+.mc-tabs-bar > .mc-tabs {
+  flex: 1;
+  min-width: 0;
+  align-self: stretch;
+  border-bottom: none;
+  margin-bottom: 0;
+}
+.mc-tabs-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+  padding-bottom: 4px;
+}
+.mc-tabs-actions:empty {
+  display: none;
+}
+/* The report period on the tab row: a button, and the form in a panel under it. */
+.mc-period-picker {
+  position: relative;
+}
+.mc-period-picker > .mc-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.mc-period-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 30;
+  width: max-content;
+  max-width: min(640px, calc(100vw - 32px));
+  padding: 14px 16px 4px;
+  background: var(--c-card);
+  border: 1px solid var(--c-border);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+}
+.mc-tabs-actions .mc-input {
+  min-width: 150px;
 }
 .mc-tab {
   position: relative;
@@ -3781,12 +3838,13 @@ a.mc-kpi:hover,
 }
 .mc-riskbar-row {
   display: grid;
-  grid-template-columns: 96px 1fr 26px;
+  grid-template-columns: 124px 1fr 26px;
   align-items: center;
   gap: 10px;
 }
 .mc-riskbar-tag {
   display: flex;
+  white-space: nowrap;
   align-items: center;
   gap: 7px;
   font-size: 12.5px;
@@ -4043,4 +4101,94 @@ a.mc-kpi:hover,
 }
 .mc-input[aria-invalid="true"] {
   border-color: var(--c-high, #b94343);
+}
+
+/* ── Executive report: the Risk card ──────────────────────────────────── */
+/* "Right now" (the donut) beside "In this period" (tiles + the peak bar). */
+.mc-risk-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 28px;
+}
+.mc-risk-period {
+  border-left: 1px solid var(--c-border-soft);
+  padding-left: 28px;
+}
+.mc-risk-heading {
+  margin: 0 0 14px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--c-faint);
+}
+.mc-risk-callout {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--c-surface-subtle);
+  font-size: 13px;
+  color: var(--c-body);
+}
+.mc-risk-callout strong {
+  font-size: 18px;
+  color: var(--c-ink);
+  font-variant-numeric: tabular-nums;
+}
+.mc-kpis.mc-risk-tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mc-peak {
+  margin-top: 4px;
+}
+.mc-peak-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--c-ink);
+  margin-bottom: 8px;
+}
+.mc-peak-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--c-border-soft);
+}
+.mc-peak-bar > span {
+  flex-basis: 0;
+  min-width: 6px;
+}
+.mc-peak-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  font-size: 12.5px;
+  color: var(--c-body);
+}
+.mc-peak-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mc-peak-legend strong {
+  color: var(--c-ink);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 900px) {
+  .mc-risk-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mc-risk-period {
+    border-left: none;
+    padding-left: 0;
+    border-top: 1px solid var(--c-border-soft);
+    padding-top: 18px;
+  }
 }

@@ -48,6 +48,7 @@ import {
 import type { BranchOption } from "@/features/reports/server/components/PeriodBar";
 import { usePortal } from "../portal";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { TabActions, TabActionsSlot } from "@/shared/ui/TabActions";
 
 // Tinted KPI-tile backgrounds, matching the reference platform's own
 // colored stat cards — light enough to keep dark text readable, distinct
@@ -71,26 +72,28 @@ function ExportButton<T>({
   filename: string;
 }) {
   return (
-    <button
-      type="button"
-      className="mc-btn-ghost"
-      disabled={rows.length === 0}
-      onClick={() =>
-        downloadCsv(
-          `${filename}-${exportDateStamp()}.csv`,
-          toCsv(rows, columns)
-        )
-      }
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 6,
-        marginLeft: "auto",
-      }}
-    >
-      <Download size={15} strokeWidth={1.9} aria-hidden />
-      Export CSV
-    </button>
+    <TabActions>
+      <button
+        type="button"
+        className="mc-btn-ghost"
+        disabled={rows.length === 0}
+        onClick={() =>
+          downloadCsv(
+            `${filename}-${exportDateStamp()}.csv`,
+            toCsv(rows, columns)
+          )
+        }
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 6,
+          marginLeft: "auto",
+        }}
+      >
+        <Download size={15} strokeWidth={1.9} aria-hidden />
+        Export CSV
+      </button>
+    </TabActions>
   );
 }
 
@@ -117,6 +120,7 @@ export default function ReportsPage() {
   const router = useRouter();
   const locations = useLocations();
   const [tab, setTab] = useState<Tab | null>(null);
+  const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null);
 
   // A hospital administrator reads the whole hospital. A location manager
   // reads only the branches they manage (the server decides; this only
@@ -149,21 +153,24 @@ export default function ReportsPage() {
     : null;
 
   return (
-    <>
-      <div className="mc-tabs" role="tablist" aria-label="Report section">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            aria-selected={current === t.id}
-            aria-current={current === t.id ? "page" : undefined}
-            className="mc-tab"
-            onClick={() => setTab(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
+    <TabActionsSlot.Provider value={actionsSlot}>
+      <div className="mc-tabs-bar">
+        <div className="mc-tabs" role="tablist" aria-label="Report section">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              aria-selected={current === t.id}
+              aria-current={current === t.id ? "page" : undefined}
+              className="mc-tab"
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <div className="mc-tabs-actions" ref={setActionsSlot} />
       </div>
 
       {current === "clinical" && <ClinicalOverviewTab />}
@@ -178,7 +185,7 @@ export default function ReportsPage() {
           isHospitalAdmin={isHospitalAdmin}
         />
       )}
-    </>
+    </TabActionsSlot.Provider>
   );
 }
 
@@ -219,23 +226,21 @@ function ClinicalOverviewTab() {
   const deviceSlices = useMemo(() => aggregateDeviceStatus(devices), [devices]);
   return (
     <>
-      <div className="mc-actions" style={{ justifyContent: "flex-end" }}>
-        <ExportButton
-          rows={patients}
-          filename="clinical-overview"
-          columns={[
-            { header: "MRN", value: (p) => p.mrn ?? "" },
-            { header: "Full name", value: (p) => p.full_name },
-            { header: "Enrolled", value: (p) => formatDateTime(p.created_at) },
-            { header: "Active", value: (p) => (p.is_active ? "yes" : "no") },
-            {
-              header: "Pregnancy status",
-              value: (p) => p.pregnancy_status ?? "",
-            },
-            { header: "Risk level", value: (p) => latestRisk(p) ?? "" },
-          ]}
-        />
-      </div>
+      <ExportButton
+        rows={patients}
+        filename="clinical-overview"
+        columns={[
+          { header: "MRN", value: (p) => p.mrn ?? "" },
+          { header: "Full name", value: (p) => p.full_name },
+          { header: "Enrolled", value: (p) => formatDateTime(p.created_at) },
+          { header: "Active", value: (p) => (p.is_active ? "yes" : "no") },
+          {
+            header: "Pregnancy status",
+            value: (p) => p.pregnancy_status ?? "",
+          },
+          { header: "Risk level", value: (p) => latestRisk(p) ?? "" },
+        ]}
+      />
 
       <Card style={{ marginBottom: 24 }}>
         <CardHeader>
@@ -431,26 +436,24 @@ function CareTeamTab({ isHospitalAdmin }: { isHospitalAdmin: boolean }) {
 
   return (
     <>
-      <div className="mc-actions" style={{ justifyContent: "flex-end" }}>
-        <ExportButton
-          rows={staff}
-          filename="care-team"
-          columns={[
-            { header: "Employee ID", value: (m) => m.employee_id },
-            { header: "Full name", value: (m) => m.full_name },
-            { header: "Role", value: (m) => m.role_name },
-            { header: "Specialty", value: (m) => m.specialty },
-            {
-              header: "Years of experience",
-              value: (m) => m.years_of_experience ?? "",
-            },
-            {
-              header: "Active",
-              value: (m) => (m.is_active && m.is_user_active ? "yes" : "no"),
-            },
-          ]}
-        />
-      </div>
+      <ExportButton
+        rows={staff}
+        filename="care-team"
+        columns={[
+          { header: "Employee ID", value: (m) => m.employee_id },
+          { header: "Full name", value: (m) => m.full_name },
+          { header: "Role", value: (m) => m.role_name },
+          { header: "Specialty", value: (m) => m.specialty },
+          {
+            header: "Years of experience",
+            value: (m) => m.years_of_experience ?? "",
+          },
+          {
+            header: "Active",
+            value: (m) => (m.is_active && m.is_user_active ? "yes" : "no"),
+          },
+        ]}
+      />
       <section className="mc-kpis">
         <div className="mc-kpi">
           <div className="mc-kpi-top">
@@ -553,28 +556,26 @@ function AlertsTab() {
 
   return (
     <>
-      <div className="mc-actions" style={{ justifyContent: "flex-end" }}>
-        <ExportButton
-          rows={live}
-          filename="live-alerts"
-          columns={[
-            { header: "Patient", value: (a) => a.patient_name },
-            { header: "MRN", value: (a) => a.mrn },
-            { header: "Level", value: (a) => a.level },
-            { header: "Tier", value: (a) => a.tier_label },
-            { header: "Status", value: (a) => a.status_display },
-            { header: "Raised", value: (a) => formatDateTime(a.raised_at) },
-            {
-              header: "Acknowledged",
-              value: (a) => formatDateTime(a.acknowledged_at),
-            },
-            {
-              header: "Assigned staff",
-              value: (a) => a.assigned_staff_name,
-            },
-          ]}
-        />
-      </div>
+      <ExportButton
+        rows={live}
+        filename="live-alerts"
+        columns={[
+          { header: "Patient", value: (a) => a.patient_name },
+          { header: "MRN", value: (a) => a.mrn },
+          { header: "Level", value: (a) => a.level },
+          { header: "Tier", value: (a) => a.tier_label },
+          { header: "Status", value: (a) => a.status_display },
+          { header: "Raised", value: (a) => formatDateTime(a.raised_at) },
+          {
+            header: "Acknowledged",
+            value: (a) => formatDateTime(a.acknowledged_at),
+          },
+          {
+            header: "Assigned staff",
+            value: (a) => a.assigned_staff_name,
+          },
+        ]}
+      />
       <section className="mc-kpis">
         <div className="mc-kpi">
           <div className="mc-kpi-top">

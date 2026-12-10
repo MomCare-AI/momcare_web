@@ -28,6 +28,77 @@ const entries = (m: Record<string, number>, names: Record<string, string>) =>
     value: n,
   }));
 
+const RISK_COLOURS = { high: "#c0392b", medium: "#d98e04", low: "#2f8a72" };
+
+/** The highest level each pregnancy reached in the period, as one bar split by level. */
+function PeakLevels({
+  peaks,
+}: {
+  peaks: Report["risk"]["period"]["pregnancies_by_peak_level"];
+}) {
+  const parts = [
+    {
+      key: "high",
+      label: "Peaked High",
+      count: peaks.high,
+      colour: RISK_COLOURS.high,
+    },
+    {
+      key: "medium",
+      label: "Peaked Medium",
+      count: peaks.medium,
+      colour: RISK_COLOURS.medium,
+    },
+    {
+      key: "low",
+      label: "Stayed Low",
+      count: peaks.low,
+      colour: RISK_COLOURS.low,
+    },
+  ];
+  const total = parts.reduce((sum, p) => sum + p.count, 0);
+  return (
+    <div className="mc-peak">
+      <div className="mc-peak-title">Highest level each pregnancy reached</div>
+      {total === 0 ? (
+        <p className="mc-hint" style={{ margin: 0 }}>
+          No pregnancy was assessed in this period.
+        </p>
+      ) : (
+        <>
+          <div
+            className="mc-peak-bar"
+            role="img"
+            aria-label={parts.map((p) => `${p.label} ${p.count}`).join(", ")}
+          >
+            {parts
+              .filter((p) => p.count > 0)
+              .map((p) => (
+                <span
+                  key={p.key}
+                  style={{ flexGrow: p.count, background: p.colour }}
+                />
+              ))}
+          </div>
+          <ul className="mc-peak-legend">
+            {parts.map((p) => (
+              <li key={p.key}>
+                <span
+                  className="mc-riskbar-dot"
+                  style={{ background: p.colour }}
+                  aria-hidden
+                />
+                {p.label}
+                <strong>{p.count}</strong>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function ExecutiveReport({ report }: { report: Report }) {
   const { risk, enrolment, alerts, device_coverage: devices } = report;
   const cur = risk.current;
@@ -46,8 +117,9 @@ export function ExecutiveReport({ report }: { report: Report }) {
         title="Risk"
         sub="The platform's final level (model plus safety net)."
       >
-        <div className="mc-grid-even">
+        <div className="mc-risk-layout">
           <div>
+            <h3 className="mc-risk-heading">Right now</h3>
             <StatusDonut
               centerLabel="active pregnancies"
               slices={[
@@ -55,15 +127,20 @@ export function ExecutiveReport({ report }: { report: Report }) {
                   key: "high",
                   label: "High",
                   count: cur.high,
-                  color: "#c0392b",
+                  color: RISK_COLOURS.high,
                 },
                 {
                   key: "medium",
                   label: "Medium",
                   count: cur.medium,
-                  color: "#d98e04",
+                  color: RISK_COLOURS.medium,
                 },
-                { key: "low", label: "Low", count: cur.low, color: "#2f8a72" },
+                {
+                  key: "low",
+                  label: "Low",
+                  count: cur.low,
+                  color: RISK_COLOURS.low,
+                },
                 {
                   key: "not_assessed",
                   label: "Not assessed yet",
@@ -73,47 +150,34 @@ export function ExecutiveReport({ report }: { report: Report }) {
               ]}
               emptyText="No active pregnancies."
             />
+            <p className="mc-risk-callout">
+              <strong>{countText(cur.needing_attention)}</strong>
+              <span>need attention now (High and Medium)</span>
+            </p>
           </div>
-          <Stats>
-            <Stat
-              label="Needing attention now"
-              value={countText(cur.needing_attention)}
-              foot="High and medium"
-            />
-            <Stat
-              label="Assessments in period"
-              value={countText(risk.period.assessments)}
-            />
-            <Stat
-              label="Level changes"
-              value={countText(risk.period.level_changes)}
-            />
-            <Stat
-              label="Flagged, low confidence"
-              value={countText(risk.period.flagged_low_confidence)}
-            />
-            <Stat
-              label="Raised by the safety net"
-              value={countText(risk.period.raised_by_safety_net)}
-            />
-          </Stats>
+          <div className="mc-risk-period">
+            <h3 className="mc-risk-heading">In this period</h3>
+            <div className="mc-kpis mc-kpis-compact mc-risk-tiles">
+              <Stat
+                label="Assessments"
+                value={countText(risk.period.assessments)}
+              />
+              <Stat
+                label="Level changes"
+                value={countText(risk.period.level_changes)}
+              />
+              <Stat
+                label="Raised by the safety net"
+                value={countText(risk.period.raised_by_safety_net)}
+              />
+              <Stat
+                label="Flagged, low confidence"
+                value={countText(risk.period.flagged_low_confidence)}
+              />
+            </div>
+            <PeakLevels peaks={risk.period.pregnancies_by_peak_level} />
+          </div>
         </div>
-        <Breakdown
-          rows={[
-            {
-              label: "Pregnancies that peaked High",
-              value: risk.period.pregnancies_by_peak_level.high,
-            },
-            {
-              label: "Pregnancies that peaked Medium",
-              value: risk.period.pregnancies_by_peak_level.medium,
-            },
-            {
-              label: "Pregnancies that stayed Low",
-              value: risk.period.pregnancies_by_peak_level.low,
-            },
-          ]}
-        />
       </Section>
 
       <Section title="Enrolment and transfers">

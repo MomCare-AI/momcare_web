@@ -9,6 +9,7 @@ import { stubNgoApi } from "@/features/ngo/testing/stubNgoApi";
 
 import { ALERT_RESPONSE, ANC, EXECUTIVE } from "../testing/reports";
 import { ServerReportPane } from "./ServerReports";
+import { TabActionsSlot } from "@/shared/ui/TabActions";
 
 resetNgoTestState();
 
@@ -35,6 +36,22 @@ describe("executive report", () => {
     // The median time to acknowledge reads as minutes, with its 90th percentile.
     expect(screen.getByText("14.5 min")).toBeTruthy();
     expect(screen.getByText(/90% within 1 h 35 min/)).toBeTruthy();
+  });
+
+  it("splits the risk card into right now and this period", async () => {
+    stubNgoApi({ "GET /api/reports/executive/": { body: EXECUTIVE } });
+    pane("executive");
+    expect(await screen.findByText("Right now")).toBeTruthy();
+    expect(screen.getByText("In this period")).toBeTruthy();
+    expect(
+      screen.getByText("need attention now (High and Medium)").parentElement
+        ?.textContent
+    ).toBe("12need attention now (High and Medium)");
+    expect(
+      screen.getByRole("img", {
+        name: "Peaked High 5, Peaked Medium 10, Stayed Low 25",
+      })
+    ).toBeTruthy();
   });
 
   it("never turns an absent rate into zero", async () => {
@@ -271,5 +288,66 @@ describe("alert response", () => {
     pane("alert-response");
     expect(await screen.findByText("When the clock starts")).toBeTruthy();
     expect(screen.getByText(/escalation ladder started/)).toBeTruthy();
+  });
+});
+
+describe("on the page's tab row", () => {
+  // The reports page gives each tab the right end of its tab row; the period
+  // and "group by" go there instead of taking a row of their own.
+  const onTabRow = (tab: "executive" | "alert-response") => {
+    const slot = document.createElement("div");
+    slot.setAttribute("data-testid", "tab-row");
+    document.body.appendChild(slot);
+    renderWithClient(
+      <TabActionsSlot.Provider value={slot}>
+        <ServerReportPane tab={tab} branches={BRANCHES} isHospitalAdmin />
+      </TabActionsSlot.Provider>
+    );
+    return slot;
+  };
+
+  it("shows the period as one button that opens the form and closes on Apply", async () => {
+    const { calls } = stubNgoApi({
+      "GET /api/reports/executive/": { body: EXECUTIVE },
+    });
+    const slot = onTabRow("executive");
+    await screen.findByText("Risk");
+    const button = within(slot).getByRole("button", {
+      name: "Last 6 months · All my branches",
+    });
+    expect(screen.queryByLabelText("From")).toBeNull();
+    fireEvent.click(button);
+    const panel = within(slot).getByRole("dialog", { name: "Report period" });
+    fireEvent.change(within(panel).getByLabelText("From"), {
+      target: { value: "2026-09-01" },
+    });
+    fireEvent.change(within(panel).getByLabelText("To"), {
+      target: { value: "2026-09-30" },
+    });
+    fireEvent.change(within(panel).getByLabelText("Branch"), {
+      target: { value: "loc2" },
+    });
+    fireEvent.click(within(panel).getByRole("button", { name: "Apply" }));
+    await waitFor(() =>
+      expect(calls[calls.length - 1].search.get("location")).toBe("loc2")
+    );
+    expect(within(slot).queryByRole("dialog")).toBeNull();
+    expect(
+      within(slot).getByRole("button", { name: /North Branch/ }).textContent
+    ).toMatch(/2026.*2026 · North Branch/);
+    slot.remove();
+  });
+
+  it("puts group by on the tab row too", async () => {
+    const { calls } = stubNgoApi({
+      "GET /api/reports/alert-response/": { body: ALERT_RESPONSE },
+    });
+    const slot = onTabRow("alert-response");
+    const select = await within(slot).findByLabelText("Group by");
+    fireEvent.change(select, { target: { value: "level" } });
+    await waitFor(() =>
+      expect(calls[calls.length - 1].search.get("group_by")).toBe("level")
+    );
+    slot.remove();
   });
 });

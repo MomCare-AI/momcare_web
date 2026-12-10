@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { CalendarRange, ChevronDown } from "lucide-react";
+
+import { TabActions, useOnTabRow } from "@/shared/ui/TabActions";
 
 import type { ReportFilters } from "../types";
 import { rangeProblem } from "../words";
@@ -134,5 +137,107 @@ export function PeriodBar({
         )}
       </div>
     </form>
+  );
+}
+
+/** "1 Dec 2026" for a YYYY-MM-DD, read as that calendar day wherever the viewer is. */
+function day(iso: string): string {
+  return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+/** What the report is read over, in a few words: "Last 6 months · All my branches". */
+export function periodSummary(
+  applied: ReportFilters,
+  branches: BranchOption[],
+  hideBranch?: boolean
+): string {
+  const { from, to, location } = applied;
+  const dates =
+    from && to
+      ? `${day(from)} – ${day(to)}`
+      : from
+        ? `From ${day(from)}`
+        : to
+          ? `Until ${day(to)}`
+          : "Last 6 months";
+  if (hideBranch || branches.length === 0) return dates;
+  const branch = branches.find((b) => b.id === location)?.name;
+  return `${dates} · ${branch ?? "All my branches"}`;
+}
+
+/**
+ * The report period on the page's tab row: one button that says what the
+ * report covers and opens the same form in a small panel. Without a tab row
+ * (a test, another page) it is the plain form, as before.
+ */
+export function PeriodPicker(props: Parameters<typeof PeriodBar>[0]) {
+  const onTabRow = useOnTabRow();
+  const [opened, setOpened] = useState(false);
+  // A date the server refused has to be seen, so the panel stays open on it
+  // until it is closed.
+  const [errorClosed, setErrorClosed] = useState<string | null>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const { serverError } = props;
+  const open = opened || (Boolean(serverError) && errorClosed !== serverError);
+  const close = () => {
+    setOpened(false);
+    setErrorClosed(serverError ?? null);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) close();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- close reads the current error only
+  }, [open]);
+
+  if (!onTabRow) return <PeriodBar {...props} />;
+  return (
+    <TabActions>
+      <div ref={wrapRef} className="mc-period-picker">
+        <button
+          type="button"
+          className="mc-btn-ghost"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => (open ? close() : setOpened(true))}
+        >
+          <CalendarRange size={15} strokeWidth={1.9} aria-hidden />
+          <span>
+            {periodSummary(props.applied, props.branches, props.hideBranch)}
+          </span>
+          <ChevronDown size={14} strokeWidth={1.9} aria-hidden />
+        </button>
+        {open ? (
+          <div
+            role="dialog"
+            aria-label="Report period"
+            className="mc-period-panel"
+          >
+            <PeriodBar
+              {...props}
+              onApply={(f) => {
+                props.onApply(f);
+                close();
+              }}
+            />
+          </div>
+        ) : null}
+      </div>
+    </TabActions>
   );
 }

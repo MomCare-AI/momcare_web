@@ -69,6 +69,37 @@ describe("booking an appointment", () => {
     });
   });
 
+  it("lists the hospital's active patients before anything is typed", async () => {
+    const { calls } = stubNgoApi({
+      [PATIENTS]: {
+        body: page([
+          PATIENT_ROW,
+          { ...PATIENT_ROW, id: "p2", full_name: "Sana Riaz", mrn: null },
+        ]),
+      },
+      [SLOTS]: { body: page([]) },
+    });
+    open();
+    const dialog = await screen.findByRole("dialog");
+    const list = await within(dialog).findByRole("list", { name: "Patients" });
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((b) => b.textContent)
+    ).toEqual([
+      "Ayesha BibiMRN MRN-100 · +923001234567",
+      "Sana Riaz+923001234567",
+    ]);
+    expect(
+      within(dialog).getByText("Active patients at every branch.")
+    ).toBeTruthy();
+    const listCall = calls.find((c) => c.pathname === "/api/patients/");
+    expect(listCall?.search.get("is_active")).toBe("true");
+    expect(listCall?.search.get("search") ?? "").toBe("");
+    fireEvent.click(within(list).getByText("Sana Riaz"));
+    expect(within(dialog).getByRole("button", { name: "Change" })).toBeTruthy();
+  });
+
   it("asks what kind of visit it is when the slot is open to any kind", async () => {
     const { calls } = stubNgoApi({
       [SLOTS]: { body: page([SLOT]) },

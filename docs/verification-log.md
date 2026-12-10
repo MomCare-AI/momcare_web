@@ -43,6 +43,50 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 17. Lab report checks: unclear photo refused, someone else's report sent back, 10 Dec (afternoon)
+
+Backend `15e1caf` (branch `feat/ocr-report-checks`, fast-forwarded to `main`; design `backend/docs/design/2026-12-10-lab-report-checks.md`),
+portal `abf1392`. Test patient: **Fatima Ahmed** of "MomcareHospital" (you chose her; signed in as that hospital's admin "ZS").
+
+- `TESTED` Backend full suite 3766 passed, 1 skipped (17 min 49 s); 33 new tests in `labs/tests/test_report_checks.py`. Portal commit
+  hook: 203 files, 2502 tests passed. An earlier portal commit attempt stopped mid-test (exit 4) when the session restarted; the rerun passed.
+- `SEEN` Railway: web, worker, beat and ocr-worker all on `15e1caf` (worker and beat had been on `63ca412` since 4 Dec; ocr-worker on
+  `6da3e69`; the three were rebuilt with `railway redeploy --from-source`). `/health/` ok for database, redis, worker, escalation.
+- `SEEN` Recorded her "Store her documents" consent from Coordination > Consents & contacts (note says it is a test record). Before
+  that, the upload was refused with "Record her document-storage consent first".
+- `SEEN` Blurry photo (a generated report page blurred 7 px): refused at once, "This photo is blurry. Hold the phone still, tap the screen
+  to focus on the report and take it again." Nothing stored.
+- `SEEN` Dark photo: refused, "This photo is too dark to read. Take it again in good light."
+- `SEEN` Clear photo printed "Patient Name: Sana Riaz": accepted, read by ocr-worker about a minute later (first job after its restart),
+  review `63bfb9c3…` shows Rejected, "Sent back automatically", "The name on this report (Sana Riaz) does not match Fatima Ahmed. Upload a
+  report that belongs to Fatima Ahmed.", "Nothing from this report was stored.", and an "Upload a new report" button.
+- `SEEN` That button opened the upload dialog; a clear photo printed "Mrs. Fatima Ahmed" went to review `b34632b6…`: Waiting for review,
+  "name on report: Mrs. Fatima Ahmed", no name warning, form filled with date 2026-12-08, Hb 10.6 g/dL, glucose 118 mg/dL, platelets 245.
+  Hb and platelets flagged "the reading was not certain" (OCR read "gldL", "X10^9/L").
+- `SEEN` Parser points on this page, not changed: "Blood Glucose (Random)" came in as "Glucose (timing not stated)", and the printed
+  reference ranges ("11.5 - 15.5") were not read.
+- `NOT DONE` Verify on that report (it would add readings to her record); it stays pending. Her side (upload from the patient app, her
+  notification): tested only by automated tests, she has no app account. The uploader's in-app notice for the sent-back report was not
+  looked at. Photo thresholds are calibrated on generated pages only, never on real phone photos.
+- `NOT DONE` No PR on GitHub: `gh` is not signed in on this machine, so the branch was fast-forwarded to `main` directly.
+- `SEEN` On your request, verified review `b34632b6…` (1:41 PM, as Zaka Satti): Hb 10.60 g/dL, glucose 118 mg/dL, platelets 245
+  x10^3/µL, collected 2026-12-08. Her record's Vitals Snapshot then showed glucose 118 and hemoglobin 10.6.
+- `READ` The patient app (`mobile/`, `main` = `origin/main` at `b5e0f49`) has no lab-report screen and calls no lab endpoint; its only
+  real calls are sign-up and email verification. Its vitals screen shows built-in sample data (`vitals_repository.dart`: "returns sample
+  data"). So nothing verified on the server can appear in the app yet.
+- `NOT DONE` Her side through the API (`/api/my-documents/`, `my-readings`): needs her signed in; whether Fatima Ahmed has an app account
+  was not established.
+- `TESTED` Parser fix `7e8b911` ("Blood Glucose (Random)" filed as timing not stated; ranges missed). Cause found by running EasyOCR
+  locally on a copy of the test page (the production read of the stored lines was refused by the permission check): two of three ranges
+  came back as two cells with the dash lost ("70", "140"). 13 new parser tests (8 fail with the fix switched off); media + labs 194
+  passed; ruff, mypy clean.
+- `SEEN` After deploy (web, worker, beat, ocr-worker all on `7e8b911`, `/health/` ok), a fresh upload of the same report (review
+  `70bf6800…`, collected 9 Dec) filled: Hemoglobin 10.6, range 11.5-15.5; **Random glucose** 118, range 70-140; Platelets 245, range
+  150-400. Left waiting for review (not verified).
+- `SEEN` Her AI summary on the record now reads "high risk with an open alert" after the 1:41 PM Verify (Hb 10.6, glucose 118). Not
+  looked into; entry 16 found the same kind of High comes from missing stress/activity scores.
+- `NOT DONE` Platelet unit read as "X1OA9/L" is still not recognised (value kept, unit assumed, flagged).
+
 ### 16. Live walkthrough as real users: register, approve, hospital set-up, first patient, 9-10 Dec (night)
 
 Full record with every step, all 33 issues and the test records created: `docs/live-walkthrough-2026-12-09.md`. Backend points for Ahmed:
