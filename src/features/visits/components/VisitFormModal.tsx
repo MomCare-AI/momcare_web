@@ -23,6 +23,7 @@ import {
   formProblem,
   type VisitForm,
 } from "../words";
+import { nowInput } from "@/shared/lib/inputDates";
 
 /** The checklist items to ask for: those expected at the contact being recorded, else every item the plan knows. */
 export function checklistFor(
@@ -160,6 +161,7 @@ export function VisitFormModal({
               type="datetime-local"
               className="mc-input"
               value={f.visitedAt}
+              max={nowInput()}
               onChange={(e) => set("visitedAt", e.target.value)}
             />
             <p className="mc-hint">Clock: {zone ?? "this device"}</p>

@@ -13,6 +13,7 @@ import type { TagSpec } from "@/features/monitoring-notes/types";
 import { useNoteTemplates } from "@/features/note-templates/hooks/useNoteTemplates";
 import { Modal } from "@/shared/ui/Modal";
 import { TagChip } from "@/shared/ui/TagChip";
+import { nowInput } from "@/shared/lib/inputDates";
 
 function toLocalDateTimeValue(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -229,6 +230,7 @@ export function LogSessionModal({
             className="mc-input"
             type="datetime-local"
             value={form.recordedAt}
+            max={nowInput()}
             onChange={(e) => setForm({ ...form, recordedAt: e.target.value })}
           />
         </div>
@@ -290,6 +292,7 @@ export function LogSessionModal({
             className="mc-input"
             rows={3}
             value={form.note}
+            maxLength={5000}
             onChange={(e) => setForm({ ...form, note: e.target.value })}
             placeholder="Enter your notes here…"
           />

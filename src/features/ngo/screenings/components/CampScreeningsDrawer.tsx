@@ -36,6 +36,11 @@ import {
   type ScreeningFilters,
   type ScreeningOutcome,
 } from "../types";
+import { nowInput } from "@/shared/lib/inputDates";
+import {
+  VITAL_LIMITS,
+  checkVitalValues,
+} from "@/features/monitoring/vitalLimits";
 
 interface Form {
   member: string;
@@ -187,6 +192,17 @@ function Body({ camp }: { camp: Camp }) {
     if (!measured) return setProblem("Enter at least one measurement.");
     if ((sys === undefined) !== (dia === undefined))
       return setProblem("Blood pressure needs both numbers.");
+    // The platform's plausibility limits, as the hospital's vitals forms use (a temperature
+    // of 986 was sent to the server before; validation audit, 10 Dec 2026).
+    const vitalsProblem = checkVitalValues({
+      systolic_bp: form.systolic,
+      diastolic_bp: form.diastolic,
+      heart_rate: form.heart_rate,
+      body_temp_f: form.temp,
+      hemoglobin: form.hb,
+      blood_glucose: form.glucose,
+    });
+    if (vitalsProblem) return setProblem(vitalsProblem);
     setProblem(null);
     record.mutate(entry, {
       onSuccess: (res) => {
@@ -287,6 +303,7 @@ function Body({ camp }: { camp: Camp }) {
                 required
                 type="datetime-local"
                 value={form.measured_at}
+                max={nowInput()}
                 onChange={(e) => set({ measured_at: e.target.value })}
                 className={`${field} mt-1`}
               />
@@ -297,6 +314,8 @@ function Body({ camp }: { camp: Camp }) {
                 type="number"
                 inputMode="numeric"
                 value={form.systolic}
+                min={VITAL_LIMITS.systolic_bp.min}
+                max={VITAL_LIMITS.systolic_bp.max}
                 onChange={(e) => set({ systolic: e.target.value })}
                 className={`${field} mt-1`}
               />
@@ -307,6 +326,8 @@ function Body({ camp }: { camp: Camp }) {
                 type="number"
                 inputMode="numeric"
                 value={form.diastolic}
+                min={VITAL_LIMITS.diastolic_bp.min}
+                max={VITAL_LIMITS.diastolic_bp.max}
                 onChange={(e) => set({ diastolic: e.target.value })}
                 className={`${field} mt-1`}
               />
@@ -317,6 +338,8 @@ function Body({ camp }: { camp: Camp }) {
                 type="number"
                 inputMode="numeric"
                 value={form.heart_rate}
+                min={VITAL_LIMITS.heart_rate.min}
+                max={VITAL_LIMITS.heart_rate.max}
                 onChange={(e) => set({ heart_rate: e.target.value })}
                 className={`${field} mt-1`}
               />
@@ -328,6 +351,8 @@ function Body({ camp }: { camp: Camp }) {
                 step="0.1"
                 inputMode="decimal"
                 value={form.temp}
+                min={VITAL_LIMITS.body_temp_f.min}
+                max={VITAL_LIMITS.body_temp_f.max}
                 onChange={(e) => set({ temp: e.target.value })}
                 className={`${field} mt-1`}
               />
@@ -339,6 +364,8 @@ function Body({ camp }: { camp: Camp }) {
                 step="0.1"
                 inputMode="decimal"
                 value={form.hb}
+                min={VITAL_LIMITS.hemoglobin.min}
+                max={VITAL_LIMITS.hemoglobin.max}
                 onChange={(e) => set({ hb: e.target.value })}
                 className={`${field} mt-1`}
               />
@@ -350,6 +377,8 @@ function Body({ camp }: { camp: Camp }) {
                 step="0.1"
                 inputMode="decimal"
                 value={form.glucose}
+                min={VITAL_LIMITS.blood_glucose.min}
+                max={VITAL_LIMITS.blood_glucose.max}
                 onChange={(e) => set({ glucose: e.target.value })}
                 className={`${field} mt-1`}
               />

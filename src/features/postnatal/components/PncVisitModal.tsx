@@ -37,6 +37,7 @@ import {
   type CheckForm,
   type PncForm,
 } from "../words";
+import { nowInput } from "@/shared/lib/inputDates";
 
 /**
  * Record a postnatal contact, or correct one within 24 hours. The vitals become one reading, scored like
@@ -158,6 +159,7 @@ export function PncVisitModal({
               type="datetime-local"
               className="mc-input"
               value={f.visitedAt}
+              max={nowInput()}
               onChange={(e) => set("visitedAt", e.target.value)}
             />
             <p className="mc-hint">Clock: {zone ?? "this device"}</p>

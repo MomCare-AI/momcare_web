@@ -12,6 +12,7 @@
  * leaving the browser.
  */
 
+import { todayInput } from "./inputDates";
 import { useState } from "react";
 import { z } from "zod";
 
@@ -294,7 +295,8 @@ export function checkBloodGlucose(value: string): Rule {
   });
 }
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
+// The viewer's own date, not UTC's (it is still yesterday in UTC before 5 AM in Pakistan).
+const todayIso = () => todayInput();
 
 /** A date of birth: a real date, not in the future, not over 120 years ago. */
 export function checkDateOfBirth(

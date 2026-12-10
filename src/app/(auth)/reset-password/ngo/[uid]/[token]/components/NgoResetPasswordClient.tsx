@@ -8,6 +8,7 @@ import {
   resetNgoPassword,
   verifyNgoResetToken,
 } from "@/features/ngo/services/ngoPasswordReset";
+import { checkPassword } from "@/shared/lib/validation";
 import { AuthSplitLayout } from "../../../../../_components/AuthSplitLayout";
 import styles from "../../../../../login/login.module.css";
 
@@ -58,6 +59,13 @@ export function NgoResetPasswordClient({
 
     if (!password) {
       setError("Choose a new password.");
+      return;
+    }
+    // The same rule as the hospital reset and the server (8+ characters, an uppercase
+    // letter, a number), said before sending rather than after (validation audit, 10 Dec 2026).
+    const weak = checkPassword(password, "Password");
+    if (weak) {
+      setError(weak);
       return;
     }
     if (password !== confirm) {
@@ -151,7 +159,7 @@ export function NgoResetPasswordClient({
               name="password"
               type="password"
               autoComplete="new-password"
-              placeholder="At least 8 characters"
+              placeholder="8+ characters, a capital and a number"
               required
               autoFocus
               className={styles.input}

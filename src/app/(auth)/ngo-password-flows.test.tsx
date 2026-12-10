@@ -142,15 +142,14 @@ describe("NGO reset password", () => {
     replies["/api/auth/reset-password/"] = {
       status: 400,
       body: {
-        new_password: [
-          "This password is too short. It must contain at least 8 characters.",
-        ],
+        new_password: ["This password is too common."],
       },
     };
     render(<NgoResetPasswordClient uid="u" token="t" />);
     await screen.findByLabelText(/^new password$/i, {}, SLOW);
-    fill("short");
-    expect(await screen.findByText(/too short/i, {}, SLOW)).toBeTruthy();
+    // Passes the page's own rule (checked before sending), refused by the server.
+    fill("Password123");
+    expect(await screen.findByText(/too common/i, {}, SLOW)).toBeTruthy();
     expect(screen.getByLabelText(/^new password$/i)).toBeTruthy();
   });
 

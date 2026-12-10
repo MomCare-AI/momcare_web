@@ -60,6 +60,7 @@ import {
 } from "@/features/patients/types";
 import { usePortal } from "../../portal";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { todayInput } from "@/shared/lib/inputDates";
 
 /** LMP + 280 days — mirrors the backend so the nurse sees the due date as she
  *  types, rather than after saving. The server remains authoritative. */
@@ -715,6 +716,7 @@ export default function EnrolPatientPage() {
                         className="mc-input"
                         type="date"
                         value={form.date_of_birth}
+                        max={todayInput()}
                         onChange={(e) => set("date_of_birth", e.target.value)}
                       />
                     </Field>
@@ -939,6 +941,7 @@ export default function EnrolPatientPage() {
                             className="mc-input"
                             type="date"
                             value={pregnancy.lmp}
+                            max={todayInput()}
                             onChange={(e) =>
                               setPregnancy((p) => ({
                                 ...p,
@@ -1172,6 +1175,7 @@ export default function EnrolPatientPage() {
                           className="mc-input"
                           rows={3}
                           value={pregnancy.notes}
+                          maxLength={5000}
                           onChange={(e) =>
                             setPregnancy((p) => ({
                               ...p,

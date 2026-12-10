@@ -125,6 +125,7 @@ export function DeviceModelForm({
             className="mc-input"
             rows={3}
             value={notes}
+            maxLength={2000}
             onChange={(e) => setNotes(e.target.value)}
           />
           <span className="mc-hint">

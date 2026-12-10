@@ -287,6 +287,7 @@ export function PatientQuickLogPanel({
             className="mc-input"
             rows={3}
             value={note}
+            maxLength={5000}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Enter your notes here…."
             style={{ marginBottom: 10 }}

@@ -13,6 +13,7 @@ import { GraduationCap } from "lucide-react";
 
 import { useUpdateStaffProfile, type StaffMember } from "../hooks/useStaff";
 import { Pair } from "@/shared/ui/Pair";
+import { todayInput } from "@/shared/lib/inputDates";
 
 /**
  * A person's credentialing profile — qualification, specialty, registration,
@@ -202,6 +203,7 @@ export function StaffCredentialsPanel({
               className="mc-input"
               type="date"
               value={practicingSince}
+              max={todayInput()}
               onChange={(e) => setPracticingSince(e.target.value)}
               onBlur={() => checks.touch("since")}
             />

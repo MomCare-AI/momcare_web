@@ -358,6 +358,7 @@ function TemplateFormModal({
             required
             style={{ resize: "vertical" }}
             value={form.content}
+            maxLength={5000}
             onChange={(e) => setForm({ ...form, content: e.target.value })}
             placeholder="The reusable text itself"
             onBlur={() => checks.touch("content")}

@@ -27,6 +27,7 @@ import type {
   MemberDetail,
   MemberEdit,
 } from "../types";
+import { todayInput } from "@/shared/lib/inputDates";
 
 const CONSENT_TONE: Record<ConsentStatus, "green" | "red" | "slate"> = {
   granted: "green",
@@ -188,6 +189,7 @@ function Detail({ member }: { member: MemberDetail }) {
               <input
                 type="date"
                 value={form.date_of_birth}
+                max={todayInput()}
                 onChange={(e) =>
                   setForm({ ...form, date_of_birth: e.target.value })
                 }

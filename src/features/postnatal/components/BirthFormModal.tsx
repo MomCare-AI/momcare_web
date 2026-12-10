@@ -29,6 +29,7 @@ import {
   type BabyForm,
   type BirthForm,
 } from "../words";
+import { nowInput } from "@/shared/lib/inputDates";
 
 /**
  * Record the birth, or correct it within 72 hours. Recording it turns her episode postnatal; it never
@@ -105,6 +106,7 @@ export function BirthFormModal({
             type="datetime-local"
             className="mc-input"
             value={f.deliveredAt}
+            max={nowInput()}
             onChange={(e) => set("deliveredAt", e.target.value)}
           />
           <p className="mc-hint">Clock: {zone ?? "this device"}</p>

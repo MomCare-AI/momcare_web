@@ -177,6 +177,35 @@ describe("Camp screenings drawer", () => {
     expect(calls.some((c) => c.method === "POST")).toBe(false);
   });
 
+  it("will not send a value no person could have, by the platform's limits", async () => {
+    // A temperature of 986 went to the server before (validation audit, 10 Dec 2026).
+    const { calls } = stubNgoApi(ROUTES);
+    open();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Record a screening" })
+    );
+    fireEvent.change(screen.getByLabelText("Systolic blood pressure (mmHg)"), {
+      target: { value: "120" },
+    });
+    fireEvent.change(screen.getByLabelText("Diastolic blood pressure (mmHg)"), {
+      target: { value: "130" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Record" }));
+    expect(
+      await screen.findByText(
+        "The diastolic pressure must be lower than the systolic."
+      )
+    ).toBeTruthy();
+    // Out of range, the box itself refuses it (the platform's limit as its max).
+    const diastolic = screen.getByLabelText(
+      "Diastolic blood pressure (mmHg)"
+    ) as HTMLInputElement;
+    fireEvent.change(diastolic, { target: { value: "800" } });
+    expect(diastolic.validity.rangeOverflow).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Record" }));
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+  });
+
   it("records a walk-in with no name and shows the advice instead of a referral", async () => {
     const { calls } = stubNgoApi({
       ...ROUTES,

@@ -141,6 +141,7 @@ export function NoteEditModal({ patientId, note, open, onClose }: Props) {
           className="mc-input"
           rows={4}
           value={text}
+          maxLength={5000}
           onChange={(e) => setText(e.target.value)}
         />
 

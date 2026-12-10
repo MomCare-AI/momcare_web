@@ -361,6 +361,7 @@ function CreateTemplateModal({
           rows={8}
           style={{ resize: "vertical" }}
           value={content}
+          maxLength={20000}
           onChange={(e) => {
             setContent(e.target.value);
             setReviewResult(null);

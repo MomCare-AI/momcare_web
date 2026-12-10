@@ -18,6 +18,7 @@ import {
   emptyForm,
   type CheckForm,
 } from "../words";
+import { nowInput } from "@/shared/lib/inputDates";
 
 /** A cuff measurement taken beside her band. The server pairs it with the band's window of readings. */
 export function RecordCheckModal({
@@ -88,6 +89,7 @@ export function RecordCheckModal({
             type="datetime-local"
             className="mc-input"
             value={f.measuredAt}
+            max={nowInput()}
             onChange={(e) => set({ measuredAt: e.target.value })}
           />
         </div>

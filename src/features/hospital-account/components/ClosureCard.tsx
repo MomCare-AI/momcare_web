@@ -127,6 +127,7 @@ export function ClosureCard({ zone }: { zone: string | null }) {
           className="mc-input"
           rows={4}
           value={reason}
+          maxLength={2000}
           onChange={(e) => setReason(e.target.value)}
         />
         {problem && (

@@ -10,6 +10,7 @@ import {
 } from "../hooks/useNgoBands";
 import { SUBSIDY_LEVELS, type LendInput, type NgoBand } from "../types";
 import { BAND_STATUS } from "./bandStatus";
+import { todayInput } from "@/shared/lib/inputDates";
 
 const EVENT_LABEL: Record<string, string> = {
   added: "Added to stock",
@@ -102,6 +103,7 @@ function LendForm({
         <input
           type="date"
           value={form.due_back_on}
+          min={todayInput()}
           onChange={(e) => setForm({ ...form, due_back_on: e.target.value })}
           className={input}
         />

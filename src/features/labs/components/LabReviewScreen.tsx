@@ -29,6 +29,7 @@ import {
   STATUS_LABEL,
   toInput,
 } from "../words";
+import { todayInput } from "@/shared/lib/inputDates";
 
 /** While the report waits for a clinician: what the automatic name check found, when it needs a look. */
 export function nameNotice(
@@ -298,6 +299,7 @@ function Editor({
             className="mc-input"
             style={{ maxWidth: 200 }}
             value={date}
+            max={todayInput()}
             disabled={!canDecide}
             onChange={(e) => setDate(e.target.value)}
           />

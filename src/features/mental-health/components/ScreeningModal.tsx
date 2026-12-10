@@ -14,6 +14,7 @@ import {
   screeningProblem,
   type Chosen,
 } from "../words";
+import { nowInput } from "@/shared/lib/inputDates";
 
 /**
  * Record a questionnaire asked at a visit. The clinician ticks each answer the woman gave; the server
@@ -106,6 +107,7 @@ export function ScreeningModal({
             type="datetime-local"
             className="mc-input"
             value={completedAt}
+            max={nowInput()}
             onChange={(e) => setCompletedAt(e.target.value)}
           />
           <p className="mc-hint">Clock: {zone ?? "this device"}</p>
