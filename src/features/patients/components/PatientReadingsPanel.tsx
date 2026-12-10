@@ -360,6 +360,15 @@ export function PatientReadingsPanel({
 
             {isPending ? (
               <CardBody>Loading readings…</CardBody>
+            ) : readingsQuery.isError ? (
+              // Never "No readings" when they simply could not be loaded: a
+              // clinician would read that as a mother with nothing recorded.
+              <CardBody>
+                <EmptyState
+                  title="Readings could not be loaded"
+                  text="This is a problem reaching the server, not an empty record. Refresh to try again."
+                />
+              </CardBody>
             ) : filteredReadings.length === 0 ? (
               <CardBody>
                 <EmptyState

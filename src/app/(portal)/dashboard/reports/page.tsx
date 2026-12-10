@@ -219,7 +219,9 @@ function ClinicalOverviewTab() {
     kpis?.inactive_patients ??
     (rowsReady && active !== null ? patients.length - active : null);
   const devices = useMemo(() => devicesQuery.data ?? [], [devicesQuery.data]);
-  const connectedDevices = devices.filter((d) => d.is_assigned).length;
+  const connectedDevices = devicesQuery.isError
+    ? "—"
+    : devices.filter((d) => d.is_assigned).length;
 
   const trend = useMemo(() => aggregateEnrollmentTrend(patients), [patients]);
   const statusSlices = useMemo(
@@ -427,6 +429,20 @@ function CareTeamTab({ isHospitalAdmin }: { isHospitalAdmin: boolean }) {
 
   const roleSlices = useMemo(() => aggregateStaffByRole(staff), [staff]);
 
+  // A failed load is not a team of nobody (11 Dec 2026).
+  if (staffQuery.isError) {
+    return (
+      <Card>
+        <CardBody>
+          <EmptyState
+            title="The care team could not be loaded"
+            text="This is a problem reaching the server, not a count of zero. Refresh to try again."
+          />
+        </CardBody>
+      </Card>
+    );
+  }
+
   if (staffQuery.isPending) {
     return (
       <Card>
@@ -549,6 +565,20 @@ function AlertsTab() {
     () => aggregateAlertMetrics(live, resolved, unacknowledged),
     [live, resolved, unacknowledged]
   );
+
+  // A failed load is not "0 live, 0 unacknowledged" (11 Dec 2026).
+  if (liveQuery.isError || resolvedQuery.isError) {
+    return (
+      <Card>
+        <CardBody>
+          <EmptyState
+            title="Alerts could not be loaded"
+            text="This is a problem reaching the server, not a count of zero. Refresh to try again."
+          />
+        </CardBody>
+      </Card>
+    );
+  }
 
   if (liveQuery.isPending) {
     return (

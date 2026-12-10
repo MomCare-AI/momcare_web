@@ -158,6 +158,22 @@ describe("AlertsPage", () => {
     expect(screen.queryByText("No live alerts")).toBeNull();
   });
 
+  it("never says everything is answered when the alerts did not load", () => {
+    portal();
+    mockedUseAlerts.mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      isSuccess: false,
+    } as unknown as ReturnType<typeof useAlerts>);
+
+    render(<AlertsPage />);
+    expect(
+      screen.queryByText("Everything raised has been answered")
+    ).toBeNull();
+    screen.getByText(/not a statement that everything is answered/);
+  });
+
   it("shows the genuine empty state only once the request actually succeeded", () => {
     portal();
     mockedUseAlerts.mockReturnValue({

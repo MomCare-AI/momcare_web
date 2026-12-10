@@ -15,9 +15,12 @@ export function DeviceLookupTab() {
   const debouncedSearch = useDebouncedValue(search, 350);
 
   const devices = useMemo(() => devicesQuery.data ?? [], [devicesQuery.data]);
-  const total = devices.length;
-  const assignedCount = devices.filter((d) => d.is_assigned).length;
-  const unassignedCount = total - assignedCount;
+  // A failed load is a dash, never 0 devices.
+  const loaded = devicesQuery.isSuccess;
+  const assigned = devices.filter((d) => d.is_assigned).length;
+  const total = loaded ? devices.length : "—";
+  const assignedCount = loaded ? assigned : "—";
+  const unassignedCount = loaded ? devices.length - assigned : "—";
 
   const searching = debouncedSearch.trim().length > 0;
   const rows = useMemo(() => {
@@ -132,6 +135,13 @@ export function DeviceLookupTab() {
         <div className="mc-rows" style={{ marginTop: 14 }}>
           <RowSkeleton count={4} variant="plain" />
         </div>
+      )}
+
+      {searching && devicesQuery.isError && (
+        <EmptyState
+          title="Couldn't search devices"
+          text="This is a problem reaching the server, not an empty result. Try again."
+        />
       )}
 
       {searching && devicesQuery.isSuccess && rows.length === 0 && (

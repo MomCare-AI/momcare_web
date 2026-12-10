@@ -23,9 +23,9 @@ export function PatientLookupTab() {
   const kpisQuery = useQuickLookupKpis();
   const searchQuery = usePatientList(debouncedSearch.trim(), 1, false, 50);
 
-  const total = kpisQuery.data?.patients.total ?? 0;
-  const activeCount = kpisQuery.data?.patients.active ?? 0;
-  const inactiveCount = kpisQuery.data?.patients.inactive ?? 0;
+  const total = kpisQuery.data?.patients.total ?? "—";
+  const activeCount = kpisQuery.data?.patients.active ?? "—";
+  const inactiveCount = kpisQuery.data?.patients.inactive ?? "—";
 
   const rows = searchQuery.data?.results ?? [];
   const searching = debouncedSearch.trim().length > 0;

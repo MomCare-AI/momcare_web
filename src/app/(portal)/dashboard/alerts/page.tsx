@@ -80,9 +80,15 @@ export default function AlertsPage() {
   return (
     <>
       <p className="mc-hint" style={{ marginBottom: 14 }}>
-        {unanswered > 0
-          ? `${unanswered} not yet answered`
-          : "Everything raised has been answered"}
+        {/* Only a loaded list may say everything is answered: a failed load
+            once read as "Everything raised has been answered" (11 Dec 2026). */}
+        {!alerts.isSuccess
+          ? alerts.isError
+            ? "Alerts could not be loaded, so this is not a statement that everything is answered."
+            : "Loading…"
+          : unanswered > 0
+            ? `${unanswered} not yet answered`
+            : "Everything raised has been answered"}
       </p>
 
       <div className="mc-tabs" role="tablist" aria-label="Filter alerts">
@@ -263,6 +269,11 @@ function AlertTrail({ alert }: { alert: Alert }) {
   return (
     <div className="mc-trail-wrap">
       {detail.isPending && <div className="mc-hint">Loading history…</div>}
+      {detail.isError && (
+        <div className="mc-alert mc-alert-error" role="alert">
+          This alert's history could not be loaded. Refresh to try again.
+        </div>
+      )}
 
       {detail.isSuccess && (
         <ol className="mc-trail">

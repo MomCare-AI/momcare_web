@@ -40,6 +40,18 @@ describe("her medicines", () => {
     expect(screen.getByText("No reminders set")).toBeTruthy();
   });
 
+  it("says her care plan did not load, never that she has no medicines", async () => {
+    stubNgoApi({
+      ...routes,
+      [PLAN_URL]: { status: 500, body: { detail: "Server error." } },
+    });
+    panel();
+    expect(
+      await screen.findByText("Could not load her care plan's medicines")
+    ).toBeTruthy();
+    expect(screen.queryByText("No medicines to remind her about")).toBeNull();
+  });
+
   it("gives a reader no way to set or stop reminders", async () => {
     stubNgoApi(routes);
     panel(false);

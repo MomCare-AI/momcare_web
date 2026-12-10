@@ -31,9 +31,9 @@ export function StaffLookupTab() {
     return map;
   }, [locationsQuery.data]);
 
-  const total = kpisQuery.data?.staff.total ?? 0;
-  const activeCount = kpisQuery.data?.staff.active ?? 0;
-  const inactiveCount = kpisQuery.data?.staff.inactive ?? 0;
+  const total = kpisQuery.data?.staff.total ?? "—";
+  const activeCount = kpisQuery.data?.staff.active ?? "—";
+  const inactiveCount = kpisQuery.data?.staff.inactive ?? "—";
 
   const searching = debouncedSearch.trim().length > 0;
   const rows = useMemo(() => {
@@ -153,6 +153,13 @@ export function StaffLookupTab() {
         <div className="mc-rows" style={{ marginTop: 14 }}>
           <RowSkeleton count={4} variant="plain" />
         </div>
+      )}
+
+      {searching && staffQuery.isError && (
+        <EmptyState
+          title="Couldn't search staff"
+          text="This is a problem reaching the server, not an empty result. Try again."
+        />
       )}
 
       {searching && staffQuery.isSuccess && rows.length === 0 && (

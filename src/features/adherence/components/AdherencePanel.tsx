@@ -74,6 +74,16 @@ export function AdherencePanel({
         <CardBody>
           {plan.isPending || base.isPending ? (
             <RowSkeleton count={2} variant="plain" />
+          ) : plan.isError ? (
+            // Not "no medicines": her care plan simply did not load.
+            <EmptyState
+              title="Could not load her care plan's medicines"
+              text={
+                plan.error instanceof Error
+                  ? plan.error.message
+                  : "Try again in a moment."
+              }
+            />
           ) : base.isError ? (
             <EmptyState
               title="Could not load the reminders"

@@ -184,3 +184,31 @@ describe("who reaches the reports page, and what they see", () => {
     ).toBe("true");
   });
 });
+
+describe("a report whose numbers could not be loaded", () => {
+  it("says the alerts could not be loaded, never 0 live and 0 unacknowledged", async () => {
+    stubNgoApi({
+      [LOCATIONS]: { body: page([loc("loc1", "Main Branch", null)]) },
+      [EXEC]: { body: EXECUTIVE },
+      "GET /api/alerts/": { status: 500, body: { detail: "Server error." } },
+    });
+    show("hospital_admin", "admin1", true);
+    fireEvent.click(
+      await screen.findByRole("tab", { name: "Alerts & Escalation" })
+    );
+    expect(await screen.findByText("Alerts could not be loaded")).toBeTruthy();
+  });
+
+  it("says the care team could not be loaded, never a team of nobody", async () => {
+    stubNgoApi({
+      [LOCATIONS]: { body: page([loc("loc1", "Main Branch", null)]) },
+      [EXEC]: { body: EXECUTIVE },
+      "GET /api/staff/": { status: 500, body: { detail: "Server error." } },
+    });
+    show("hospital_admin", "admin1", true);
+    fireEvent.click(await screen.findByRole("tab", { name: "Care Team" }));
+    expect(
+      await screen.findByText("The care team could not be loaded")
+    ).toBeTruthy();
+  });
+});
