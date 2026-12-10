@@ -152,7 +152,10 @@ export function ExecutiveReport({ report }: { report: Report }) {
             />
             <p className="mc-risk-callout">
               <strong>{countText(cur.needing_attention)}</strong>
-              <span>need attention now (High and Medium)</span>
+              <span>
+                {cur.needing_attention === 1 ? "needs" : "need"} attention now
+                (High and Medium)
+              </span>
             </p>
           </div>
           <div className="mc-risk-period">

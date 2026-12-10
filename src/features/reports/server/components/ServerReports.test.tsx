@@ -54,6 +54,24 @@ describe("executive report", () => {
     ).toBeTruthy();
   });
 
+  it("says one pregnancy needs attention, not need", async () => {
+    stubNgoApi({
+      "GET /api/reports/executive/": {
+        body: {
+          ...EXECUTIVE,
+          risk: {
+            ...EXECUTIVE.risk,
+            current: { ...EXECUTIVE.risk.current, needing_attention: 1 },
+          },
+        },
+      },
+    });
+    pane("executive");
+    expect(
+      await screen.findByText(/needs attention now \(High and Medium\)/)
+    ).toBeTruthy();
+  });
+
   it("never turns an absent rate into zero", async () => {
     stubNgoApi({ "GET /api/reports/executive/": { body: EXECUTIVE } });
     pane("executive");
