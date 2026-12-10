@@ -34,8 +34,8 @@ const STATES = [
 ];
 
 const OWNERS = [
-  { value: "", label: "Anyone" },
-  { value: "me", label: "Mine" },
+  { value: "", label: "Assigned to anyone" },
+  { value: "me", label: "Assigned to me" },
   { value: "none", label: "Unassigned" },
 ];
 
@@ -127,7 +127,13 @@ export default function SupportQueuePage() {
       <Notifications />
 
       <div
-        style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 10 }}
+        style={{
+          display: "flex",
+          gap: 10,
+          flexWrap: "wrap",
+          alignItems: "center",
+          marginBottom: 16,
+        }}
       >
         {STATES.map((s) => (
           <TagChip
@@ -137,24 +143,19 @@ export default function SupportQueuePage() {
             onClick={() => reset(setStatus)(s.value)}
           />
         ))}
-      </div>
-      <div
-        style={{
-          display: "flex",
-          gap: 10,
-          flexWrap: "wrap",
-          alignItems: "center",
-          marginBottom: 16,
-        }}
-      >
-        {OWNERS.map((o) => (
-          <TagChip
-            key={o.label}
-            label={o.label}
-            active={owner === o.value}
-            onClick={() => reset(setOwner)(o.value)}
-          />
-        ))}
+        <select
+          className="mc-input"
+          style={{ width: "auto" }}
+          aria-label="Filter by who it is assigned to"
+          value={owner}
+          onChange={(e) => reset(setOwner)(e.target.value)}
+        >
+          {OWNERS.map((o) => (
+            <option key={o.label} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
         <select
           className="mc-input"
           style={{ width: "auto" }}
@@ -186,7 +187,7 @@ export default function SupportQueuePage() {
         <input
           type="search"
           className="mc-input"
-          style={{ maxWidth: 300 }}
+          style={{ flex: "1 1 200px", minWidth: 200, maxWidth: 320 }}
           placeholder="Reference, subject or hospital"
           aria-label="Search requests"
           value={search}

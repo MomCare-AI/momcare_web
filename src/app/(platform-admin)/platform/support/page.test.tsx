@@ -68,9 +68,10 @@ describe("support queue", () => {
     const lastAsk = () =>
       calls.filter((c) => c.pathname.endsWith("/support/tickets/")).at(-1)!;
 
-    fireEvent.click(screen.getByRole("button", { name: "Mine" }));
+    const owner = screen.getByLabelText("Filter by who it is assigned to");
+    fireEvent.change(owner, { target: { value: "me" } });
     await waitFor(() => expect(lastAsk().search.get("assigned_to")).toBe("me"));
-    fireEvent.click(screen.getByRole("button", { name: "Unassigned" }));
+    fireEvent.change(owner, { target: { value: "none" } });
     await waitFor(() =>
       expect(lastAsk().search.get("assigned_to")).toBe("none")
     );
