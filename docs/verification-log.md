@@ -88,6 +88,19 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
   it. 741 tests over vitals, AI, labs, nutrition, reminders, reports, query counts pass. SEEN live after deploy: snapshot shows
   glucose 104, Hb 11.2. NOT YET SEEN: the summary text, which is only rewritten by the 4-hourly refresh sweep (no regenerate endpoint
   by design); the 9:59 PM summary was written under the old rule.
+- SEEN live (sweep, signed in): 14 portal pages + every patient-record section: no failed API call except the birth record's
+  designed 404 ("none yet"); no undefined/NaN/Invalid Date/[object Object] text.
+- FOUND live + fixed: the hospital is in Pakistan but its time zone was UTC (the default; the field was free text nobody filled),
+  so report readings showed 2 PM instead of 09:00 and every clinic-time rule ran 5 h early. Backend `3ff7d38`: a new hospital gets
+  its country's zone when the country has one (IANA zone.tab via tzdata; US etc. stay UTC); test fails without it. Frontend
+  `1755034` + `127fb14`: hospital and branch zones are a dropdown (419 zones) with "Time there now" under it. SEEN live: both forms
+  show the dropdown (opened and cancelled, nothing saved). Existing hospitals NOT changed (this one is still UTC: its admin's call).
+- FOUND + fixed: adding a branch with the time zone box left empty failed (server: "may not be blank"; portal: only "Could not add
+  this location."). Backend `b941a3e`: blank = not given, the branch takes the hospital's zone; frontend `127fb14`: the form starts
+  at the hospital's zone and a refusal names its field. Tests fail without each half. NOT DONE live: creating a branch (would add
+  a real record).
+- NOT FIXED (needs a clinical decision): the display category applies ADA _fasting_ cut-offs to every glucose, so a random 104 reads
+  "Prediabetes" (`momcare_model/clinical_categories.glucose_category` ignores `glucose_context`).
 - TESTED: backend full suite on `main` 10 Dec: 3795 passed, 1 skipped (37 min). ruff, lint-imports, mypy clean; tsc clean; eslint 6
   known warnings. A frontend commit run beside it failed with 13 vitest workers that never started (no test failed); re-run alone passed.
 - READ (Railway logs, all four services): no errors. Workers warn that Celery runs as root; changing the container user was left
