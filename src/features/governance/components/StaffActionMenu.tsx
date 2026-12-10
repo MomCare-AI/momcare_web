@@ -54,6 +54,17 @@ export function StaffActionMenu({ member }: Props) {
           />
         )}
       </ActionMenu>
+      {reactivateStaff.isError && (
+        <p
+          role="alert"
+          className="mc-alert mc-alert-error"
+          style={{ marginTop: 8 }}
+        >
+          {reactivateStaff.error instanceof Error
+            ? reactivateStaff.error.message
+            : "Could not reactivate this person."}
+        </p>
+      )}
 
       <EditStaffModal
         open={showEdit}

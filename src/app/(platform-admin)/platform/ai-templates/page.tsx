@@ -118,6 +118,16 @@ export default function PlatformAISummaryTemplatesPage() {
           </CardBody>
         )}
 
+        {activate.isError && (
+          <CardBody>
+            <p role="alert" className="mc-alert mc-alert-error">
+              {activate.error instanceof Error
+                ? activate.error.message
+                : "Could not activate this template."}
+            </p>
+          </CardBody>
+        )}
+
         {templatesQuery.isSuccess &&
           (templates.length === 0 ? (
             <CardBody>

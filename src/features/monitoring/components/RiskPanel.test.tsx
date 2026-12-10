@@ -132,6 +132,22 @@ describe("RiskPanel", () => {
     expect(screen.queryByText("Low")).toBeNull();
   });
 
+  it("says so when a re-score is refused, instead of nothing", () => {
+    stubMutations();
+    mockedUseReassessRisk.mockReturnValue({
+      mutate: vi.fn(),
+      isPending: false,
+      isError: true,
+      error: new Error("No reading to score yet."),
+    } as unknown as ReturnType<typeof useReassessRisk>);
+    history({ current: assessment() });
+
+    render(<RiskPanel pregnancyId="preg1" />);
+    expect(screen.getByRole("alert").textContent).toBe(
+      "No reading to score yet."
+    );
+  });
+
   it("never invents a level when nobody has been assessed yet", () => {
     stubMutations();
     history({ current: null, history: [] });

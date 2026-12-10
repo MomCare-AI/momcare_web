@@ -63,3 +63,25 @@ describe("the position item in a site's menu", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });
+
+describe("reactivating a closed site", () => {
+  it("shows the server's reason when it is refused, instead of nothing", async () => {
+    stubNgoApi({
+      "POST /api/locations/l1/reactivate/": {
+        status: 400,
+        body: { detail: "This hospital is suspended." },
+      },
+    });
+    renderWithClient(
+      <LocationActionMenu
+        location={{ ...SITE, is_active: false }}
+        isHospitalAdmin
+      />
+    );
+    open();
+    fireEvent.click(screen.getByRole("menuitem", { name: /Reactivate/ }));
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "This hospital is suspended."
+    );
+  });
+});

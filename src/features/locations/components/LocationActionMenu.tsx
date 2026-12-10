@@ -63,6 +63,17 @@ export function LocationActionMenu({ location, isHospitalAdmin }: Props) {
           )
         )}
       </ActionMenu>
+      {reactivateLocation.isError && (
+        <p
+          role="alert"
+          className="mc-alert mc-alert-error"
+          style={{ marginTop: 8 }}
+        >
+          {reactivateLocation.error instanceof Error
+            ? reactivateLocation.error.message
+            : "Could not reactivate this location."}
+        </p>
+      )}
 
       <EditLocationModal
         open={showEdit}

@@ -89,6 +89,17 @@ export function RiskPanel({ pregnancyId, canVerify = true }: Props) {
         </div>
       </div>
 
+      {reassess.isError && (
+        <p
+          role="alert"
+          className="mc-alert mc-alert-error"
+          style={{ margin: "0 0 10px" }}
+        >
+          {reassess.error instanceof Error
+            ? reassess.error.message
+            : "Could not re-score this reading."}
+        </p>
+      )}
       {risk.isPending ? (
         <div className="mc-empty">Loading assessment…</div>
       ) : risk.isError ? (
