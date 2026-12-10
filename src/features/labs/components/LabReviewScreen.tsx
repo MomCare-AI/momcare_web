@@ -14,6 +14,7 @@ import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 import { useLabReview, useRejectLab, useSaveLab, useVerifyLab } from "../hooks";
 import type { LabReviewDetail, ReviewResult } from "../types";
 import { UploadModal } from "./PatientLabsPanel";
+import { ReadingReport } from "./ReadingReport";
 import {
   ANALYTES,
   analyteLabel,
@@ -152,6 +153,7 @@ function Editor({
   const [notice, setNotice] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<LabReviewDetail | null>(null);
   const [rejected, setRejected] = useState(false);
+  const [typing, setTyping] = useState(false);
 
   const perRow = rowErrors(fields);
   const busy = save.isPending || verify.isPending;
@@ -235,6 +237,29 @@ function Editor({
     );
   }
 
+  // While the reader has it and nothing is filled in yet: the reading animation, not an empty
+  // form (seen 10 Dec 2026). A report waiting too long shows the form with its warning instead.
+  if (reading?.tone === "info" && rows.length === 0 && !typing) {
+    return (
+      <Card>
+        <CardHeader>
+          <div>
+            <h2 className="mc-card-title">What the report says</h2>
+            <p className="mc-card-sub">
+              The values fill in here as soon as the report is read.
+            </p>
+          </div>
+        </CardHeader>
+        <CardBody>
+          <ReadingReport
+            text={reading.text}
+            onTypeInstead={canDecide ? () => setTyping(true) : undefined}
+          />
+        </CardBody>
+      </Card>
+    );
+  }
+
   return (
     <Card>
       <CardHeader>
@@ -285,15 +310,24 @@ function Editor({
           )}
         </div>
 
+        {rows.length > 0 && (
+          <div className="mc-lab-cols" aria-hidden>
+            <span>Value</span>
+            <span>Unit</span>
+            <span style={{ gridColumn: "3 / 6" }}>Reference range</span>
+          </div>
+        )}
         <div className="mc-rows">
           {rows.map((r, i) => (
-            <div
-              key={`${r.analyte}-${i}`}
-              className="mc-row"
-              style={{ alignItems: "flex-start" }}
-            >
-              <div className="mc-row-main">
-                <div className="mc-row-title">{analyteLabel(r.analyte)}</div>
+            <div key={`${r.analyte}-${i}`} className="mc-lab-row">
+              <div>
+                <span className="mc-row-title">{analyteLabel(r.analyte)}</span>
+                {r.original_value ? (
+                  <span className="mc-lab-printed">
+                    printed as {r.original_value} {r.original_unit ?? ""}
+                    {r.reference_text ? ` · range ${r.reference_text}` : ""}
+                  </span>
+                ) : null}
                 {r.needs_attention && (
                   <div
                     className="mc-row-meta"
@@ -303,96 +337,76 @@ function Editor({
                     {r.note ? `: ${r.note}` : ": the reading was not certain"}.
                   </div>
                 )}
-                {r.original_value ? (
-                  <div className="mc-row-meta">
-                    Printed as {r.original_value} {r.original_unit ?? ""}
-                    {r.reference_text ? ` · range ${r.reference_text}` : ""}
-                  </div>
-                ) : null}
-                <div
-                  style={{
-                    display: "flex",
-                    gap: 10,
-                    flexWrap: "wrap",
-                    marginTop: 8,
-                  }}
+              </div>
+              {canDecide ? (
+                <button
+                  type="button"
+                  className="mc-lab-remove"
+                  aria-label={`Remove ${analyteLabel(r.analyte)}`}
+                  title="Remove"
+                  onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}
                 >
-                  <div>
-                    <label className="mc-label" htmlFor={`lab-v-${i}`}>
-                      Value
-                    </label>
-                    <input
-                      id={`lab-v-${i}`}
-                      className="mc-input"
-                      style={{ width: 110 }}
-                      inputMode="decimal"
-                      value={r.value ?? ""}
-                      disabled={!canDecide}
-                      onChange={(e) => patch(i, { value: e.target.value })}
-                    />
-                  </div>
-                  <div>
-                    <label className="mc-label" htmlFor={`lab-u-${i}`}>
-                      Unit
-                    </label>
-                    <input
-                      id={`lab-u-${i}`}
-                      className="mc-input"
-                      style={{ width: 110 }}
-                      value={r.unit ?? ""}
-                      disabled={!canDecide}
-                      onChange={(e) => patch(i, { unit: e.target.value })}
-                    />
-                  </div>
-                  <div>
-                    <label className="mc-label" htmlFor={`lab-lo-${i}`}>
-                      Range from
-                    </label>
-                    <input
-                      id={`lab-lo-${i}`}
-                      className="mc-input"
-                      style={{ width: 90 }}
-                      inputMode="decimal"
-                      value={r.reference_low ?? ""}
-                      disabled={!canDecide}
-                      onChange={(e) =>
-                        patch(i, { reference_low: e.target.value })
-                      }
-                    />
-                  </div>
-                  <div>
-                    <label className="mc-label" htmlFor={`lab-hi-${i}`}>
-                      to
-                    </label>
-                    <input
-                      id={`lab-hi-${i}`}
-                      className="mc-input"
-                      style={{ width: 90 }}
-                      inputMode="decimal"
-                      value={r.reference_high ?? ""}
-                      disabled={!canDecide}
-                      onChange={(e) =>
-                        patch(i, { reference_high: e.target.value })
-                      }
-                    />
-                  </div>
-                </div>
-                {perRow[i] &&
-                  Object.entries(perRow[i]).map(([field, msg]) => (
+                  ×
+                </button>
+              ) : (
+                <span />
+              )}
+              <div className="mc-lab-inputs">
+                <label className="mc-sr-only" htmlFor={`lab-v-${i}`}>
+                  Value
+                </label>
+                <input
+                  id={`lab-v-${i}`}
+                  className="mc-input"
+                  inputMode="decimal"
+                  value={r.value ?? ""}
+                  disabled={!canDecide}
+                  onChange={(e) => patch(i, { value: e.target.value })}
+                />
+                <label className="mc-sr-only" htmlFor={`lab-u-${i}`}>
+                  Unit
+                </label>
+                <input
+                  id={`lab-u-${i}`}
+                  className="mc-input"
+                  value={r.unit ?? ""}
+                  disabled={!canDecide}
+                  onChange={(e) => patch(i, { unit: e.target.value })}
+                />
+                <label className="mc-sr-only" htmlFor={`lab-lo-${i}`}>
+                  Range from
+                </label>
+                <input
+                  id={`lab-lo-${i}`}
+                  className="mc-input"
+                  inputMode="decimal"
+                  value={r.reference_low ?? ""}
+                  disabled={!canDecide}
+                  onChange={(e) => patch(i, { reference_low: e.target.value })}
+                />
+                <span className="mc-lab-dash" aria-hidden>
+                  –
+                </span>
+                <label className="mc-sr-only" htmlFor={`lab-hi-${i}`}>
+                  to
+                </label>
+                <input
+                  id={`lab-hi-${i}`}
+                  className="mc-input"
+                  inputMode="decimal"
+                  value={r.reference_high ?? ""}
+                  disabled={!canDecide}
+                  onChange={(e) => patch(i, { reference_high: e.target.value })}
+                />
+              </div>
+              {perRow[i] && (
+                <div style={{ gridColumn: "1 / -1" }}>
+                  {Object.entries(perRow[i]).map(([field, msg]) => (
                     <span key={field} className="mc-field-error" role="alert">
                       {msg}
                     </span>
                   ))}
-              </div>
-              {canDecide && (
-                <button
-                  type="button"
-                  className="mc-btn-ghost mc-btn-sm"
-                  aria-label={`Remove ${analyteLabel(r.analyte)}`}
-                  onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}
-                >
-                  Remove
-                </button>
+                </div>
               )}
             </div>
           ))}

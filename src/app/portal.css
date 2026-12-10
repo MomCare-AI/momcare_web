@@ -4212,3 +4212,244 @@ a.mc-kpi:hover,
   border: 1px solid var(--c-border-soft);
   border-radius: 10px;
 }
+
+/* ── Lab report: reading in progress (10 Dec 2026) ───────────────────────
+   A page with a scan line, values filling in beside it, a heartbeat under
+   them. Stills under prefers-reduced-motion (the Motion rule above). */
+.mc-reading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  padding: 18px 8px 8px;
+}
+.mc-reading-stage {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.mc-reading-page {
+  position: relative;
+  width: 108px;
+  height: 140px;
+  padding: 14px 12px;
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+  background: var(--c-card);
+  box-shadow: 0 10px 24px rgba(70, 98, 232, 0.12);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.mc-reading-head {
+  height: 14px;
+  border-radius: 4px;
+  background: var(--c-teal);
+  opacity: 0.85;
+}
+.mc-reading-line {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--c-surface-subtle);
+}
+.mc-reading-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 26px;
+  background: linear-gradient(
+    180deg,
+    rgba(76, 201, 240, 0) 0%,
+    rgba(76, 201, 240, 0.35) 70%,
+    var(--c-teal-soft) 100%
+  );
+  border-bottom: 2px solid var(--c-teal);
+  animation: mcScan 2.2s ease-in-out infinite;
+}
+@keyframes mcScan {
+  0% {
+    transform: translateY(-26px);
+  }
+  50% {
+    transform: translateY(140px);
+  }
+  100% {
+    transform: translateY(-26px);
+  }
+}
+.mc-reading-fields {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+.mc-reading-field {
+  display: grid;
+  grid-template-columns: 10px 104px 46px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--c-body);
+  opacity: 0.35;
+  animation: mcFieldIn 4.4s ease-in-out infinite;
+}
+.mc-reading-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-coral);
+}
+.mc-reading-name {
+  white-space: nowrap;
+  font-weight: 600;
+}
+.mc-reading-value {
+  height: 10px;
+  border-radius: 5px;
+  background: linear-gradient(
+    90deg,
+    var(--c-teal-wash) 0%,
+    var(--c-teal-soft) 50%,
+    var(--c-teal-wash) 100%
+  );
+  background-size: 200% 100%;
+  animation: mcShimmer 1.4s linear infinite;
+}
+@keyframes mcFieldIn {
+  0%,
+  8% {
+    opacity: 0.35;
+    transform: translateX(-4px);
+  }
+  20%,
+  80% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  100% {
+    opacity: 0.35;
+  }
+}
+@keyframes mcShimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+.mc-reading-pulse {
+  width: 220px;
+  height: 28px;
+  margin-top: 6px;
+}
+.mc-reading-pulse path {
+  fill: none;
+  stroke: var(--c-coral);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 280;
+  animation: mcPulse 2.2s linear infinite;
+}
+@keyframes mcPulse {
+  from {
+    stroke-dashoffset: 280;
+  }
+  to {
+    stroke-dashoffset: -280;
+  }
+}
+.mc-reading-step {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.mc-reading-text {
+  margin: 0;
+  max-width: 380px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--c-faint);
+}
+
+/* ── Lab report: one compact row per result (10 Dec 2026: six lines each
+   made a 13-test report a very long page). Name + printed figure on one line,
+   the four inputs on the next, labels once in a header. */
+.mc-lab-cols,
+.mc-lab-inputs {
+  display: grid;
+  grid-template-columns: 84px 104px 64px 10px 64px;
+  gap: 8px;
+  align-items: center;
+}
+.mc-lab-cols {
+  padding: 0 20px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-faint);
+  border-bottom: 1px solid var(--c-border-soft);
+}
+.mc-lab-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 10px;
+  row-gap: 6px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--c-border-soft);
+}
+.mc-lab-row:last-child {
+  border-bottom: none;
+}
+.mc-lab-row .mc-row-title {
+  display: inline;
+}
+.mc-lab-printed {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--c-faint);
+}
+.mc-lab-row .mc-lab-inputs {
+  grid-column: 1 / -1;
+}
+.mc-lab-row .mc-input {
+  padding: 6px 9px;
+  font-size: 13.5px;
+}
+.mc-lab-dash {
+  text-align: center;
+  color: var(--c-faint);
+}
+.mc-lab-remove {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--c-faint);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.mc-lab-remove:hover {
+  background: var(--c-high-soft);
+  color: var(--c-high-text);
+}
+.mc-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}

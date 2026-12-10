@@ -67,7 +67,7 @@ describe("reviewing a report", () => {
     expect(
       screen.getByText(/Check this one: unit not read; assumed mmol\/L\./)
     ).toBeTruthy();
-    expect(screen.getByText(/Printed as 5.2 mmol\/L/)).toBeTruthy();
+    expect(screen.getByText(/printed as 5.2 mmol\/L/i)).toBeTruthy();
     expect(screen.queryByText(/does not match/)).toBeNull();
   });
 
