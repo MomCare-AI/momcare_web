@@ -48,6 +48,7 @@ import type { BranchOption } from "@/features/reports/server/components/PeriodBa
 import { usePortal } from "../portal";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { TabActions, TabActionsSlot } from "@/shared/ui/TabActions";
+import { todayInput } from "@/shared/lib/inputDates";
 
 // Tinted KPI-tile backgrounds, matching the reference platform's own
 // colored stat cards — light enough to keep dark text readable, distinct
@@ -58,7 +59,7 @@ const TINT_AMBER = "#fdf1e0";
 
 /** Today's date as YYYYMMDD, for a filename that sorts and doesn't collide. */
 function exportDateStamp(): string {
-  return new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  return todayInput().replace(/-/g, "");
 }
 
 function ExportButton<T>({

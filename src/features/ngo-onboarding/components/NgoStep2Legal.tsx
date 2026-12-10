@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import { legalSchema, type LegalData } from "../schemas";
 import { REGISTRATION_AUTHORITIES, REGISTRATION_TYPES } from "../types";
+import { todayInput } from "@/shared/lib/inputDates";
 
 interface Props {
   defaultValues?: Partial<LegalData>;
@@ -24,7 +25,7 @@ export default function NgoStep2Legal({ defaultValues, onSubmit }: Props) {
     defaultValues: { expiryDate: "", ntn: "", ...defaultValues },
   });
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInput();
 
   return (
     <div>

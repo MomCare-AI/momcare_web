@@ -69,7 +69,7 @@ export function StaffCredentialsPanel({
         })
       : null,
     since:
-      practicingSince && practicingSince > new Date().toISOString().slice(0, 10)
+      practicingSince && practicingSince > todayInput()
         ? "Practising since cannot be in the future."
         : practicingSince && practicingSince < "1950-01-01"
           ? "Practising since is not a believable date."

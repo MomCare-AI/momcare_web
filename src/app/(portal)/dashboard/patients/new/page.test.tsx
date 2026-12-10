@@ -249,7 +249,11 @@ describe("EnrolPatientPage", () => {
     fireEvent.click(screen.getByRole("button", { name: /Enrol patient/ }));
 
     await vi.waitFor(() => expect(mutateAsync).toHaveBeenCalled());
-    const today = new Date().toISOString().slice(0, 10);
+    // The hospital's own calendar, not UTC's: before 5 AM in Pakistan the UTC
+    // date is still yesterday, and her consent was stored a day early (11 Dec 2026).
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     expect(mutateAsync.mock.calls[0][0].consent_date).toBe(today);
   });
 

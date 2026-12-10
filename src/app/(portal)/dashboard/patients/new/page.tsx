@@ -82,8 +82,10 @@ function gestationalAge(edd: string): string | null {
   return `${Math.floor(daysElapsed / 7)}w ${daysElapsed % 7}d`;
 }
 
+// Her consent is dated on the hospital's own calendar: the UTC date is still
+// yesterday in Pakistan until 5 AM (found 11 Dec 2026).
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  return todayInput();
 }
 
 type FormState = {
