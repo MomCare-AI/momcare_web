@@ -43,6 +43,21 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 21. Text caps live, secondary provider, console sweep, 11 Dec (night)
+
+- SEEN live (`30751bd`): band model search and model name boxes stop at 100. All 188 single-line boxes carry their server field's
+  limit (5 read-only boxes left); 209 test files passed on the commit.
+- TESTED: no patient could be linked to a secondary provider. `SecondaryProviderEditor` was taken off Overview in `4543b5c`
+  ("clutter") and rendered nowhere since, so every provider's patient count stayed 0. Now its own component under the Care team
+  card on the Pregnancy tab (shown with or without an open pregnancy); 2 new tests.
+- SEEN live, console: all 22 pages' API requests answered 2xx (overview, organizations, users, closures, deactivations, support,
+  activity, security, events, IP rules, compliance, retention, features, billing, plans, usage, AI usage, announcements, content,
+  system, account, band models).
+- SEEN live, System page: "OCR worker: Not configured" -- READ: its heartbeat is opt-in (`MOMCARE_OCR_HEARTBEAT`), off in
+  production; the ocr-worker itself runs (read Mariam's report). "9 emails failed in the last 24 h": the row keeps only a generic
+  reason; the worker and web logs in reach hold no error line (older than the log window). NOT DONE: reading the failed rows on
+  production (a read-only query through `railway ssh` was refused by the permission check; needs the owner's OK).
+
 ### 20. Input validation audit, all three portals, 10-11 Dec
 
 Findings and the full list: `docs/validation-audit-2026-12-11.md`.
