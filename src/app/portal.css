@@ -2081,15 +2081,18 @@ select.mc-input {
   display: none;
 }
 /* A tab row with the current tab's actions (Export CSV) at its right end. */
+/* On a narrow screen the actions wrap onto their own line, right-aligned, instead of
+   squeezing the tabs: the tabs ask for 320px before the row wraps. */
 .mc-tabs-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  column-gap: 12px;
   border-bottom: 1px solid var(--c-border);
   margin-bottom: 20px;
 }
 .mc-tabs-bar > .mc-tabs {
-  flex: 1;
+  flex: 1 1 320px;
   min-width: 0;
   align-self: stretch;
   border-bottom: none;
@@ -2097,9 +2100,13 @@ select.mc-input {
 }
 .mc-tabs-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
   flex-shrink: 0;
-  padding-bottom: 4px;
+  max-width: 100%;
+  margin-left: auto;
+  padding: 4px 0;
 }
 .mc-tabs-actions:empty {
   display: none;
@@ -2128,6 +2135,7 @@ select.mc-input {
   box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
 }
 .mc-tabs-actions .mc-input {
+  width: auto;
   min-width: 150px;
 }
 .mc-tab {
