@@ -46,7 +46,7 @@ export function ReviewRow({ r }: { r: LabReviewRow }) {
             formatDateTime(r.created_at),
             r.status === "pending" ? readingState(r.extraction_status) : null,
             r.status === "rejected" && r.reject_reason
-              ? `Reason: ${r.reject_reason}`
+              ? `${r.auto_check ? "Sent back automatically" : "Reason"}: ${r.reject_reason}`
               : null,
             r.status !== "pending" && r.reviewed_by
               ? `by ${r.reviewed_by.name}`

@@ -29,6 +29,10 @@ export interface LabReviewRow {
   reviewed_by: PersonRef | null;
   reviewed_at: string | null;
   reject_reason: string;
+  /** Set when the automatic checks after reading sent the report back (no clinician involved). */
+  auto_check: "" | "unreadable" | "no_results" | "name_mismatch";
+  /** Null until the checks after reading have run; the review page keeps refreshing until then. */
+  checked_at: string | null;
   created_at: string;
 }
 
@@ -119,6 +123,8 @@ export interface VerifiedReading {
 export interface LabReviewDetail extends LabReviewRow {
   fields: ReviewFields;
   name_on_report: string | null;
+  /** The server's comparison of the report's name with hers. */
+  name_check: "match" | "mismatch" | "unclear" | "not_found";
   extraction: ExtractionInfo | null;
   edited_by: PersonRef | null;
   edited_at: string | null;

@@ -21,7 +21,7 @@ import { ReviewRow } from "./LabQueue";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
 
-function UploadModal({
+export function UploadModal({
   patientId,
   onClose,
 }: {

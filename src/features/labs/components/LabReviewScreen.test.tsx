@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   renderWithClient,
@@ -9,7 +9,9 @@ import { stubNgoApi } from "@/features/ngo/testing/stubNgoApi";
 
 import { DETAIL, RESULT } from "../testing/labs";
 import type { LabReviewDetail } from "../types";
-import { LabReviewScreen, nameLooksDifferent } from "./LabReviewScreen";
+import { LabReviewScreen, nameNotice } from "./LabReviewScreen";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 resetNgoTestState();
 
@@ -22,11 +24,23 @@ const show = (detail: LabReviewDetail = DETAIL, canDecide = true) =>
   renderWithClient(<LabReviewScreen id="r1" canDecide={canDecide} />);
 
 describe("name check", () => {
-  it("flags a report whose name shares no word with hers", () => {
-    expect(nameLooksDifferent("Ayesha Bibi", "Sana Malik")).toBe(true);
-    expect(nameLooksDifferent("Ayesha Bibi", "Mrs. Ayesha")).toBe(false);
-    expect(nameLooksDifferent("Ayesha Bibi", null)).toBe(false);
-    expect(nameLooksDifferent("Ayesha Bibi", "")).toBe(false);
+  it("speaks only while the report waits, and only when the name needs a look", () => {
+    expect(nameNotice(DETAIL)).toBeNull();
+    expect(
+      nameNotice({ ...DETAIL, name_check: "unclear", name_on_report: "S?na" })
+        ?.text
+    ).toMatch(/could not be read with confidence/);
+    expect(
+      nameNotice({ ...DETAIL, name_check: "not_found", name_on_report: null })
+        ?.text
+    ).toMatch(/No patient name was found/);
+    // Before the checks have run, or once decided, there is nothing to say.
+    expect(
+      nameNotice({ ...DETAIL, name_check: "not_found", checked_at: null })
+    ).toBeNull();
+    expect(
+      nameNotice({ ...DETAIL, name_check: "mismatch", status: "rejected" })
+    ).toBeNull();
   });
 });
 
@@ -60,7 +74,13 @@ describe("reviewing a report", () => {
 
   it("warns when the name on the report is not hers", async () => {
     stubNgoApi({
-      [GET]: { body: { ...DETAIL, name_on_report: "Sana Malik" } },
+      [GET]: {
+        body: {
+          ...DETAIL,
+          name_on_report: "Sana Malik",
+          name_check: "mismatch",
+        },
+      },
     });
     show();
     expect(
@@ -68,6 +88,31 @@ describe("reviewing a report", () => {
         /The name on the report \(Sana Malik\) does not match Ayesha Bibi/
       )
     ).toBeTruthy();
+  });
+
+  it("explains a report the checks sent back, and offers a new upload", async () => {
+    stubNgoApi({
+      [GET]: {
+        body: {
+          ...DETAIL,
+          status: "rejected",
+          auto_check: "name_mismatch",
+          reviewed_at: "2026-12-07T09:01:00Z",
+          reject_reason:
+            "The name on this report (Sana Malik) is not your name. Please upload your own report.",
+        },
+      },
+    });
+    show();
+    expect(await screen.findByText("Sent back automatically")).toBeTruthy();
+    expect(screen.getByText(/is not your name/)).toBeTruthy();
+    expect(
+      screen.getByText(/asked in her app to upload it again/)
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Upload a new report" })
+    );
+    expect(await screen.findByText("Upload a lab report")).toBeTruthy();
   });
 
   it("links a PDF instead of drawing it", async () => {

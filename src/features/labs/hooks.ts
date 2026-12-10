@@ -15,14 +15,19 @@ export const useLabReviews = (f: ReviewFilters) =>
     retry: false,
   });
 
-/** While the OCR worker still has the report, ask again every few seconds so the values appear by themselves. */
+/** While the OCR worker still has the report, or its checks have not run yet, ask again every few seconds so
+ * the values (or the reason it was sent back) appear by themselves. */
 export const useLabReview = (id: string) =>
   useQuery({
     queryKey: [...KEY, "review", id],
     queryFn: () => labsApi.review(id),
     retry: false,
-    refetchInterval: (q) =>
-      isReading(q.state.data?.extraction_status ?? null) ? 3000 : false,
+    refetchInterval: (q) => {
+      const d = q.state.data;
+      if (!d) return false;
+      const unchecked = d.status === "pending" && !d.checked_at;
+      return isReading(d.extraction_status) || unchecked ? 3000 : false;
+    },
   });
 
 export const useLabResults = (patient: string, analyte: string, page: number) =>

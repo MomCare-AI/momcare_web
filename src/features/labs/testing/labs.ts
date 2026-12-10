@@ -21,6 +21,8 @@ export const ROW: LabReviewRow = {
   reviewed_by: null,
   reviewed_at: null,
   reject_reason: "",
+  auto_check: "",
+  checked_at: "2026-12-07T09:01:00Z",
   created_at: "2026-12-07T09:00:00Z",
 };
 
@@ -60,6 +62,7 @@ export const DETAIL: LabReviewDetail = {
     patient_name: { value: "Ayesha Bibi" },
   },
   name_on_report: "Ayesha Bibi",
+  name_check: "match",
   extraction: {
     id: "x1",
     status: "ready",

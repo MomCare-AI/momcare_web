@@ -13,6 +13,7 @@ import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
 import { useLabReview, useRejectLab, useSaveLab, useVerifyLab } from "../hooks";
 import type { LabReviewDetail, ReviewResult } from "../types";
+import { UploadModal } from "./PatientLabsPanel";
 import {
   ANALYTES,
   analyteLabel,
@@ -27,23 +28,32 @@ import {
   toInput,
 } from "../words";
 
-const norm = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/[^a-z\s]/g, " ")
-    .split(/\s+/)
-    .filter(Boolean);
-
-/** Her name and the report's name share no word: worth a pause before verifying. */
-export const nameLooksDifferent = (
-  patient: string,
-  onReport: string | null
-): boolean => {
-  if (!onReport) return false;
-  const a = norm(patient);
-  const b = norm(onReport);
-  return a.length > 0 && b.length > 0 && !a.some((w) => b.includes(w));
-};
+/** While the report waits for a clinician: what the automatic name check found, when it needs a look. */
+export function nameNotice(
+  review: LabReviewDetail
+): { tone: string; text: string } | null {
+  if (review.status !== "pending" || !review.checked_at) return null;
+  const her = review.patient.full_name;
+  switch (review.name_check) {
+    case "mismatch":
+      return {
+        tone: "mc-alert-error",
+        text: `The name on the report (${review.name_on_report}) does not match ${her}. Make sure it is hers before you verify it.`,
+      };
+    case "unclear":
+      return {
+        tone: "mc-alert-notice",
+        text: `The name on the report (${review.name_on_report}) could not be read with confidence. Check that it is ${her}'s report before you verify it.`,
+      };
+    case "not_found":
+      return {
+        tone: "mc-alert-notice",
+        text: `No patient name was found on the report. Check that it is ${her}'s report before you verify it.`,
+      };
+    default:
+      return null;
+  }
+}
 
 function RejectModal({
   id,
@@ -503,6 +513,8 @@ function Editor({
 }
 
 function Decided({ review }: { review: LabReviewDetail }) {
+  const [uploading, setUploading] = useState(false);
+  const automatic = review.status === "rejected" && review.auto_check !== "";
   return (
     <Card>
       <CardHeader>
@@ -510,17 +522,48 @@ function Decided({ review }: { review: LabReviewDetail }) {
           <h2 className="mc-card-title">
             {review.status === "verified"
               ? "What was verified"
-              : "Why it was rejected"}
+              : automatic
+                ? "Sent back automatically"
+                : "Why it was rejected"}
           </h2>
           <p className="mc-card-sub">
-            {review.reviewed_by ? `${review.reviewed_by.name}, ` : ""}
+            {automatic
+              ? "Checked when the report was read, before any review. "
+              : review.reviewed_by
+                ? `${review.reviewed_by.name}, `
+                : ""}
             {formatDateTime(review.reviewed_at)}
           </p>
         </div>
       </CardHeader>
       <CardBody>
         {review.status === "rejected" ? (
-          <p>{review.reject_reason}</p>
+          <>
+            <p>{review.reject_reason}</p>
+            {automatic && (
+              <>
+                <p className="mc-hint">
+                  {review.source === "patient_app"
+                    ? "She has been asked in her app to upload it again. Nothing from this report was stored."
+                    : "Nothing from this report was stored."}
+                </p>
+                <button
+                  type="button"
+                  className="mc-btn"
+                  style={{ marginTop: 12 }}
+                  onClick={() => setUploading(true)}
+                >
+                  Upload a new report
+                </button>
+                {uploading && (
+                  <UploadModal
+                    patientId={review.patient.id}
+                    onClose={() => setUploading(false)}
+                  />
+                )}
+              </>
+            )}
+          </>
         ) : review.results.length === 0 ? (
           <p className="mc-hint">No results were stored.</p>
         ) : (
@@ -577,10 +620,7 @@ export function LabReviewScreen({
       />
     );
 
-  const mismatch = nameLooksDifferent(
-    data.patient.full_name,
-    data.name_on_report
-  );
+  const nameWarning = nameNotice(data);
   const file = data.file_link;
 
   return (
@@ -604,14 +644,13 @@ export function LabReviewScreen({
         </span>
       </div>
 
-      {mismatch && (
+      {nameWarning && (
         <div
-          className="mc-alert mc-alert-error"
+          className={`mc-alert ${nameWarning.tone}`}
           role="alert"
           style={{ marginBottom: 14 }}
         >
-          The name on the report ({data.name_on_report}) does not match{" "}
-          {data.patient.full_name}. Make sure it is hers before you verify it.
+          {nameWarning.text}
         </div>
       )}
 
