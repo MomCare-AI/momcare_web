@@ -43,6 +43,22 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 22. Dates, silent buttons and failed loads, 11 Dec (night, continued)
+
+- TESTED (`fac8668`): her consent date on the new-patient form came from the UTC calendar, so between midnight and 5 AM in
+  Pakistan it was stored as yesterday. The NGO registration date limit, staff practising-since check and report file name had
+  the same slip. All now use `todayInput()`. The consent test failed without the fix at 02:00 PKT.
+- TESTED (backend `cb0bc9a`): a lab report collected today, read before 5 AM PKT, was flagged "in the future". Now one day of
+  slack, as the server's other date rules. Worker and OCR worker redeployed.
+- TESTED (backend `c6bb3e5`): every production boot warned "uploads WILL BE LOST", while every file field stores in Postgres.
+  It now warns only when documents really go to disk.
+- TESTED (`33c72fa`): reactivating a staff member or branch, re-scoring risk and activating an AI template showed nothing when
+  refused. Each now shows the server's reason.
+- TESTED (`5697c70`, 212 test files passed): failed loads read as empty records or zero counts. Fixed on: Readings card, medicines card, Alerts page
+  ("Everything raised has been answered"), alerts and care-team reports, Quick Lookup tiles and searches, alert history.
+- READ: console billing/usage dates stay UTC on purpose. Branch-level "today" for her doses follows the branch time zone, which
+  for MomcareHospital is still UTC. NOT DONE: changing it (a live hospital setting, the owner's decision).
+
 ### 21. Text caps live, secondary provider, console sweep, 11 Dec (night)
 
 - SEEN live (`30751bd`): band model search and model name boxes stop at 100. All 188 single-line boxes carry their server field's
