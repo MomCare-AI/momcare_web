@@ -43,6 +43,25 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 18. Reports tab row, Risk card, booking patient list; OCR checks re-run, 10 Dec (evening)
+
+- TESTED (commit hook): `c412deb` passed the full portal suite, 203 files / 2506 tests. The first try failed 3 tests (two reports-page
+  tests still looked for the Branch field outside the new period button; `mc-peak` had no CSS rule); fixed, then passed. Pushed to `main`.
+- SEEN (live, 1600x900, momcare.solutions after Vercel served the new build): Clinical Overview has Export CSV at the right end of the tab
+  row; Executive report shows the period as one button "Last 6 months · All my branches" that opens the From/To/Branch/Apply panel and
+  closes on Escape; Alert response has the period button and "By who acknowledged" on the tab row. Risk card: "Right now" donut (6: High 3,
+  Medium 2, Low 1, Not assessed 0) with "5 need attention now", "In this period" tiles (21 assessments, 15 level changes, 2 safety net,
+  3 flagged) and the peak bar "Peaked High 5, Peaked Medium 0, Stayed Low 2".
+- SEEN (live): Book an appointment lists the active patients before anything is typed ("Active patients at every branch."). **Bug found:**
+  the page behind the dialog ("No appointments") showed through the scrolling list. Proven by giving the list a white background in the
+  page (text gone). Fixed in code (`.mc-pick-list`: own background + border); 177 tests pass; NOT DONE: not pushed, not seen live.
+- TESTED (live OCR, Fatima Ahmed, staff upload): blurry photo refused at once ("This photo is blurry..."); dark photo refused ("too dark");
+  a clear report printed for "Ayesha Siddiqui" read by the OCR worker and closed Rejected, "Sent back automatically", nothing stored;
+  a clear report for "Mrs. Fatima Ahmed" read as Hemoglobin 10.6 g/dL (11.5-15.5), **Fasting glucose** 92 mg/dL (70-100, timing from
+  "(Fasting)"), Platelets 245 (150-400), every row flagged "Check this one" (OCR confidence), left Waiting for review (review `50de1826`).
+- SEEN: the review page kept "Waiting to be read" after the worker had finished, until reloaded. The pane was hidden
+  (`visibilityState: hidden`), where the 3 s polling pauses; INFERRED not a portal bug, not checked with the pane visible.
+
 ### 17. Lab report checks: unclear photo refused, someone else's report sent back, 10 Dec (afternoon)
 
 Backend `15e1caf` (branch `feat/ocr-report-checks`, fast-forwarded to `main`; design `backend/docs/design/2026-12-10-lab-report-checks.md`),

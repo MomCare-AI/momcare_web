@@ -77,7 +77,7 @@ export function PatientSearch({
       <div
         role="list"
         aria-label={search ? "Matching patients" : "Patients"}
-        style={{ marginTop: 6, maxHeight: 260, overflowY: "auto" }}
+        className="mc-pick-list"
       >
         {rows.map((p) => (
           <button

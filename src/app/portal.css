@@ -4192,3 +4192,15 @@ a.mc-kpi:hover,
     padding-top: 18px;
   }
 }
+
+/* PatientSearch's list of patients. A scrolling box inside a dialog gets its
+   own compositing layer; without a background of its own the page behind the
+   dialog showed through it (seen live, 10 Dec 2026). */
+.mc-pick-list {
+  margin-top: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+  background: var(--c-card);
+  border: 1px solid var(--c-border-soft);
+  border-radius: 10px;
+}
