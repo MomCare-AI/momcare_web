@@ -53,13 +53,25 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 - SEEN: the portal signed out at 30 min with no real input (`/login?idle=1`); my scripted page work does not count as activity.
   READ `useIdleTimeout`: activity is shared across tabs through localStorage, so this is the intended rule, not a bug. A new tab
   then got 400 on refresh because the session had ended. Sign-in needs the owner's password: live checks stop until then.
-- TESTED: `HospitalWizard.test.tsx` "advances after a valid step" failed the full-suite commit hook twice in a row (15 s wait for
-  step 1's fields) while passing alone in 161 ms. SEEN live on /register: Back at 11-400 ms after Continue always brought step 1 back
-  with what was typed, so the wizard is fine; the jsdom fade starves under load. Fixed in the test (`MotionGlobalConfig.skipAnimations`).
+- TESTED: `HospitalWizard.test.tsx` "advances after a valid step" failed the full-suite commit hook three times (15 s wait for
+  step 1's fields) while passing alone in 161 ms. My first reading ("the wizard is fine, the jsdom fade starves under load") was
+  **wrong**, and skipping animations in the test did not help (third failure). The failure's DOM showed the counter "Step 1 of 4"
+  and the bar at 25% but **Step 2's form on screen and no Back button**: `AnimatePresence mode="wait"` kept the old step until an exit
+  fade that never finished. Not reproduced live (Back at 11-400 ms worked), but a slow device could hit it. Fixed in the product
+  (`RegistrationShell`: the new step replaces the old at once and fades in, no exit wait), test workaround removed; `d69e8fc`, full
+  suite 2509 passed. SEEN live after deploy: Back at 0-400 ms always step 1 with "Sara" kept, one step's content at a time; Continue
+  shows the step 2 form 3 ms later and its fade reaches opacity 1 (with the tab in front; a background tab pauses it).
 - TESTED: lint 26 -> 6 warnings. `x ?? []` feeding a useMemo now memoised (13 places); unused names removed; a test helper's
   ignored `detail` argument dropped (`LabReviewScreen.test.tsx`: the report always came from the stubbed API). Kept on purpose:
   `SecondaryProviderEditor` (commit `4543b5c` took it off Overview "in case they get a more deliberate home"), two unused `onBack`
   props, React Hook Form `watch()` notices. 169 tests over every touched area pass.
+- TESTED (backend `01856ea`, pushed, web + worker redeployed SUCCESS): a verified lab report always refreshes the AI summary
+  (`ai.services._from_verified_report`); band, manual and visit readings keep the Phase 2 debounce. New test fails with the check
+  switched off (fault injection). 986 tests over AI, Phase 2 jobs/query counts, labs, vitals, care plans pass. NOT DONE live (signed out).
+- TESTED (`d69e8fc`): verified lab values show as printed (`labNumber`: 245.00 -> 245, 10.60 -> 10.6; "<5" unchanged), on the review
+  page, the patient's lab panel and the trend list. NOT SEEN live (signed out).
+- READ: HANDOFF "live portal changes": `live_alerts` 409 is handled by the discharge button (the portal never PATCHes a pregnancy's
+  status); appointment `mode`/`join_window` are used.
 - READ (Railway logs, all four services): no errors. Workers warn that Celery runs as root; changing the container user was left
   alone (it could break file access on production unattended).
 
