@@ -77,6 +77,17 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
   drop below the tabs, right-aligned, the picker keeps its width, and the pair stacks only when one line is too narrow (no overflow at
   375/600/760/1100px). NOT SEEN on the live page (signed out).
 - TESTED (`790e6ce`): Risk card says "1 needs attention now" (was "1 need"); new test.
+- SEEN live (signed in, 10 Dec night): verified lab report shows 245 / 92 / 10.6 (no trailing zeros); Alert response tab at 375px:
+  controls under the tabs, right-aligned, no sideways scroll.
+- SEEN live: AI summary refresh after a verified report (`01856ea`). Uploaded a test report for Fatima Ahmed (Hb 11.2, random glucose
+  104, platelets 260; drawn in the page, OCR read all three and matched her name), verified 9:58 PM; the worker log shows
+  `ai.generate_summary` queued for her at the verify and the summary was rewritten 9:59 PM (it had been 5:55 PM, before the fix).
+- FOUND live + fixed (`9decb2f`, backend): the new summary and the Vitals snapshot still called the OLDER report (glucose 92, Hb 10.6)
+  her latest. Both reports collected 10 Dec are stamped 09:00, and "latest" broke the tie arbitrarily (lists on the random UUID).
+  One rule now, `core/common/ordering.NEWEST_FIRST` (recorded_at, then created_at), in every latest-reading lookup; test fails without
+  it. 741 tests over vitals, AI, labs, nutrition, reminders, reports, query counts pass. SEEN live after deploy: snapshot shows
+  glucose 104, Hb 11.2. NOT YET SEEN: the summary text, which is only rewritten by the 4-hourly refresh sweep (no regenerate endpoint
+  by design); the 9:59 PM summary was written under the old rule.
 - TESTED: backend full suite on `main` 10 Dec: 3795 passed, 1 skipped (37 min). ruff, lint-imports, mypy clean; tsc clean; eslint 6
   known warnings. A frontend commit run beside it failed with 13 vitest workers that never started (no test failed); re-run alone passed.
 - READ (Railway logs, all four services): no errors. Workers warn that Celery runs as root; changing the container user was left
