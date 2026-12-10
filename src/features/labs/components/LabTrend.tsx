@@ -1,6 +1,7 @@
 "use client";
 
 import type { Trend } from "../types";
+import { labNumber } from "../words";
 
 const W = 320;
 const H = 96;
@@ -55,7 +56,7 @@ export function LabTrend({ trend }: { trend: Trend }) {
           <div key={p.lab_result_id} className="mc-row">
             <div className="mc-row-main">
               <div className="mc-row-title">
-                {p.value} {p.unit}
+                {labNumber(p.value)} {p.unit}
               </div>
               <div className="mc-row-meta">{p.collected_on}</div>
             </div>

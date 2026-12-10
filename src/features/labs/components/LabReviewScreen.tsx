@@ -18,6 +18,7 @@ import {
   ANALYTES,
   analyteLabel,
   collectedOn,
+  labNumber,
   readingNotice,
   readingState,
   rowErrors,
@@ -572,7 +573,7 @@ function Decided({ review }: { review: LabReviewDetail }) {
               <div key={r.id} className="mc-row">
                 <div className="mc-row-main">
                   <div className="mc-row-title">
-                    {r.analyte_label}: {r.value} {r.unit}
+                    {r.analyte_label}: {labNumber(r.value)} {r.unit}
                   </div>
                   <div className="mc-row-meta">
                     Collected {r.collected_on}

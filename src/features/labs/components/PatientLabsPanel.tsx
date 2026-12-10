@@ -15,7 +15,7 @@ import {
   useLabTrend,
   useUploadLab,
 } from "../hooks";
-import { analyteLabel } from "../words";
+import { analyteLabel, labNumber } from "../words";
 import { LabTrend } from "./LabTrend";
 import { ReviewRow } from "./LabQueue";
 
@@ -210,7 +210,7 @@ export function PatientLabsPanel({
                 <div key={r.id} className="mc-row">
                   <div className="mc-row-main">
                     <div className="mc-row-title">
-                      {r.analyte_label}: {r.value} {r.unit}
+                      {r.analyte_label}: {labNumber(r.value)} {r.unit}
                     </div>
                     <div className="mc-row-meta">
                       {[

@@ -177,3 +177,13 @@ export function rowErrors(
   }
   return out;
 }
+
+/** A stored decimal as a person writes it: "245.00" -> "245", "10.60" -> "10.6".
+ * The server keeps two decimal places; the zeros were never printed on her report.
+ * Display only: anything that is not a plain decimal is shown as it came. */
+export function labNumber(value: string | null | undefined): string {
+  if (value == null) return "";
+  return /^-?\d+\.\d+$/.test(value)
+    ? value.replace(/0+$/, "").replace(/\.$/, "")
+    : value;
+}

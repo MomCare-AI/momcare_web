@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 
 import {
   RegistrationStepper,
@@ -87,21 +87,22 @@ export function RegistrationShell({
       <main className="hw-main">
         {/* Scrollable fields area */}
         <div className="hw-scroll-area">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={step}
-              className="hw-content"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.22 }}
-            >
-              {children}
-            </motion.div>
-          </AnimatePresence>
+          {/* The new step replaces the old one at once and fades in. No exit fade:
+              AnimatePresence mode="wait" keeps the old step on screen until its exit
+              finishes, and when that exit never finished (a busy machine, 10 Dec
+              2026) the screen stayed on Step 2's form under "Step 1 of 4". */}
+          <motion.div
+            key={step}
+            className="hw-content"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.22 }}
+          >
+            {children}
+          </motion.div>
         </div>
 
-        {/* Fixed bottom action bar — outside AnimatePresence so it never scrolls */}
+        {/* Fixed bottom action bar — outside the scroll area so it never scrolls */}
         {!isDone && (
           <div className="hw-actions-wrap">
             {submitError && (

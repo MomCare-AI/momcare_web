@@ -5,8 +5,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { MotionGlobalConfig } from "motion/react";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import HospitalWizard from "./HospitalWizard";
 
@@ -22,16 +21,6 @@ const type = (placeholder: string, value: string) =>
  */
 describe("HospitalWizard shell", () => {
   afterEach(cleanup);
-  // The steps fade in and out (AnimatePresence, mode "wait"). In jsdom the fade runs on
-  // animation frames, which a busy machine starves: the full suite failed this file twice
-  // in a row on 10 Dec while it passed alone in 161 ms. The flow is what is tested here,
-  // so the animations finish at once.
-  beforeAll(() => {
-    MotionGlobalConfig.skipAnimations = true;
-  });
-  afterAll(() => {
-    MotionGlobalConfig.skipAnimations = false;
-  });
 
   it("shows the four-step stepper, counter and sign-in footer", () => {
     render(<HospitalWizard />);
