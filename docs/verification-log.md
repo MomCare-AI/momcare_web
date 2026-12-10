@@ -72,6 +72,13 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
   page, the patient's lab panel and the trend list. NOT SEEN live (signed out).
 - READ: HANDOFF "live portal changes": `live_alerts` 409 is handled by the discharge button (the portal never PATCHes a pregnancy's
   status); appointment `mode`/`join_window` are used.
+- TESTED (`91389e7`): report tab-row controls on a narrow screen. Measured in a static page using portal.css: before, at 375px the
+  Alert response pair was 442px wide in a 343px row (ran off the edge) and the group-by picker stretched full width; after, the controls
+  drop below the tabs, right-aligned, the picker keeps its width, and the pair stacks only when one line is too narrow (no overflow at
+  375/600/760/1100px). NOT SEEN on the live page (signed out).
+- TESTED (`790e6ce`): Risk card says "1 needs attention now" (was "1 need"); new test.
+- TESTED: backend full suite on `main` 10 Dec: 3795 passed, 1 skipped (37 min). ruff, lint-imports, mypy clean; tsc clean; eslint 6
+  known warnings. A frontend commit run beside it failed with 13 vitest workers that never started (no test failed); re-run alone passed.
 - READ (Railway logs, all four services): no errors. Workers warn that Celery runs as root; changing the container user was left
   alone (it could break file access on production unattended).
 
