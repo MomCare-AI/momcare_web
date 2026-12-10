@@ -47,7 +47,10 @@ export function SecondaryProvidersTab() {
     dir: "asc",
   });
 
-  const providers = providersQuery.data?.results ?? [];
+  const providers = useMemo(
+    () => providersQuery.data?.results ?? [],
+    [providersQuery.data]
+  );
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();

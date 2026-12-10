@@ -34,7 +34,7 @@ export function PatientDevicesPanel({ pregnancyId, canWrite }: Props) {
   const [deviceId, setDeviceId] = useState("");
   const [acquisition, setAcquisition] = useState("");
 
-  const devices = devicesQuery.data ?? [];
+  const devices = useMemo(() => devicesQuery.data ?? [], [devicesQuery.data]);
   const assigned = useMemo(
     () => devices.find((d) => d.assigned_pregnancy === pregnancyId),
     [devices, pregnancyId]

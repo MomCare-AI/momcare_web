@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Activity,
   AlertTriangle,
   BellRing,
   CheckCircle2,
@@ -198,7 +197,10 @@ function ClinicalOverviewTab() {
   const patientsQuery = useAllPatients();
   const devicesQuery = useDevices();
 
-  const patients = patientsQuery.data ?? [];
+  const patients = useMemo(
+    () => patientsQuery.data ?? [],
+    [patientsQuery.data]
+  );
   const rowsReady = patientsQuery.isSuccess;
   const now = new Date();
   const newThisMonth = patients.filter((p) => {
@@ -215,7 +217,7 @@ function ClinicalOverviewTab() {
   const inactive =
     kpis?.inactive_patients ??
     (rowsReady && active !== null ? patients.length - active : null);
-  const devices = devicesQuery.data ?? [];
+  const devices = useMemo(() => devicesQuery.data ?? [], [devicesQuery.data]);
   const connectedDevices = devices.filter((d) => d.is_assigned).length;
 
   const trend = useMemo(() => aggregateEnrollmentTrend(patients), [patients]);
@@ -412,7 +414,7 @@ function ClinicalOverviewTab() {
 function CareTeamTab({ isHospitalAdmin }: { isHospitalAdmin: boolean }) {
   const staffQuery = useStaffList();
 
-  const staff = staffQuery.data ?? [];
+  const staff = useMemo(() => staffQuery.data ?? [], [staffQuery.data]);
   const activeStaff = staff.filter(
     (m) => m.is_active && m.is_user_active
   ).length;
@@ -535,8 +537,11 @@ function AlertsTab() {
   const liveQuery = useAlerts("live", false);
   const resolvedQuery = useAlerts("resolved", false);
 
-  const live = liveQuery.data?.results ?? [];
-  const resolved = resolvedQuery.data?.results ?? [];
+  const live = useMemo(() => liveQuery.data?.results ?? [], [liveQuery.data]);
+  const resolved = useMemo(
+    () => resolvedQuery.data?.results ?? [],
+    [resolvedQuery.data]
+  );
   const unacknowledged = liveQuery.data?.unacknowledged ?? 0;
 
   const metrics = useMemo(

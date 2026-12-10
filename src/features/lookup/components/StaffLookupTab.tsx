@@ -22,7 +22,7 @@ export function StaffLookupTab() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 350);
 
-  const staff = staffQuery.data ?? [];
+  const staff = useMemo(() => staffQuery.data ?? [], [staffQuery.data]);
   const locationNames = useMemo(() => {
     const map = new Map<string, string>();
     for (const loc of locationsQuery.data?.results ?? []) {

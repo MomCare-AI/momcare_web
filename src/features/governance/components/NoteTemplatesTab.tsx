@@ -50,7 +50,10 @@ export function NoteTemplatesTab() {
   const [showCreate, setShowCreate] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
-  const templates = templatesQuery.data?.results ?? [];
+  const templates = useMemo(
+    () => templatesQuery.data?.results ?? [],
+    [templatesQuery.data]
+  );
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return q

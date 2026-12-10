@@ -73,7 +73,7 @@ export function StaffTab({ initialHighlightId = null }: Props) {
   const locationsQuery = useLocations();
   const createStaff = useCreateStaff();
 
-  const staff = staffQuery.data ?? [];
+  const staff = useMemo(() => staffQuery.data ?? [], [staffQuery.data]);
   const locations = locationsQuery.data?.results ?? [];
   const submitting = createStaff.isPending;
   const needsLocations = form.role_code !== "hospital_admin";
@@ -149,7 +149,6 @@ export function StaffTab({ initialHighlightId = null }: Props) {
       .getElementById(`staff-row-${initialHighlightId}`)
       ?.scrollIntoView({ behavior: "smooth", block: "center" });
     // Only on the row becoming available — not on every re-render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialHighlightId, staffQuery.isPending]);
 
   const toggleLocation = (id: string) => {

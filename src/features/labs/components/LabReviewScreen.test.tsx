@@ -8,7 +8,6 @@ import {
 import { stubNgoApi } from "@/features/ngo/testing/stubNgoApi";
 
 import { DETAIL, RESULT } from "../testing/labs";
-import type { LabReviewDetail } from "../types";
 import { LabReviewScreen, nameNotice } from "./LabReviewScreen";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -20,7 +19,7 @@ const PATCH = "PATCH /api/lab-reviews/r1/";
 const VERIFY = "POST /api/lab-reviews/r1/verify/";
 const REJECT = "POST /api/lab-reviews/r1/reject/";
 
-const show = (detail: LabReviewDetail = DETAIL, canDecide = true) =>
+const show = (canDecide = true) =>
   renderWithClient(<LabReviewScreen id="r1" canDecide={canDecide} />);
 
 describe("name check", () => {
@@ -482,7 +481,7 @@ describe("reviewing a report", () => {
 
   it("lets someone who is not a clinician look but not decide", async () => {
     stubNgoApi({ [GET]: { body: DETAIL } });
-    show(DETAIL, false);
+    show(false);
     const value = (await screen.findByLabelText("Value", {
       selector: "#lab-v-0",
     })) as HTMLInputElement;

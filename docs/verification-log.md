@@ -43,6 +43,26 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 19. OCR count units, a flaky test, lint clean-up, 10 Dec (night)
+
+- TESTED (backend `dbb8bc6`, pushed, web + ocr-worker redeployed, both SUCCESS, `/health/` ok): a platelet/WBC unit whose exponent
+  OCR misread ("X1OA9/L") or printed without its x ("10^9/L") is now read as printed; before, both fell back to "unit not read;
+  assumed", flagged, and the "10^9/L" one was cut off as if it were the range. 208 media + labs tests, ruff, mypy, import contracts.
+- TESTED (local, the real EasyOCR engine on a rendered report): EasyOCR read "X10^9/L" as "X10A9/L" again; parsed as WBC 7.4
+  original unit "X10A9/L", range 4-11; "10^9/L" platelets 245, range 150-400. NOT DONE live: the portal session ended (below).
+- SEEN: the portal signed out at 30 min with no real input (`/login?idle=1`); my scripted page work does not count as activity.
+  READ `useIdleTimeout`: activity is shared across tabs through localStorage, so this is the intended rule, not a bug. A new tab
+  then got 400 on refresh because the session had ended. Sign-in needs the owner's password: live checks stop until then.
+- TESTED: `HospitalWizard.test.tsx` "advances after a valid step" failed the full-suite commit hook twice in a row (15 s wait for
+  step 1's fields) while passing alone in 161 ms. SEEN live on /register: Back at 11-400 ms after Continue always brought step 1 back
+  with what was typed, so the wizard is fine; the jsdom fade starves under load. Fixed in the test (`MotionGlobalConfig.skipAnimations`).
+- TESTED: lint 26 -> 6 warnings. `x ?? []` feeding a useMemo now memoised (13 places); unused names removed; a test helper's
+  ignored `detail` argument dropped (`LabReviewScreen.test.tsx`: the report always came from the stubbed API). Kept on purpose:
+  `SecondaryProviderEditor` (commit `4543b5c` took it off Overview "in case they get a more deliberate home"), two unused `onBack`
+  props, React Hook Form `watch()` notices. 169 tests over every touched area pass.
+- READ (Railway logs, all four services): no errors. Workers warn that Celery runs as root; changing the container user was left
+  alone (it could break file access on production unattended).
+
 ### 18. Reports tab row, Risk card, booking patient list; OCR checks re-run, 10 Dec (evening)
 
 - TESTED (commit hook): `c412deb` passed the full portal suite, 203 files / 2506 tests. The first try failed 3 tests (two reports-page
@@ -54,11 +74,21 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
   3 flagged) and the peak bar "Peaked High 5, Peaked Medium 0, Stayed Low 2".
 - SEEN (live): Book an appointment lists the active patients before anything is typed ("Active patients at every branch."). **Bug found:**
   the page behind the dialog ("No appointments") showed through the scrolling list. Proven by giving the list a white background in the
-  page (text gone). Fixed in code (`.mc-pick-list`: own background + border); 177 tests pass; NOT DONE: not pushed, not seen live.
+  page (text gone). Fixed (`.mc-pick-list`: own background + border), `a14c973` (2506 tests), pushed. SEEN live after Vercel
+  served it: the list is opaque with its border, nothing shows through; typing "Fatima" narrows it to Fatima Ahmed.
 - TESTED (live OCR, Fatima Ahmed, staff upload): blurry photo refused at once ("This photo is blurry..."); dark photo refused ("too dark");
   a clear report printed for "Ayesha Siddiqui" read by the OCR worker and closed Rejected, "Sent back automatically", nothing stored;
   a clear report for "Mrs. Fatima Ahmed" read as Hemoglobin 10.6 g/dL (11.5-15.5), **Fasting glucose** 92 mg/dL (70-100, timing from
   "(Fasting)"), Platelets 245 (150-400), every row flagged "Check this one" (OCR confidence), left Waiting for review (review `50de1826`).
+- TESTED (live): review `50de1826` verified by Zaka Satti 6:14 PM -> Verified (Platelets 245, Fasting glucose 92, Hemoglobin 10.6
+  "Outside the printed range"). Readings tab: new row 12/10/2026 2:00 PM, glucose 92 mg/dL, Hb 10.6 g/dL, source "Verified lab report"
+  (platelets are a lab result only, not a reading field). Risk tab: new assessment 6:14:17 PM, High; model High, safety net High
+  (Hb 10.6 below normal = Medium; fasting glucose 92 = Medium, the WHO/IADPSG 92-125 mg/dL gestational-diabetes band cited in
+  `safety_net.py`; two Mediums = High by the net's rule, line 673); "Some measurements were missing" (BP, HR, RR, temp, SpO2 filled in
+  by the model). Level unchanged (High before), so it did not enter the review queue. The AI summary (5:55 PM) still quotes glucose
+  118: INFERRED the Phase 2 debounce (only a level change or a summary > 24 h old reruns it), not checked.
+- TESTED (live): the older test upload `70bf6800` (5:14 PM) rejected by Zaka Satti 6:20 PM, reason "Test upload by hospital staff, not a
+  real report. Nothing from it was saved to your record." Page shows Rejected + the reason; nothing stored from it.
 - SEEN: the review page kept "Waiting to be read" after the worker had finished, until reloaded. The pane was hidden
   (`visibilityState: hidden`), where the 3 s polling pauses; INFERRED not a portal bug, not checked with the pane visible.
 

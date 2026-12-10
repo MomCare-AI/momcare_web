@@ -690,7 +690,7 @@ describe("EnrolPatientPage", () => {
   });
 
   it("navigates to the new patient's page on success", async () => {
-    const { mutateAsync } = setup();
+    setup();
     render(<EnrolPatientPage />);
 
     fillRequired();

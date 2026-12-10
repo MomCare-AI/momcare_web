@@ -14,7 +14,7 @@ export function DeviceLookupTab() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 350);
 
-  const devices = devicesQuery.data ?? [];
+  const devices = useMemo(() => devicesQuery.data ?? [], [devicesQuery.data]);
   const total = devices.length;
   const assignedCount = devices.filter((d) => d.is_assigned).length;
   const unassignedCount = total - assignedCount;

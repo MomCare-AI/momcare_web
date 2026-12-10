@@ -25,7 +25,10 @@ interface Props {
 export function LocationSwitcher({ collapsed }: Props) {
   const { selectedLocationId, setSelectedLocationId } = useLocationScope();
   const locationsQuery = useLocations();
-  const locations = locationsQuery.data?.results ?? [];
+  const locations = useMemo(
+    () => locationsQuery.data?.results ?? [],
+    [locationsQuery.data]
+  );
 
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");

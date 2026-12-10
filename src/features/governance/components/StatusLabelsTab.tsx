@@ -43,7 +43,10 @@ export function StatusLabelsTab() {
   const [search, setSearch] = useState("");
   const [showCreate, setShowCreate] = useState(false);
 
-  const labels = labelsQuery.data?.results ?? [];
+  const labels = useMemo(
+    () => labelsQuery.data?.results ?? [],
+    [labelsQuery.data]
+  );
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return q ? labels.filter((l) => l.name.toLowerCase().includes(q)) : labels;
