@@ -24,6 +24,22 @@ export function listLocationPatients(locationId: string, page = 1) {
   );
 }
 
+/** Any other field's first message, named, e.g. "Timezone: A valid timezone is required." Before,
+ *  a refusal on a field not listed above read only "Could not add this location." */
+function firstFieldProblem(body: unknown): string | null {
+  if (!body || typeof body !== "object") return null;
+  for (const [field, value] of Object.entries(
+    body as Record<string, unknown>
+  )) {
+    const message = Array.isArray(value) ? value[0] : value;
+    if (typeof message !== "string") continue;
+    if (field === "non_field_errors") return message;
+    const name = field.replace(/_/g, " ");
+    return `${name.charAt(0).toUpperCase()}${name.slice(1)}: ${message}`;
+  }
+  return null;
+}
+
 export async function createLocation(
   input: LocationCreateInput
 ): Promise<Location> {
@@ -38,6 +54,7 @@ export async function createLocation(
       body?.name?.[0] ??
         body?.location_manager?.[0] ??
         body?.detail ??
+        firstFieldProblem(body) ??
         "Could not add this location."
     );
   }
@@ -56,7 +73,10 @@ export async function updateLocation(
   const body = await res.json().catch(() => null);
   if (!res.ok) {
     throw new Error(
-      body?.name?.[0] ?? body?.detail ?? "Could not save this location."
+      body?.name?.[0] ??
+        body?.detail ??
+        firstFieldProblem(body) ??
+        "Could not save this location."
     );
   }
   return body as Location;

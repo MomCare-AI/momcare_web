@@ -16,6 +16,7 @@ import { AlertCircle, MapPin, Save } from "lucide-react";
 
 import { useStaffList } from "@/features/staff/hooks/useStaff";
 import { Modal } from "@/shared/ui/Modal";
+import { TimeZoneSelect } from "@/shared/ui/TimeZoneSelect";
 import { useUpdateLocation } from "../hooks/useLocations";
 import type { Location, LocationUpdateInput } from "../types";
 
@@ -315,12 +316,10 @@ export function EditLocationModal({ open, onClose, location }: Props) {
             <label className="mc-label" htmlFor="edit-loc-timezone">
               Timezone
             </label>
-            <input
+            <TimeZoneSelect
               id="edit-loc-timezone"
-              className="mc-input"
-              value={form.timezone}
-              onChange={(e) => setForm({ ...form, timezone: e.target.value })}
-              placeholder="e.g. Asia/Karachi"
+              value={form.timezone ?? ""}
+              onChange={(zone) => setForm({ ...form, timezone: zone })}
             />
           </div>
         </div>

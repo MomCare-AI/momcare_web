@@ -24,6 +24,7 @@ import {
 import { CardBody, CardHeader } from "@/shared/ui/Card";
 import { Modal } from "@/shared/ui/Modal";
 import { Pair } from "@/shared/ui/Pair";
+import { TimeZoneSelect } from "@/shared/ui/TimeZoneSelect";
 
 interface Props {
   open: boolean;
@@ -72,32 +73,6 @@ function toFormState(org: {
  * derived, or evidence the review rested on) — everything else here is
  * genuinely editable by a hospital admin.
  */
-/** Every IANA zone the browser knows, UTC first (the list leaves UTC itself out). Empty on a
- *  browser without the API: the field falls back to typing the name. */
-const ZONES: string[] = (() => {
-  try {
-    const zones = Intl.supportedValuesOf("timeZone");
-    return zones.includes("UTC") ? zones : ["UTC", ...zones];
-  } catch {
-    return [];
-  }
-})();
-
-/** "Time there now: 9:00 PM", so a wrong zone shows at once (a Pakistan hospital on UTC ran
- *  five hours early, seen 10 Dec 2026). */
-function clockIn(zone: string): string {
-  try {
-    const now = new Date().toLocaleTimeString("en-US", {
-      timeZone: zone,
-      hour: "numeric",
-      minute: "2-digit",
-    });
-    return `Time there now: ${now}. Report times, "today" and appointments follow this.`;
-  } catch {
-    return "Not a time zone name this browser knows.";
-  }
-}
-
 export function EditOrganizationModal({ open, onClose }: Props) {
   const { org } = usePortal();
   const updateOrg = useUpdateOrganization();
@@ -417,32 +392,11 @@ export function EditOrganizationModal({ open, onClose }: Props) {
               <label className="mc-label" htmlFor="org-timezone">
                 Timezone
               </label>
-              {ZONES.length > 0 ? (
-                <select
-                  id="org-timezone"
-                  className="mc-input"
-                  value={form.timezone ?? "UTC"}
-                  onChange={(e) => set("timezone", e.target.value)}
-                >
-                  {(ZONES.includes(form.timezone ?? "UTC")
-                    ? ZONES
-                    : [form.timezone ?? "UTC", ...ZONES]
-                  ).map((z) => (
-                    <option key={z} value={z}>
-                      {z}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  id="org-timezone"
-                  className="mc-input"
-                  value={form.timezone}
-                  placeholder="e.g. Asia/Karachi"
-                  onChange={(e) => set("timezone", e.target.value)}
-                />
-              )}
-              <p className="mc-hint">{clockIn(form.timezone ?? "UTC")}</p>
+              <TimeZoneSelect
+                id="org-timezone"
+                value={form.timezone ?? "UTC"}
+                onChange={(zone) => set("timezone", zone)}
+              />
             </div>
             <div>
               <label className="mc-label" htmlFor="org-date-format">

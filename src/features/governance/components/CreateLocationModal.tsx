@@ -18,7 +18,9 @@ import { AlertCircle, Plus } from "lucide-react";
 import { useCreateLocation } from "@/features/locations/hooks/useLocations";
 import type { LocationCreateInput } from "@/features/locations/types";
 import type { StaffMember } from "@/features/staff/hooks/useStaff";
+import { usePortal } from "@/app/(portal)/dashboard/portal";
 import { Modal } from "@/shared/ui/Modal";
+import { TimeZoneSelect } from "@/shared/ui/TimeZoneSelect";
 
 const EMPTY_FORM: LocationCreateInput = {
   name: "",
@@ -50,7 +52,13 @@ interface Props {
  */
 export function CreateLocationModal({ open, onClose, managers }: Props) {
   const createLocation = useCreateLocation();
-  const [form, setForm] = useState<LocationCreateInput>(EMPTY_FORM);
+  // A new branch starts in its hospital's zone, like the Main Branch (never a blank the server refuses).
+  const { org } = usePortal();
+  const blankForm = (): LocationCreateInput => ({
+    ...EMPTY_FORM,
+    timezone: org.timezone || "UTC",
+  });
+  const [form, setForm] = useState<LocationCreateInput>(blankForm);
   const [error, setError] = useState<string | null>(null);
 
   const checks = useFieldChecks(() => ({
@@ -75,7 +83,7 @@ export function CreateLocationModal({ open, onClose, managers }: Props) {
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
-      setForm(EMPTY_FORM);
+      setForm(blankForm());
       setError(null);
       checks.reset();
     }
@@ -319,12 +327,10 @@ export function CreateLocationModal({ open, onClose, managers }: Props) {
             <label className="mc-label" htmlFor="new-loc-timezone">
               Timezone
             </label>
-            <input
+            <TimeZoneSelect
               id="new-loc-timezone"
-              className="mc-input"
-              value={form.timezone}
-              onChange={(e) => setForm({ ...form, timezone: e.target.value })}
-              placeholder="e.g. Asia/Karachi"
+              value={form.timezone ?? ""}
+              onChange={(zone) => setForm({ ...form, timezone: zone })}
             />
           </div>
         </div>
