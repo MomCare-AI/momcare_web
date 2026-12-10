@@ -47,5 +47,7 @@ password field (`ValidatedFieldsMixin` + `validators.py`); province/district ids
   simply come back empty. Low risk.
 - Platform billing dates (invoice due, paid at, trial end) have no rule; platform admin only.
 - Supply expiry date accepts a past date on purpose (recording expired stock).
-- Nothing here was clicked through on live: the NGO portal and the console need their own
-  sign-ins (NOT DONE).
+- 185 single-line text boxes (109 hospital/shared, 51 NGO, 25 console) have no browser `maxLength`; the server
+  caps every one. Some are search boxes; many already have a length rule on Save.
+- Live checks (11 Dec): NGO portal and console SEEN, see verification-log entry 20. Not checked live: NGO member DOB
+  (no member exists), NGO reset page (needs a real emailed link).

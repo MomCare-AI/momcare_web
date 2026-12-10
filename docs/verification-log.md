@@ -43,6 +43,26 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 20. Input validation audit, all three portals, 10-11 Dec
+
+Findings and the full list: `docs/validation-audit-2026-12-11.md`.
+
+- TESTED (backend `ad96637`, pushed, web + worker SUCCESS 00:32, `/health/` 200): dates that took any value (consent, practising
+  since, established; a band due back in the past) and free text with no cap. Full suite 3837 passed; the new tests fail without
+  the rules (fault injection). NOT DONE live for these server rules: each needs a save that, were the rule missing, would store data.
+- TESTED (frontend `8a88148`, `f770148`, pushed; 209 test files passed on each commit hook): past-event date limits, camp vitals,
+  NGO reset password rule, text caps (every multi-line box but the console content editor).
+- SEEN live, NGO portal (Demo NGO admin, 11 Dec ~00:50 PKT): camp screening boxes carry the platform limits (systolic 50-300 ...
+  glucose 20-800) and "Measured at" max = now; 120/130 refused "The diastolic pressure must be lower than the systolic", no request
+  sent. Band "Lend to a hospital": due back min = today, note maxLength 500; cancelled. Supplies: 999 tablets out with 10 on hand
+  refused "Only 10 tablet(s) ... record the receipt first", ledger unchanged. NOT DONE: member DOB (no member on live), NGO reset page
+  (needs a real emailed link).
+- SEEN live, console: band model notes 2000, empty Add model refused "Enter the manufacturer (2 to 200 characters, with letters)",
+  no request; firmware evidence note 2000; application Reject reason 2000 with the button disabled while empty (not pressed);
+  AI template content 20000. Nothing saved anywhere.
+- READ: 185 single-line text boxes (109 hospital/shared, 51 NGO, 25 console) have no browser maxLength (e.g. supply batch number,
+  band model name). The server caps all of them; the user hears after Save. Open.
+
 ### 19. OCR count units, a flaky test, lint clean-up, 10 Dec (night)
 
 - TESTED (backend `dbb8bc6`, pushed, web + ocr-worker redeployed, both SUCCESS, `/health/` ok): a platelet/WBC unit whose exponent
