@@ -75,6 +75,10 @@ The Flutter developer's eight backend points and six missing features. Answers f
   needed), `/health/` 200. NOT DONE live: logging a real drink (needs her signed-in app account).
 - NOT DONE (owner decisions): Urdu text from the server, the NGO and meal-photo consent wording, a hosted Jitsi, patient
   notification muting, what her "clinic care requests" screen is for.
+- TESTED, a failure kept on record: the first commit of this entry failed its hook. 3 tests timed out (SlotsPanel "edits a
+  slot", PlatformShell "no scrollbar", deactivation requests "approves with an optional note"), each over 20 s. There were 15
+  "worker failed to start" errors, and only 197 of 212 files ran in 25 minutes: a starved machine, not a wrong answer. The
+  rerun on an idle machine passed 212 files and 2532 tests (`d7d6bc7`).
 
 ### 22. Dates, silent buttons and failed loads, 11 Dec (night, continued)
 
