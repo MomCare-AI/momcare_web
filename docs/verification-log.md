@@ -43,6 +43,34 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 26. Review of the clinical, emergency, NGO-portal and admin endpoints (backend), 12 Dec (night)
+
+Read-only reviewers for clinical alerts and records, emergencies, the NGO portal and the hospital admin areas. I traced
+each finding before fixing it.
+
+- TESTED (backend `eefe8fc`, full suite 3951 passed, 1 skipped). The 34 new or extended tests each failed without the
+  fix:
+  - every JSON body must be an object with no NUL or lone surrogate, and a NUL in a query value is a 400 (500 before);
+  - re-scoring a reading a clinician already resolved raised a fresh alert (it could email her family);
+  - two acknowledgements of one alert were both recorded; resolving a copy whose level changed closed it;
+  - a nurse could deactivate a patient through the PATCH; `secondary_provider` could name another hospital's doctor;
+  - a reading or first-visit labs dated before the pregnancy were stored;
+  - review levels, lab units, reference values, deactivate reasons and newborn danger signs that were not text gave 500s;
+  - a birth dated before a recorded antenatal visit was stored; an ended episode could be relabelled by PATCH;
+  - the handover prefill listed tasks the caller may not open;
+  - a new SOS after the handover reopened the old case; a corrected destination left the case with the first hospital;
+    the unaccepted-case sweep could escalate a case already accepted;
+  - a camp PATCH dropped its services, skipped the 14-day limit and ignored a district alone;
+  - report, NGO report and rota dates of 9999-12-31 gave 500s; NGO accounts had a UTC time zone;
+  - a branch care manager saw and could cancel other branches' outgoing transfers;
+  - the support PHI screen missed a spaced CNIC and stored identifiers written with spaces or dashes;
+  - an oversized bulk-import header ran quadratic; an invoice total past the column gave a 500.
+- SEEN live (after the deploy): `/health/` 200; `POST /api/auth/login/` with body `[]` answered 400 "send a JSON
+  object"; a NUL in the login JSON answered 400; `GET /api/patients/?search=%00` answered 400.
+- NOT DONE: the emergency decline's new row lock has no test (needs two concurrent requests). Not fixed yet: secondary
+  `<5` suppression in additive NGO report groups; the bands list paginating in Python, the emergency list's per-row
+  queries and ETA calls; the ANC export not wrapped in the hospital's time zone on the worker.
+
 ### 25. Review of the family, sign-in and NGO field-app endpoints (backend), 11 Dec (night)
 
 Two read-only reviewers, one for the family app and mobile sign-in, one for the NGO field app's sync. I traced each
