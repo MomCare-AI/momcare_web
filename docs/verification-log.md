@@ -43,6 +43,37 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 25. Review of the family, sign-in and NGO field-app endpoints (backend), 11 Dec (night)
+
+Two read-only reviewers, one for the family app and mobile sign-in, one for the NGO field app's sync. I traced each
+finding before fixing it.
+
+- TESTED (backend `3cf4791`, full suite 3909 passed, 1 skipped). The 9 new tests each failed without the fix:
+  - login, verify-email and resend: a JSON array body or a number as password gave a 500; now 400;
+  - an invitation's unused passwordless family account blocked that address from patient sign-up for good; sign-up now
+    takes it over (grants are PROTECT, so never deleted), and she accepts the invitation signed in;
+  - cancelling an invitation nobody accepted signed the address's family account out everywhere;
+  - invitation and resend mail had no throttle (mail-bombing a stranger); now `auth_sensitive`;
+  - an impossible date in the NGO camp list and the console activity filter gave a 500.
+- TESTED (backend `a0f64f9`, full suite 3917 passed, 1 skipped). The 8 new tests each failed without the fix:
+  - a malformed sync item (impossible date, lone surrogate, 400-digit number, very deep JSON) gave a 500 for the whole
+    batch, so the phone resent it forever;
+  - de-identification left her name in task titles (the changes feed sent it back to the phone), the cancelled
+    referral's note and checklist text answers; community 0004 widens the visit guard for that one update;
+  - an offline grant older than her withdrawal overrode the withdrawal;
+  - member and consent replays were validated before being answered `duplicate`;
+  - check-in GPS with 7 decimals was refused;
+  - a distribution could name another worker's visit;
+  - `server_time` could skip rows still committing (now 2 minutes back).
+- SEEN live: `POST /api/auth/login/` with body `[]` answered 400 (500 before), `/health/` 200; still 200 four minutes after
+  the second push.
+- INFERRED: the NGO fixes and migration `community 0004` are live (the release step migrates before the deploy goes live).
+  Not seen directly: they need a signed-in field worker.
+- NOT FIXED, reported to the owner: refresh-token replay after a lost response revokes the session (documented RFC 9700
+  behaviour); a retry of verify-email or of accepting a family invitation after a lost answer says "invalid"; her family
+  list is hidden while the hospital's `family_access` switch is off; the field `changes` feed is unbounded; times without a
+  zone are read as UTC in some field serializers; NGO dates use UTC because NGO accounts have no time zone.
+
 ### 24. Review of her app's endpoints (backend), 11 Dec (night)
 
 A review of every `/api/my-*` endpoint her app calls. Four finders each had a skeptic try to disprove their findings: 27
