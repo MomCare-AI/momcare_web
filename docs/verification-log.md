@@ -43,6 +43,31 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 24. Review of her app's endpoints (backend), 11 Dec (night)
+
+A review of every `/api/my-*` endpoint her app calls. Four finders each had a skeptic try to disprove their findings: 27
+reported, 22 confirmed, 5 refuted. The changes for her app are listed in
+`backend/docs/api/mobile-app-backend-answers-2026-12-11.md` (last section).
+
+- TESTED (backend `939b49a`, full suite 3900 passed, 1 skipped): all 22 fixed. Each new test failed with its fix taken out
+  (fault injection, run in groups).
+  - One meal-photo test first passed without its fix, for the wrong reason: without consent the photo is gone after the first
+    confirm. It was rewritten with consent and then failed without the fix.
+  - Most serious: re-registering an unverified address after a sign-in attempt answered 500 for 90 days. The old account's
+    `AuthEvent` rows hit the append-only trigger.
+  - Also fixed: an enrolled woman's join request is refused (`already_enrolled`); a pre-enrolment closure request moves to her
+    hospital; `client_id` replay on symptom reports and food entries; photo confirm row lock; tips and ANC gestational age stop
+    at the birth; `my-visits?kind=pnc`; her local day for the screening date, care-plan month and companion week rules;
+    deactivated doctors' and closed branches' slots; reschedule needs her open pregnancy; 400 not 500 on impossible dates and
+    NaN coordinates; an NGO link code refused as `already_linked` is now spent.
+- TESTED (backend `6fe8c6c`): a second review of the change (three reviewers, then skeptics) found 2 issues; the security lens
+  found nothing. Her screening list ran 2-3 queries per row (now selected once; a fixed query-count test failed without it). A
+  doc line named a 24-week rule for contractions that does not exist; it is their 37-week flag.
+- SEEN live (after `939b49a`): `POST https://api.momcare.solutions/api/auth/patient/verify-email/` with `{"email": 5}` answered
+  400 (500 before), `/health/` 200. The release step applies migrations before the deploy goes live, so the two new
+  `client_id` columns (INFERRED from that) are on production.
+- NOT DONE live: the other fixes need her signed-in app account.
+
 ### 23. Mobile app asks and her water log (backend), 11 Dec
 
 The Flutter developer's eight backend points and six missing features. Answers for her:
