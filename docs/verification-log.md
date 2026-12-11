@@ -43,6 +43,39 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 23. Mobile app asks and her water log (backend), 11 Dec
+
+The Flutter developer's eight backend points and six missing features. Answers for her:
+`backend/docs/api/mobile-app-backend-answers-2026-12-11.md`.
+
+- TESTED (backend `3c1d5fe`, full suite 3850 passed): CORS allows `X-Client-Type`, `X-App-Version` and `Content-Encoding`. An
+  unverified login's 403 carries `code: email_unverified`. Signup answers `email_status`. The app config shows a consent version
+  published in the console. She can `DELETE /api/my-notifications/{id}/` (her own notice only; the alert stays). Her slots carry
+  `staff_id` and filter by `?staff=`. Each new test failed without its change (fault injection). Three independent reviewers
+  found no defect.
+- SEEN live (after `3c1d5fe`): a preflight on `https://api.momcare.solutions/api/auth/login/` from `https://momcare.solutions`
+  answered `access-control-allow-headers: ... x-client-type, x-app-version, content-encoding`.
+- READ: production already sends the email code through Resend. She saw codes only in her local server log (console email
+  backend). Login does not resend the code; the app calls `resend-verification`.
+- TESTED (backend `2979fa8`, water log): `/api/my-nutrition/water/` (+ `{id}/`, `days/`), with her drinks beside a cited
+  reference. The reference is IOM 2005 drinks: 2300 ml in pregnancy. After the birth it is 3100 ml "if breastfeeding" only
+  once a postnatal visit recorded breastfeeding after a live birth, else the women's 2200 ml; it is hidden with recorded kidney
+  disease. Never scored, never an alert. The staff food log shows daily water.
+  - Full suite 3865 passed before the last review fixes; then 752 related tests and 133 nutrition tests passed.
+  - 12 protections broke their test when removed (day rule, day guard, replay, her scoping, removed rows hidden, transfer,
+    export, staff total, kidney rule, postnatal switch, live-birth check, feeding check).
+  - `scripts/verify_rls.py`: the new table showed 0 rows with no hospital set, and only its own 1 row to hospital A.
+- TESTED, review: the first review found the screen would have shown a "breastfeeding" line after a stillbirth; the recheck
+  found the same after a baby's death once the birth record locks (72 h). Both fixed: the breastfeeding line is now opt-in
+  (a clinician's feeding note), and tests cover stillbirths, early neonatal death, twins and the latest feeding answer.
+- READ (sources, opened by two research agents): WHO, _Domestic water quantity, service level and health_ (2020), Table 3
+  (IOM values: women 2.2/2.7, pregnancy 2.3/3.0, lactation 3.1/3.8 L/day, drinks/total). Also the National Academies' DRI
+  summary table (total water). NOT DONE: an obstetrician's or dietitian's review of the reference.
+- SEEN live (after `2979fa8`): `GET https://api.momcare.solutions/api/my-nutrition/water/` answered 401 (route live, sign-in
+  needed), `/health/` 200. NOT DONE live: logging a real drink (needs her signed-in app account).
+- NOT DONE (owner decisions): Urdu text from the server, the NGO and meal-photo consent wording, a hosted Jitsi, patient
+  notification muting, what her "clinic care requests" screen is for.
+
 ### 22. Dates, silent buttons and failed loads, 11 Dec (night, continued)
 
 - TESTED (`fac8668`): her consent date on the new-patient form came from the UTC calendar, so between midnight and 5 AM in
