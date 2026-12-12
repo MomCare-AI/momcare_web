@@ -43,6 +43,83 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 29. Review of labs, billing, support, content and the console dashboards (backend), 12 Dec (night)
+
+A read-only reviewer for support, content, billing, bulk import, the console's IP rules, compliance and retention,
+notifications, data bounds, mental health, adherence and labs. I traced each finding before fixing it.
+
+- TESTED (backend `bedbdc2`, full suite 4012 passed, 1 skipped). Fault injection: 6/6 new tests fail without their fix:
+  - lab Verify with a value like `1e30` gave a 500;
+  - a lab review edit on a stale copy wrote its draft fields over a review a colleague had just verified;
+  - console dashboards with `to=0001-01-10` gave a 500;
+  - a voided draft invoice (never issued) was listed to the hospital and its PDF read "Invoice None";
+  - a second redaction of one support message gave a 500 instead of 409 `already_redacted`;
+  - a content recording refused after it was stored stayed forever (it never expires).
+- NOT DONE (no test, needs two requests at once): the announcement edit's lock; clearing the admin IP allow-list cache
+  again after commit.
+- READ, checked fine by the reviewer: bulk import, data bounds, mental health, adherence, notifications.
+- SEEN live (after the deploy): `/health/` 200; the console and invoice routes still answer 401 without a token. NOT
+  DONE: the fixes themselves live (they need a signed-in account).
+
+### 28. Review of onboarding, request bodies, band loans, alerts, MFA and the patient-side endpoints (backend), 12 Dec (night)
+
+Two backend batches committed together. Read-only reviewers covered nutrition, privacy, reports, companion, transfers,
+visits, delivery, tasks, reminders and MFA, then onboarding and sign-up, alerts, AI care plans and the NGO operations.
+I traced each finding before fixing it.
+
+- TESTED (backend `bfaa24c`; the full suite ran on the tree just before the fix below and the commit: 4002 passed, 2
+  failed, 1 skipped). Each new or extended test failed without its fix (fault injection: 7/7 for the first batch, 11/11
+  for the second). The 2 failures, written down as they happened:
+  - the API-check seed command broke: my survey lock returned a fresh copy, and the seed kept using its stale "draft"
+    one. Fixed (the lock refreshes the caller's own object); TESTED: the seed test and all 24 survey tests pass;
+  - a calibration test builds "one hour from now" when the tests are collected; this run took 8 h 21 min, so by then
+    the time was in the past. TESTED: passes when run on its own. A slow-run artefact, not a code fault.
+    What was fixed:
+  - a NUL in a form or multipart body (form login `email=a%00b`) gave a 500; now 400, like JSON bodies;
+  - a deeply nested `service_areas` value on the public NGO application raised RecursionError (500);
+  - sign-up with a number as the email plus a phone, an admin-area `parent` of superscript digits, an `X-App-Version` of
+    superscript digits, an EDD of 0001-01-01, and a monitoring `year` of 0 gave 500s;
+  - dates of 0001-01-01 on the nutrition and water day pages gave 500s;
+  - an MFA code of non-ASCII digits and an MFA disable with a non-text password gave 500s; one MFA login token could be
+    spent twice in parallel (two sessions);
+  - a birth record could be saved on an episode a discharge had just ended;
+  - the reminder-to-task route ignored the task inbox's branch reach; a visit could show an author from another hospital;
+  - a join-request decline note of `null` gave a misleading 409;
+  - an NGO band lent to a hospital kept showing the woman's name to the NGO after she withdrew her consent;
+  - a care-plan section whose AI answer had an odd shape escaped its fallback (500);
+  - an odd answer from a routing server (a JSON array, an infinite duration) gave a 500 on the ambulance track.
+- READ: a reviewer said a shift dated in year 1 would give a 500. TESTED without my bound: DRF already refuses it with a
+  400, so I reverted the bound and kept the test.
+- NOT DONE (no test, these need two requests at once): the row locks on join requests, the email code's attempt count,
+  the last emergency contact, alert raising on the pregnancy row, survey edit/open/close, the NGO task PATCH, the meal
+  photo's re-analyse and her data export.
+- For the backend owner (found, not changed): a clinician may close any alert as "recovered" or "pregnancy_ended" (the
+  portal's alerts page has buttons for both, so restricting it would break them); registration and NGO applications say
+  whether an address is taken; `organization/me` PATCH can change the licence number or blank the country after approval;
+  monitoring sessions, notes and statuses are physically deleted; the allergies PATCH runs the AI replan inside the request
+  (a slow model can hit the 60 s worker timeout).
+- SEEN live (after the deploy): `/health/` 200; a form-encoded login with `email=a%00b%40x.test` answered 400 "Form
+  parse error - the text holds a NUL character."; `/api/meta/admin-areas/?country=PK&level=2&parent=%C2%B2` answered 400.
+
+### 27. Review of staff accounts, band data, appointments, media, care plans and the console (backend), 12 Dec (night)
+
+Read-only reviewers for staff management, the band ingestion path, appointments, documents, care plans and the platform
+console. I traced each finding before fixing it.
+
+- TESTED (backend `f96696a`, full suite 3973 passed, 1 skipped). Fault injection: 18 of 19 fixes fail their test without
+  the fix; the 19th (sign-in refusing a deactivated staff record) is guarded twice, and the test fails with both removed:
+  - deactivating a staff member left their sessions open, and sign-in still let them in;
+  - a branch manager could change a hospital admin; an admin could change an activated account's email (then reset it);
+  - an invitation that was already accepted could be hard-deleted;
+  - a band window with a huge integer or a year outside 2000-2100 gave a 500; unpairing left the band's notices open;
+  - a band that went silent a second time was never reported (an `.exclude()` across two rows; a real, older bug);
+  - appointment windows of year 1 or 9999 gave 500s; a slot edit skipped the 12-hour cap; a transferred patient's
+    appointments dropped out of the staff list;
+  - a document could be uploaded with a category meant for the system (report exports, printouts);
+  - deactivating a care plan left its medicine schedule running; anyone could edit another clinician's care-plan note;
+  - AI summary templates changed without an audit row; an unparseable client address was written to the audit log.
+- SEEN live (after the deploy): `/health/` 200; `GET /api/auth/me/` with no token answered 401.
+
 ### 26. Review of the clinical, emergency, NGO-portal and admin endpoints (backend), 12 Dec (night)
 
 Read-only reviewers for clinical alerts and records, emergencies, the NGO portal and the hospital admin areas. I traced
