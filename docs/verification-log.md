@@ -43,6 +43,73 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 34. Review of notifications, AI, analytics, symptoms, guidance, home and data bounds (backend), 12 Dec (night)
+
+- TESTED (backend `7442566`, full suite 4037 passed, 1 skipped). Fault injection: 2/2 new tests fail without their fix:
+  - the console accepted an AI word limit of 0 (every summary cut to nothing) or 100000; now 20-1000;
+  - a provider answer that was a list of parts (or null) reached `.strip()` and 500'd the template console.
+- READ only, NOT TESTED under RLS: the AI summary's latest-note author is read through `related_or_none` (after a transfer
+  the sender's author is invisible under production RLS; every inline summary in the receiving hospital failed, and her
+  closing summary at deactivation was never written). The test role bypasses RLS, so the suite cannot show it.
+- NOT DONE (no test, needs two requests at once): a monthly monitoring total recomputed under a lock on her row.
+- Left for the owner (important, in HANDOFF): with no broker the AI summary and care plan run inside the reading's
+  transaction before its alert is raised -- the summary says "no open alert" for the reading that raised one, and a slow
+  provider can pass gunicorn's 60 s timeout and roll back the reading and its High alert.
+
+### 33. Review of reports, nutrition, companions, birth/postnatal care, visits and tasks (backend), 12 Dec (night)
+
+- TESTED (backend `509fa27`, full suite 4031 passed, 1 skipped). Fault injection: 5/5 new tests fail without their fix:
+  - a visit dated year 1 on a pregnancy with no LMP/EDD gave a 500 (stored as a BC timestamp, the re-read failed);
+    readings, visits and birth records now refuse a year before 1900;
+  - a handover with year-1 shift times gave a 500; shifts and task due times are now 1900-2100;
+  - a visit saved on a stale "active" copy after a discharge committed: now re-read under a lock and refused;
+  - a self-harm screening in the same race: now refused (it was stored with no alert while she read "your care team
+    will contact you");
+  - a meal-entry edit on a stale copy brought back the entry she had just deleted.
+- NOT DONE (no test, needs two requests at once): the birth-plan save's lock (it wrote a clinician's review away).
+- Left for the owner: two population-insight retries can both call the AI; a redelivered export job builds two files.
+
+### 32. Review of transfers, family access, bulk import, field sync and supplies (backend), 12 Dec (night)
+
+- TESTED (backend `4f9272c`, full suite 4026 passed, 1 skipped). Fault injection: 4/4 new tests fail without their fix:
+  - an expected month like `99999999999-01` (or non-ASCII digits) 500'd the whole field-sync batch; now one rejected item;
+  - a supply-item edit on a stale copy wrote a retired item back to active;
+  - a link code shown before she withdrew linked her app to the de-identified record; now spent, never linked;
+  - a shift in year 9999 gave a 500 on the clash message; now 400.
+- TESTED under the restricted role: the family-invitation cap lock first failed `test_phase19_under_rls` (her own User row
+  is outside every tenant before enrolment); fixed with the bypass, family tests 26 passed.
+- NOT DONE (no test, needs two requests at once): every community-member writer checking her consent under a lock on her
+  row (taken first by a withdrawal); the family-invitation cap lock; the supply retirement lock.
+- Left for the owner: bulk-import staff invitations are emailed inside the request; a receiving care manager may place a
+  transferred woman in any branch; a field-sync batch re-sent mid-flight answers 409.
+
+### 31. Review of sign-in, sessions and documents (backend), 12 Dec (night)
+
+- TESTED (backend `8354391`, full suite 4022 passed, 1 skipped). Fault injection: 6/6 new tests fail without their fix:
+  - `X-Forwarded-For: junk` lost the audit row of a PHI read; every stored address now goes through `common/net.client_ip`;
+  - the same header gave a 500 on a document download;
+  - login under a 2/day anonymous allowance answered 429 (a hospital behind one address was capped at 100 sign-ins a day);
+  - refresh after a Staff row was deactivated (without ending sessions) kept minting tokens; now 403;
+  - a suspended, unverified patient verifying her email got tokens; now 400, no code resent;
+  - a 200-inch PDF page rendered at full scale; now capped at an accepted photo's pixel count.
+- NOT DONE (no test, needs requests at once): parallel wrong passwords for one address now all count (advisory lock); a
+  reset link used twice at once; `cleanup_media` racing a Save at the expiry moment.
+- SEEN live: `/health/` 200; resend-verification answers its usual neutral 200. NOT DONE: the fixes themselves live.
+
+### 30. Review of the hospital/NGO admin areas, governance, closures, referrals and outreach (backend), 12 Dec (night)
+
+- TESTED (backend `970e338`, full suite 4016 passed, 1 skipped). Fault injection: 5/5 new tests fail without their fix:
+  - the console activity log read `until=<a day>` as that day's midnight (the whole day left out) -- the reviewer's
+    claim of a 500 on `until=9999-12-31` was wrong, checking it found this instead;
+  - a date outside 1900-2100 there is ignored;
+  - the console could complete or reject a closure a hospital had just taken over (enrolled her);
+  - a hospital's `did_not_attend` opened an NGO task after she withdrew consent;
+  - a monitoring contact dated year 1 overflowed the analytics.
+- NOT DONE (no test, needs two requests at once): the org-me, location, camp, programme and beneficiary PATCH locks; the
+  status/feature caches cleared again after commit.
+- Left for the owner: an NGO admin can reactivate a member the platform suspended; two NGO admins can deactivate each
+  other; the hospital audit trail follows a transferred patient's account.
+
 ### 29. Review of labs, billing, support, content and the console dashboards (backend), 12 Dec (night)
 
 A read-only reviewer for support, content, billing, bulk import, the console's IP rules, compliance and retention,
