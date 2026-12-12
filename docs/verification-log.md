@@ -43,6 +43,31 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 36. Tenancy audit of every API route (backend), 12 Dec (night)
+
+A read-only audit of all 558 routes: scope before lookup, every id carried in a body, permission classes, 404 never 403
+across tenants, every `bypass_rls()` re-filtered. READ: no cross-tenant PHI path that production RLS would not refuse.
+
+- TESTED (backend `fb5fdca`, full suite 4044 passed, 1 skipped). Fault injection: 2/2 new tests fail without their fix:
+  - an enrolled patient read `GET /api/organization/me/` (licence number, counts, settings) and minted a link to the licence
+    scan; both are now hospital-staff only (404 like no hospital);
+  - a band's `recent_events` listed another hospital's rows (her name as the pairing's actor) wherever RLS is bypassed;
+    now filtered to the caller's hospital, and its coverage counts too.
+- NOT DONE: the coverage filter and the licence-image route have no test of their own (the org-me test fails first).
+
+### 35. Review of patients, pregnancies, consents, contacts and registration (backend), 12 Dec (night)
+
+- TESTED (backend `9fdb37c`, full suite 4042 passed, 1 skipped). Fault injection: 5/5 new tests fail without their fix:
+  - a corrected LMP kept the EDD derived from the old one (a scan EDD stays);
+  - `food_allergies` on a patient edit took any JSON (her care plan then failed on every reading); now the onboarding list;
+  - onboarding stored blood group `ZZZ`;
+  - a blank legacy phone emptied her primary emergency contact;
+  - a deactivated staff member could be made a branch manager.
+- NOT DONE (no test, needs two requests at once): the patient and pregnancy PATCH locks (a nurse's edit reactivated a
+  deactivated patient, or reopened a discharged episode); the care-team picker skipping suspended accounts.
+- Left for the owner: a pregnancy created already ended; `outcome_date` unchecked on an active pregnancy; a PATCH can clear
+  the DOB; `edd_source` defaults to "lmp" for an explicit EDD; contact edit vs removal and the contact cap unlocked.
+
 ### 34. Review of notifications, AI, analytics, symptoms, guidance, home and data bounds (backend), 12 Dec (night)
 
 - TESTED (backend `7442566`, full suite 4037 passed, 1 skipped). Fault injection: 2/2 new tests fail without their fix:
