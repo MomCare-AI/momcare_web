@@ -43,6 +43,61 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 41. NGO band programme review (backend), 12 Dec (night)
+
+- TESTED (backend `3f5408d`, full suite 4060 passed, 1 skipped). Fault injection: 4/4 new tests fail without their fix:
+  - discharge left an NGO band lent to her on the ended pregnancy (she could never pair it again); freed now, loan kept;
+  - marking a band returned left its last wearer's open notices (the next wearer never got a no-data notice); resolved now;
+  - a borrowing hospital could PATCH an NGO band's record (its model decides `unverified_device`); 403 `ngo_band` now;
+  - an NGO band serial differing only in case from a registered one was accepted.
+- NOT DONE (no test; needs two requests at once): staff band assignment locks the device row; automatic allocation uses
+  `skip_locked`. READ: a retired band can no longer be lent.
+- Left for the owner: duplicate band applications on a double tap; concurrent `generate_ngo_tasks` runs; a hospital-application
+  band returning to the sender's shelf on transfer.
+
+### 40. Over-posting sweep of input serializers (backend), 12 Dec (night)
+
+- TESTED (backend `215a87e`, full suite 4056 passed, 1 skipped). Fault injection: 3/3 new tests fail without their fix:
+  - a nurse managing a branch she works in could `PATCH /api/staff/{her own id}/` with `role_code: provider` (she "managed"
+    herself); her own record is now her profile unless she is the hospital admin;
+  - a branch manager's `locations` edit removed a nurse from a branch another manager runs; those branches are kept now;
+  - `POST /api/devices/` took `status: assigned`, leaving a band nobody could pair; status is read-only now.
+- Left for the owner: a hospital's name/licence number stay editable after approval with no re-review; a hospital admin can
+  still change (demote) their own role, even as the only admin.
+
+### 39. Query-parameter sweep (backend), 12 Dec (night)
+
+A read-only sweep of all 205 query-parameter reads (ordering, paging, UUID filters and large integers checked: READ, no 500).
+
+- TESTED (backend `ce7cf01`, full suite 4053 passed, 1 skipped). Fault injection: 3/3 new checks fail without their fix:
+  - `GET /api/ngo/community-members/?admin2=²` was a 500 ("²" passes `isdigit()`, `int()` raised);
+  - `GET /api/ngo/home-visits/?from=2026-02-30` was a 500 (Django 6's `parse_date` raises on an impossible date); also year
+    bounds and from after to now 400;
+  - a supply ledger's `?from=abc` silently returned the whole ledger; now 400, and from after to too.
+- Left for the owner: an unknown `?workflow=`/`?care_activity=` on the patient list returns the whole roster.
+
+### 38. Mental-health screening, clinical monitoring and NGO admin review (backend), 12 Dec (night)
+
+- TESTED (backend `a69dc88`, full suite 4051 passed, 1 skipped). Fault injection: 4/4 new checks fail without their fix:
+  - a hospital_admin read `GET /api/patients/?care_activity=mental_health_follow_up` (women with a positive screen, by name)
+    and the exact KPI count; now 403 `clinicians_only` and `null`;
+  - her app's `GET /api/meta/screening-instruments/epds/` carried each option's score and the threshold (design C4: never a
+    score, threshold or label for her); hospital staff only now. READ: the portal's screening screens are staff, unaffected;
+  - the sender's frozen transfer copy kept a mental-health alert; left out now, like the screenings.
+- READ: the dashboard-KPI shape test expected the count for a hospital_admin; it now expects `null`.
+
+### 37. Emergencies, alert escalation and band ingestion review (backend), 12 Dec (night)
+
+- TESTED (backend `e4c7e56`, full suite 4048 passed, 1 skipped). Fault injection: 4/4 new tests fail without their fix:
+  - SOS and the field worker's home location refused a phone's raw GPS fix (7+ decimals) with a 400; rounded to 6 now;
+  - a band window shifted by seconds became a second scored reading of the same minutes; refused now;
+  - a clinician could resolve an alert as `pregnancy_ended`.
+- NOT DONE (no test; needs two requests at once): `resolve_alert` now locks the pregnancy before the alert (the reverse
+  deadlocked against a reading being scored); ambulance deactivation locks its row; an ambulance fix clashing with an unseen
+  earlier case's fix is one rejected item, not a 500 for the batch.
+- Left for the owner: acknowledge/resolve act on a level the clinician never saw; a worsened alert keeps its ladder clock and
+  can skip the clinical-team tier.
+
 ### 36. Tenancy audit of every API route (backend), 12 Dec (night)
 
 A read-only audit of all 558 routes: scope before lookup, every id carried in a body, permission classes, 404 never 403
