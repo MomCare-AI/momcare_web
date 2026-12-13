@@ -7,6 +7,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import sitemap from "../sitemap";
+import { PLATFORM_MENU, RESOURCES_MENU } from "../components/navMenus";
 import { linkTargets } from "./_components/RichText";
 import { FAQ_PAGES } from "./_content/faqs";
 import { GLOSSARY } from "./_content/glossary";
@@ -53,6 +54,21 @@ describe("learn pages", () => {
         .map((path) => `${page.slug} -> ${path}`)
     );
     expect(broken).toEqual([]);
+  });
+
+  it("every homepage nav dropdown item leads to a real page", () => {
+    const broken = [...PLATFORM_MENU, ...RESOURCES_MENU]
+      .map((item) => item.href)
+      .filter((href) => !KNOWN.has(href));
+    expect(broken).toEqual([]);
+  });
+
+  it("the Platform dropdown lists every topic page", () => {
+    const listed = new Set(PLATFORM_MENU.map((item) => item.href));
+    const missing = TOPICS.map((t) => `/${t.slug}`).filter(
+      (p) => !listed.has(p)
+    );
+    expect(missing).toEqual([]);
   });
 
   it("no slug is used twice", () => {

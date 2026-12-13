@@ -348,3 +348,50 @@
     animation: none;
   }
 }
+
+/* Platform / Resources dropdown triggers: a <button> drawn exactly like the
+   nav's links. */
+.landing .nav-dropdown-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  line-height: inherit;
+}
+.landing .nav-dropdown-trigger.open {
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+.landing .nav-dropdown-trigger:focus {
+  outline: none;
+}
+.landing .nav-dropdown-trigger:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  color: var(--primary);
+}
+
+/* Mobile menu: group headings for the Platform and Resources pages; the menu
+   scrolls inside itself now that it is taller than a small phone. */
+.landing .nav-mobile-heading {
+  margin: 8px 12px 2px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-light);
+}
+.landing .nav-mobile-sublink {
+  font-weight: 500;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+@media (max-width: 768px) {
+  .landing .nav-mobile-menu {
+    max-height: calc(100dvh - 96px);
+    overflow-y: auto;
+  }
+}

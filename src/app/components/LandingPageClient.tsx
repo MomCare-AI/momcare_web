@@ -12,6 +12,8 @@ import { MobileAppSection } from "./MobileAppSection";
 import { ThreePillars } from "./ThreePillars";
 import "../landing.css";
 import { RegisterMenu } from "./RegisterMenu";
+import { NavDropdown } from "./NavDropdown";
+import { PLATFORM_MENU, RESOURCES_MENU } from "./navMenus";
 import {
   FaqCarouselSkeleton,
   ValuePillarsSkeleton,
@@ -284,26 +286,14 @@ export function LandingPageClient() {
             >
               About
             </a>
-            <a
-              href="#engine"
-              onClick={handleNavClick("engine")}
-              className={`nav-link${activeSection === "engine" ? " active" : ""}`}
-            >
-              How it works
-            </a>
+            <NavDropdown label="Platform" items={PLATFORM_MENU} />
+            <NavDropdown label="Resources" items={RESOURCES_MENU} />
             <a
               href="#built"
               onClick={handleNavClick("built")}
               className={`nav-link${activeSection === "built" ? " active" : ""}`}
             >
               Team
-            </a>
-            <a
-              href="#faq"
-              onClick={handleNavClick("faq")}
-              className={`nav-link${activeSection === "faq" ? " active" : ""}`}
-            >
-              FAQ
             </a>
             <a
               href="#cta"
@@ -352,16 +342,6 @@ export function LandingPageClient() {
                 About
               </a>
               <a
-                href="#engine"
-                className={`nav-mobile-link${activeSection === "engine" ? " active" : ""}`}
-                onClick={(e) => {
-                  handleNavClick("engine")(e);
-                  setMobileMenuOpen(false);
-                }}
-              >
-                How it works
-              </a>
-              <a
                 href="#built"
                 className={`nav-mobile-link${activeSection === "built" ? " active" : ""}`}
                 onClick={(e) => {
@@ -370,16 +350,6 @@ export function LandingPageClient() {
                 }}
               >
                 Team
-              </a>
-              <a
-                href="#faq"
-                className={`nav-mobile-link${activeSection === "faq" ? " active" : ""}`}
-                onClick={(e) => {
-                  handleNavClick("faq")(e);
-                  setMobileMenuOpen(false);
-                }}
-              >
-                FAQ
               </a>
               <a
                 href="#cta"
@@ -391,6 +361,28 @@ export function LandingPageClient() {
               >
                 Contact
               </a>
+              <p className="nav-mobile-heading">Platform</p>
+              {PLATFORM_MENU.map(({ href, title }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="nav-mobile-link nav-mobile-sublink"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  {title}
+                </Link>
+              ))}
+              <p className="nav-mobile-heading">Resources</p>
+              {RESOURCES_MENU.map(({ href, title }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  className="nav-mobile-link nav-mobile-sublink"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  {title}
+                </Link>
+              ))}
               <div className="nav-mobile-divider" />
               <Link
                 href="/login"

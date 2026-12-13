@@ -43,8 +43,27 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 49. Homepage navbar: Platform and Resources dropdowns, 13 Dec
+
+- What: the nav is now About, Platform (dropdown, the 7 topic pages), Resources (dropdown, /faq and /glossary), Team,
+  Contact. "How it works" and the old FAQ scroll link were dropped from the bar (those sections are still on the page).
+  The phone menu lists About, Team, Contact, then the Platform and Resources pages under headings, and scrolls inside
+  itself. New `components/NavDropdown.tsx` and `components/navMenus.ts` (the one list of items).
+- Also fixed: a mouse click on Register (and the new dropdowns) used to shut the menu that hovering had just opened.
+  Now a mouse click keeps it open; touch and keyboard still toggle.
+- TESTED: `learnLinks.test.ts` 8 passed (2 new: every dropdown item leads to a real page; Platform lists every topic);
+  `tsc --noEmit` clean; eslint clean on the changed files.
+- SEEN (local dev server, built-in browser): the desktop bar shows the new items; hovering Platform opens the 7 pages;
+  clicking Resources opens its 2 pages and it stays open; clicking Register stays open; at 375px the hamburger menu
+  shows the groups and scrolls to Register NGO. Console: one error from an injected script of an earlier page load
+  (`getComputedStyle` in `<anonymous>`), not from the site.
+- NOT DONE: not committed, not pushed, not live.
+
 ### 48. SEO: learn pages (topic ladder, FAQ, glossary), 13 Dec
 
+- SEEN LIVE (after push of `0dda62e`, ~2 min after the push): all 34 sitemap addresses on https://momcare.solutions return 200;
+  `/faq/nope` returns 404; the homepage H1 and `/glossary/preeclampsia` title and canonical served as built. Commit hook: 213 files,
+  2538 tests passed. The "not committed, not pushed, not live" line below was true when written and is superseded by this one.
 - Built, **not committed, not pushed, not live**: 7 topic pages (`/pregnancy-alert-escalation` ... `/remote-pregnancy-monitoring`, each
   linking to the next), `/faq` + 10 question pages, `/glossary` + 12 term pages, in `src/app/(learn)/`; sitemap lists them; homepage
   H1 carries "Remote maternal health monitoring" (screen-reader text, same words as the visible pill); homepage footer's dead "Security"

@@ -68,7 +68,13 @@ export function RegisterMenu() {
         className="nav-cta"
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        // A mouse has already opened it by hovering: a click must not shut it
+        // again. Touch and keyboard (no hover) toggle.
+        onClick={(e) => {
+          const pointer = (e.nativeEvent as PointerEvent).pointerType;
+          if (pointer === "mouse") setOpen(true);
+          else setOpen((o) => !o);
+        }}
         onFocus={openNow}
         whileHover={{ scale: 1.05 }}
         whileTap={{ scale: 0.96 }}
