@@ -18,7 +18,7 @@ export const FAQS = [
     id: "faq-3",
     question: "Does MomCare cover postpartum care, or only pregnancy?",
     answer:
-      "Pregnancy monitoring only, today — vitals, risk scoring, and escalation through delivery. Postpartum monitoring isn't built yet.",
+      "Both. An episode runs from enrolment to discharge after the birth: clinicians record the birth and each baby, follow the WHO 2022 postnatal contacts, and can screen for postnatal depression. Readings keep being scored after the birth by the same risk engine — it isn't a separate postpartum model.",
   },
   {
     id: "faq-4",

@@ -442,6 +442,12 @@ export function LandingPageClient() {
               Remote Maternal Health Monitoring
             </p>
             <h1 className="hero-video-headline">
+              {/* The visible headline is the brand line; search engines read
+                  the H1 to learn the page's topic, so it also carries the
+                  topic, the same words as the pill shown just above it. */}
+              <span className="sr-only">
+                Remote maternal health monitoring:{" "}
+              </span>
               Every Heartbeat,
               <br />
               <span className="hero-accent">Watched Over.</span>
@@ -939,7 +945,7 @@ export function LandingPageClient() {
                     color: "var(--text)",
                   }}
                 >
-                  Security
+                  Platform
                 </h4>
                 <div
                   style={{
@@ -952,34 +958,74 @@ export function LandingPageClient() {
                   }}
                 >
                   <Link
-                    href="#"
+                    href="/remote-pregnancy-monitoring"
                     style={{
                       textDecoration: "none",
                       color: "inherit",
                       transition: "color 0.2s",
                     }}
                   >
-                    Privacy Practices
+                    Remote Pregnancy Monitoring
                   </Link>
                   <Link
-                    href="#"
+                    href="/pregnancy-alert-escalation"
                     style={{
                       textDecoration: "none",
                       color: "inherit",
                       transition: "color 0.2s",
                     }}
                   >
-                    Row-Level Security
+                    Alert Escalation
                   </Link>
                   <Link
-                    href="#"
+                    href="/wearable-pregnancy-vitals-band"
                     style={{
                       textDecoration: "none",
                       color: "inherit",
                       transition: "color 0.2s",
                     }}
                   >
-                    Data Security
+                    Wearable Vitals Band
+                  </Link>
+                  <Link
+                    href="/preeclampsia-remote-bp-monitoring"
+                    style={{
+                      textDecoration: "none",
+                      color: "inherit",
+                      transition: "color 0.2s",
+                    }}
+                  >
+                    Preeclampsia BP Monitoring
+                  </Link>
+                  <Link
+                    href="/who-8-contact-anc-schedule"
+                    style={{
+                      textDecoration: "none",
+                      color: "inherit",
+                      transition: "color 0.2s",
+                    }}
+                  >
+                    WHO ANC Schedule
+                  </Link>
+                  <Link
+                    href="/epds-screening-software"
+                    style={{
+                      textDecoration: "none",
+                      color: "inherit",
+                      transition: "color 0.2s",
+                    }}
+                  >
+                    EPDS Screening
+                  </Link>
+                  <Link
+                    href="/maternal-health-software-pakistan"
+                    style={{
+                      textDecoration: "none",
+                      color: "inherit",
+                      transition: "color 0.2s",
+                    }}
+                  >
+                    For Hospitals in Pakistan
                   </Link>
                 </div>
               </div>
@@ -1026,14 +1072,24 @@ export function LandingPageClient() {
                     Our Team
                   </Link>
                   <Link
-                    href="#"
+                    href="/faq"
                     style={{
                       textDecoration: "none",
                       color: "inherit",
                       transition: "color 0.2s",
                     }}
                   >
-                    Clinic Locations
+                    Questions & Answers
+                  </Link>
+                  <Link
+                    href="/glossary"
+                    style={{
+                      textDecoration: "none",
+                      color: "inherit",
+                      transition: "color 0.2s",
+                    }}
+                  >
+                    Maternal Health Glossary
                   </Link>
                 </div>
               </div>

@@ -43,6 +43,40 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 48. SEO: learn pages (topic ladder, FAQ, glossary), 13 Dec
+
+- Built, **not committed, not pushed, not live**: 7 topic pages (`/pregnancy-alert-escalation` ... `/remote-pregnancy-monitoring`, each
+  linking to the next), `/faq` + 10 question pages, `/glossary` + 12 term pages, in `src/app/(learn)/`; sitemap lists them; homepage
+  H1 carries "Remote maternal health monitoring" (screen-reader text, same words as the visible pill); homepage footer's dead "Security"
+  links and "Clinic Locations" replaced by links to the new pages; homepage FAQ "postpartum isn't built yet" corrected (Phase 18 built it).
+- TESTED: `npx tsc --noEmit` clean (after `next typegen`); eslint on the changed files clean; `learnLinks.test.ts` 6 passed (every internal
+  link resolves, ladder order, route folders, sitemap lists all, titles, description length); fault injection: a renamed link target failed it.
+- SEEN (local dev server, not live): every sitemap address except the two register forms (32: homepage + 31 learn pages) returns 200 with one H1, own canonical, description, og:image and
+  JSON-LD; `/faq/nope` and `/glossary/not-a-term` return 404; homepage hero looks unchanged; a learn page checked at 375 px width.
+- READ: every clinical number in the copy taken from the backend (escalation.py 5/15 and 60/180 min, safety_net.py ACOG 222 lines and
+  WHO 2024 Hb lines, CLAUDE.md for the rest). Copy not reviewed by a clinician; owner to fact-check before it goes live.
+- NOT DONE: the full frontend suite (the commit hook runs it); Search Console submission; www redirect is 307 (Vercel setting, owner's).
+  Still dead on the homepage: four social icons and Privacy Policy / Terms / Legal / Site Map (`#`); "call 911" in the disclaimer.
+
+### 47. Email contents out of the worker logs (backend), 13 Dec
+
+- TESTED (backend `6cfb0be`, pushed): full suite 4090 passed, 1 skipped; 6 new tests; fault injection 5 of 6 failed without the fix (the
+  sixth is the masking helper's own unit test). `email.send` prints "(redacted)" for its arguments; Resend log lines show `m***@domain`.
+- SEEN (Railway worker logs, before the fix): every email since 08:58 13 Dec refused by Resend, 403 "The momcare.solutions domain is not
+  verified"; the "Task received" lines held sign-up codes and links. SEEN 12:55 UTC: a send with the server's key to Resend's test inbox
+  `delivered@resend.dev` was refused the same way; the key is send-only (cannot list domains). Fix is the owner's: verify the domain in
+  the Resend team that made the key, or make a new key in the team where it is verified.
+- NOT DONE: deploy of `6cfb0be` not confirmed live; old log lines with codes still in Railway.
+
+### 46. Django admin sign-in under the production role (backend), 13 Dec
+
+- TESTED (backend `5ccfc37`, pushed): full suite 4084 passed, 1 skipped; fault injection 2 of 2 (login form outside the bypass; session
+  lookup outside the bypass). SEEN: the owner signed in to the live admin as the platform superuser after the deploy.
+
+### 45. Family invitation daily cap (backend), 13 Dec (night)
+
+- TESTED (backend `ded57e7`, pushed): full suite 4080 passed, 1 skipped.
+
 ### 44. Appointments and teleconsult review (backend), 13 Dec (night)
 
 - TESTED (backend `97e446c`, full suite 4079 passed, 1 skipped, run once over batches 19 and 20). Fault injection 4/4:
