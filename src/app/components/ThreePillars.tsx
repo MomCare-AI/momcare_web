@@ -31,7 +31,7 @@ const PILLARS: {
     color: "var(--mint)",
     eyebrow: "Graded",
     title: "Risk on every reading",
-    body: "Published obstetric thresholds score each reading — stable, moderate, high or critical — so a clinician knows how worried to be, not just that something crossed a line.",
+    body: "A risk model and a safety net of published obstetric limits score each reading Low, Medium or High, and say why, so a clinician knows how worried to be, not just that something crossed a line.",
   },
   {
     image: "/illustrations/escalating-alerts.jpg",
@@ -39,7 +39,7 @@ const PILLARS: {
     color: "var(--coral)",
     eyebrow: "Escalating",
     title: "Until someone answers",
-    body: "An unanswered alert climbs — clinician, then ward, then admin — on a timed ladder, so a critical reading is never one missed notification from going unseen.",
+    body: "An unanswered alert climbs on a timed ladder, from her clinician to the care team to the hospital admin, so a high-risk reading is never one missed notification from going unseen.",
   },
 ];
 

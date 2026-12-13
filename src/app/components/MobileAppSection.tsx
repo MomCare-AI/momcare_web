@@ -30,8 +30,9 @@ const APP_PILLARS = [
     detail: "Movement guidance safe for where she is in the pregnancy.",
   },
   {
-    label: "Care team chat",
-    detail: "A direct line to the hospital that's actually monitoring her.",
+    label: "Danger signs and SOS",
+    detail:
+      "She reports a warning sign or presses SOS, and her care team is alerted at once.",
   },
 ];
 
@@ -188,10 +189,10 @@ export function MobileAppSection() {
           <h2 className="section-title" style={{ marginBottom: 16 }}>
             Her vitals, in her own pocket
           </h2>
-          <p className="text-base text-slate-500 leading-relaxed max-w-[440px] mb-8">
-            A companion Flutter app for the patient herself — her own readings,
-            trimester-scoped nutrition and exercise guidance, and a direct line
-            to the hospital care team monitoring her.
+          <p className="text-base text-slate-600 leading-relaxed max-w-[440px] mb-8">
+            A companion app for the mother herself: her own readings, her care
+            plan&apos;s nutrition and exercise guidance, and a way to report a
+            warning sign that reaches the care team monitoring her.
           </p>
 
           <div className="flex flex-col gap-4 max-w-[380px] mb-10">
@@ -201,7 +202,7 @@ export function MobileAppSection() {
                   <div className="text-sm font-semibold text-slate-800">
                     {p.label}
                   </div>
-                  <div className="text-xs text-slate-500">{p.detail}</div>
+                  <div className="text-sm text-slate-600">{p.detail}</div>
                 </div>
               </div>
             ))}

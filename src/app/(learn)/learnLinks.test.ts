@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import sitemap from "../sitemap";
 import { PLATFORM_MENU, RESOURCES_MENU } from "../components/navMenus";
+import { STANDARDS } from "../components/StandardsStrip";
 import { linkTargets } from "./_components/RichText";
 import { FAQ_PAGES } from "./_content/faqs";
 import { GLOSSARY } from "./_content/glossary";
@@ -56,8 +57,8 @@ describe("learn pages", () => {
     expect(broken).toEqual([]);
   });
 
-  it("every homepage nav dropdown item leads to a real page", () => {
-    const broken = [...PLATFORM_MENU, ...RESOURCES_MENU]
+  it("every homepage nav dropdown and standards link leads to a real page", () => {
+    const broken = [...PLATFORM_MENU, ...RESOURCES_MENU, ...STANDARDS]
       .map((item) => item.href)
       .filter((href) => !KNOWN.has(href));
     expect(broken).toEqual([]);

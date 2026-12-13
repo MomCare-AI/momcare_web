@@ -94,19 +94,20 @@ export function HowItsBuilt() {
                 fontFamily: "var(--font-display)",
               }}
             >
-              Documented, not a black box.
+              Explained, not a black box.
             </h3>
             <p className="text-sm md:text-base text-slate-600 leading-relaxed mb-5">
-              Every reading is sorted into one of four clinical tiers by rules
-              anyone can read — not an opaque score nobody can explain.
+              Every reading gets a risk level from the model, checked against a
+              safety net of published obstetric limits. The higher of the two
+              wins, and the reasons are shown.
             </p>
             <ul
               className="flex flex-col gap-2 text-sm font-medium"
               style={{ color: "var(--primary)" }}
             >
-              <li>Stable · Moderate · High · Critical</li>
+              <li>Low · Medium · High</li>
               <li>Scored the moment a reading arrives</li>
-              <li>Each assessment records which rule fired</li>
+              <li>Each assessment records which limit was crossed</li>
             </ul>
           </div>
         </motion.div>
@@ -189,7 +190,8 @@ export function HowItsBuilt() {
             Not yet signed off by an obstetrician. We say so.
           </p>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Clinical thresholds are documented but under clinical review. Tenant
+            The risk model and safety-net limits are cited but not yet reviewed
+            by an obstetrician, and the band is not clinically validated. Tenant
             isolation is enforced twice: in application code, and again in the
             database itself with row-level security, live in production.
           </p>

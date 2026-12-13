@@ -10,16 +10,16 @@ const TRADITIONAL_POINTS = [
   "Patient history split across paper charts and siloed clinic records",
   "An abnormal reading has no clock forcing a response",
   "Escalation often relies on the patient noticing something is wrong",
-  "Risk is judged by memory and instinct, not documented rules",
+  "Risk is judged by memory and instinct, not written-down limits",
   "Nothing written down if a warning sign got missed",
 ];
 
 const MOMCARE_POINTS = [
-  "Continuous vitals from a wearable or a staff-entered reading",
+  "Vitals between visits, from a wearable band or a staff-entered reading",
   "One patient timeline per pregnancy, scoped to your hospital",
-  "Every reading scored against documented obstetric thresholds instantly",
-  "A timed escalation ladder — clinician, then hospital admin",
-  "Four clear risk tiers, not a black-box score",
+  "Every reading scored instantly by a risk model and a cited safety net",
+  "A timed escalation ladder: clinician, care team, then hospital admin",
+  "Low, Medium or High, with the reasons shown, not a bare score",
   "Append-only audit trail — every step written down",
 ];
 
@@ -58,7 +58,7 @@ export function ValuePillars() {
           className="text-3xl md:text-5xl font-bold tracking-tight"
           style={{ color: "var(--text)", fontFamily: "var(--font-display)" }}
         >
-          What Sets MomCare <span className="accent">Apart</span>
+          What changes <span className="accent">with MomCare</span>
         </motion.h2>
         <motion.p
           initial={{ opacity: 0, y: 16 }}
@@ -67,8 +67,8 @@ export function ValuePillars() {
           transition={{ duration: 0.5, delay: 0.08 }}
           className="mt-4 text-sm md:text-base text-zinc-600"
         >
-          Compare the traditional maternal care experience with MomCare&apos;s
-          continuous clinical monitoring.
+          Antenatal care built around scheduled visits, next to care that keeps
+          watching between them.
         </motion.p>
       </div>
 

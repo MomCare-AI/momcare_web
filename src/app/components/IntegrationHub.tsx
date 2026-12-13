@@ -43,7 +43,7 @@ const RIGHT_NODES = [
     icon: ClipboardList,
     label: "Risk Assessments",
     detail:
-      "Every reading is scored against documented obstetric thresholds instantly.",
+      "Every reading is scored instantly by the risk model and a cited safety net.",
   },
   {
     icon: BellRing,
@@ -214,14 +214,14 @@ export function IntegrationHub() {
           className="text-4xl md:text-5xl font-bold tracking-tight"
           style={{ color: "var(--text)", fontFamily: "var(--font-display)" }}
         >
-          One Engine Behind Every Reading
+          One engine behind <span className="accent">every reading</span>
         </motion.h2>
         <motion.p
           initial={{ opacity: 0, y: 16 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.5, delay: 0.08 }}
-          className="mt-4 text-base text-slate-500 max-w-2xl mx-auto"
+          className="mt-4 text-base text-slate-600 max-w-2xl mx-auto"
         >
           Vitals come in from wherever your hospital already collects them — the
           same engine scores every one and routes what happens next.
@@ -366,27 +366,27 @@ export function IntegrationHub() {
             delay={0.1}
             backTitle="Behind the reading"
             backPoints={[
-              "Heart rate, blood pressure, or temperature",
+              "Blood pressure, heart rate, temperature, SpO2",
               "From a wearable band, or entered directly by staff",
-              "Gestational age attached — 110 bpm means something different at 12 weeks than at 38",
+              "Gestational age attached: the same reading can mean something different at 12 weeks than at 38",
             ]}
             frontMockup={
               <div className="bg-white/55 rounded-xl border border-white/70 shadow-sm backdrop-blur-sm p-4 mt-6">
-                <div className="text-xs text-slate-400 mb-2">
-                  Latest reading
+                <div className="text-xs text-slate-500 mb-2">
+                  Latest blood pressure (example)
                 </div>
                 <div className="flex items-end justify-between">
                   <span className="text-3xl font-bold text-slate-900">
-                    142{" "}
-                    <span className="text-sm font-medium text-slate-400">
-                      bpm
+                    118/76{" "}
+                    <span className="text-sm font-medium text-slate-500">
+                      mmHg
                     </span>
                   </span>
                   <span
                     className="text-xs font-semibold px-2.5 py-1 rounded-full"
                     style={{ background: "#dcfce7", color: "#15803d" }}
                   >
-                    Within range
+                    Low risk
                   </span>
                 </div>
               </div>
@@ -398,25 +398,24 @@ export function IntegrationHub() {
             icon={ClipboardList}
             iconColor="var(--coral)"
             title="Clinical Triage"
-            frontBody="Sorted into one of four documented tiers the instant a reading is scored."
+            frontBody="Low, Medium or High the instant a reading is scored, with the reasons shown."
             delay={0.22}
             backTitle="How triage works"
             backPoints={[
-              "Stable · Moderate · High · Critical",
-              "Documented obstetric thresholds, not a black-box score",
-              "Every assessment records which reading and which rule fired",
-              "Not yet signed off by a practising obstetrician — that review is in progress",
+              "A risk model plus a safety net of published obstetric limits",
+              "The higher of the two wins: a missing value never reads as Low",
+              "Every assessment records the reading and the limit it crossed",
+              "Not yet reviewed by an obstetrician: that review is still to come",
             ]}
             frontMockup={
               <div className="bg-white/55 rounded-xl border border-white/70 shadow-sm backdrop-blur-sm p-4 mt-6 flex flex-col gap-3">
                 {[
-                  { label: "Stable", pct: 30, color: "#22c55e" },
-                  { label: "Moderate", pct: 55, color: "#eab308" },
-                  { label: "High", pct: 78, color: "#f97316" },
-                  { label: "Critical", pct: 95, color: "#dc2626" },
+                  { label: "Low", pct: 33, color: "#16a34a" },
+                  { label: "Medium", pct: 66, color: "#d97706" },
+                  { label: "High", pct: 100, color: "#dc2626" },
                 ].map((tier) => (
                   <div key={tier.label}>
-                    <div className="flex justify-between text-[11px] text-slate-500 mb-1">
+                    <div className="flex justify-between text-xs text-slate-600 mb-1">
                       <span>{tier.label}</span>
                     </div>
                     <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
@@ -444,23 +443,24 @@ export function IntegrationHub() {
             backTitle="How escalation works"
             backPoints={[
               "Reaches the assigned clinician first",
-              "Climbs to the hospital's admin if unanswered inside the tier's deadline",
+              "High risk: the care team at 5 minutes, the admin at 15",
+              "Medium risk: the care team at 60 minutes, the admin at 180",
               "Every step written to an append-only audit trail",
             ]}
             frontMockup={
               <div className="bg-white/55 rounded-xl border border-white/70 shadow-sm backdrop-blur-sm p-4 mt-6">
                 <div className="flex items-center gap-2 mb-3">
                   <Clock size={14} className="text-slate-400" />
-                  <span className="text-xs text-slate-400">
-                    Continuous monitoring
+                  <span className="text-xs text-slate-500">
+                    High-risk alert, unanswered
                   </span>
                 </div>
                 <div className="text-3xl font-bold text-slate-900 mb-3">
-                  24/7
+                  5 → 15 min
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   {[
-                    { icon: User, label: "Clinician" },
+                    { icon: User, label: "Care team" },
                     { icon: ClipboardList, label: "Hospital admin" },
                   ].map((row) => (
                     <div
@@ -468,7 +468,7 @@ export function IntegrationHub() {
                       className="flex items-center gap-1.5 bg-white rounded-lg px-2.5 py-1.5 border border-slate-100"
                     >
                       <row.icon size={12} className="text-slate-400" />
-                      <span className="text-[11px] text-slate-600">
+                      <span className="text-xs text-slate-600">
                         {row.label}
                       </span>
                     </div>

@@ -43,6 +43,32 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 50. Homepage critique and fixes: truth, structure, calmer trust section, 13 Dec
+
+- Critique (READ the code + SEEN on the local dev server): a placeholder phone number in the footer; "Care team chat,
+  a direct line to the hospital" (the backend has no chat: messaging is one-way on purpose); four places describing
+  risk as "Stable / Moderate / High / Critical by rules anyone can read" (the live engine is the XGBoost model plus the
+  cited safety net, Low / Medium / High); "guaranteed escalation"; "every ward"; an example reading of 142 bpm
+  labelled "within range" (a maternal heart rate that high is not normal); "24/7 continuous monitoring"; two sections
+  both headed "One Engine Behind Every Reading"; two "Ready to upgrade your ward?" CTAs; a "Request Demo" email box
+  that sent nothing; dead social and legal links; "call 911" in a Pakistan product.
+- Fixed: every claim above rewritten to what the backend does (escalation times READ from
+  `alerts/escalation.py`: High 5/15 min, Medium 60/180); EngineShowcase (circuit-board video) taken off the page; the
+  twin marquee replaced by `StandardsStrip.tsx` (six sources, each linking to its learn page); the mid-page CTA,
+  the demo card and the old footer replaced by `LandingFooter.tsx` (one closing CTA `#cta` with hospital, NGO and
+  email actions + the team; footer with Platform/Learn/Get started; 1122 and 115; the not-reviewed and not-certified
+  lines); hero gets "See how it works" and a sources line; headings to sentence case; `MotionConfig
+reducedMotion="user"`; some 11-12px grey captions raised to 14px and a darker grey. Social icons and the
+  Privacy/Terms/Legal/Site Map links removed (no accounts or real pages exist).
+- TESTED: `tsc --noEmit` clean; eslint clean on components and (learn); `learnLinks.test.ts` + `stylesheets.test.ts`
+  16 passed (the standards links are now checked too).
+- SEEN (local dev server): page text has no placeholder phone, "chat", old tier names, "911", "guaranteed" or
+  "ward"; no `href="#"` links left; page 10,179 -> 9,442 px. Layout measured in code: at 1280px footer columns
+  369/230/230/230 and a 2-column standards grid, nothing past the edge; at 375px page width 375, one column, CTA
+  buttons full width. The screenshot tool cropped the right edge of wide views, so desktop was checked by
+  measurement, not by eye.
+- NOT DONE: not committed, not pushed. `EngineShowcase.tsx` and its skeleton are unused but left in the repo.
+
 ### 49. Homepage navbar: Platform and Resources dropdowns, 13 Dec
 
 - What: the nav is now About, Platform (dropdown, the 7 topic pages), Resources (dropdown, /faq and /glossary), Team,
@@ -57,7 +83,8 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
   clicking Resources opens its 2 pages and it stays open; clicking Register stays open; at 375px the hamburger menu
   shows the groups and scrolls to Register NGO. Console: one error from an injected script of an earlier page load
   (`getComputedStyle` in `<anonymous>`), not from the site.
-- NOT DONE: not committed, not pushed, not live.
+- SEEN LIVE: pushed as `84ef6e9` (commit hook: 213 files, 2540 tests passed); momcare.solutions served the
+  Platform and Resources buttons on the 3rd poll (about 1 minute), "How it works" no longer in the bar.
 
 ### 48. SEO: learn pages (topic ladder, FAQ, glossary), 13 Dec
 

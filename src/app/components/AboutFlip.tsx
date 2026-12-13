@@ -14,7 +14,7 @@ const ROADMAP = [
   {
     icon: Activity,
     title: "Risk Scored via Engine",
-    body: "Checked against documented obstetric thresholds the instant it arrives.",
+    body: "Scored by the risk model and checked against a cited safety net the instant it arrives.",
   },
   {
     icon: BellRing,
@@ -56,16 +56,15 @@ export function AboutFlip() {
             className="text-4xl md:text-[44px] font-bold tracking-tight leading-[1.15] mb-5"
             style={{ color: "var(--text)", fontFamily: "var(--font-display)" }}
           >
-            Continuous risk monitoring{" "}
-            <span className="accent">across every ward.</span>
+            Risk monitoring <span className="accent">between visits.</span>
           </h2>
 
           <p className="text-lg leading-relaxed text-slate-600 max-w-lg mb-8">
             Between scheduled visits, a warning sign has no way to reach anyone.
-            MomCare closes that gap: a wearable or a staff-entered reading,
-            checked against documented obstetric thresholds the moment it
-            arrives, with an escalation ladder that keeps climbing — clinician,
-            then hospital admin — until someone actually answers.
+            MomCare closes that gap: a wearable or a staff-entered reading is
+            scored the moment it arrives, by a risk model and a safety net of
+            published obstetric limits, and an alert keeps climbing, from her
+            clinician to the hospital admin, until someone actually answers.
           </p>
 
           <button
@@ -124,12 +123,12 @@ export function AboutFlip() {
                     fontFamily: "var(--font-display)",
                   }}
                 >
-                  24/7
+                  5 min
                 </span>
-                <span className="text-xs leading-tight text-slate-500 font-medium">
-                  Continuous
+                <span className="text-xs leading-tight text-slate-600 font-medium">
+                  A reading from the band
                   <br />
-                  monitoring
+                  every five minutes worn
                 </span>
               </div>
             </div>
