@@ -43,6 +43,35 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 44. Appointments and teleconsult review (backend), 13 Dec (night)
+
+- TESTED (backend `97e446c`, full suite 4079 passed, 1 skipped, run once over batches 19 and 20). Fault injection 4/4:
+  - the no-show care activity kept a woman who attended an appointment booked before the missed one (30 days);
+  - `appointment_no_show` ignored the `appointments` switch (now 403 / null count);
+  - a refused "completed" PATCH kept the notes sent with it;
+  - a year-9999 slot was accepted (it made booking and her list 500); now at most two years ahead.
+- READ (no test; needs concurrent requests): slot PATCH locks the clinicians' Staff rows first; booking and the reminder sweep
+  lock only their own row; the video-link audit stores `client_ip` instead of the proxy address.
+- Left for the owner: a deactivated clinician's or closed branch's future appointments stay booked (cancel or refuse?).
+
+### 43. Background jobs and sweeps review (backend), 13 Dec (night)
+
+- TESTED (backend `07d3983`, same full suite). Fault injection 5/5:
+  - an AI summary finishing after she was deactivated replaced the frozen deactivation summary;
+  - one alert's notification error rolled back every escalation of the run (escalation stopped for every hospital); the
+    offline-band and emergency hand-off sweeps got the same per-row savepoint (READ: those two have no new test);
+  - a demoted admin kept downloading the whole patient list export; the worker built exports for a requester who lost the role;
+  - a printout queued before a transfer printed the receiving hospital's MRN in the sender's PDF.
+- Two tests computed "one hour ahead" at collection time and failed on a 3 h 48 min suite run; they read the clock when run now.
+
+### 42. Django admin review (backend), 12 Dec (night)
+
+- TESTED (backend `9cb5b47`). Fault injection 5/5. A patient's branch/hospital/account, a pregnancy's status and discharge fields,
+  a branch's hospital and deactivation fields, a band's assignment and owner and a closure request's decision are read-only in the
+  admin; users, staff, roles, bands and band models are never deleted; an account in use keeps its email; a role code is read-only.
+- Honest note: this batch was pushed before its full suite was read. That run had 2 failures (4068 passed): the two
+  collection-time timestamp tests in entry 43, unrelated to the admin; both pass on re-run and are fixed in `07d3983`.
+
 ### 41. NGO band programme review (backend), 12 Dec (night)
 
 - TESTED (backend `3f5408d`, full suite 4060 passed, 1 skipped). Fault injection: 4/4 new tests fail without their fix:
