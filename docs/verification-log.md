@@ -43,6 +43,152 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 63-69. Backend review batches 34-40 (the other 7 agent findings), 15 Dec
+
+Each new test failed without its fix (fault injection: the source reverted, the test re-run) and passes with it.
+
+- 34 TESTED `reminders/tests/test_review_batch34_screening_details.py`: a hospital admin's reminders list has no
+  screening id, instrument or EPDS note; a clinician's still has them; the state is the same for both.
+- 35 TESTED `community/tests/test_review_batch35_consent_changes.py`: a portal home-location grant reaches
+  `/api/ngo/field/changes/` with `home_location: granted`.
+- 36 TESTED `outreach/tests/test_review_batch36_survey_counts.py`: no 3-cell table (each 0-8, total 5+) leaves one
+  cell solvable; the Phase 21 survey API test (which asserted the leaky `"5": 5` and mean 4.5) now expects
+  `"withheld"` and no mean. INFERRED: the frontend shows the string "withheld" as is (NOT checked).
+- 37 TESTED `support/tests/test_review_batch37_national_id.py`: en dash, em dash, minus, `/`, `_` refused (5 failed
+  before); ordinary text passes.
+- 38 TESTED `supplies/tests/test_review_batch38_low_stock_filter.py`: `?low_stock=true&category=` returns that
+  category only.
+- 39 TESTED `billing/tests/test_review_batch39_billed_to.py` (on a fresh test DB, migration billing 0002): after a
+  rename the issued invoice and its PDF text keep the old name; a draft shows the new one.
+- 40 TESTED `transfers/tests/test_review_batch40_billing_usage.py`: through a real transfer, last month's usage stays
+  at the sender (1 pregnancy, 3 readings; was 0, 0), this month both count her once and each reading where taken.
+- ruff, format, mypy (1232 files), lint-imports clean; `makemigrations --check`: no changes.
+- TESTED full backend suite: 4178 passed, 1 skipped, 36:18 (output kept at backend `docs/test-runs/2026-12-15-batches-34-40.txt`,
+  not in git). A first run exited code 4 with no output (cause unknown; collection of 4179 tests was fine).
+- Pushed as `a655594` (34) `30ef80c` (35) `4056131` (36) `439216d` (37) `2365e6e` (38) `c5632e8` (39) `ca2de85` (40)
+  to backend main (first push attempt failed to connect to github.com, retry succeeded). Live deploy NOT checked yet.
+- Frontend (uncommitted): `SurveysTab.tsx` average line says "hidden so that small groups can't be identified" when 5+
+  answered and no mean; new test in `BuildersTabs.test.tsx`. TESTED vitest 213 files / 2541 tests passed (624 s),
+  typecheck clean, eslint clean on the two files.
+
+### 60-62. Backend review batches 31-33 (found by 4 parallel read-only review agents, each finding re-read by me), 15 Dec
+
+- 4 agents reviewed appointments/reminders/tasks, companion/family, NGO community/supplies/surveys, and
+  billing/import/support/console. Companion/family: no defect. 10 findings re-read in the code and confirmed; 31-33
+  fixed here, the other 7 queued (reminders screening details to hospital admin, field-app consent changes feed,
+  survey "<5" read back by subtraction, support national-ID separators, billing usage after a transfer, low-stock
+  ignores category, invoice name after a rename).
+- 31 TESTED: `delivery/tests/test_review_batch31_appointments.py` (3): ending the episode cancels her future booking
+  and no reminder email is sent; the sweep skips a booking on an ended episode; an open episode is still reminded.
+  The first two failed without the fix. Delivery + appointments + transfers: 150 passed.
+- 32 TESTED: `community/tests/test_review_batch32_withdrawn_notes.py` (2): after withdrawal the NGO referral detail
+  (portal and field app) and the supplies ledger show an empty note; the hospital's referral keeps it. Both failed
+  without the fix.
+- 33 TESTED: `community/tests/test_review_batch33_task_titles.py` (1): a task titled with her name before a rename
+  shows neither name after withdrawal. Failed without the fix. Community + supplies: 88 passed.
+- ruff, format, mypy (1224 files), lint-imports clean.
+- TESTED (15 Dec): full suite 4162 passed, 1 skipped (25:07). Pushed as `23fbc62` (31), `4a5a60d` (32), `71a6ded` (33).
+  Live deploy NOT checked yet.
+
+### 59. Backend review batch 30: NGO beneficiary list, 15 Dec
+
+- TESTED (before the fix): `/api/ngo/beneficiaries/` SELECTs with 2 then 7 enrolled mothers: 16 -> 35 (her consent
+  and the band she holds, read per row). After: the count no longer grows (test passes).
+- TESTED: 2 new tests (`outreach/tests/test_review_batch30_beneficiary_list.py`): the count test failed without the fix
+  (35 <= 16) and passes with it; the control (a withdrawal hides her name, area and band; every row equals its detail)
+  passed. Outreach + bands: 129 passed. ruff, format, mypy (1221 files), lint-imports clean.
+- TESTED (15 Dec): full suite 4156 passed, 1 skipped (19:27). Pushed as `83d6bdb`. Live deploy NOT checked yet.
+
+### 58. Backend review batch 29: NGO band and application lists, 14 Dec
+
+- TESTED (probe, before the fix): SELECTs with 2 then 7 allocated mothers: `/api/ngo/band-applications/` 14 -> 28,
+  `/api/ngo/bands/` 15 -> 29 (2 per row, her consent check). After: 11 -> 10 and 12 -> 11.
+- TESTED: 4 new tests (`bands/tests/test_review_batch29_list_consent.py`): both count tests failed without the fix; the
+  withdrawal-hides-her-name control (both lists, rows = detail) and `granted_users` == `has_consent` (account, withdrawn,
+  newer answer on her linked record, never asked) passed. Bands + patients: 417 passed. ruff, format, mypy (1220 files),
+  lint-imports clean.
+- TESTED (15 Dec): full suite 4154 passed, 1 skipped (15:59). Pushed as `49053cd`. Live deploy NOT checked yet.
+
+### 57. Backend review batch 28: emergency case lists, 14 Dec
+
+- TESTED (probe, before the fix): SELECTs on a list page with 2 then 8 cases: hospital `/api/emergencies/` 30 -> 95,
+  NGO `/api/ngo/emergencies/` 14 -> 31 (about 11 and 3 extra per case). After: 15 -> 14 and 11 -> 10.
+- TESTED: 4 new tests (`emergencies/tests/test_review_batch28_list_queries.py`): the two count tests failed without the
+  fix; the two list-row = detail controls (incl. an NGO case without a grant showing no location) passed both ways.
+  Emergencies: 94 passed. ruff, format, mypy (1219 files), lint-imports clean.
+- TESTED: full suite 4150 passed, 1 skipped (21:19). Committed and pushed as backend `eaef723`.
+
+### 56. Backend review batch 27: visit and birth corrections after a transfer, 14 Dec
+
+- READ (code): `visits/services.update_visit` and `delivery/services.save_birth_record` checked only the 24 h / 72 h
+  window; both rows move to the receiving hospital on transfer.
+- TESTED: 2 new tests through a real transfer (`transfers/tests/test_review_batch27_corrections.py`). Fault injection:
+  both failed without the fix; restored. Transfers, visits, delivery, monitoring: 432 passed. ruff, format, mypy
+  (1218 files), lint-imports clean.
+- TESTED: full suite 4146 passed, 1 skipped (15:28). Committed and pushed as backend `c6f1bbc`.
+
+### 55. Backend review batch 26: monitoring entries written at the sending hospital, 14 Dec
+
+- READ (code): `core/monitoring/api/permissions.py::IsOwnerOrHospitalAdmin` let any hospital admin of the reading hospital
+  edit/delete; notes are scoped by `patient__organization`, so after a transfer the receiver's admin reached the
+  sender's notes (delete is `note.delete()`, physical).
+- TESTED: 2 new tests (`test_review_batch26_authorship.py`). Fault injection: the transfer case failed without the
+  fix, the own-staff control passed; restored. Monitoring + transfers: 207 passed (before the new file).
+  ruff, format, mypy (1217 files), lint-imports clean.
+- TESTED: full suite 4144 passed, 1 skipped (15:21). Committed and pushed as backend `c92a0ea`.
+
+### 54. Backend review batch 25: hospital-side "today" in reminders and the ANC schedule, 14 Dec
+
+- READ (code): `reminders/api/views.py` validated `done_on` / `deferred_until` against `timezone.localdate()` (UTC);
+  the staff `anc-schedule` used the same while her `my-anc-schedule` used `local_today`.
+- TESTED: 2 new tests (`test_review_batch25_dates.py`, a zone whose date differs from UTC at run time). Fault injection:
+  both failed without the fix; restored. Reminders + visits: 184 passed. ruff, format, mypy (1216 files), lint-imports clean.
+- TESTED: full suite 4142 passed, 1 skipped (15:13). Committed and pushed as backend `4f0faba`.
+
+### 53. Backend review batch 24: band applications, offline-band tasks, ward clocks, 14 Dec
+
+- READ (code): a hospital could re-apply while her approved band application waited for its band; double
+  submissions unlocked; offline-band tasks never closed when the band synced again; the task-assigned notice, the
+  handover prefill and the printed card/discharge summary used the server's UTC clock.
+- TESTED: 6 new tests in 2 files (`test_review_batch24_*.py`). Fault injection (source stashed): 5 failed, 1 control
+  passed; restored. Bands (102), clinical tasks and printouts (45) passed. ruff, format, mypy (1215 files),
+  lint-imports clean.
+- TESTED: full suite 4140 passed, 1 skipped (15:13). Committed and pushed as backend `d5dadd6`.
+
+### 52. Backend review batch 23: closure, delivery dates, symptoms, branches, bulk import, export, care plans, 14 Dec
+
+- READ (code): the defects listed in backend `docs/HANDOFF.md` row "Review batch 23" -- account closure left her own
+  ID scan, its OCR text and refused join-request snapshots; birth day and postnatal day taken in UTC; a danger sign
+  filed while her episode ended told nobody; a move into a branch deactivated meanwhile; the branch list's two queries
+  per branch; bulk-import row numbers shifted by a line break inside a cell, and a headerless file's first row echoed
+  in the refusal; a lost data export blocked every later one; care-plan sweep slots taken by switched-off hospitals and
+  the care-plan queues on the UTC date; the GeoNames loader duplicating seeded districts.
+- TESTED: 16 new tests in 7 files (`test_review_batch23_*.py`). Fault injection (source fixes stashed, tests kept):
+  11 failed, 5 controls passed; fixes restored. The touched apps (delivery, locations, privacy, care plans, geo,
+  symptoms, bulk import): 668 passed. ruff, format, mypy (1213 files) and lint-imports clean.
+- TESTED: full suite 4134 passed, 1 skipped (15:35). Committed and pushed as backend `4b08998`.
+- NOT DONE: `/api/meta/validation-rules/` org-name length (200 published, 120 location / 150 NGO): each answers a
+  clean 400, the frontend mirrors the rule -- left as a joint call in the HANDOFF row.
+
+### 51. Backend review batch 22: calibration, medicines, meta, console settings, 14 Dec
+
+- Four read-only reviews (band calibration and approvals, medicines and care plans, meta and reference endpoints,
+  platform console settings); every finding below was READ again in the code before fixing.
+- Fixed (backend): calibration gate counts one pair per band window; a window keeps its own firmware; re-match and
+  void re-read under a lock; duplicate check 409; no wearer before assignment; `validated_firmware` refused as input;
+  revoke locks the model row; replay command refuses ms epochs / huge numbers and reads a trailing comma. Missed-days
+  flag not reopened over a cleared streak; a stopped/ended schedule put back starts today; no future dose rows.
+  `/api/app/config/` 500 on a 4,301-digit version and its 100/day limit; a province change drops the old district.
+  IP-rule changes serialised; a platform account's MFA setup refused outside the allow-list; audio `note` file part
+  400 before storing; replaced recordings removed unless still named; unsaved-upload expiry via retention.
+- TESTED: 28 new tests in five `test_review_batch22_*` files; fault injection: with the source fixes stashed, 24 failed
+  and the 4 control tests passed; with them, all pass, plus the existing Phase 15 and adherence suites (62 + 32 passed).
+  ruff, format, mypy (1206 files) and lint-imports clean. TESTED: full suite 4118 passed, 1 skipped (16:15).
+  Committed and pushed as backend `86b690e`. SEEN LIVE (14 Dec): `GET /api/app/config/` with a 4301-digit
+  `X-App-Version` answers 200 (it answered 500 right after the push, before Railway switched builds); a normal
+  version string answers 200.
+- Owner items recorded in backend `docs/HANDOFF.md` (row "Review batch 22").
+
 ### 50. Homepage critique and fixes: truth, structure, calmer trust section, 13 Dec
 
 - Critique (READ the code + SEEN on the local dev server): a placeholder phone number in the footer; "Care team chat,
@@ -67,7 +213,10 @@ reducedMotion="user"`; some 11-12px grey captions raised to 14px and a darker gr
   369/230/230/230 and a 2-column standards grid, nothing past the edge; at 375px page width 375, one column, CTA
   buttons full width. The screenshot tool cropped the right edge of wide views, so desktop was checked by
   measurement, not by eye.
-- NOT DONE: not committed, not pushed. `EngineShowcase.tsx` and its skeleton are unused but left in the repo.
+- SEEN LIVE: pushed as `fecf083` (commit hook: 213 files, 2540 tests passed); momcare.solutions served the new
+  page on the 3rd poll: no placeholder phone, "Care team chat", "Critical", "911" or "guaranteed"; the sources strip,
+  the closing CTA and 1122 present.
+- NOT DONE: `EngineShowcase.tsx` and its skeleton are unused but left in the repo.
 
 ### 49. Homepage navbar: Platform and Resources dropdowns, 13 Dec
 

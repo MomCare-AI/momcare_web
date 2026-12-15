@@ -281,7 +281,9 @@ function Results({ id }: { id: string }) {
             <p className="mt-1 text-slate-700">
               Average:{" "}
               {q.mean === null || q.mean === undefined
-                ? "needs 5 or more answers"
+                ? typeof q.answered === "number" && q.answered >= 5
+                  ? "hidden so that small groups can't be identified"
+                  : "needs 5 or more answers"
                 : q.mean}
             </p>
           )}

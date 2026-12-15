@@ -249,6 +249,37 @@ describe("Community: surveys", () => {
     expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
   });
 
+  it("says why the average is hidden when enough people answered", async () => {
+    stubNgoApi({
+      "GET /api/auth/me/": { body: ngoUser("ngo_coordinator") },
+      "GET /api/ngo/surveys/": { body: page([SURVEY]) },
+      "GET /api/ngo/surveys/s1/results/": {
+        body: {
+          ...RESULTS,
+          responses: 6,
+          questions: [
+            {
+              code: "rating",
+              text: "How was it?",
+              type: "rating",
+              answered: 6,
+              counts: { "2": "<5", "5": "withheld" },
+              mean: null,
+            },
+          ],
+        },
+      },
+    });
+    renderWithClient(<SurveysTab />);
+    fireEvent.click(await screen.findByRole("button", { name: "Results" }));
+    expect(
+      await screen.findByText(
+        "Average: hidden so that small groups can't be identified"
+      )
+    ).toBeTruthy();
+    expect(screen.getByText("withheld")).toBeTruthy();
+  });
+
   it("creates a survey with a choice question", async () => {
     const { calls } = stubNgoApi({
       "GET /api/auth/me/": { body: ngoUser() },
