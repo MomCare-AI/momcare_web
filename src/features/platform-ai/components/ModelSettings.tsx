@@ -13,6 +13,7 @@ import {
   DecisionNotice,
   useDecisionNotice,
 } from "@/features/platform-admin/components/DecisionNotice";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { Modal } from "@/shared/ui/Modal";
 
@@ -134,7 +135,14 @@ function ChangeModal({
           ) : (
             <div
               className="mc-rows"
-              style={{ maxHeight: 260, overflowY: "auto", marginTop: 8 }}
+              style={{
+                maxHeight: 260,
+                overflowY: "auto",
+                marginTop: 8,
+                border: "1px solid var(--c-border)",
+                borderRadius: "var(--r-control)",
+                background: "var(--c-card)",
+              }}
             >
               {matches.slice(0, SHOWN).map((m) => (
                 <button
@@ -143,12 +151,20 @@ function ChangeModal({
                   className="mc-row"
                   aria-pressed={picked === m.id}
                   style={{
+                    width: "100%",
                     textAlign: "left",
                     cursor: "pointer",
-                    outline:
+                    font: "inherit",
+                    border: "none",
+                    borderBottom: "1px solid var(--c-border-soft)",
+                    padding: "10px 14px",
+                    background:
+                      picked === m.id ? "var(--c-teal-wash)" : "transparent",
+                    boxShadow:
                       picked === m.id
-                        ? "2px solid var(--mc-primary, #7c3aed)"
+                        ? "inset 3px 0 0 var(--c-teal)"
                         : undefined,
+                    transition: "background-color var(--dur-fast) ease",
                   }}
                   onClick={() => setPicked(m.id)}
                 >
@@ -161,7 +177,10 @@ function ChangeModal({
                 </button>
               ))}
               {matches.length > SHOWN && (
-                <p className="mc-hint" style={{ padding: "6px 4px" }}>
+                <p
+                  className="mc-hint"
+                  style={{ padding: "8px 14px", margin: 0 }}
+                >
                   Showing the first {SHOWN} of {matches.length}. Search to
                   narrow it.
                 </p>
@@ -204,14 +223,7 @@ function ChangeModal({
           {error}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 18,
-        }}
-      >
+      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Cancel
         </button>
@@ -266,7 +278,20 @@ export function ModelSettings() {
         </CardHeader>
         <CardBody>
           {config.isPending ? (
-            <p className="mc-hint">Loading…</p>
+            <div role="status">
+              <span className="mc-sr-only">Loading…</span>
+              <div className="mc-pairs" aria-hidden="true">
+                {[0, 1].map((i) => (
+                  <div key={i}>
+                    <Skeleton
+                      className="h-3"
+                      style={{ width: 72, marginBottom: 8 }}
+                    />
+                    <Skeleton className="h-4" style={{ width: 180 }} />
+                  </div>
+                ))}
+              </div>
+            </div>
           ) : config.isError ? (
             <p className="mc-hint" role="alert">
               The AI settings could not be loaded. Refresh to try again.
@@ -274,12 +299,14 @@ export function ModelSettings() {
           ) : (
             <div className="mc-pairs">
               <div>
-                <div className="mc-label">Model</div>
-                <div>{config.data.current_model}</div>
+                <div className="mc-pair-label">Model</div>
+                <div className="mc-pair-value">{config.data.current_model}</div>
               </div>
               <div>
-                <div className="mc-label">Word limit</div>
-                <div>{config.data.max_words} words</div>
+                <div className="mc-pair-label">Word limit</div>
+                <div className="mc-pair-value">
+                  {config.data.max_words} words
+                </div>
               </div>
             </div>
           )}

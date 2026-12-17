@@ -46,13 +46,7 @@ export function PatientLookupTab() {
         <div className="mc-kpi">
           <div className="mc-kpi-top">
             <span className="mc-kpi-label">Active Patients</span>
-            <span
-              className="mc-kpi-icon"
-              style={{
-                background: "var(--c-stable-soft)",
-                color: "var(--c-stable-text)",
-              }}
-            >
+            <span className="mc-kpi-icon mc-kpi-icon-stable">
               <UserCheck size={17} strokeWidth={1.9} aria-hidden />
             </span>
           </div>
@@ -62,13 +56,7 @@ export function PatientLookupTab() {
         <div className="mc-kpi">
           <div className="mc-kpi-top">
             <span className="mc-kpi-label">Inactive Patients</span>
-            <span
-              className="mc-kpi-icon"
-              style={{
-                background: "var(--c-moderate-soft)",
-                color: "var(--c-moderate-text)",
-              }}
-            >
+            <span className="mc-kpi-icon mc-kpi-icon-attn">
               <UserX size={17} strokeWidth={1.9} aria-hidden />
             </span>
           </div>
@@ -79,7 +67,7 @@ export function PatientLookupTab() {
 
       <div className="mc-card">
         <div className="mc-card-head">
-          <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+          <div className="flex items-start gap-3">
             <span className="mc-kpi-icon mc-kpi-icon-brand" aria-hidden>
               <Search size={17} strokeWidth={1.9} />
             </span>
@@ -90,18 +78,12 @@ export function PatientLookupTab() {
           </div>
         </div>
         <div className="mc-card-body">
-          <div style={{ position: "relative" }}>
+          <div className="relative">
             <Search
               size={16}
               strokeWidth={2}
               aria-hidden
-              style={{
-                position: "absolute",
-                left: 14,
-                top: "50%",
-                transform: "translateY(-50%)",
-                opacity: 0.5,
-              }}
+              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--c-faint)]"
             />
             <input
               maxLength={100}
@@ -117,88 +99,96 @@ export function PatientLookupTab() {
       </div>
 
       {!searching && (
-        <EmptyState
-          icon={<Search size={22} strokeWidth={1.7} aria-hidden />}
-          title="Start typing to search for a patient"
-          text="Search by name, MRN, or phone to look up a patient."
-        />
+        <div className="mc-card mt-4">
+          <EmptyState
+            icon={<Search size={22} strokeWidth={1.7} aria-hidden />}
+            title="Start typing to search for a patient"
+            text="Search by name, MRN, or phone to look up a patient."
+          />
+        </div>
       )}
 
       {searching && searchQuery.isPending && (
-        <div className="mc-rows" style={{ marginTop: 14 }}>
+        <div className="mc-card mc-rows mt-4 overflow-hidden">
           <RowSkeleton count={4} variant="plain" />
         </div>
       )}
 
       {searching && searchQuery.isError && (
-        <EmptyState
-          title="Couldn't search patients"
-          text="This is a problem reaching the server, not an empty result. Try again."
-        />
+        <div className="mc-card mt-4">
+          <EmptyState
+            title="Couldn't search patients"
+            text="This is a problem reaching the server, not an empty result. Try again."
+          />
+        </div>
       )}
 
       {searching && searchQuery.isSuccess && rows.length === 0 && (
-        <EmptyState
-          icon={<Search size={22} strokeWidth={1.7} aria-hidden />}
-          title="No patients match"
-          text="Try a different name, MRN, or phone number."
-        />
+        <div className="mc-card mt-4">
+          <EmptyState
+            icon={<Search size={22} strokeWidth={1.7} aria-hidden />}
+            title="No patients match"
+            text="Try a different name, MRN, or phone number."
+          />
+        </div>
       )}
 
       {searching && searchQuery.isSuccess && rows.length > 0 && (
-        <div className="mc-dtable-wrap" style={{ marginTop: 14 }}>
-          <table className="mc-dtable">
-            <thead>
-              <tr>
-                <th>Patient Name</th>
-                <th>MRN</th>
-                <th>Status</th>
-                <th>Location</th>
-                <th>Email</th>
-                <th>Phone</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((p) => (
-                <tr key={p.id} className="mc-dtable-row">
-                  <td>
-                    <Link
-                      href={`/dashboard/patients/${p.id}`}
-                      className="mc-dtable-primary"
-                      style={{ color: "var(--c-teal)" }}
-                    >
-                      {p.full_name}
-                    </Link>
-                    {latestRisk(p) && (
-                      <div style={{ marginTop: 4 }}>
-                        <RiskBadge level={latestRisk(p)} />
-                      </div>
-                    )}
-                  </td>
-                  <td>{p.mrn || "—"}</td>
-                  <td>
-                    {p.is_active ? (
-                      <span className="mc-badge mc-badge-stable">Active</span>
-                    ) : (
-                      <span className="mc-badge mc-badge-neutral">
-                        Inactive
-                      </span>
-                    )}
-                  </td>
-                  <td className="mc-dtable-sub" title="Not shown yet">
-                    —
-                  </td>
-                  <td
-                    className="mc-dtable-sub"
-                    title="Not yet available — no email field exists on a patient record"
-                  >
-                    —
-                  </td>
-                  <td>{p.phone || "—"}</td>
+        <div className="mc-card mt-4 overflow-hidden">
+          <div className="mc-dtable-wrap">
+            <table className="mc-dtable">
+              <thead>
+                <tr>
+                  <th>Patient Name</th>
+                  <th>MRN</th>
+                  <th>Status</th>
+                  <th>Location</th>
+                  <th>Email</th>
+                  <th>Phone</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((p) => (
+                  <tr key={p.id} className="mc-dtable-row">
+                    <td>
+                      <Link
+                        href={`/dashboard/patients/${p.id}`}
+                        className="mc-dtable-primary"
+                        style={{ color: "var(--c-teal)" }}
+                      >
+                        {p.full_name}
+                      </Link>
+                      {latestRisk(p) && (
+                        <div style={{ marginTop: 4 }}>
+                          <RiskBadge level={latestRisk(p)} />
+                        </div>
+                      )}
+                    </td>
+                    <td>{p.mrn || "—"}</td>
+                    <td>
+                      {p.is_active ? (
+                        <span className="mc-badge mc-badge-stable">Active</span>
+                      ) : (
+                        <span className="mc-badge mc-badge-neutral">
+                          Inactive
+                        </span>
+                      )}
+                    </td>
+                    <td className="mc-dtable-sub" title="Not shown yet">
+                      —
+                    </td>
+                    <td
+                      className="mc-dtable-sub"
+                      title="Not yet available — no email field exists on a patient record"
+                    >
+                      —
+                    </td>
+                    <td>{p.phone || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </>

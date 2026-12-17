@@ -12,6 +12,7 @@ import { MfaPanel } from "@/features/security/components/MfaPanel";
 import { SessionsPanel } from "@/features/security/components/SessionsPanel";
 import { StaffCredentialsPanel } from "@/features/staff/components/StaffCredentialsPanel";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import { PageHeader } from "@/shared/ui/PageHeader";
 import { Pair } from "@/shared/ui/Pair";
 import { usePageTitle } from "@/hooks/usePageTitle";
 
@@ -136,146 +137,165 @@ export default function SettingsPage() {
 
   return (
     <>
-      <div className="mc-head">
-        <div>
-          <h1 className="mc-h1">Settings</h1>
-          <p className="mc-sub">Your account at {org.name}.</p>
-        </div>
-      </div>
+      <PageHeader
+        title="Settings"
+        description={<>Your account at {org.name}.</>}
+      />
 
-      <Card>
-        <CardHeader>
-          <div>
-            <h2 className="mc-card-title">Your details</h2>
-            <p className="mc-card-sub">
-              Set by your hospital when your account was created.
-            </p>
-          </div>
-        </CardHeader>
-        <CardBody>
-          <div className="mc-pairs">
-            <Pair
-              label="Name"
-              value={`${user.first_name} ${user.last_name}`.trim()}
-            />
-            <Pair label="Email" value={user.email} />
-            <Pair label="Role" value={user.role_code.replace(/_/g, " ")} />
-            <Pair label="Hospital" value={org.name} />
-          </div>
-          <p className="mc-foot-note">
-            Your email is how you sign in, and your role and hospital are
-            granted by {org.name}. To change any of them, ask your hospital
-            administrator.
-          </p>
-        </CardBody>
-      </Card>
-
-      {user.staff_id && (
+      {/* One column of cards, 16px apart: .mc-card carries no margin of its
+          own, so without this the sections sat edge to edge. */}
+      <div className="flex flex-col gap-4">
         <Card>
           <CardHeader>
             <div>
-              <h2 className="mc-card-title">
-                <GraduationCap size={17} strokeWidth={1.9} aria-hidden />{" "}
-                Professional details
-              </h2>
+              <h2 className="mc-card-title">Your details</h2>
               <p className="mc-card-sub">
-                Shown on your profile in System Governance — self-reported, not
-                independently verified.
+                Set by your hospital when your account was created.
               </p>
             </div>
           </CardHeader>
           <CardBody>
-            {staffQuery.isPending && <div className="mc-hint">Loading…</div>}
-            {myProfile && <StaffCredentialsPanel member={myProfile} canEdit />}
+            <div className="mc-pairs">
+              <Pair
+                label="Name"
+                value={`${user.first_name} ${user.last_name}`.trim()}
+              />
+              <Pair label="Email" value={user.email} />
+              <Pair label="Role" value={user.role_code.replace(/_/g, " ")} />
+              <Pair label="Hospital" value={org.name} />
+            </div>
+            <p className="mc-foot-note">
+              Your email is how you sign in, and your role and hospital are
+              granted by {org.name}. To change any of them, ask your hospital
+              administrator.
+            </p>
           </CardBody>
         </Card>
-      )}
 
-      <Card>
-        <CardHeader>
-          <div>
-            <h2 className="mc-card-title">
-              <KeyRound size={17} strokeWidth={1.9} aria-hidden /> Change
-              password
-            </h2>
-            <p className="mc-card-sub">
-              You will be signed out everywhere and asked to sign in again.
-            </p>
-          </div>
-        </CardHeader>
+        {user.staff_id && (
+          <Card>
+            <CardHeader>
+              <div>
+                <h2 className="mc-card-title flex items-center gap-2">
+                  <GraduationCap size={17} strokeWidth={1.9} aria-hidden />{" "}
+                  Professional details
+                </h2>
+                <p className="mc-card-sub">
+                  Shown on your profile in System Governance — self-reported,
+                  not independently verified.
+                </p>
+              </div>
+            </CardHeader>
+            <CardBody>
+              {staffQuery.isPending && <div className="mc-hint">Loading…</div>}
+              {myProfile && (
+                <StaffCredentialsPanel member={myProfile} canEdit />
+              )}
+            </CardBody>
+          </Card>
+        )}
 
-        {/* A <form> here, not <CardBody> — the card-body class applies fine
+        <Card>
+          <CardHeader>
+            <div>
+              <h2 className="mc-card-title flex items-center gap-2">
+                <KeyRound size={17} strokeWidth={1.9} aria-hidden /> Change
+                password
+              </h2>
+              <p className="mc-card-sub">
+                You will be signed out everywhere and asked to sign in again.
+              </p>
+            </div>
+          </CardHeader>
+
+          {/* A <form> here, not <CardBody> — the card-body class applies fine
             to any element, but this one genuinely needs to be a real form
             for submit-on-Enter and onSubmit to work. */}
-        <form onSubmit={handleSubmit} noValidate className="mc-card-body">
-          <div>
-            <label className="mc-label" htmlFor="current_password">
-              Current password <span className="mc-req">*</span>
-            </label>
-            <input
-              id="current_password"
-              name="current_password"
-              type="password"
-              autoComplete="current-password"
-              className="mc-input"
-              required
-            />
-            <span className="mc-hint">
-              Confirms it is you, not whoever found the screen unlocked.
-            </span>
-          </div>
-
-          <div className="mc-formgrid" style={{ marginTop: 18 }}>
+          <form onSubmit={handleSubmit} noValidate className="mc-card-body">
             <div>
-              <label className="mc-label" htmlFor="new_password">
-                New password <span className="mc-req">*</span>
+              <label className="mc-label" htmlFor="current_password">
+                Current password <span className="mc-req">*</span>
               </label>
               <input
-                id="new_password"
-                name="new_password"
+                id="current_password"
+                name="current_password"
                 type="password"
-                autoComplete="new-password"
-                placeholder="At least 8 characters"
+                autoComplete="current-password"
                 className="mc-input"
+                style={{ maxWidth: 420 }}
                 required
               />
+              <span className="mc-hint">
+                Confirms it is you, not whoever found the screen unlocked.
+              </span>
             </div>
 
-            <div>
-              <label className="mc-label" htmlFor="confirm_password">
-                Confirm new password <span className="mc-req">*</span>
-              </label>
-              <input
-                id="confirm_password"
-                name="confirm_password"
-                type="password"
-                autoComplete="new-password"
-                placeholder="Repeat it"
-                className="mc-input"
-                required
-              />
+            <div className="mc-formgrid" style={{ marginTop: 18 }}>
+              <div>
+                <label className="mc-label" htmlFor="new_password">
+                  New password <span className="mc-req">*</span>
+                </label>
+                <input
+                  id="new_password"
+                  name="new_password"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="At least 8 characters"
+                  className="mc-input"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="mc-label" htmlFor="confirm_password">
+                  Confirm new password <span className="mc-req">*</span>
+                </label>
+                <input
+                  id="confirm_password"
+                  name="confirm_password"
+                  type="password"
+                  autoComplete="new-password"
+                  placeholder="Repeat it"
+                  className="mc-input"
+                  required
+                />
+              </div>
             </div>
-          </div>
 
-          {error && <p className="mc-alert mc-alert-error">{error}</p>}
-          {done && (
-            <p className="mc-alert mc-alert-success">
-              <ShieldCheck size={16} strokeWidth={2} aria-hidden /> Password
-              changed. Signing you out — sign in again with the new one.
-            </p>
-          )}
+            {error && (
+              <p className="mc-alert mc-alert-error" style={{ marginTop: 14 }}>
+                {error}
+              </p>
+            )}
+            {done && (
+              <p
+                className="mc-alert mc-alert-success"
+                style={{ marginTop: 14 }}
+              >
+                <ShieldCheck size={16} strokeWidth={2} aria-hidden /> Password
+                changed. Signing you out — sign in again with the new one.
+              </p>
+            )}
 
-          <div className="mc-actions" style={{ marginTop: 14 }}>
-            <button type="submit" className="mc-btn" disabled={saving || done}>
-              {saving ? "Changing…" : "Change password"}
-            </button>
-          </div>
-        </form>
-      </Card>
+            <div
+              className="mc-actions"
+              style={{ marginTop: 18, marginBottom: 0 }}
+            >
+              <button
+                type="submit"
+                className="mc-btn"
+                disabled={saving || done}
+              >
+                {saving ? "Changing…" : "Change password"}
+              </button>
+            </div>
+          </form>
+        </Card>
 
-      <SessionsPanel />
+        <SessionsPanel />
 
-      {isHospitalAdmin && <MfaPanel />}
+        {isHospitalAdmin && <MfaPanel />}
+      </div>
     </>
   );
 }

@@ -51,7 +51,10 @@ function Context({ r }: { r: Reminder }) {
     <>
       {c.note && <div className="mc-meta">{c.note}</div>}
       {lines.length > 0 && (
-        <ul className="mc-meta" style={{ paddingLeft: 18, margin: "4px 0" }}>
+        <ul
+          className="mc-meta"
+          style={{ paddingLeft: 18, margin: "4px 0", listStyle: "disc" }}
+        >
           {lines.map((l) => (
             <li key={l}>{l}</li>
           ))}
@@ -88,11 +91,18 @@ export function ReminderRow({
       <div className="mc-main">
         <div className="mc-title">
           {r.label}{" "}
-          <span className={`mc-badge ${STATE_BADGE[r.state]}`}>
+          <span
+            className={`mc-badge ${STATE_BADGE[r.state]}`}
+            style={{ marginLeft: 4, verticalAlign: "1px" }}
+          >
             {STATE_LABEL[r.state]}
           </span>
         </div>
-        {r.reason && <div className="mc-meta">{r.reason}</div>}
+        {r.reason && (
+          <div className="mc-meta" style={{ color: "var(--c-body)" }}>
+            {r.reason}
+          </div>
+        )}
         <div className="mc-meta">{r.purpose}</div>
         {window && <div className="mc-meta">Window: {window}</div>}
         <Context r={r} />
@@ -117,16 +127,22 @@ export function ReminderRow({
             </Link>
           </div>
         )}
-        <div className="mc-meta" style={{ fontStyle: "italic" }}>
+        <div className="mc-hint" style={{ fontStyle: "italic" }}>
           {r.never_does}
         </div>
         {(earlier.length > 0 || r.sources.length > 0) && (
           <details style={{ marginTop: 6 }}>
-            <summary className="mc-hint" style={{ cursor: "pointer" }}>
+            <summary
+              className="mc-link"
+              style={{ cursor: "pointer", fontSize: 13, width: "fit-content" }}
+            >
               History and sources
             </summary>
             {earlier.length > 0 && (
-              <ul className="mc-hint" style={{ paddingLeft: 18 }}>
+              <ul
+                className="mc-hint"
+                style={{ paddingLeft: 18, listStyle: "disc" }}
+              >
                 {earlier.map((h) => (
                   <li key={h.id}>
                     {actionSummary(h)}
@@ -137,7 +153,10 @@ export function ReminderRow({
               </ul>
             )}
             {r.sources.length > 0 && (
-              <ul className="mc-hint" style={{ paddingLeft: 18 }}>
+              <ul
+                className="mc-hint"
+                style={{ paddingLeft: 18, listStyle: "disc" }}
+              >
                 {r.sources.map((s) => (
                   <li key={s}>{sourceTexts[s] ?? s}</li>
                 ))}
@@ -147,8 +166,12 @@ export function ReminderRow({
         )}
       </div>
       {canRecord && r.actions_allowed && (
-        <div className="mc-actions">
-          <button type="button" className="mc-btn mc-btn-sm" onClick={onRecord}>
+        <div className="mc-row-actions" style={{ flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="mc-btn-ghost mc-btn-sm"
+            onClick={onRecord}
+          >
             Record what was done
           </button>
           {canMakeTask(r) && (

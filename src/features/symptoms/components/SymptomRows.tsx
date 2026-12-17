@@ -43,7 +43,15 @@ export function SymptomRow({
           {formatDateTime(r.reported_at)}
         </div>
         {r.note && (
-          <div className="mc-row-meta" style={{ marginTop: 4 }}>
+          <div
+            className="mc-row-meta"
+            style={{
+              marginTop: 6,
+              paddingLeft: 10,
+              borderLeft: "2px solid var(--c-border)",
+              color: "var(--c-body)",
+            }}
+          >
             She wrote: “{r.note}”
           </div>
         )}
@@ -63,7 +71,10 @@ export function SymptomRow({
           </div>
         )}
       </div>
-      <span className={`mc-badge ${SEVERITY_BADGE[r.severity]}`}>
+      <span
+        className={`mc-badge ${SEVERITY_BADGE[r.severity]}`}
+        style={{ flex: "none" }}
+      >
         {SEVERITY_LABEL[r.severity]}
       </span>
     </div>

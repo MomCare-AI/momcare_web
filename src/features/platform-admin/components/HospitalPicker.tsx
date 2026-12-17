@@ -57,13 +57,8 @@ export function HospitalPicker({
             <button
               key={o.id}
               type="button"
-              className="mc-row"
-              style={{
-                textAlign: "left",
-                width: "100%",
-                background: "none",
-                border: "none",
-              }}
+              className="mc-row mc-row-link border-x-0 border-t-0 bg-transparent"
+              style={{ textAlign: "left", width: "100%" }}
               aria-label={`Choose ${o.name}`}
               onClick={() => onPick({ id: o.id, name: o.name })}
             >

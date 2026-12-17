@@ -53,7 +53,15 @@ function ExportRow({ row }: { row: ReportExportRow }) {
       <div className="mc-main">
         <div className="mc-title">
           {REPORT_NAMES[row.report] ?? row.report}{" "}
-          <span className="mc-hint" style={{ margin: 0 }}>
+          <span
+            className="mc-hint"
+            style={{
+              display: "inline",
+              margin: 0,
+              fontWeight: 600,
+              letterSpacing: "0.04em",
+            }}
+          >
             {row.format.toUpperCase()}
           </span>
         </div>
@@ -146,7 +154,7 @@ export function ExportsPanel({
 
   return (
     <>
-      <Card style={{ marginBottom: 18 }}>
+      <Card style={{ marginBottom: 16 }}>
         <CardHeader>
           <div>
             <h2 className="mc-card-title">Ask for a file</h2>
@@ -315,7 +323,9 @@ export function ExportsPanel({
         </CardHeader>
         <CardBody>
           {list.isPending ? (
-            <RowSkeleton count={3} />
+            <div className="mc-rows">
+              <RowSkeleton count={3} variant="plain" />
+            </div>
           ) : list.isError ? (
             <p className="mc-alert mc-alert-error" role="alert">
               {reportErrorText(list.error)}

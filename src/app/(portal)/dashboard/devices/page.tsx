@@ -4,7 +4,7 @@ import { bandHealth } from "@/features/monitoring/bandStatus";
 import { useState } from "react";
 import { checkRegistrationNumber } from "@/shared/lib/validation";
 import Link from "next/link";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { Plus, Radio, Watch } from "lucide-react";
 
 import {
@@ -137,10 +137,13 @@ export default function DevicesPage() {
 
 function DeviceRow({ device, index }: { device: Device; index: number }) {
   const health = bandHealth(device);
+  // The rows rise in one after another; anyone who asked the system for less
+  // motion gets them in place at once.
+  const reduceMotion = useReducedMotion();
   return (
     <motion.div
       className="mc-alertrow"
-      initial={{ opacity: 0, y: 6 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, delay: Math.min(index, 8) * 0.03 }}
     >
@@ -191,7 +194,7 @@ function DeviceRow({ device, index }: { device: Device; index: number }) {
               {device.wearer_patient_id && (
                 <Link
                   href={`/dashboard/patients/${device.wearer_patient_id}`}
-                  className="mc-row-link"
+                  className="mc-link"
                 >
                   Open patient
                 </Link>
@@ -229,7 +232,11 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="mc-card mc-card-body">
+    <form
+      onSubmit={handleSubmit}
+      className="mc-card mc-card-body"
+      style={{ marginBottom: 16 }}
+    >
       <div className="mc-formgrid">
         <div>
           <label className="mc-label" htmlFor="serial">
@@ -283,7 +290,7 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
           {(register.error as Error).message}
         </p>
       )}
-      <div className="mc-actions" style={{ marginTop: 14 }}>
+      <div className="mc-actions" style={{ marginTop: 14, marginBottom: 0 }}>
         <button
           type="submit"
           className="mc-btn mc-btn-sm"
@@ -293,7 +300,7 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
         </button>
         <button
           type="button"
-          className="mc-btn mc-btn-ghost mc-btn-sm"
+          className="mc-btn-ghost mc-btn-sm"
           onClick={onDone}
         >
           Cancel

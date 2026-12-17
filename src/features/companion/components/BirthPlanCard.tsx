@@ -125,10 +125,12 @@ export function BirthPlanCard({
             )}
           </div>
           {plan.review_note && (
-            <p className="mc-hint">Review note: {plan.review_note}</p>
+            <p className="mc-note-line" style={{ margin: "0 0 14px" }}>
+              Review note: {plan.review_note}
+            </p>
           )}
 
-          <div className="mc-grid-even">
+          <div className="mc-pairs">
             <Pair
               label="Where she plans to give birth"
               value={placeText(plan)}
@@ -159,26 +161,48 @@ export function BirthPlanCard({
           </div>
           {donor && <p className="mc-hint">{plan.blood_donor_note}</p>}
 
-          <h3 className="mc-label" style={{ marginTop: 14 }}>
+          <h3
+            className="mc-pair-label"
+            style={{
+              marginTop: 18,
+              paddingTop: 16,
+              borderTop: "1px solid var(--c-border-soft)",
+            }}
+          >
             Ready
           </h3>
-          <p style={{ margin: "0 0 10px", fontSize: 13.5 }}>
+          <p
+            style={{ margin: "0 0 14px", fontSize: 14, color: "var(--c-ink)" }}
+          >
             {plan.items_ready.length
               ? plan.items_ready.map((i) => i.label).join("; ")
               : "Nothing marked ready yet."}
           </p>
-          <h3 className="mc-label">Still to get</h3>
-          <p style={{ margin: "0 0 10px", fontSize: 13.5 }}>
+          <h3 className="mc-pair-label">Still to get</h3>
+          <p
+            style={{ margin: "0 0 14px", fontSize: 14, color: "var(--c-ink)" }}
+          >
             {plan.items_missing.length
               ? plan.items_missing.map((i) => i.label).join("; ")
               : "Everything on the list is ready."}
           </p>
 
-          <h3 className="mc-label">Her emergency contacts</h3>
+          <h3 className="mc-pair-label">Her emergency contacts</h3>
           {plan.emergency_contacts.length === 0 ? (
-            <p className="mc-hint">She has not chosen any for the plan.</p>
+            <p className="mc-hint" style={{ margin: "0 0 14px" }}>
+              She has not chosen any for the plan.
+            </p>
           ) : (
-            <ul style={{ margin: "0 0 10px", paddingLeft: 18, fontSize: 13.5 }}>
+            <ul
+              style={{
+                margin: "0 0 14px",
+                paddingLeft: 18,
+                fontSize: 14,
+                color: "var(--c-ink)",
+                listStyle: "disc",
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
               {plan.emergency_contacts.map((c) => (
                 <li key={`${c.name}-${c.phone}`}>
                   {[c.name, c.relation, c.phone].filter(Boolean).join(" · ")}
@@ -188,8 +212,14 @@ export function BirthPlanCard({
           )}
           {plan.other_arrangements && (
             <>
-              <h3 className="mc-label">Anything else she wrote</h3>
-              <p style={{ margin: "0 0 10px", fontSize: 13.5 }}>
+              <h3 className="mc-pair-label">Anything else she wrote</h3>
+              <p
+                style={{
+                  margin: "0 0 14px",
+                  fontSize: 14,
+                  color: "var(--c-ink)",
+                }}
+              >
                 {plan.other_arrangements}
               </p>
             </>

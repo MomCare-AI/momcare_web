@@ -101,7 +101,7 @@ function Invoices({ id, name }: { id: string; name: string }) {
             <Link
               key={inv.id}
               href={`/platform/billing/invoices/${inv.id}`}
-              className="mc-row"
+              className="mc-row mc-row-link"
               aria-label={`${inv.number ?? "Draft"} ${monthLabel(inv.period)}`}
             >
               <div className="mc-row-main">

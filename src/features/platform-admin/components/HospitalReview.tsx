@@ -87,8 +87,8 @@ export function HospitalReview({ id }: { id: string }) {
       <div role="status" aria-busy="true">
         <span className="sr-only">Loading…</span>
         <Skeleton className="h-8 w-72" />
-        <Skeleton className="mt-6 h-40 w-full" />
-        <Skeleton className="mt-4 h-40 w-full" />
+        <Skeleton className="mt-6 h-40 w-full rounded-[var(--r-card)]" />
+        <Skeleton className="mt-4 h-40 w-full rounded-[var(--r-card)]" />
       </div>
     );
   }

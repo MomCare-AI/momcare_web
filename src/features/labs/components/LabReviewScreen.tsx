@@ -8,6 +8,7 @@ import { formatDateTime } from "@/shared/lib/formatDateTime";
 import { useNow } from "@/shared/lib/useNow";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Modal } from "@/shared/ui/Modal";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
@@ -109,7 +110,10 @@ function RejectModal({
             display: "flex",
             gap: 8,
             alignItems: "flex-start",
-            marginTop: 12,
+            marginTop: 14,
+            fontSize: 14,
+            color: "var(--c-ink)",
+            cursor: "pointer",
           }}
         >
           <input
@@ -132,14 +136,7 @@ function RejectModal({
           {error}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Cancel
         </button>
@@ -372,7 +369,7 @@ function Editor({
                 {r.needs_attention && (
                   <div
                     className="mc-row-meta"
-                    style={{ color: "var(--mc-warn, #b45309)" }}
+                    style={{ color: "var(--c-moderate-text)", fontWeight: 500 }}
                   >
                     Check this one
                     {r.note ? `: ${r.note}` : ": the reading was not certain"}.
@@ -521,9 +518,11 @@ function Editor({
           <div
             style={{
               display: "flex",
-              gap: 10,
+              gap: 8,
               flexWrap: "wrap",
-              marginTop: 18,
+              marginTop: 20,
+              paddingTop: 16,
+              borderTop: "1px solid var(--c-border-soft)",
             }}
           >
             <button
@@ -669,9 +668,35 @@ export function LabReviewScreen({
 
   if (isPending)
     return (
-      <div className="mc-rows">
-        <RowSkeleton count={4} variant="plain" />
-      </div>
+      <>
+        <div className="mc-head">
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <Skeleton
+              className="h-7"
+              style={{ width: 180, marginBottom: 10 }}
+            />
+            <Skeleton className="h-4" style={{ width: "min(360px, 80%)" }} />
+          </div>
+        </div>
+        <div className="mc-grid-even" style={{ alignItems: "start" }}>
+          <Card>
+            <CardBody>
+              <Skeleton
+                style={{
+                  width: "100%",
+                  aspectRatio: "3 / 4",
+                  borderRadius: "var(--r-control)",
+                }}
+              />
+            </CardBody>
+          </Card>
+          <Card>
+            <div className="mc-rows">
+              <RowSkeleton count={4} variant="plain" />
+            </div>
+          </Card>
+        </div>
+      </>
     );
   if (isError)
     return (
@@ -736,10 +761,17 @@ export function LabReviewScreen({
                   <img
                     src={file.url}
                     alt="The lab report as uploaded"
-                    style={{ width: "100%", height: "auto", borderRadius: 8 }}
+                    style={{
+                      display: "block",
+                      width: "100%",
+                      height: "auto",
+                      borderRadius: "var(--r-control)",
+                      border: "1px solid var(--c-border)",
+                      background: "var(--c-ground)",
+                    }}
                   />
                 ) : null}
-                <p style={{ marginTop: 10 }}>
+                <p style={{ marginTop: 12 }}>
                   <a
                     className="mc-link"
                     href={file.url}

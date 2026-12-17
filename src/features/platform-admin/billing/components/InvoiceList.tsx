@@ -41,12 +41,16 @@ export function InvoiceList() {
 
   return (
     <>
-      <h1 className="mc-h1">Billing</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        Plans, what each hospital used, and the invoices drawn from it. Billing
-        never limits care: no plan limit or unpaid invoice stops a hospital from
-        using the platform.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">Billing</h1>
+          <p className="mc-sub">
+            Plans, what each hospital used, and the invoices drawn from it.
+            Billing never limits care: no plan limit or unpaid invoice stops a
+            hospital from using the platform.
+          </p>
+        </div>
+      </div>
       <BillingTabs />
 
       <div
@@ -158,7 +162,7 @@ export function InvoiceList() {
                 <Link
                   key={inv.id}
                   href={`/platform/billing/invoices/${inv.id}`}
-                  className="mc-row"
+                  className="mc-row mc-row-link"
                   aria-label={`${inv.number ?? "Draft"} ${inv.organization_name} ${monthLabel(inv.period)}`}
                 >
                   <div className="mc-row-main">

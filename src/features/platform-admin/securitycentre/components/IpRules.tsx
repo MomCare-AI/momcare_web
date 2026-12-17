@@ -226,14 +226,7 @@ function RuleForm({
             {error}
           </div>
         )}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "flex-end",
-            gap: 10,
-            marginTop: 18,
-          }}
-        >
+        <div className="mc-modal-actions" style={{ marginTop: 20 }}>
           <button type="button" className="mc-btn-ghost" onClick={onClose}>
             Cancel
           </button>
@@ -305,12 +298,16 @@ export function IpRules() {
 
   return (
     <>
-      <h1 className="mc-h1">Security</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        Where the platform console may be used from. While any rule is active, a
-        platform admin signing in, every console request and the Django admin
-        site are refused from any other network.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">Security</h1>
+          <p className="mc-sub">
+            Where the platform console may be used from. While any rule is
+            active, a platform admin signing in, every console request and the
+            Django admin site are refused from any other network.
+          </p>
+        </div>
+      </div>
       <SecurityTabs />
 
       {isPending ? (

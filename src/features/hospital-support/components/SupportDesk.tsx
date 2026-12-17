@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { LifeBuoy, Plus } from "lucide-react";
 
 import { useTicketMutations, useTickets } from "@/features/support/hooks";
 import {
@@ -143,20 +144,13 @@ function NewRequest({
             : "Could not send the request."}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Cancel
         </button>
         <button
           type="button"
-          className="mc-btn-dark"
+          className="mc-btn"
           disabled={open.isPending}
           onClick={submit}
         >
@@ -199,6 +193,7 @@ export function SupportDesk({ zone }: { zone: string | null }) {
             className="mc-btn"
             onClick={() => setCreating(true)}
           >
+            <Plus size={15} strokeWidth={2} aria-hidden />
             New request
           </button>
         </CardHeader>
@@ -208,8 +203,8 @@ export function SupportDesk({ zone }: { zone: string | null }) {
               display: "flex",
               flexWrap: "wrap",
               alignItems: "flex-end",
-              gap: 14,
-              marginBottom: 14,
+              gap: 16,
+              marginBottom: 16,
             }}
           >
             <div>
@@ -218,7 +213,8 @@ export function SupportDesk({ zone }: { zone: string | null }) {
               </label>
               <select
                 id="sup-state"
-                className="mc-input"
+                className="mc-input mc-input-sm"
+                style={{ minWidth: 180 }}
                 value={filters.state}
                 onChange={(e) =>
                   setFilters({
@@ -234,7 +230,7 @@ export function SupportDesk({ zone }: { zone: string | null }) {
                 ))}
               </select>
             </div>
-            <label className="mc-check">
+            <label className="mc-check" style={{ paddingBottom: 6 }}>
               <input
                 type="checkbox"
                 checked={filters.mine}
@@ -256,15 +252,24 @@ export function SupportDesk({ zone }: { zone: string | null }) {
             </p>
           ) : list.data.tickets.length === 0 ? (
             <EmptyState
+              icon={<LifeBuoy size={20} strokeWidth={1.9} aria-hidden />}
               title="No requests here"
               text="Nothing matches. Change the filters, or open a new request."
             />
           ) : (
-            <div className="mc-rows">
+            // Edge to edge inside the card body, so each row's hover band
+            // reaches the card's sides like a table row does.
+            <div
+              className="mc-rows"
+              style={{
+                margin: "0 -20px -18px",
+                borderTop: "1px solid var(--c-border-soft)",
+              }}
+            >
               {list.data.tickets.map((t) => (
                 <article
                   key={t.id}
-                  className="mc-row"
+                  className="mc-row transition-colors duration-150 hover:bg-[var(--c-ground)]"
                   aria-label={`Request ${t.reference}`}
                 >
                   <div className="mc-main">
@@ -288,11 +293,11 @@ export function SupportDesk({ zone }: { zone: string | null }) {
                       {t.reference} · {t.category_display} · opened by{" "}
                       {t.requester.is_me ? "you" : t.requester.name}
                     </div>
-                    <div className="mc-hint">
+                    <div className="mc-hint" style={{ marginTop: 3 }}>
                       Last message {formatZoned(t.last_message_at, zone)}
                     </div>
                   </div>
-                  <div className="mc-actions">
+                  <div className="mc-row-actions">
                     <button
                       type="button"
                       className="mc-btn-ghost mc-btn-sm"

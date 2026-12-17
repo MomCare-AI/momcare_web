@@ -56,10 +56,15 @@ export default function ActivityPage() {
 
   return (
     <>
-      <h1 className="mc-h1">Activity</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        Everything a platform administrator has done: who, what, when and why.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">Activity</h1>
+          <p className="mc-sub">
+            Everything a platform administrator has done: who, what, when and
+            why.
+          </p>
+        </div>
+      </div>
 
       <div
         style={{

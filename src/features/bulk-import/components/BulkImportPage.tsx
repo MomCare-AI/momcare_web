@@ -3,6 +3,7 @@
 import { Upload } from "lucide-react";
 import { useState } from "react";
 
+import { Card } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
@@ -17,14 +18,21 @@ export function BulkImportPage({ zone }: { zone: string | null }) {
   const templates = useImportTemplates();
   const [selected, setSelected] = useState<string | null>(null);
 
-  if (templates.isPending) return <RowSkeleton count={3} />;
+  if (templates.isPending)
+    return (
+      <div className="grid gap-2">
+        <RowSkeleton count={3} />
+      </div>
+    );
   if (templates.isError && isFeatureOff(templates.error)) {
     return (
-      <EmptyState
-        icon={<Upload size={22} />}
-        title={FEATURE_OFF_TITLE}
-        text={FEATURE_OFF_TEXT}
-      />
+      <Card>
+        <EmptyState
+          icon={<Upload size={20} strokeWidth={1.9} aria-hidden />}
+          title={FEATURE_OFF_TITLE}
+          text={FEATURE_OFF_TEXT}
+        />
+      </Card>
     );
   }
   return (

@@ -52,11 +52,16 @@ export default function DeactivationRequestsPage() {
 
   return (
     <>
-      <h1 className="mc-h1">Deactivation requests</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        Hospitals that have asked to close. Approving one switches the hospital
-        off at once: nobody there can sign in. Their records are kept.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">Deactivation requests</h1>
+          <p className="mc-sub">
+            Hospitals that have asked to close. Approving one switches the
+            hospital off at once: nobody there can sign in. Their records are
+            kept.
+          </p>
+        </div>
+      </div>
       <DecisionNotice message={notice} onClose={clear} />
 
       <div

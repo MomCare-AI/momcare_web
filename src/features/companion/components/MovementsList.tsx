@@ -56,7 +56,7 @@ export function MovementsList({
           />
         ) : (
           <>
-            <div className="mc-rows">
+            <div className="mc-rows -my-2 [&>.mc-row]:px-0!">
               {q.data.results.map((l) => (
                 <article
                   key={l.id}
@@ -64,9 +64,10 @@ export function MovementsList({
                   aria-label={`Movement log on ${formatZoned(l.started_at, zone)}`}
                 >
                   <div className="mc-main">
-                    <div className="mc-title">
+                    <div className="mc-title tabular-nums">
                       {formatZoned(l.started_at, zone)}{" "}
                       <span
+                        style={{ marginLeft: 4, verticalAlign: "1px" }}
                         className={
                           l.pattern === "as_usual"
                             ? "mc-badge mc-badge-stable"
@@ -81,7 +82,9 @@ export function MovementsList({
                       {l.gestational_age ? ` · ${l.gestational_age}` : ""}
                     </div>
                     {l.note && (
-                      <div className="mc-hint">Her note: {l.note}</div>
+                      <div className="mc-meta" style={{ marginTop: 4 }}>
+                        Her note: {l.note}
+                      </div>
                     )}
                     {l.reported_as_danger_sign && (
                       <div className="mc-hint">

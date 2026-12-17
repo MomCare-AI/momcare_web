@@ -65,7 +65,7 @@ export function AlertBell() {
         aria-expanded={open}
         onClick={() => setOpen((wasOpen) => !wasOpen)}
       >
-        <Bell size={17} strokeWidth={1.9} />
+        <Bell size={17} strokeWidth={1.9} aria-hidden />
         {unanswered > 0 && (
           <span className="mc-bell-count" aria-hidden>
             {unanswered > 9 ? "9+" : unanswered}
@@ -227,7 +227,7 @@ function AlertRow({
           style={{
             margin: "8px 0 0",
             fontSize: 12,
-            color: "var(--c-critical, #b3261e)",
+            color: "var(--c-critical-text, #a23a3a)",
           }}
         >
           {error}

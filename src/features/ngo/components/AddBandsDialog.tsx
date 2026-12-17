@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { useAddBands } from "../hooks/useNgoBands";
+import { btnGhost, btnPrimary } from "./ui";
 
 /** Registers a batch of new NGO-owned bands. Serials are assigned automatically. */
 export function AddBandsDialog({ onClose }: { onClose: () => void }) {
@@ -31,12 +32,12 @@ export function AddBandsDialog({ onClose }: { onClose: () => void }) {
   };
 
   const field =
-    "w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-teal-600";
+    "w-full rounded-xl border border-slate-300 bg-white px-3 py-[9px] text-sm text-slate-900 shadow-[var(--shadow-control)] outline-none hover:border-[var(--c-border-strong)] focus:border-teal-600 focus:shadow-[var(--ring-focus)] focus-visible:outline-none";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div
-        className="absolute inset-0 bg-slate-900/40"
+        className="mc-ngo-backdrop absolute inset-0"
         onClick={onClose}
         aria-hidden
       />
@@ -45,7 +46,7 @@ export function AddBandsDialog({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-bands-title"
-        className="relative w-full max-w-md space-y-4 rounded-2xl bg-white p-6 shadow-xl"
+        className="relative w-full max-w-md space-y-4 rounded-2xl bg-white p-6 mc-ngo-dialog-panel"
       >
         <h2 id="add-bands-title" className="text-lg font-bold text-slate-900">
           Add bands
@@ -94,25 +95,17 @@ export function AddBandsDialog({ onClose }: { onClose: () => void }) {
         {add.error && (
           <p
             role="alert"
-            className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
+            className="rounded-xl border border-[var(--c-high-border)] bg-[var(--c-high-soft)] px-4 py-3 text-sm text-[var(--c-high-text)]"
           >
             {add.error.message}
           </p>
         )}
 
         <div className="flex justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-          >
+          <button type="button" onClick={onClose} className={btnGhost}>
             Cancel
           </button>
-          <button
-            type="submit"
-            disabled={add.isPending}
-            className="rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-teal-700 disabled:bg-slate-300"
-          >
+          <button type="submit" disabled={add.isPending} className={btnPrimary}>
             {add.isPending ? "Adding…" : "Add bands"}
           </button>
         </div>

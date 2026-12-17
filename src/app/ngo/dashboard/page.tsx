@@ -79,7 +79,7 @@ export default function NgoDashboardPage() {
       {isError && (
         <p
           role="alert"
-          className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="mb-4 rounded-xl border border-[var(--c-high-border)] bg-[var(--c-high-soft)] px-4 py-3 text-sm text-[var(--c-high-text)]"
         >
           {error instanceof Error
             ? error.message
@@ -89,9 +89,7 @@ export default function NgoDashboardPage() {
 
       <Tiles cards={cards} />
 
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
-        Band program
-      </h2>
+      <h2 className="mc-section-title mt-2">Band program</h2>
       <Tiles cards={programme} />
     </>
   );

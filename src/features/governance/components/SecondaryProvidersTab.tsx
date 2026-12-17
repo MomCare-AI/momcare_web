@@ -167,7 +167,7 @@ export function SecondaryProvidersTab() {
               />
             </CardBody>
           ) : (
-            <div className="mc-dtable-wrap" style={{ marginTop: 14 }}>
+            <div className="mc-dtable-wrap" style={{ marginTop: 16 }}>
               <table className="mc-dtable">
                 <thead>
                   <tr>

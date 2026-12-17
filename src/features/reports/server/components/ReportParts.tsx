@@ -39,7 +39,7 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <Card style={{ marginBottom: 18 }}>
+    <Card style={{ marginBottom: 16 }}>
       <CardHeader>
         <div>
           <h2 className="mc-card-title">{title}</h2>
@@ -50,6 +50,25 @@ export function Section({
     </Card>
   );
 }
+
+/** A number column of a report table: right-aligned so the digits line up under their heading. */
+export const NUM = { textAlign: "right" } as const;
+
+/** `.mc-grid-even` asks for 330px columns, wider than a phone's card body; this lets a column shrink to fit instead of scrolling the page sideways. */
+export const EVEN_GRID = {
+  gridTemplateColumns: "repeat(auto-fit, minmax(min(330px, 100%), 1fr))",
+} as const;
+
+/** A small heading inside a report section, above its own table. */
+export const SUBHEAD = { marginBottom: 8 } as const;
+
+/** The count column of a breakdown: right-aligned so the digits line up, in ink so the number reads before its label. */
+export const COUNT_CELL = {
+  textAlign: "right",
+  fontVariantNumeric: "tabular-nums",
+  fontWeight: 600,
+  color: "var(--c-ink)",
+} as const;
 
 /** A plain two-column list of "name — count" for a breakdown. */
 export function Breakdown({
@@ -67,7 +86,7 @@ export function Breakdown({
           {rows.map((r) => (
             <tr key={r.label}>
               <td>{r.label}</td>
-              <td style={{ textAlign: "right" }}>{r.value}</td>
+              <td style={COUNT_CELL}>{r.value}</td>
             </tr>
           ))}
         </tbody>
@@ -79,7 +98,10 @@ export function Breakdown({
 export function Notes({ notes }: { notes: string[] }) {
   if (notes.length === 0) return null;
   return (
-    <ul className="mc-hint" style={{ paddingLeft: 18, margin: "0 0 18px" }}>
+    <ul
+      className="mc-hint"
+      style={{ paddingLeft: 18, margin: "0 0 16px", lineHeight: 1.6 }}
+    >
       {notes.map((n) => (
         <li key={n}>{n}</li>
       ))}

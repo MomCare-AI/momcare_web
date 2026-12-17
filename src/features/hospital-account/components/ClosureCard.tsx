@@ -90,7 +90,13 @@ export function ClosureCard({ zone }: { zone: string | null }) {
                 </div>
               </div>
             ) : (
-              <p style={{ margin: "0 0 12px", fontSize: 14 }}>
+              <p
+                style={{
+                  margin: "0 0 12px",
+                  fontSize: 14,
+                  color: "var(--c-ink)",
+                }}
+              >
                 You have never asked to close this account.
               </p>
             )}
@@ -99,7 +105,7 @@ export function ClosureCard({ zone }: { zone: string | null }) {
               <div style={{ marginTop: 12 }}>
                 <button
                   type="button"
-                  className="mc-btn-danger"
+                  className="mc-btn-ghost mc-btn-danger"
                   onClick={() => setOpen(true)}
                 >
                   Ask to close this account
@@ -116,7 +122,7 @@ export function ClosureCard({ zone }: { zone: string | null }) {
       </CardBody>
 
       <Modal open={open} onClose={close} title="Ask to close this account?">
-        <p style={{ margin: "0 0 12px", fontSize: 14, lineHeight: 1.5 }}>
+        <p className="mc-modal-text" style={{ marginBottom: 16 }}>
           {CLOSURE_WARNING}
         </p>
         <label className="mc-label" htmlFor="closure-reason">
@@ -142,14 +148,7 @@ export function ClosureCard({ zone }: { zone: string | null }) {
             )}
           </p>
         )}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "flex-end",
-            gap: 8,
-            marginTop: 14,
-          }}
-        >
+        <div className="mc-modal-actions" style={{ marginTop: 20 }}>
           <button
             type="button"
             className="mc-btn-ghost"

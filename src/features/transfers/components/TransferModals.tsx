@@ -48,12 +48,12 @@ export function RequestTransferModal({
   if (sent) {
     return (
       <Modal open onClose={onClose} title="Request sent">
-        <p style={{ margin: "0 0 12px", fontSize: 14, lineHeight: 1.5 }}>
+        <p className="mc-modal-text">
           {sent.to_hospital.name} has been asked to take {patient.name}. They
           see only her name, date of birth, a masked ID number and city until
           they accept. You can withdraw the request while it waits.
         </p>
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+        <div className="mc-modal-actions">
           <button type="button" className="mc-btn-ghost" onClick={onClose}>
             Close
           </button>
@@ -79,7 +79,7 @@ export function RequestTransferModal({
         Hospital <span className="mc-req">*</span>
       </label>
       {hospital ? (
-        <div className="mc-row">
+        <div className="mc-row rounded-[var(--r-control)] bg-[var(--c-ground)]">
           <div className="mc-row-main">
             <div className="mc-row-title">{hospital.name}</div>
             <div className="mc-row-meta">
@@ -114,7 +114,7 @@ export function RequestTransferModal({
                 key={h.id}
                 type="button"
                 role="listitem"
-                className="mc-row"
+                className="mc-row cursor-pointer rounded-[var(--r-control)] transition-colors duration-150 hover:bg-[var(--c-ground)]"
                 style={{ width: "100%", textAlign: "left" }}
                 onClick={() => setHospital(h)}
               >
@@ -209,14 +209,7 @@ export function RequestTransferModal({
           {error}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions mt-4">
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Cancel
         </button>
@@ -327,14 +320,7 @@ export function AcceptModal({
           {error}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions mt-4">
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Cancel
         </button>
@@ -403,14 +389,7 @@ export function DeclineModal({
           {error}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions mt-4">
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Cancel
         </button>
@@ -472,14 +451,7 @@ export function CancelTransferModal({
           {error}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions mt-4">
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Keep it
         </button>
@@ -574,9 +546,7 @@ export function DetailModal({
           </p>
         </>
       )}
-      <div
-        style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}
-      >
+      <div className="mc-modal-actions mt-4">
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Close
         </button>

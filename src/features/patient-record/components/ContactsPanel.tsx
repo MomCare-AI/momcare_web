@@ -156,14 +156,7 @@ function ContactModal({
           ))}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Cancel
         </button>
@@ -213,14 +206,7 @@ function RemoveModal({
           ))}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Keep the contact
         </button>
@@ -317,7 +303,7 @@ export function ContactsPanel({
         </CardHeader>
         <CardBody>
           {q.isPending ? (
-            <RowSkeleton count={2} />
+            <RowSkeleton count={2} variant="plain" />
           ) : q.isError ? (
             <p className="mc-alert mc-alert-error" role="alert">
               {q.error instanceof Error
@@ -373,7 +359,7 @@ export function ContactsPanel({
                       {canRemoveContact(contacts) && (
                         <button
                           type="button"
-                          className="mc-btn-ghost mc-btn-sm"
+                          className="mc-btn-ghost mc-btn-sm mc-btn-danger"
                           onClick={() => setRemoving(c)}
                         >
                           Remove

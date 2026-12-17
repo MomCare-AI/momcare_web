@@ -70,7 +70,7 @@ export function ScreeningModal({
       title="Record a screening"
       subtitle="Ask the questions in the clinic and tick the answer she gives. English only. Nothing is scored until it is saved, and a saved screening cannot be edited."
     >
-      <div className="mc-grid-even">
+      <div className="mc-formgrid">
         <div>
           <label className="mc-label" htmlFor="scr-instrument">
             Questionnaire <span className="mc-req">*</span>
@@ -135,18 +135,39 @@ export function ScreeningModal({
           {i.items.map((item) => (
             <fieldset
               key={item.number}
-              style={{ border: 0, padding: 0, margin: "12px 0 0" }}
+              style={{
+                border: 0,
+                padding: "12px 0 0",
+                margin: "12px 0 0",
+                minWidth: 0,
+                borderTop: "1px solid var(--c-border-soft)",
+              }}
               aria-label={`Question ${item.number}`}
             >
-              <legend className="mc-label" style={{ padding: 0 }}>
+              <legend
+                className="mc-label"
+                style={{
+                  padding: 0,
+                  float: "left",
+                  width: "100%",
+                  lineHeight: 1.45,
+                }}
+              >
                 {item.number}. {item.text}
                 {item.required ? (
                   <span className="mc-req"> *</span>
                 ) : (
-                  <span className="mc-hint"> (optional)</span>
+                  <span className="mc-unit"> (optional)</span>
                 )}
               </legend>
-              <div style={{ display: "grid", gap: 4, marginTop: 4 }}>
+              <div
+                style={{
+                  display: "grid",
+                  gap: 6,
+                  clear: "both",
+                  paddingLeft: 2,
+                }}
+              >
                 {item.options.map((o) => (
                   <label key={o.index} className="mc-check">
                     <input
@@ -193,20 +214,13 @@ export function ScreeningModal({
           ))}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Cancel
         </button>
         <button
           type="button"
-          className="mc-btn-dark"
+          className="mc-btn"
           disabled={record.isPending}
           onClick={submit}
         >

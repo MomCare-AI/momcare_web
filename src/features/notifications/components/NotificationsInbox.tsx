@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ArrowRight, BellOff, CheckCheck } from "lucide-react";
 
 import { Pager } from "@/features/platform-admin/components/Pager";
 import { formatDateTime } from "@/shared/lib/formatDateTime";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { PageHeader } from "@/shared/ui/PageHeader";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
 import {
@@ -46,7 +48,7 @@ function Preferences() {
             Your email choices could not be loaded.
           </p>
         ) : (
-          <div style={{ display: "grid", gap: 12 }}>
+          <div style={{ display: "grid", gap: 14 }}>
             <label className="mc-check">
               <input type="checkbox" checked disabled />
               Critical alerts (always on: a high-risk alert cannot be muted)
@@ -84,25 +86,23 @@ export function NotificationsInbox() {
 
   return (
     <>
-      <div className="mc-head">
-        <div>
-          <h1 className="mc-h1">Notifications</h1>
-          <p className="mc-sub">
-            Things that need you: new patient requests, lab reports to check,
-            device problems and alerts. These are only yours.
-          </p>
-        </div>
-        <button
-          type="button"
-          className="mc-btn-ghost"
-          disabled={!data || data.unread_count === 0 || markAll.isPending}
-          onClick={() => markAll.mutate()}
-        >
-          Mark all as read
-        </button>
-      </div>
+      <PageHeader
+        title="Notifications"
+        description="Things that need you: new patient requests, lab reports to check, device problems and alerts. These are only yours."
+        actions={
+          <button
+            type="button"
+            className="mc-btn-ghost"
+            disabled={!data || data.unread_count === 0 || markAll.isPending}
+            onClick={() => markAll.mutate()}
+          >
+            <CheckCheck size={15} strokeWidth={2} aria-hidden />
+            Mark all as read
+          </button>
+        }
+      />
 
-      <nav className="mc-tabs" aria-label="Show" style={{ marginBottom: 12 }}>
+      <nav className="mc-tabs" aria-label="Show" style={{ marginBottom: 16 }}>
         {FILTERS.map((f) => (
           <button
             key={f.label}
@@ -140,6 +140,13 @@ export function NotificationsInbox() {
         ) : data.results.length === 0 ? (
           <CardBody>
             <EmptyState
+              icon={
+                read === "unread" ? (
+                  <CheckCheck size={20} strokeWidth={1.9} aria-hidden />
+                ) : (
+                  <BellOff size={20} strokeWidth={1.9} aria-hidden />
+                )
+              }
               title={
                 read === "unread" ? "You are all caught up" : "Nothing here"
               }
@@ -157,13 +164,17 @@ export function NotificationsInbox() {
               return (
                 <div
                   key={n.id}
-                  className="mc-row"
+                  className="mc-row transition-colors duration-150 hover:bg-[var(--c-ground)]"
                   style={{ alignItems: "flex-start" }}
                 >
                   <div className="mc-row-main">
                     <div
                       className="mc-row-title"
-                      style={{ fontWeight: n.is_read ? 400 : 650 }}
+                      style={{
+                        fontWeight: n.is_read ? 400 : 650,
+                        color: n.is_read ? "var(--c-body)" : undefined,
+                        lineHeight: 1.45,
+                      }}
                     >
                       {n.message}
                     </div>
@@ -175,11 +186,13 @@ export function NotificationsInbox() {
                       <Link
                         href={href}
                         className="mc-link"
+                        style={{ marginTop: 6 }}
                         onClick={() => {
                           if (!n.is_read) markRead.mutate(n.id);
                         }}
                       >
                         {TARGET_WORDS[n.target.kind] ?? "Open"}
+                        <ArrowRight size={13} strokeWidth={2} aria-hidden />
                       </Link>
                     )}
                   </div>

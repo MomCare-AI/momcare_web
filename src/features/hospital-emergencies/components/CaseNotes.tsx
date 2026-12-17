@@ -132,13 +132,7 @@ export function CaseNotes({
               ))}
             </div>
           )}
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "flex-end",
-              marginTop: 8,
-            }}
-          >
+          <div className="mc-modal-actions mt-2">
             <button
               type="button"
               className="mc-btn"

@@ -30,6 +30,7 @@ export function NormalRangesTab() {
         <select
           id="ranges-scope"
           className="mc-input"
+          style={{ maxWidth: 320 }}
           value={locationId}
           onChange={(e) => setLocationId(e.target.value)}
         >

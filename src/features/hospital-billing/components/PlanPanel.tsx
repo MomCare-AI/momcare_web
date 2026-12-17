@@ -19,13 +19,18 @@ import {
   usedText,
 } from "../words";
 
+/** `.mc-grid-even` asks for 330px columns, wider than a phone's card body; this lets a column shrink to fit instead of scrolling the page sideways. */
+const EVEN_GRID = {
+  gridTemplateColumns: "repeat(auto-fit, minmax(min(330px, 100%), 1fr))",
+} as const;
+
 function Usage({ usage }: { usage: MonthUsage }) {
   const c = usage.counters;
   const sources = Object.entries(c.readings_by_source ?? {}).filter(
     ([, n]) => n > 0
   );
   return (
-    <Card style={{ marginTop: 18 }}>
+    <Card style={{ marginTop: 16 }}>
       <CardHeader>
         <div>
           <h2 className="mc-card-title">Usage in {monthLabel(usage.month)}</h2>
@@ -51,7 +56,12 @@ function Usage({ usage }: { usage: MonthUsage }) {
                     </>
                   )}
                 </div>
-                <div className="mc-meta">{usedText(row)}</div>
+                <div
+                  className="mc-meta"
+                  style={{ fontVariantNumeric: "tabular-nums" }}
+                >
+                  {usedText(row)}
+                </div>
                 {row.snapshot && (
                   <div className="mc-hint">
                     Counted today, not over the month.
@@ -61,7 +71,7 @@ function Usage({ usage }: { usage: MonthUsage }) {
             </div>
           ))}
         </div>
-        <div className="mc-grid-even" style={{ marginTop: 14 }}>
+        <div className="mc-grid-even" style={{ ...EVEN_GRID, marginTop: 16 }}>
           {sources.length > 0 && (
             <Pair
               label={`${COUNTER_LABEL.readings}, by source`}
@@ -82,7 +92,7 @@ function Usage({ usage }: { usage: MonthUsage }) {
             }
           />
         </div>
-        <p className="mc-hint" style={{ marginTop: 10 }}>
+        <p className="mc-hint" style={{ marginTop: 8 }}>
           The AI cost is for information. It is in another currency and is never
           added to an invoice.
         </p>
@@ -94,7 +104,12 @@ function Usage({ usage }: { usage: MonthUsage }) {
 /** The hospital's plan, and this month's use of it. Read-only: the MomCare team sets the plan. */
 export function PlanPanel() {
   const q = useMyBilling();
-  if (q.isPending) return <RowSkeleton count={4} />;
+  if (q.isPending)
+    return (
+      <div className="grid gap-2">
+        <RowSkeleton count={4} />
+      </div>
+    );
   if (q.isError)
     return (
       <p className="mc-alert mc-alert-error" role="alert">
@@ -123,7 +138,7 @@ export function PlanPanel() {
             </div>
           </CardHeader>
           <CardBody>
-            <div className="mc-grid-even">
+            <div className="mc-grid-even" style={EVEN_GRID}>
               <Pair
                 label="Monthly price"
                 value={money(b.plan.monthly_price, b.plan.currency)}

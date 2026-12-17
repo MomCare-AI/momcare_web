@@ -36,11 +36,15 @@ export default function SystemPage() {
 
   return (
     <>
-      <h1 className="mc-h1">System</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        Whether the platform is working, and the switches it is running with.
-        Refreshes by itself every 30 seconds.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">System</h1>
+          <p className="mc-sub">
+            Whether the platform is working, and the switches it is running
+            with. Refreshes by itself every 30 seconds.
+          </p>
+        </div>
+      </div>
 
       {health.isError && (
         <div

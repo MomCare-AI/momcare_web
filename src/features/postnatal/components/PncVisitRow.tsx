@@ -63,7 +63,7 @@ export function PncVisitRow({
       style={{ alignItems: "flex-start" }}
     >
       <div className="mc-main">
-        <div className="mc-title">
+        <div className="mc-title tabular-nums">
           {when}
           {v.contact_number ? ` · Contact ${v.contact_number}` : ""}
         </div>
@@ -72,7 +72,11 @@ export function PncVisitRow({
           {v.location ? ` · ${v.location.name}` : ""}
           {bp ? ` · ${bp}` : ""}
         </div>
-        {list.length > 0 && <div className="mc-meta">{list.join(" · ")}</div>}
+        {list.length > 0 && (
+          <div className="mc-meta" style={{ color: "var(--c-body)" }}>
+            {list.join(" · ")}
+          </div>
+        )}
         {v.newborn_checks.map((c) => {
           const baby = babies.find((b) => b.id === c.newborn);
           const who = baby ? babyName(baby, babies.length) : "Baby";
@@ -108,7 +112,11 @@ export function PncVisitRow({
           </div>
         )}
         {v.flags.map((fl) => (
-          <div key={fl.code} className="mc-meta">
+          <div
+            key={fl.code}
+            className="mc-meta"
+            style={{ color: "var(--c-moderate-text)", fontWeight: 500 }}
+          >
             {fl.detail}
           </div>
         ))}
@@ -119,7 +127,7 @@ export function PncVisitRow({
         </div>
       </div>
       {canCorrect && (
-        <div className="mc-actions">
+        <div className="mc-row-actions">
           <button
             type="button"
             className="mc-btn-ghost mc-btn-sm"

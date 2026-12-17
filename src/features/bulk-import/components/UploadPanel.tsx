@@ -62,9 +62,9 @@ export function UploadPanel({
           style={{
             display: "flex",
             flexWrap: "wrap",
-            gap: 14,
+            gap: 12,
             alignItems: "flex-end",
-            marginBottom: 14,
+            marginBottom: 16,
           }}
         >
           <div>
@@ -103,7 +103,10 @@ export function UploadPanel({
         )}
 
         {columns.length > 0 && (
-          <div style={{ marginBottom: 14 }}>
+          <div
+            className="rounded-[var(--r-control)] border border-[var(--c-border-soft)] bg-[var(--c-ground)] px-4 py-3"
+            style={{ marginBottom: 16 }}
+          >
             <h3 className="mc-label" style={{ marginBottom: 6 }}>
               Columns in the file
             </h3>
@@ -113,11 +116,14 @@ export function UploadPanel({
                 paddingLeft: 18,
                 fontSize: 13,
                 lineHeight: 1.6,
+                color: "var(--c-body)",
               }}
             >
               {columns.map((c) => (
                 <li key={c.name}>
-                  <code>{c.name}</code>{" "}
+                  <code className="font-semibold text-[var(--c-ink)]">
+                    {c.name}
+                  </code>{" "}
                   {c.required ? <strong>(required)</strong> : "(optional)"}:{" "}
                   {c.description}
                 </li>
@@ -135,7 +141,7 @@ export function UploadPanel({
         {templates && templates.notes.length > 0 && (
           <ul
             className="mc-hint"
-            style={{ margin: "0 0 14px", paddingLeft: 18 }}
+            style={{ margin: "0 0 16px", paddingLeft: 18, lineHeight: 1.6 }}
           >
             {templates.notes.map((n) => (
               <li key={n}>{n}</li>
@@ -180,7 +186,7 @@ export function UploadPanel({
           </div>
         )}
         <div
-          style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}
+          style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}
         >
           <button
             type="button"

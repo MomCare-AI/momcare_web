@@ -11,9 +11,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 export function DashboardSkeleton() {
   return (
     <div className="mc-portal">
+      {/* Same width as the real sidebar (.mc-sidebar, 208px) and, like it,
+          only from the tablet tier up, so nothing shifts when it swaps in. */}
       <div
+        className="max-[859px]:hidden"
         style={{
-          width: 236,
+          width: 208,
           flex: "none",
           height: "100vh",
           background: "var(--c-teal)",
@@ -31,15 +34,17 @@ export function DashboardSkeleton() {
           <Skeleton
             key={i}
             className="bg-white/10"
-            style={{ width: "100%", height: 34, borderRadius: 8 }}
+            style={{ width: "100%", height: 34, borderRadius: 9 }}
           />
         ))}
       </div>
 
       <div className="mc-shell">
+        {/* The app header bar exists on phones only (.mc-appheader). */}
         <div
+          className="min-[860px]:hidden"
           style={{
-            height: 64,
+            height: 56,
             borderBottom: "1px solid var(--c-border)",
             display: "flex",
             alignItems: "center",
@@ -50,22 +55,33 @@ export function DashboardSkeleton() {
         </div>
 
         <div className="mc-page">
-          <Skeleton style={{ width: 220, height: 24, marginBottom: 20 }} />
+          <Skeleton style={{ width: 220, height: 26, marginBottom: 8 }} />
+          <Skeleton
+            style={{
+              width: 320,
+              maxWidth: "80%",
+              height: 14,
+              marginBottom: 24,
+            }}
+          />
 
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(3, 1fr)",
-              gap: 18,
+              gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))",
+              gap: 16,
               marginBottom: 24,
             }}
           >
             {Array.from({ length: 3 }).map((_, i) => (
-              <Skeleton key={i} style={{ height: 92, borderRadius: 14 }} />
+              <Skeleton
+                key={i}
+                style={{ height: 76, borderRadius: "var(--r-card)" }}
+              />
             ))}
           </div>
 
-          <Skeleton style={{ height: 320, borderRadius: 14 }} />
+          <Skeleton style={{ height: 320, borderRadius: "var(--r-card)" }} />
         </div>
       </div>
     </div>

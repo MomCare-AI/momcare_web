@@ -455,7 +455,7 @@ export function IntegrationHub() {
                     High-risk alert, unanswered
                   </span>
                 </div>
-                <div className="text-3xl font-bold text-slate-900 mb-3">
+                <div className="text-3xl font-bold tabular-nums text-slate-900 mb-3">
                   5 → 15 min
                 </div>
                 <div className="grid grid-cols-2 gap-2">

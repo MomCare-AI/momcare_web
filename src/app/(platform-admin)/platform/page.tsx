@@ -51,11 +51,15 @@ export default function PlatformOverviewPage() {
 
   return (
     <>
-      <h1 className="mc-h1">Platform overview</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        Hospitals and NGOs on MomCare, and what is waiting for a decision.
-        Figures are counts only; no patient information is shown here.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">Platform overview</h1>
+          <p className="mc-sub">
+            Hospitals and NGOs on MomCare, and what is waiting for a decision.
+            Figures are counts only; no patient information is shown here.
+          </p>
+        </div>
+      </div>
 
       {isError && (
         <div
@@ -67,7 +71,7 @@ export default function PlatformOverviewPage() {
         </div>
       )}
 
-      <div className="mc-kpis">
+      <div className="mc-kpis mc-kpis-compact">
         {stats.map((s) => {
           const body = (
             <>
@@ -96,7 +100,7 @@ export default function PlatformOverviewPage() {
         })}
       </div>
       {data && (
-        <p className="mc-hint" style={{ margin: "-6px 0 18px" }}>
+        <p className="mc-hint" style={{ margin: "-10px 0 22px" }}>
           &ldquo;Today&rdquo; means the {data.day_boundary} day.
         </p>
       )}
@@ -138,30 +142,43 @@ export default function PlatformOverviewPage() {
             </div>
           </CardHeader>
           <CardBody>
-            <div style={{ display: "grid", gap: 6 }}>
+            <div style={{ display: "grid", gap: 8 }}>
               {data.growth.map((g) => (
                 <div
                   key={g.month}
                   style={{
                     display: "grid",
-                    gridTemplateColumns: "56px 1fr 120px",
+                    gridTemplateColumns: "56px minmax(0, 1fr) 132px",
                     alignItems: "center",
                     gap: 10,
                     fontSize: 13,
                   }}
                 >
-                  <span>{monthName(g.month)}</span>
+                  <span className="tabular-nums text-[var(--c-body)]">
+                    {monthName(g.month)}
+                  </span>
                   <span
                     aria-hidden
                     style={{
+                      display: "block",
                       height: 8,
-                      width: `${(g.hospitals_registered / peak) * 100}%`,
-                      minWidth: g.hospitals_registered ? 4 : 0,
-                      background: "var(--c-teal)",
-                      borderRadius: 4,
+                      borderRadius: 999,
+                      background: "var(--c-border-soft)",
+                      overflow: "hidden",
                     }}
-                  />
-                  <span className="mc-hint" style={{ margin: 0 }}>
+                  >
+                    <span
+                      style={{
+                        display: "block",
+                        height: "100%",
+                        width: `${(g.hospitals_registered / peak) * 100}%`,
+                        minWidth: g.hospitals_registered ? 4 : 0,
+                        background: "var(--c-teal)",
+                        borderRadius: 999,
+                      }}
+                    />
+                  </span>
+                  <span className="mc-hint tabular-nums" style={{ margin: 0 }}>
                     {g.hospitals_registered} registered · {g.now_approved}{" "}
                     approved
                   </span>

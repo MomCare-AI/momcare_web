@@ -88,7 +88,7 @@ export function SessionsPanel({
     <Card>
       <CardHeader>
         <div>
-          <h2 className="mc-card-title">
+          <h2 className="mc-card-title flex items-center gap-2">
             <MonitorSmartphone size={17} strokeWidth={1.9} aria-hidden /> Where
             you are signed in
           </h2>
@@ -144,7 +144,7 @@ export function SessionsPanel({
               <div
                 key={s.id}
                 className="mc-row"
-                style={{ alignItems: "flex-start" }}
+                style={{ alignItems: "flex-start", paddingInline: 0 }}
               >
                 <div className="mc-row-main">
                   <div
@@ -176,7 +176,7 @@ export function SessionsPanel({
                 {s.is_active && !s.is_current && (
                   <button
                     type="button"
-                    className="mc-btn-ghost"
+                    className="mc-btn-ghost mc-btn-sm"
                     aria-label={`Sign out ${deviceTitle(s)}`}
                     disabled={revoke.isPending}
                     onClick={() => void signOutOne(s.id, deviceTitle(s))}
@@ -205,6 +205,8 @@ export function SessionsPanel({
             flexWrap: "wrap",
             alignItems: "center",
             marginTop: 16,
+            paddingTop: 16,
+            borderTop: "1px solid var(--c-border-soft)",
           }}
         >
           <button
@@ -217,7 +219,7 @@ export function SessionsPanel({
           </button>
           <button
             type="button"
-            className="mc-btn-ghost"
+            className="mc-btn-ghost mc-btn-danger"
             disabled={revokeAll.isPending || leaving}
             onClick={() => setConfirming("everywhere")}
           >

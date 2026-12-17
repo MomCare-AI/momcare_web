@@ -501,7 +501,7 @@ export function StaffTab({ initialHighlightId = null }: Props) {
               )}
             </div>
 
-            <div className="mc-dtable-wrap" style={{ marginTop: 14 }}>
+            <div className="mc-dtable-wrap" style={{ marginTop: 16 }}>
               <table className="mc-dtable">
                 <thead>
                   <tr>

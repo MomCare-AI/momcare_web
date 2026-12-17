@@ -128,7 +128,7 @@ export function LocationsTable({
       </div>
 
       {rows.length === 0 ? (
-        <div style={{ padding: "20px" }}>
+        <div style={{ padding: "8px 20px 20px" }}>
           <EmptyState
             icon={<MapPin size={20} strokeWidth={1.9} aria-hidden />}
             title={
@@ -197,7 +197,9 @@ export function LocationsTable({
                       {location.is_active ? (
                         <span className="mc-badge mc-badge-stable">Active</span>
                       ) : (
-                        <span className="mc-badge mc-badge-high">
+                        // Grey, not red: a closed site is an admin state,
+                        // and red is kept for clinical risk.
+                        <span className="mc-badge mc-badge-neutral">
                           Deactivated
                         </span>
                       )}

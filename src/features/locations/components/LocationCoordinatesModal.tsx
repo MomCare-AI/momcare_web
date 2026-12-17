@@ -105,14 +105,7 @@ export function LocationCoordinatesModal({ open, onClose, location }: Props) {
             )}
           </p>
         )}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "flex-end",
-            gap: 8,
-            marginTop: 14,
-          }}
-        >
+        <div className="mc-modal-actions" style={{ marginTop: 20 }}>
           <button
             type="button"
             className="mc-btn-ghost"

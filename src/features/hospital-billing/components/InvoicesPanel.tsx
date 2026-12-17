@@ -23,6 +23,18 @@ import {
   monthLabel,
 } from "../words";
 
+/** `.mc-grid-even` asks for 330px columns, wider than a phone's card body; this lets a column shrink to fit instead of scrolling the page sideways. */
+const EVEN_GRID = {
+  gridTemplateColumns: "repeat(auto-fit, minmax(min(330px, 100%), 1fr))",
+} as const;
+
+/** A money figure: digits line up down the column, in ink so the amount reads first. */
+const AMOUNT = {
+  fontVariantNumeric: "tabular-nums",
+  color: "var(--c-ink)",
+  whiteSpace: "nowrap",
+} as const;
+
 function InvoiceModal({
   id,
   zone,
@@ -41,7 +53,11 @@ function InvoiceModal({
       title={inv ? `Invoice ${inv.number ?? ""}`.trim() : "Invoice"}
       subtitle={inv ? monthLabel(inv.period) : undefined}
     >
-      {q.isPending && <RowSkeleton count={3} />}
+      {q.isPending && (
+        <div className="mc-rows">
+          <RowSkeleton count={3} variant="plain" />
+        </div>
+      )}
       {q.isError && (
         <p className="mc-alert mc-alert-error" role="alert">
           {q.error instanceof Error
@@ -57,7 +73,7 @@ function InvoiceModal({
 function Body({ inv, zone }: { inv: Invoice; zone: string | null }) {
   return (
     <>
-      <div className="mc-grid-even">
+      <div className="mc-grid-even" style={EVEN_GRID}>
         <Pair label="Status" value={INVOICE_STATUS[inv.status].label} />
         <Pair label="Plan" value={inv.plan_name} />
         <Pair
@@ -79,7 +95,7 @@ function Body({ inv, zone }: { inv: Invoice; zone: string | null }) {
           <Pair label="Why it was voided" value={inv.void_reason} />
         )}
       </div>
-      <h3 className="mc-card-title" style={{ marginTop: 18 }}>
+      <h3 className="mc-card-title" style={{ marginTop: 16, marginBottom: 4 }}>
         Charges
       </h3>
       <div className="mc-rows" aria-label="Charges">
@@ -89,17 +105,22 @@ function Body({ inv, zone }: { inv: Invoice; zone: string | null }) {
               <div className="mc-title">{l.label}</div>
               <div className="mc-meta">{lineText(l, inv.currency)}</div>
             </div>
-            <strong>{money(l.amount, inv.currency)}</strong>
+            <strong style={AMOUNT}>{money(l.amount, inv.currency)}</strong>
           </div>
         ))}
-        <div className="mc-row">
+        <div
+          className="mc-row"
+          style={{ borderTop: "1px solid var(--c-border)" }}
+        >
           <div className="mc-main">
             <div className="mc-title">Total</div>
           </div>
-          <strong>{money(inv.subtotal, inv.currency)}</strong>
+          <strong style={{ ...AMOUNT, fontSize: 15 }}>
+            {money(inv.subtotal, inv.currency)}
+          </strong>
         </div>
       </div>
-      <p className="mc-hint" style={{ marginTop: 10 }}>
+      <p className="mc-hint" style={{ marginTop: 8 }}>
         These figures were frozen when the invoice was issued. They do not
         change if the prices of the plan do.
       </p>
@@ -137,7 +158,7 @@ export function InvoicesPanel({ zone }: { zone: string | null }) {
           </div>
         </CardHeader>
         <CardBody>
-          <div style={{ marginBottom: 14 }}>
+          <div style={{ marginBottom: 16 }}>
             <label className="mc-label" htmlFor="inv-status">
               Show
             </label>
@@ -161,7 +182,9 @@ export function InvoicesPanel({ zone }: { zone: string | null }) {
             </select>
           </div>
           {q.isPending ? (
-            <RowSkeleton count={3} />
+            <div className="mc-rows">
+              <RowSkeleton count={3} variant="plain" />
+            </div>
           ) : q.isError ? (
             <p className="mc-alert mc-alert-error" role="alert">
               {q.error instanceof Error
@@ -189,7 +212,10 @@ export function InvoicesPanel({ zone }: { zone: string | null }) {
                           {INVOICE_STATUS[inv.status].label}
                         </span>
                       </div>
-                      <div className="mc-meta">
+                      <div
+                        className="mc-meta"
+                        style={{ fontVariantNumeric: "tabular-nums" }}
+                      >
                         {inv.number} · {money(inv.subtotal, inv.currency)}
                         {inv.due_on && inv.status === "issued"
                           ? ` · due ${formatDay(inv.due_on)}`

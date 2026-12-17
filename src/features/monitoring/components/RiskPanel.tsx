@@ -29,6 +29,7 @@ import {
 } from "../types";
 import { useOrganization } from "@/features/portal/hooks/usePortalData";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { Skeleton } from "@/components/ui/skeleton";
 import { RiskBadge } from "./RiskBadge";
 
 interface Props {
@@ -94,7 +95,7 @@ export function RiskPanel({ pregnancyId, canVerify = true }: Props) {
         <p
           role="alert"
           className="mc-alert mc-alert-error"
-          style={{ margin: "0 0 10px" }}
+          style={{ margin: "16px 20px 0" }}
         >
           {reassess.error instanceof Error
             ? reassess.error.message
@@ -102,7 +103,26 @@ export function RiskPanel({ pregnancyId, canVerify = true }: Props) {
         </p>
       )}
       {risk.isPending ? (
-        <div className="mc-empty">Loading assessment…</div>
+        <div className="mc-card-body" role="status">
+          <span className="mc-sr-only">Loading assessment…</span>
+          <div aria-hidden="true">
+            {[62, 48, 55].map((w) => (
+              <Skeleton
+                key={w}
+                className="h-4"
+                style={{ width: `${w}%`, marginBottom: 12 }}
+              />
+            ))}
+            <Skeleton
+              style={{
+                width: "100%",
+                height: 56,
+                marginTop: 4,
+                borderRadius: "var(--r-control)",
+              }}
+            />
+          </div>
+        </div>
       ) : risk.isError ? (
         <EmptyState
           title="Assessment unavailable"
@@ -416,8 +436,14 @@ function RiskHistoryList({ history }: { history: RiskAssessment[] }) {
           </thead>
           <tbody>
             {history.map((entry) => (
-              <tr key={entry.id} className="mc-dtable-row">
-                <td>{new Date(entry.assessed_at).toLocaleString()}</td>
+              <tr
+                key={entry.id}
+                className="mc-dtable-row"
+                style={{ cursor: "default" }}
+              >
+                <td style={{ whiteSpace: "nowrap" }}>
+                  {new Date(entry.assessed_at).toLocaleString()}
+                </td>
                 {HISTORY_METRICS.map((m) => (
                   <td key={m.metric}>{vitalsCell(entry.reading, m)}</td>
                 ))}

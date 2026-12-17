@@ -8,6 +8,7 @@ import type { AISummaryCitation } from "@/features/patients/types";
 import { formatDateTime } from "@/shared/lib/formatDateTime";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { LoadingLines } from "./LoadingLines";
 
 interface Props {
   patientId: string;
@@ -114,7 +115,7 @@ export function AISummaryPanel({ patientId, onViewReadings }: Props) {
       </CardHeader>
       <CardBody>
         {summaryQuery.isPending ? (
-          <p className="mc-hint">Loading…</p>
+          <LoadingLines label="Loading…" lines={4} />
         ) : summaryQuery.isError ? (
           <EmptyState
             icon={<AlertCircle size={18} strokeWidth={1.9} aria-hidden />}

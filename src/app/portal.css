@@ -70,8 +70,30 @@
 
   --r-card: 13px;
   --r-control: 9px;
-  --shadow-card: 0 2px 8px rgba(25, 59, 77, 0.035);
-  --shadow-pop: 0 8px 24px rgba(23, 59, 77, 0.1);
+  --r-pill: 999px;
+  /* Two-layer shadows: a tight contact shadow plus a soft ambient one reads
+     as a crisp edge at rest without the muddy halo of one big blur. */
+  --shadow-card:
+    0 1px 2px rgba(25, 59, 77, 0.04), 0 2px 8px rgba(25, 59, 77, 0.03);
+  --shadow-hover:
+    0 1px 2px rgba(25, 59, 77, 0.05), 0 6px 16px rgba(25, 59, 77, 0.07);
+  --shadow-pop:
+    0 2px 6px rgba(23, 59, 77, 0.06), 0 12px 32px rgba(23, 59, 77, 0.12);
+  --shadow-control: 0 1px 2px rgba(25, 59, 77, 0.05);
+  /* Darker than --c-border-control: what a field's border turns to when
+     pointed at, before it is focused. */
+  --c-border-strong: #c5d2d8;
+  /* The focus halo around fields (rgb of --c-teal; box-shadow alpha cannot
+     read a hex custom property). */
+  --ring-focus: 0 0 0 3px rgba(70, 98, 232, 0.16);
+  --ring-error: 0 0 0 3px rgba(214, 95, 88, 0.16);
+
+  /* Motion: short and decelerating. Colour/shadow changes use --dur-fast;
+     things that move or resize use --dur. Every one is stilled under
+     prefers-reduced-motion (see "Motion" below). */
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --dur-fast: 150ms;
+  --dur: 200ms;
 
   background: var(--c-ground);
   color: var(--c-body);
@@ -81,6 +103,16 @@
      `getComputedStyle(document.body).fontSize` there is 16px) — was 14.5px. */
   font-size: 16px;
   line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Selected text in the brand wash, ink stays ink — the browser default
+   (saturated blue, white text) is loud on a calm clinical page. */
+.mc-portal ::selection {
+  background: rgba(70, 98, 232, 0.18);
+  color: var(--c-ink);
 }
 
 .mc-portal *,
@@ -131,6 +163,30 @@ body::-webkit-scrollbar-thumb:hover {
   display: none;
   width: 0;
   height: 0;
+}
+
+/* Inner scroll boxes (wide tables, dialog bodies, lists) get the same thin
+   bar as the page. `:where()` keeps this at zero specificity, so any box
+   that sets its own (the sidebar's on-blue bar, a hidden bar) still wins. */
+:where(.mc-portal) * {
+  scrollbar-width: thin;
+  scrollbar-color: #d5dfe3 transparent;
+}
+:where(.mc-portal) *::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+:where(.mc-portal) *::-webkit-scrollbar-thumb {
+  background: #d5dfe3;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+:where(.mc-portal) *::-webkit-scrollbar-thumb:hover {
+  background-color: #a9b8bf;
+}
+:where(.mc-portal) *::-webkit-scrollbar-track {
+  background: transparent;
 }
 
 /* ── App shell: sidebar + content ────────────────────────────────────────
@@ -336,6 +392,9 @@ body::-webkit-scrollbar-thumb:hover {
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
+}
+.mc-locationswitch {
+  transition: background-color var(--dur-fast) ease;
 }
 .mc-locationswitch:hover {
   background: var(--sb-bg-active);
@@ -547,6 +606,26 @@ body::-webkit-scrollbar-thumb:hover {
   background: rgba(217, 104, 95, 0.28);
   color: #ffffff;
 }
+.mc-sidebar-navitem:active {
+  background: var(--sb-bg-active);
+}
+/* The icon follows the label's state, a touch brighter when active so the
+   current page is findable down a long list. */
+.mc-sidebar-navitem-icon {
+  opacity: 0.9;
+  transition: opacity var(--dur-fast) ease;
+}
+.mc-sidebar-navitem:hover .mc-sidebar-navitem-icon,
+.mc-sidebar-navitem[data-active="true"] .mc-sidebar-navitem-icon {
+  opacity: 1;
+}
+/* The portal's teal focus ring is invisible on the teal (or black) sidebar:
+   inside it the ring is white and drawn inside the item, so the nav box's
+   own overflow never clips it. */
+.mc-portal .mc-sidebar :focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: -2px;
+}
 
 /* Icon-only tooltip — collapsed desktop rail and the tablet tier. A plain
    CSS reveal, not a portal: the content is a couple of words, and this
@@ -642,7 +721,9 @@ body::-webkit-scrollbar-thumb:hover {
   position: fixed;
   inset: 0;
   z-index: 45;
-  background: rgba(15, 30, 40, 0.4);
+  background: rgba(15, 30, 40, 0.42);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
 }
 .mc-sidebar-drawer-panel {
   position: fixed;
@@ -664,7 +745,11 @@ body::-webkit-scrollbar-thumb:hover {
   position: fixed;
   inset: 0;
   z-index: 55;
-  background: rgba(15, 30, 40, 0.4);
+  background: rgba(15, 30, 40, 0.42);
+  /* A slight blur separates the dialog from the page behind it without
+     darkening it further. */
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
 }
 .mc-modal-wrap {
   position: fixed;
@@ -683,8 +768,10 @@ body::-webkit-scrollbar-thumb:hover {
   flex-direction: column;
   background: var(--c-card);
   border: 1px solid var(--c-border);
-  border-radius: var(--r-card);
-  box-shadow: var(--shadow-pop);
+  border-radius: calc(var(--r-card) + 1px);
+  box-shadow:
+    0 4px 12px rgba(15, 30, 40, 0.08),
+    0 24px 56px -8px rgba(15, 30, 40, 0.24);
   overflow: hidden;
   /* text-align is inherited, so a modal opened from inside a
      text-align: right cell (e.g. a table's trailing Action column)
@@ -708,16 +795,37 @@ body::-webkit-scrollbar-thumb:hover {
 .mc-modal-body {
   padding: 20px;
   overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* A dialog's own buttons: right-aligned, primary last. */
+.mc-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* The message line of a confirmation dialog. */
+.mc-modal-text {
+  margin: 0 0 20px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--c-body);
 }
 
 /* ── Custom select (shared/ui/Select.tsx) ────────────────────────────────
    A plain <select>'s open state is drawn by the OS/browser, not CSS — this
    restyles it as an in-DOM listbox instead, first used by Advance Filter. */
 .mc-select-trigger:hover:not(:disabled) {
-  border-color: var(--c-border-control);
+  border-color: var(--c-border-strong);
+}
+.mc-select-option {
+  transition: background-color var(--dur-fast) ease;
 }
 .mc-select-option:hover {
   background: var(--c-surface-subtle) !important;
+}
+.mc-portal .mc-select-option:focus-visible {
+  outline-offset: -2px;
 }
 
 /* ── Application header ──────────────────────────────────────────────────
@@ -741,13 +849,16 @@ body::-webkit-scrollbar-thumb:hover {
   background: var(--c-card);
   color: var(--c-body);
   cursor: pointer;
+  box-shadow: var(--shadow-control);
   transition:
-    border-color 0.18s ease,
-    color 0.18s ease;
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
 }
 .mc-iconbtn:hover {
   color: var(--c-teal);
   border-color: var(--c-teal-soft);
+  background: var(--c-teal-wash);
 }
 .mc-iconbtn:disabled {
   opacity: 0.5;
@@ -756,6 +867,7 @@ body::-webkit-scrollbar-thumb:hover {
 .mc-iconbtn:disabled:hover {
   color: var(--c-body);
   border-color: var(--c-border);
+  background: var(--c-card);
 }
 
 /* A one-row toolbar of small controls (Readings chart header): everything
@@ -898,6 +1010,7 @@ body::-webkit-scrollbar-thumb:hover {
   font-weight: 700;
   color: var(--c-ink);
   letter-spacing: -0.02em;
+  line-height: 1.25;
   text-wrap: balance;
 }
 .mc-sub {
@@ -905,6 +1018,26 @@ body::-webkit-scrollbar-thumb:hover {
   color: var(--c-body);
   margin-top: 4px;
   max-width: 64ch;
+  text-wrap: pretty;
+}
+/* The actions at the right end of a page header (shared/ui/PageHeader):
+   one primary at most, secondaries before it. On a phone they wrap under
+   the title, still in a row. */
+.mc-head-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+/* A heading between sections of a page, outside any card. */
+.mc-section-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--c-ink);
+  letter-spacing: -0.005em;
+  line-height: 1.4;
+  margin: 0 0 12px;
 }
 .mc-head-aside {
   text-align: right;
@@ -1137,6 +1270,8 @@ body::-webkit-scrollbar-thumb:hover {
   font-size: 15px;
   font-weight: 600;
   color: var(--c-ink);
+  letter-spacing: -0.005em;
+  line-height: 1.4;
 }
 .mc-card-sub {
   font-size: 12.5px;
@@ -1200,10 +1335,13 @@ body::-webkit-scrollbar-thumb:hover {
   text-decoration: none;
 }
 a.mc-kpi {
-  transition: border-color 0.18s ease;
+  transition:
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
 }
 a.mc-kpi:hover {
   border-color: var(--c-teal-soft);
+  box-shadow: var(--shadow-hover);
 }
 .mc-kpi-top {
   display: contents;
@@ -1280,8 +1418,10 @@ a.mc-kpi:hover {
   padding: 4px 11px;
   font-size: 12px;
   font-weight: 600;
+  line-height: 1.35;
   border: 1px solid transparent;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 .mc-badge svg {
   flex: none;
@@ -1291,6 +1431,7 @@ a.mc-kpi:hover {
 .mc-badge-button {
   font-family: inherit;
   cursor: pointer;
+  transition: filter var(--dur-fast) ease;
 }
 .mc-badge-button:hover {
   filter: brightness(0.96);
@@ -1378,7 +1519,8 @@ a.mc-kpi:hover {
 }
 .mc-grid-even {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+  /* min(): a 330px column is wider than a phone's card, which pushed pages sideways. */
+  grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
   gap: 18px;
   margin-bottom: 18px;
 }
@@ -1420,24 +1562,62 @@ a.mc-kpi:hover {
   margin-bottom: 22px;
 }
 
-/* ── Buttons ─────────────────────────────────────────────────────────── */
-.mc-btn {
+/* ── Buttons ─────────────────────────────────────────────────────────── *
+ * One shape for every button: same height, radius, type and motion, so a
+ * row mixing a primary, a ghost and a danger button lines up on one
+ * baseline. Hierarchy comes from fill only:
+ *   .mc-btn         primary (brand blue) — one per view
+ *   .mc-btn-dark    the one action in a row of neutral view controls
+ *   .mc-btn-ghost   secondary (white, bordered)
+ *   .mc-btn-danger  confirms something that cannot be undone
+ *   .mc-btn-sm      the compact size of any of the above
+ * Colour and shadow ease over --dur-fast; nothing moves. */
+.mc-btn,
+.mc-btn-dark,
+.mc-btn-ghost,
+.mc-btn-danger {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   padding: 9px 16px;
   border-radius: var(--r-control);
-  border: 1px solid var(--c-teal);
-  background: var(--c-teal);
-  color: #fff;
   font-family: inherit;
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
   transition:
-    background 0.18s ease,
-    border-color 0.18s ease;
+    background-color var(--dur-fast) ease,
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease;
+}
+.mc-btn svg,
+.mc-btn-dark svg,
+.mc-btn-ghost svg,
+.mc-btn-danger svg {
+  flex: none;
+}
+.mc-btn:disabled,
+.mc-btn-dark:disabled,
+.mc-btn-ghost:disabled,
+.mc-btn-danger:disabled,
+.mc-btn[aria-disabled="true"],
+.mc-btn-ghost[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.mc-btn {
+  border: 1px solid var(--c-teal);
+  background: var(--c-teal);
+  color: #fff;
+  box-shadow:
+    var(--shadow-control),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 /* Was #066b61 — a dark teal-green hover left over from before the brand
    moved to blue; every other blue on this page already updated, this one
@@ -1445,14 +1625,14 @@ a.mc-kpi:hover {
 .mc-btn:hover:not(:disabled) {
   background: var(--c-teal-hover);
   border-color: var(--c-teal-hover);
+  box-shadow:
+    0 2px 6px rgba(70, 98, 232, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 .mc-btn:active:not(:disabled) {
   background: var(--c-teal-active);
   border-color: var(--c-teal-active);
-}
-.mc-btn:disabled {
-  opacity: 0.55;
-  cursor: default;
+  box-shadow: none;
 }
 
 /* A deliberately different accent from the usual brand-blue .mc-btn — for
@@ -1461,43 +1641,35 @@ a.mc-kpi:hover {
    actionable item at a glance rather than blend in as just another
    filter. */
 .mc-btn-dark {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 9px 16px;
-  border-radius: var(--r-control);
   border: 1px solid var(--c-ink);
   background: var(--c-ink);
   color: #fff;
-  font-family: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: none;
-  transition: background 0.18s ease;
+  box-shadow: var(--shadow-control);
 }
 .mc-btn-dark:hover:not(:disabled) {
   background: #0f2733;
+  border-color: #0f2733;
+  box-shadow: 0 2px 6px rgba(15, 39, 51, 0.22);
+}
+.mc-btn-dark:active:not(:disabled) {
+  background: #0b1f29;
+  box-shadow: none;
 }
 
 .mc-btn-ghost {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
   padding: 9px 15px;
-  border-radius: var(--r-control);
   border: 1px solid var(--c-border-control);
   background: var(--c-card);
   color: var(--c-ink);
-  font-family: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: none;
-  transition: background 0.18s ease;
+  box-shadow: var(--shadow-control);
 }
-.mc-btn-ghost:hover {
+.mc-btn-ghost:hover:not(:disabled) {
   background: var(--c-ground);
+  border-color: var(--c-border-strong);
+}
+.mc-btn-ghost:active:not(:disabled) {
+  background: var(--c-surface-subtle);
+  box-shadow: none;
 }
 
 /* The button that confirms something that cannot be undone (cancel a case,
@@ -1505,30 +1677,18 @@ a.mc-kpi:hover {
    it only had a `:hover` rule before, so every place that used it alone drew
    bare text. Kept above `.mc-btn-sm` so a small one still gets small padding. */
 .mc-btn-danger {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 9px 16px;
-  border-radius: var(--r-control);
   border: 1px solid var(--c-critical);
   background: var(--c-critical);
   color: #fff;
-  font-family: inherit;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: none;
-  transition:
-    background 0.18s ease,
-    border-color 0.18s ease;
+  box-shadow: var(--shadow-control);
 }
 .mc-btn-danger:hover:not(:disabled) {
   background: var(--c-critical-text);
   border-color: var(--c-critical-text);
+  box-shadow: 0 2px 6px rgba(185, 67, 67, 0.24);
 }
-.mc-btn-danger:disabled {
-  opacity: 0.55;
-  cursor: default;
+.mc-btn-danger:active:not(:disabled) {
+  box-shadow: none;
 }
 
 .mc-btn-sm {
@@ -1542,12 +1702,15 @@ a.mc-kpi:hover {
   border-color: var(--c-border-control);
   background: var(--c-card);
   color: var(--c-ink);
+  box-shadow: var(--shadow-control);
 }
 .mc-btn-ghost.mc-btn-danger:hover:not(:disabled) {
-  background: var(--c-ground);
-  border-color: var(--c-high);
-  color: var(--c-high);
+  background: var(--c-high-soft);
+  border-color: var(--c-high-border);
+  color: var(--c-high-text);
+  box-shadow: var(--shadow-control);
 }
+
 .mc-link {
   display: inline-flex;
   align-items: center;
@@ -1557,15 +1720,28 @@ a.mc-kpi:hover {
   font-weight: 600;
   text-decoration: none;
 }
+.mc-link {
+  border-radius: 4px;
+  text-underline-offset: 3px;
+  transition: color var(--dur-fast) ease;
+}
 .mc-link:hover {
+  color: var(--c-teal-hover);
   text-decoration: underline;
 }
 
-/* Focus is visible everywhere — clinical software gets keyboard use. */
+/* Focus is visible everywhere — clinical software gets keyboard use.
+   No border-radius here: modern outlines follow the element's own corners,
+   and forcing 4px squared off every rounded button and pill the moment it
+   took focus. */
 .mc-portal :focus-visible {
   outline: 2px solid var(--c-teal);
   outline-offset: 2px;
-  border-radius: 4px;
+}
+/* Fields already show focus with their border and halo (.mc-input:focus);
+   a second ring outside would double it. */
+.mc-portal .mc-input:focus-visible {
+  outline: none;
 }
 
 /* ── Rows / clinical lists ───────────────────────────────────────────── */
@@ -1597,6 +1773,7 @@ a.mc-kpi:hover {
   font-size: 12.5px;
   color: var(--c-faint);
   margin-top: 2px;
+  font-variant-numeric: tabular-nums;
 }
 .mc-row-actions {
   display: flex;
@@ -1645,6 +1822,7 @@ a.mc-kpi:hover {
   font-size: 14px;
   color: var(--c-ink);
   word-break: break-word;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ── Forms ───────────────────────────────────────────────────────────── */
@@ -1674,9 +1852,27 @@ a.mc-kpi:hover {
   font-size: 14px;
   color: var(--c-ink);
   outline: none;
+  box-shadow: var(--shadow-control);
   transition:
-    border-color 0.16s ease,
-    box-shadow 0.16s ease;
+    border-color var(--dur-fast) ease,
+    box-shadow var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
+}
+.mc-input:hover:not(:focus):not(:disabled):not([aria-invalid="true"]) {
+  border-color: var(--c-border-strong);
+}
+.mc-input:disabled,
+.mc-input[readonly] {
+  background-color: var(--c-surface-subtle);
+  color: var(--c-body);
+  box-shadow: none;
+}
+.mc-input:disabled {
+  cursor: not-allowed;
+}
+textarea.mc-input {
+  line-height: 1.5;
+  resize: vertical;
 }
 /* A compact field, for a number sitting inside a table cell or a small panel. */
 .mc-input.mc-input-sm {
@@ -1688,9 +1884,9 @@ a.mc-kpi:hover {
 }
 .mc-input:focus {
   border-color: var(--c-teal);
-  /* rgb(70,98,232) is --c-teal's own value — hardcoded because box-shadow's
-     alpha channel can't reference a hex custom property directly. */
-  box-shadow: 0 0 0 3px rgba(70, 98, 232, 0.12);
+  /* --ring-focus is rgb(70,98,232), --c-teal's own value — hardcoded there
+     because box-shadow's alpha channel can't reference a hex property. */
+  box-shadow: var(--ring-focus);
 }
 select.mc-input {
   cursor: pointer;
@@ -1754,17 +1950,21 @@ select.mc-input {
      empty state. */
   background: var(--c-surface-subtle);
   color: var(--c-body);
-  margin-bottom: 2px;
+  margin-bottom: 4px;
+  box-shadow: 0 0 0 6px rgba(239, 243, 244, 0.55);
 }
 .mc-empty-title {
   font-size: 14.5px;
   font-weight: 600;
   color: var(--c-ink);
+  text-wrap: balance;
 }
 .mc-empty-text {
   font-size: 13.5px;
   color: var(--c-body);
   max-width: 42ch;
+  line-height: 1.5;
+  text-wrap: pretty;
 }
 .mc-empty-actions {
   margin-top: 6px;
@@ -1827,7 +2027,12 @@ select.mc-input {
 /* Whole-row links in clinical lists */
 .mc-row-link {
   text-decoration: none;
-  transition: background 0.15s ease;
+  transition: background-color var(--dur-fast) ease;
+}
+/* Inside a card the ring is drawn inside the row, so the card's rounded
+   overflow never clips it. */
+.mc-portal .mc-row-link:focus-visible {
+  outline-offset: -2px;
 }
 .mc-row-link:hover {
   background: var(--c-ground);
@@ -2150,14 +2355,36 @@ select.mc-input {
   cursor: pointer;
   white-space: nowrap;
 }
+.mc-tab {
+  transition: color var(--dur-fast) ease;
+}
 .mc-tab:hover {
   color: var(--c-ink);
 }
-.mc-tab[aria-current="page"] {
+/* The tab row scrolls sideways, which clips anything drawn outside it:
+   the ring sits inside the tab instead. */
+.mc-portal .mc-tab:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--r-control);
+}
+/* A quiet underline on hover previews where the active bar will sit. */
+.mc-tab:not([aria-current="page"]):hover::after {
+  content: "";
+  position: absolute;
+  left: 15px;
+  right: 15px;
+  bottom: -1px;
+  height: 2px;
+  background: var(--c-border-strong);
+}
+/* A tablist tab (role="tab") marks itself with aria-selected, a nav tab with aria-current. */
+.mc-tab[aria-current="page"],
+.mc-tab[aria-selected="true"] {
   color: var(--c-teal);
   font-weight: 600;
 }
-.mc-tab[aria-current="page"]::after {
+.mc-tab[aria-current="page"]::after,
+.mc-tab[aria-selected="true"]::after {
   content: "";
   position: absolute;
   left: 15px;
@@ -2175,7 +2402,12 @@ select.mc-input {
   gap: 8px;
   margin-bottom: 18px;
   overflow-x: auto;
-  padding-bottom: 2px;
+  /* 4px of room on every side (taken back by the negative margin) so a
+     focused pill's ring is not clipped by the row's own scroll box. */
+  padding: 4px;
+  margin-left: -4px;
+  margin-right: -4px;
+  margin-top: -4px;
   scrollbar-width: none;
 }
 .mc-hubnav::-webkit-scrollbar {
@@ -2250,6 +2482,9 @@ select.mc-input {
   color: var(--c-ink);
   border-color: var(--c-teal);
 }
+.mc-hubnav-link:not([aria-current="page"]):active {
+  background: var(--c-teal-wash);
+}
 .mc-hubnav-link:focus-visible {
   outline: 2px solid var(--c-teal);
   outline-offset: 2px;
@@ -2295,6 +2530,9 @@ select.mc-input {
 .mc-subtab:hover {
   color: var(--c-ink);
   border-color: var(--c-teal);
+}
+.mc-subtab:not([aria-current="page"]):active {
+  background: var(--c-teal-wash);
 }
 .mc-subtab[aria-current="page"] {
   background: var(--c-teal);
@@ -2407,10 +2645,21 @@ select.mc-input {
 .mc-segment:last-child {
   border-right: none;
 }
+.mc-segment {
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
 .mc-segment:hover {
   background: var(--c-ground);
 }
-.mc-segment[aria-pressed="true"] {
+/* The group clips its children (rounded outer corners), so the ring is
+   drawn inside the segment. */
+.mc-portal .mc-segment:focus-visible {
+  outline-offset: -2px;
+}
+.mc-segment[aria-pressed="true"],
+.mc-segment[aria-selected="true"] {
   background: var(--c-teal);
   color: #fff;
 }
@@ -2526,13 +2775,18 @@ select.mc-input {
   line-height: 1.45;
 }
 
-/* ── Motion ──────────────────────────────────────────────────────────── */
+/* ── Motion ──────────────────────────────────────────────────────────── *
+ * One guard for the whole portal. Iteration count matters as much as
+ * duration: an infinite pulse at 0.01ms would flicker, not stop. */
 @media (prefers-reduced-motion: reduce) {
+  .mc-portal,
   .mc-portal *,
   .mc-portal *::before,
   .mc-portal *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -2625,7 +2879,11 @@ select.mc-input {
     padding: 0 16px;
     gap: 10px;
     height: 56px;
-    background: var(--c-card);
+    /* Frosted, so content scrolling under the sticky bar stays faintly
+       visible instead of being cut off by a hard white slab. */
+    background: rgba(255, 255, 255, 0.9);
+    -webkit-backdrop-filter: saturate(1.4) blur(8px);
+    backdrop-filter: saturate(1.4) blur(8px);
     border-bottom: 1px solid var(--c-border);
   }
   .mc-burger {
@@ -2639,6 +2897,14 @@ select.mc-input {
     color: var(--c-ink);
     cursor: pointer;
     flex: none;
+    box-shadow: var(--shadow-control);
+    transition:
+      background-color var(--dur-fast) ease,
+      border-color var(--dur-fast) ease;
+  }
+  .mc-burger:hover {
+    background: var(--c-ground);
+    border-color: var(--c-border-strong);
   }
   .mc-page {
     padding: 20px 16px 48px;
@@ -3254,7 +3520,8 @@ select.mc-input {
   font-variant-numeric: tabular-nums;
   vertical-align: middle;
 }
-.mc-tab[aria-current="page"] .mc-tab-count {
+.mc-tab[aria-current="page"] .mc-tab-count,
+.mc-tab[aria-selected="true"] .mc-tab-count {
   background: var(--c-teal);
   color: #fff;
 }
@@ -3283,11 +3550,18 @@ select.mc-input {
 .mc-alertrow.is-high {
   border-left-color: var(--c-high);
 }
-.mc-alertrow.is-moderate {
+/* Alert levels arrive as low|medium|high; the clinical names are kept too. */
+.mc-alertrow.is-moderate,
+.mc-alertrow.is-medium {
   border-left-color: var(--c-moderate);
 }
-.mc-alertrow.is-stable {
-  border-left-color: var(--c-teal);
+.mc-alertrow.is-stable,
+.mc-alertrow.is-low {
+  border-left-color: var(--c-stable);
+}
+.mc-alertrow-meta .is-stale {
+  color: var(--c-critical-text);
+  font-weight: 600;
 }
 
 .mc-alertrow-head {
@@ -3929,6 +4203,16 @@ a.mc-kpi:hover,
    those screens already had as card content. */
 .mc-dtable-wrap {
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+/* A table that opens or closes its card takes the card's corners, so the
+   blue header row does not poke square corners past the rounded edge. */
+.mc-card > .mc-dtable-wrap:first-child {
+  border-radius: var(--r-card) var(--r-card) 0 0;
+}
+.mc-card > .mc-dtable-wrap:last-child {
+  border-bottom-left-radius: var(--r-card);
+  border-bottom-right-radius: var(--r-card);
 }
 .mc-dtable {
   width: 100%;
@@ -3991,13 +4275,27 @@ a.mc-kpi:hover,
   border-bottom: 1px solid var(--c-border-soft);
   color: var(--c-body);
   vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+/* A little more air at the table's two outer edges, so the first and last
+   columns do not sit on the card's border. */
+.mc-dtable th:first-child,
+.mc-dtable td:first-child {
+  padding-left: 16px;
+}
+.mc-dtable th:last-child,
+.mc-dtable td:last-child {
+  padding-right: 16px;
 }
 .mc-dtable tbody tr:last-child td {
   border-bottom: none;
 }
 .mc-dtable-row {
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background-color var(--dur-fast) ease;
+}
+.mc-portal .mc-dtable-row:focus-visible {
+  outline-offset: -2px;
 }
 .mc-dtable-row:hover {
   background: var(--c-ground);
@@ -4009,6 +4307,13 @@ a.mc-kpi:hover,
   font-size: 13px;
   font-weight: 600;
   color: var(--c-ink);
+}
+.mc-dtable td.mc-dtable-primary {
+  color: var(--c-ink);
+}
+/* Buttons inside a row: the toolbar's bottom margin does not belong there. */
+.mc-row .mc-actions {
+  margin-bottom: 0;
 }
 .mc-dtable-sub {
   font-size: 11px;
@@ -4109,6 +4414,9 @@ a.mc-kpi:hover,
 }
 .mc-input[aria-invalid="true"] {
   border-color: var(--c-high, #b94343);
+}
+.mc-input[aria-invalid="true"]:focus {
+  box-shadow: var(--ring-error);
 }
 
 /* ── Executive report: the Risk card ──────────────────────────────────── */

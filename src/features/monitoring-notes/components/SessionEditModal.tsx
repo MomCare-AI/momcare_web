@@ -69,7 +69,7 @@ export function SessionEditModal({ patientId, session, open, onClose }: Props) {
             className="mc-input"
             value={session.added_by_name}
             disabled
-            style={{ color: "var(--c-teal)" }}
+            style={{ color: "var(--c-ink)" }}
           />
         </div>
 
@@ -105,15 +105,13 @@ export function SessionEditModal({ patientId, session, open, onClose }: Props) {
         )}
 
         <div
+          className="mc-modal-actions"
           style={{
-            background: "var(--c-teal-wash)",
+            background: "var(--c-ground)",
             margin: "20px -20px -20px",
             padding: "14px 20px",
             borderTop: "1px solid var(--c-border-soft)",
-            display: "flex",
             alignItems: "center",
-            justifyContent: "flex-end",
-            gap: 10,
           }}
         >
           <button

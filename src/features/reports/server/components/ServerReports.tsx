@@ -58,7 +58,9 @@ function ExecutivePane({ branches }: { branches: BranchOption[] }) {
         serverError={dateProblem(q.error)}
       />
       {q.isPending ? (
-        <RowSkeleton count={4} />
+        <div className="grid gap-2">
+          <RowSkeleton count={4} />
+        </div>
       ) : (
         <Outcome error={q.error}>
           {q.data ? <ExecutiveReport report={q.data} /> : null}
@@ -80,7 +82,9 @@ function AncPane({ branches }: { branches: BranchOption[] }) {
         serverError={dateProblem(q.error)}
       />
       {q.isPending ? (
-        <RowSkeleton count={4} />
+        <div className="grid gap-2">
+          <RowSkeleton count={4} />
+        </div>
       ) : (
         <Outcome error={q.error}>
           {q.data ? <AncReport report={q.data} /> : null}
@@ -116,7 +120,7 @@ function GroupByPicker({
   );
   if (onTabRow) return <TabActions>{select}</TabActions>;
   return (
-    <div style={{ marginBottom: 14, maxWidth: 260 }}>
+    <div style={{ marginBottom: 16, maxWidth: 260 }}>
       <label className="mc-label" htmlFor="rep-group">
         Group by
       </label>
@@ -139,7 +143,9 @@ function AlertResponsePane({ branches }: { branches: BranchOption[] }) {
       />
       <GroupByPicker value={groupBy} onChange={setGroupBy} />
       {q.isPending ? (
-        <RowSkeleton count={4} />
+        <div className="grid gap-2">
+          <RowSkeleton count={4} />
+        </div>
       ) : (
         <Outcome error={q.error}>
           {q.data ? <AlertResponseReport report={q.data} /> : null}

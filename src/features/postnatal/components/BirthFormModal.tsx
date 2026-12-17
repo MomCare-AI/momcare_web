@@ -96,7 +96,7 @@ export function BirthFormModal({
           : "Recording the birth starts her postnatal care. Her care continues until you end it."
       }
     >
-      <div className="mc-grid-even">
+      <div className="mc-formgrid">
         <div>
           <label className="mc-label" htmlFor="birth-when">
             Born at <span className="mc-req">*</span>
@@ -182,10 +182,7 @@ export function BirthFormModal({
         </div>
         <div>
           <label className="mc-label" htmlFor="birth-loss">
-            Estimated blood loss{" "}
-            <span className="mc-hint" style={{ margin: 0 }}>
-              (ml)
-            </span>
+            Estimated blood loss <span className="mc-unit">(ml)</span>
           </label>
           <input
             maxLength={5}
@@ -198,9 +195,16 @@ export function BirthFormModal({
         </div>
       </div>
 
-      <fieldset style={{ border: 0, padding: 0, margin: "16px 0 0" }}>
-        <legend className="mc-card-title">Complications</legend>
-        <div className="mc-grid-even">
+      <fieldset
+        style={{ border: 0, padding: 0, margin: "22px 0 0", minWidth: 0 }}
+      >
+        <legend
+          className="mc-card-title"
+          style={{ padding: 0, marginBottom: 10 }}
+        >
+          Complications
+        </legend>
+        <div className="mc-formgrid">
           {COMPLICATIONS.map((c) => (
             <label key={c.value} className="mc-check">
               <input
@@ -296,14 +300,7 @@ export function BirthFormModal({
           ))}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Cancel
         </button>
@@ -344,16 +341,18 @@ function BabyFields({
     <fieldset
       aria-label={who}
       style={{
-        border: "1px solid var(--mc-border, #e5e7eb)",
-        borderRadius: 10,
-        padding: 12,
+        border: "1px solid var(--c-border)",
+        borderRadius: "var(--r-card)",
+        background: "var(--c-ground)",
+        padding: "6px 16px 16px",
         margin: "16px 0 0",
+        minWidth: 0,
       }}
     >
       <legend className="mc-card-title" style={{ padding: "0 6px" }}>
         {who}
       </legend>
-      <div className="mc-grid-even">
+      <div className="mc-formgrid">
         <div>
           <label className="mc-label" htmlFor={id("outcome")}>
             {who}: outcome <span className="mc-req">*</span>
@@ -395,10 +394,7 @@ function BabyFields({
         </div>
         <div>
           <label className="mc-label" htmlFor={id("weight")}>
-            {who}: birth weight{" "}
-            <span className="mc-hint" style={{ margin: 0 }}>
-              (g)
-            </span>
+            {who}: birth weight <span className="mc-unit">(g)</span>
           </label>
           <input
             maxLength={6}
@@ -481,7 +477,7 @@ function BabyFields({
       </div>
 
       {alive && (
-        <div className="mc-grid-even" style={{ marginTop: 10 }}>
+        <div className="mc-formgrid" style={{ marginTop: 10 }}>
           {DOSES.map((d) => (
             <div key={d.code}>
               <label className="mc-label" htmlFor={id(d.code)}>

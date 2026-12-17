@@ -89,11 +89,15 @@ function Applications() {
 
   return (
     <>
-      <h1 className="mc-h1">Applications</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        Hospitals and NGOs that have applied to use MomCare. Open one to review
-        it.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">Applications</h1>
+          <p className="mc-sub">
+            Hospitals and NGOs that have applied to use MomCare. Open one to
+            review it.
+          </p>
+        </div>
+      </div>
 
       <div className="mc-tabs" role="tablist" aria-label="Organization type">
         {TYPE_TABS.map((t) => (
@@ -102,12 +106,12 @@ function Applications() {
             type="button"
             role="tab"
             aria-selected={type === t.value}
-            className="mc-tab"
+            className="mc-tab aria-selected:after:hidden!"
             style={
               type === t.value
                 ? {
-                    color: "var(--c-ink)",
-                    fontWeight: 700,
+                    color: "var(--c-teal)",
+                    fontWeight: 600,
                     boxShadow: "inset 0 -2px 0 var(--c-teal)",
                   }
                 : undefined

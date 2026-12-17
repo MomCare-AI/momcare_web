@@ -83,7 +83,7 @@ export function Select({
           textAlign: "left",
           cursor: disabled ? "not-allowed" : "pointer",
           borderColor: open ? "var(--c-teal)" : undefined,
-          boxShadow: open ? "0 0 0 3px var(--c-teal-wash)" : undefined,
+          boxShadow: open ? "var(--ring-focus)" : undefined,
         }}
       >
         <span style={{ color: selected ? "var(--c-ink)" : "var(--c-faint)" }}>

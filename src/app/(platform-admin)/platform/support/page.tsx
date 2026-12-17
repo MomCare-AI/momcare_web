@@ -118,11 +118,16 @@ export default function SupportQueuePage() {
 
   return (
     <>
-      <h1 className="mc-h1">Support</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        Requests from hospitals and NGOs. They are told never to write patient
-        details; if one slips through, open the request and remove it.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">Support</h1>
+          <p className="mc-sub">
+            Requests from hospitals and NGOs. They are told never to write
+            patient details; if one slips through, open the request and remove
+            it.
+          </p>
+        </div>
+      </div>
 
       <Notifications />
 
@@ -227,7 +232,7 @@ export default function SupportQueuePage() {
               <Link
                 key={t.id}
                 href={`/platform/support/${t.id}`}
-                className="mc-row"
+                className="mc-row mc-row-link"
                 aria-label={`${t.reference} ${t.subject_redacted ? "subject removed" : t.subject}`}
               >
                 <div className="mc-row-main">

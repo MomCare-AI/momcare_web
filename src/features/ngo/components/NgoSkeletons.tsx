@@ -68,7 +68,7 @@ export function NgoPageSkeleton() {
 }
 
 /**
- * Silhouette of the real shell (blue sidebar + page area, the same frame the
+ * Silhouette of the real shell (green sidebar + page area, the same frame the
  * hospital portal has) shown while the NGO session is still being read, so
  * the page doesn't flash blank.
  */

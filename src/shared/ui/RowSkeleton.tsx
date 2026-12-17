@@ -28,6 +28,7 @@ export function RowSkeleton({
                   border: "1px solid var(--c-border)",
                   borderRadius: "var(--r-card)",
                   background: "var(--c-card)",
+                  boxShadow: "var(--shadow-card)",
                 }
               : { borderBottom: "1px solid var(--c-border-soft)" }),
           }}

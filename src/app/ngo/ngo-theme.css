@@ -26,6 +26,9 @@
   --c-teal-active: #16a34a;
   --c-teal-soft: #86efac;
   --c-teal-wash: #effaf2;
+  /* The field focus halo in the NGO green (rgb of --c-teal above); the
+     portal's own value is its blue. */
+  --ring-focus: 0 0 0 3px rgba(21, 128, 61, 0.18);
   --color-teal-50: #effaf2;
   --color-teal-100: #dcfce7;
   --color-teal-200: #bbf7d0;
@@ -60,4 +63,94 @@
 /* Cards use the portal's soft shadow, not Tailwind's darker one. */
 .mc-ngo .shadow-sm {
   box-shadow: var(--shadow-card);
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   SMOOTHING AND THE SHARED NGO TABLE
+   Kept in Tailwind's `components` layer so any utility class written on an
+   element (a row's own background, a button's own colour) still wins.
+   ══════════════════════════════════════════════════════════════════════ */
+@layer components {
+  /* Every control eases its colour, border and shadow over the portal's
+     short duration instead of snapping. The portal's reduced-motion rule
+     stills it. */
+  .mc-ngo :where(button, a, input, select, textarea, summary, [role="tab"]) {
+    transition-property:
+      background-color, border-color, color, box-shadow, opacity;
+    transition-duration: var(--dur-fast, 150ms);
+    transition-timing-function: ease;
+  }
+
+  /* The NGO pages' tables (all written `table.w-full.text-left.text-sm`
+     inside a rounded card): a quiet grey header band, numbers that line
+     up, and a soft hover on data rows. The hospital's .mc-dtable keeps its
+     own look. */
+  .mc-ngo table:not(.mc-dtable) > thead th {
+    background: var(--color-slate-50);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+  .mc-ngo table:not(.mc-dtable) > tbody td {
+    font-variant-numeric: tabular-nums;
+  }
+  .mc-ngo table:not(.mc-dtable) > tbody > tr {
+    transition: background-color var(--dur-fast, 150ms) ease;
+  }
+  /* Data rows only: a "Loading" or "nothing here" row spans every column. */
+  .mc-ngo table:not(.mc-dtable) > tbody > tr:not(:has(> td[colspan])):hover {
+    background-color: rgba(246, 248, 249, 0.75);
+  }
+  /* Keyboard focus inside a row draws inside the card, not clipped by it. */
+  .mc-ngo table:not(.mc-dtable) > tbody td :focus-visible {
+    outline-offset: 1px;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   NGO DRAWERS AND DIALOGS
+   The backdrop, the right-hand panel and the centred dialog the NGO pages
+   share (features/ngo/components/Drawer and the band screens). They open
+   with a short fade and slide, never on reduced motion.
+   ══════════════════════════════════════════════════════════════════════ */
+.mc-ngo-backdrop {
+  background: rgba(15, 30, 40, 0.42);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  animation: mc-ngo-fade var(--dur, 200ms) var(--ease-out, ease-out) both;
+}
+.mc-ngo-drawer-panel {
+  box-shadow: var(--shadow-pop);
+  overscroll-behavior: contain;
+  animation: mc-ngo-slide-in 240ms var(--ease-out, ease-out) both;
+}
+.mc-ngo-dialog-panel {
+  box-shadow: var(--shadow-pop);
+  overscroll-behavior: contain;
+  animation: mc-ngo-pop-in var(--dur, 200ms) var(--ease-out, ease-out) both;
+}
+@keyframes mc-ngo-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes mc-ngo-slide-in {
+  from {
+    opacity: 0.6;
+    transform: translateX(24px);
+  }
+}
+@keyframes mc-ngo-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-ngo-backdrop,
+  .mc-ngo-drawer-panel,
+  .mc-ngo-dialog-panel {
+    animation: none;
+  }
 }

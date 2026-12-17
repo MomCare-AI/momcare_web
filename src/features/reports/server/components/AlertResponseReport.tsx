@@ -5,7 +5,7 @@ import { formatDateTime } from "@/shared/lib/formatDateTime";
 
 import type { AlertResponseReport as Report, AlertResponseRow } from "../types";
 import { countText, minutesText } from "../words";
-import { Notes, Section, Stat, Stats } from "./ReportParts";
+import { NUM, Notes, Section, Stat, Stats } from "./ReportParts";
 
 const DEFINITION_NAMES: Record<string, string> = {
   cohort: "Which alerts",
@@ -18,15 +18,15 @@ const DEFINITION_NAMES: Record<string, string> = {
 function Cells({ row }: { row: AlertResponseRow }) {
   return (
     <>
-      <td>{row.alerts}</td>
-      <td>{row.acknowledged}</td>
-      <td>{minutesText(row.time_to_acknowledge.median_minutes)}</td>
-      <td>{minutesText(row.time_to_acknowledge.p90_minutes)}</td>
-      <td>{row.resolved_by_clinician}</td>
-      <td>{minutesText(row.time_to_resolve.median_minutes)}</td>
-      <td>{row.resolved_by_recovery}</td>
-      <td>{row.still_open}</td>
-      <td>{row.reached_tier_3}</td>
+      <td style={NUM}>{row.alerts}</td>
+      <td style={NUM}>{row.acknowledged}</td>
+      <td style={NUM}>{minutesText(row.time_to_acknowledge.median_minutes)}</td>
+      <td style={NUM}>{minutesText(row.time_to_acknowledge.p90_minutes)}</td>
+      <td style={NUM}>{row.resolved_by_clinician}</td>
+      <td style={NUM}>{minutesText(row.time_to_resolve.median_minutes)}</td>
+      <td style={NUM}>{row.resolved_by_recovery}</td>
+      <td style={NUM}>{row.still_open}</td>
+      <td style={NUM}>{row.reached_tier_3}</td>
     </>
   );
 }
@@ -66,21 +66,21 @@ export function AlertResponseReport({ report }: { report: Report }) {
               <thead>
                 <tr>
                   <th>Group</th>
-                  <th>Alerts</th>
-                  <th>Acknowledged</th>
-                  <th>Median ack.</th>
-                  <th>90% ack. within</th>
-                  <th>Resolved by clinician</th>
-                  <th>Median resolve</th>
-                  <th>Recovered</th>
-                  <th>Still open</th>
-                  <th>Tier 3</th>
+                  <th style={NUM}>Alerts</th>
+                  <th style={NUM}>Acknowledged</th>
+                  <th style={NUM}>Median ack.</th>
+                  <th style={NUM}>90% ack. within</th>
+                  <th style={NUM}>Resolved by clinician</th>
+                  <th style={NUM}>Median resolve</th>
+                  <th style={NUM}>Recovered</th>
+                  <th style={NUM}>Still open</th>
+                  <th style={NUM}>Tier 3</th>
                 </tr>
               </thead>
               <tbody>
                 {report.groups.map((g) => (
                   <tr key={g.key ?? "none"}>
-                    <td>{g.label}</td>
+                    <td style={NUM}>{g.label}</td>
                     <Cells row={g} />
                   </tr>
                 ))}

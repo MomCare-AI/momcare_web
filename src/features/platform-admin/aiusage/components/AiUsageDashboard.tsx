@@ -89,12 +89,17 @@ export function AiUsageDashboard() {
 
   return (
     <>
-      <h1 className="mc-h1">AI usage</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        How much the platform asks the AI provider, what it reported charging,
-        and how long it took. Only counts are kept: no prompt and no answer is
-        ever stored. Days are UTC days; the default is the last 30.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">AI usage</h1>
+          <p className="mc-sub">
+            How much the platform asks the AI provider, what it reported
+            charging, and how long it took. Only counts are kept: no prompt and
+            no answer is ever stored. Days are UTC days; the default is the last
+            30.
+          </p>
+        </div>
+      </div>
 
       <div
         style={{

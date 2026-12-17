@@ -716,3 +716,132 @@
     margin-right: auto;
   }
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Polish pass (visual only): one motion curve and duration for
+   every interactive element, a pressed state on the buttons, a
+   soft shadow on the floating menus (the only shadow on the page:
+   a popover needs to read as above the page), and AA-safe colour
+   for the small mobile-menu headings.
+   ───────────────────────────────────────────────────────────── */
+.landing {
+  --lp-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --lp-dur: 180ms;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.landing section[id] {
+  scroll-margin-top: calc(var(--nav-reserved-height, 84px) + 16px);
+}
+
+.landing .btn-primary,
+.landing .nav-cta,
+.landing .lp-btn {
+  transition:
+    background-color var(--lp-dur) var(--lp-ease),
+    border-color var(--lp-dur) var(--lp-ease),
+    color var(--lp-dur) var(--lp-ease),
+    transform var(--lp-dur) var(--lp-ease);
+}
+.landing .btn-primary:active,
+.landing .nav-cta:active,
+.landing .lp-btn:active {
+  transform: translateY(1px);
+}
+.landing .btn-ghost,
+.landing .nav-link,
+.landing .nav-signin,
+.landing .trust-badge,
+.landing .lp-footer-col a,
+.landing .lp-cta-mail {
+  transition:
+    color var(--lp-dur) var(--lp-ease),
+    background-color var(--lp-dur) var(--lp-ease),
+    opacity var(--lp-dur) var(--lp-ease);
+}
+.landing .lp-cta-mail:hover {
+  text-decoration-thickness: 2px;
+}
+.landing .lp-footer-col a:focus-visible,
+.landing .lp-standard:focus-visible,
+.landing .btn-primary:focus-visible,
+.landing .btn-ghost:focus-visible,
+.landing .nav-cta:focus-visible,
+.landing .nav-link:focus-visible,
+.landing .nav-signin:focus-visible {
+  border-radius: 8px;
+}
+.landing .btn-primary:focus-visible,
+.landing .nav-cta:focus-visible {
+  border-radius: 999px;
+}
+.landing .lp-btn:focus-visible {
+  border-radius: 999px;
+}
+
+/* Standards cards: the icon tile picks up the hover too. */
+.landing .lp-standard {
+  transition:
+    border-color var(--lp-dur) var(--lp-ease),
+    background-color var(--lp-dur) var(--lp-ease);
+}
+.landing .lp-standard-icon {
+  transition:
+    background-color var(--lp-dur) var(--lp-ease),
+    color var(--lp-dur) var(--lp-ease);
+}
+.landing .lp-standard:hover .lp-standard-icon {
+  background: var(--surface);
+}
+
+/* Avatars in the closing card: a crisp ring instead of a soft one. */
+.landing .lp-cta-avatar {
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08);
+}
+
+/* Floating menus (Platform, Resources, Register). */
+.landing .lp-popover {
+  box-shadow:
+    0 12px 32px rgba(31, 20, 35, 0.1),
+    0 2px 6px rgba(31, 20, 35, 0.05) !important;
+}
+
+/* Was --text-light (#a69ba9, 2.6:1 on white) at 11.5px: below AA. */
+.landing .nav-mobile-heading {
+  color: var(--text-muted);
+}
+
+/* Footer bottom line: dates and versions line up. */
+.landing .lp-footer-bottom {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing .btn-primary,
+  .landing .nav-cta,
+  .landing .lp-btn,
+  .landing .btn-ghost,
+  .landing .nav-link,
+  .landing .nav-signin,
+  .landing .trust-badge,
+  .landing .lp-footer-col a,
+  .landing .lp-cta-mail,
+  .landing .lp-standard,
+  .landing .lp-standard-icon {
+    transition: none;
+  }
+  .landing .btn-primary:active,
+  .landing .nav-cta:active,
+  .landing .lp-btn:active {
+    transform: none;
+  }
+}
+
+/* A keyboard ring for every link and button on the page that has no ring of
+   its own (the FAQ arrows, the About flip toggle...). Zero-specificity
+   selectors, so any element's own focus style still wins. */
+:where(.landing) :where(button, a, [tabindex]):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}

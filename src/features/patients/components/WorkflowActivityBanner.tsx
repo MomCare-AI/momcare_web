@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import {
   AlertTriangle,
   Bell,
@@ -57,6 +57,8 @@ function tileClassName(selected: boolean): string {
 }
 
 function TileContent({ label, value, icon, selected }: TileContentProps) {
+  // The pill jumps straight to its tile for anyone who asks for less motion.
+  const reduceMotion = useReducedMotion();
   return (
     <>
       {/* One shared pill: it slides from the previously selected tile to
@@ -66,7 +68,11 @@ function TileContent({ label, value, icon, selected }: TileContentProps) {
         <motion.span
           layoutId="kpi-selected-pill"
           className="mc-kpi-pill"
-          transition={{ type: "spring", stiffness: 420, damping: 38 }}
+          transition={
+            reduceMotion
+              ? { duration: 0 }
+              : { type: "spring", stiffness: 420, damping: 38 }
+          }
           aria-hidden
         />
       )}

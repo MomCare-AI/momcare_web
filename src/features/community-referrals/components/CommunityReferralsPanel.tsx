@@ -1,5 +1,6 @@
 "use client";
 
+import { Send } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -51,7 +52,7 @@ function Row({
             {r.status_label}
           </span>
         </div>
-        <div className="mc-meta">
+        <div className="mc-meta tabular-nums">
           From {r.ngo.name} · sent {formatZoned(r.sent_at, zone)}
           {r.location ? ` · for ${r.location.name}` : ""}
         </div>
@@ -71,7 +72,7 @@ function Row({
           <div className="mc-hint">{reasonLabel(r.outcome_reason)}</div>
         )}
       </div>
-      <div className="mc-actions">
+      <div className="mc-actions" style={{ marginBottom: 0 }}>
         <button
           type="button"
           className="mc-btn-ghost mc-btn-sm"
@@ -110,9 +111,7 @@ export function CommunityReferralsPanel({
   const q = useReferrals({ status, urgency, page });
 
   const filters = (
-    <div
-      style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 14 }}
-    >
+    <div className="mb-3.5 grid grid-cols-1 gap-3 sm:grid-cols-[repeat(2,minmax(0,220px))]">
       <div>
         <label className="mc-label" htmlFor="ref-status">
           Show
@@ -183,6 +182,7 @@ export function CommunityReferralsPanel({
             </p>
           ) : q.data.results.length === 0 ? (
             <EmptyState
+              icon={<Send size={20} strokeWidth={1.9} aria-hidden />}
               title="No referrals"
               text="Nothing matches. Change the filters to see others."
             />

@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { ClipboardList } from "lucide-react";
 
 import { useWorklist } from "../hooks/usePatients";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { formatGestationalAge } from "@/shared/lib/gestation";
+import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
 const MotionLink = motion.create(Link);
 
@@ -26,9 +27,18 @@ interface Props {
  */
 export function WorklistPanel({ assignedToMe }: Props) {
   const worklist = useWorklist(assignedToMe);
+  // Rows ease in, unless the reader has asked for less motion.
+  const reduceMotion = useReducedMotion();
 
   if (worklist.isPending) {
-    return <div className="mc-empty">Loading worklist…</div>;
+    return (
+      <div>
+        <span className="sr-only">Loading worklist…</span>
+        <div aria-hidden="true">
+          <RowSkeleton count={3} variant="plain" />
+        </div>
+      </div>
+    );
   }
 
   if (worklist.isError) {
@@ -61,7 +71,7 @@ export function WorklistPanel({ assignedToMe }: Props) {
           key={row.pregnancy_id}
           href={`/dashboard/patients/${row.patient_id}`}
           className="mc-queue-row"
-          initial={{ opacity: 0, y: 6 }}
+          initial={reduceMotion ? false : { opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2, delay: Math.min(index, 8) * 0.03 }}
         >

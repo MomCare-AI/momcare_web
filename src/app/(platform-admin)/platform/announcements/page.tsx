@@ -39,18 +39,10 @@ export default function AnnouncementsPage() {
 
   return (
     <>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
-      >
-        <div>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
           <h1 className="mc-h1">Announcements</h1>
-          <p className="mc-sub" style={{ marginBottom: 18 }}>
+          <p className="mc-sub">
             Short notices shown in the portals and apps you choose, such as
             planned maintenance. They are worked out for each person when they
             open the app; nobody gets a separate message.
@@ -112,7 +104,7 @@ export default function AnnouncementsPage() {
               <Link
                 key={a.id}
                 href={`/platform/announcements/${a.id}`}
-                className="mc-row"
+                className="mc-row mc-row-link"
                 aria-label={a.title}
               >
                 <div className="mc-row-main">

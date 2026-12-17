@@ -86,7 +86,7 @@ export function ActionModal({
       </select>
 
       {f.action === "done" && (
-        <div className="mc-grid-even" style={{ marginTop: 12 }}>
+        <div className="mc-formgrid" style={{ marginTop: 12 }}>
           <div>
             <label className="mc-label" htmlFor="rem-done-on">
               Date done
@@ -214,14 +214,7 @@ export function ActionModal({
           ))}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Cancel
         </button>

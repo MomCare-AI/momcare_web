@@ -197,9 +197,7 @@ export function CaseModal({
             />
           ) : (
             (canClose(c) || canCancel(c)) && (
-              <div
-                style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}
-              >
+              <div className="mc-modal-actions">
                 {canCancel(c) && (
                   <button
                     type="button"

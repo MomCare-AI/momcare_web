@@ -538,25 +538,18 @@ export default function EnrolPatientPage() {
     <>
       <div
         className="mc-head"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "flex-start",
-          gap: 14,
-        }}
+        style={{ justifyContent: "flex-start", alignItems: "center", gap: 14 }}
       >
         <button
           type="button"
           className="mc-iconbtn"
-          style={{ borderRadius: "50%" }}
+          style={{ borderRadius: "var(--r-pill)" }}
           onClick={() => router.back()}
           aria-label="Back"
         >
           <ArrowLeft size={16} strokeWidth={2.2} aria-hidden />
         </button>
-        <h1 className="mc-h1" style={{ color: "var(--c-teal)" }}>
-          Enrol a patient
-        </h1>
+        <h1 className="mc-h1">Enrol a patient</h1>
       </div>
       {requestId && (
         <p className="mc-alert mc-alert-notice" style={{ marginBottom: 14 }}>
@@ -833,8 +826,8 @@ export default function EnrolPatientPage() {
                   </div>
 
                   <div
-                    className="mc-card-title"
-                    style={{ fontSize: 14, margin: "20px 0 10px" }}
+                    className="mc-card-title border-t border-[var(--c-border-soft)] pt-5"
+                    style={{ fontSize: 14, margin: "20px 0 12px" }}
                   >
                     Address
                   </div>
@@ -1047,7 +1040,7 @@ export default function EnrolPatientPage() {
                         </Field>
                       </div>
 
-                      <div style={{ marginTop: 18 }}>
+                      <div className="mt-5 border-t border-[var(--c-border-soft)] pt-5">
                         <div className="mc-label">First-visit labs</div>
                         <p className="mc-card-sub" style={{ marginBottom: 12 }}>
                           Hemoglobin and glucose from the booking visit. The
@@ -1137,7 +1130,7 @@ export default function EnrolPatientPage() {
                         </div>
                       )}
 
-                      <div style={{ marginTop: 18 }}>
+                      <div className="mt-5 border-t border-[var(--c-border-soft)] pt-5">
                         <div className="mc-label">Obstetric history</div>
                         <p className="mc-card-sub" style={{ marginBottom: 12 }}>
                           Leave as Unknown if it wasn&apos;t asked — that is

@@ -34,6 +34,7 @@ import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { Modal } from "@/shared/ui/Modal";
 import { Select } from "@/shared/ui/Select";
+import { LoadingLines } from "./LoadingLines";
 
 type Range = "2d" | "1w" | "1m" | "3m" | "6m";
 
@@ -359,7 +360,9 @@ export function PatientReadingsPanel({
             </CardHeader>
 
             {isPending ? (
-              <CardBody>Loading readings…</CardBody>
+              <CardBody>
+                <LoadingLines label="Loading readings…" lines={4} />
+              </CardBody>
             ) : readingsQuery.isError ? (
               // Never "No readings" when they simply could not be loaded: a
               // clinician would read that as a mother with nothing recorded.

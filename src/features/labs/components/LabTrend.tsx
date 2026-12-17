@@ -22,32 +22,43 @@ export function LabTrend({ trend }: { trend: Trend }) {
 
   return (
     <div>
-      <svg
-        viewBox={`0 0 ${W} ${H}`}
-        role="img"
-        aria-label={`${trend.label} over time, ${pts.length} results from ${pts[0].collected_on} to ${pts[pts.length - 1].collected_on}`}
-        style={{ width: "100%", maxWidth: 420, height: "auto" }}
+      <div
+        style={{
+          border: "1px solid var(--c-border-soft)",
+          borderRadius: "var(--r-control)",
+          background: "var(--c-ground)",
+          padding: "8px 12px",
+          maxWidth: 444,
+          color: "var(--c-ink)",
+        }}
       >
-        <polyline
-          fill="none"
-          stroke="currentColor"
-          strokeOpacity={0.45}
-          strokeWidth={1.5}
-          points={pts.map((p, i) => `${x(i)},${y(p.n)}`).join(" ")}
-        />
-        {pts.map((p, i) => (
-          <circle
-            key={p.lab_result_id}
-            cx={x(i)}
-            cy={y(p.n)}
-            r={4}
-            fill={p.out_of_reference ? "none" : "currentColor"}
+        <svg
+          viewBox={`0 0 ${W} ${H}`}
+          role="img"
+          aria-label={`${trend.label} over time, ${pts.length} results from ${pts[0].collected_on} to ${pts[pts.length - 1].collected_on}`}
+          style={{ display: "block", width: "100%", height: "auto" }}
+        >
+          <polyline
+            fill="none"
             stroke="currentColor"
+            strokeOpacity={0.45}
             strokeWidth={1.5}
+            points={pts.map((p, i) => `${x(i)},${y(p.n)}`).join(" ")}
           />
-        ))}
-      </svg>
-      <div className="mc-hint" style={{ marginTop: 4 }}>
+          {pts.map((p, i) => (
+            <circle
+              key={p.lab_result_id}
+              cx={x(i)}
+              cy={y(p.n)}
+              r={4}
+              fill={p.out_of_reference ? "none" : "currentColor"}
+              stroke="currentColor"
+              strokeWidth={1.5}
+            />
+          ))}
+        </svg>
+      </div>
+      <div className="mc-hint" style={{ marginTop: 8 }}>
         {trend.label} ({trend.unit}) · lowest {lo} · highest {hi}. An open
         circle is outside the range printed on that report.
       </div>

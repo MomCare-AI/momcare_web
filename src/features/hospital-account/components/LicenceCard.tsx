@@ -62,7 +62,13 @@ export function LicenceCard({ zone }: { zone: string | null }) {
         )}
         {data && (
           <>
-            <p style={{ margin: "0 0 8px", fontSize: 14 }}>
+            <p
+              style={{
+                margin: "0 0 8px",
+                fontSize: 14,
+                color: "var(--c-ink)",
+              }}
+            >
               {uploadedText(data.uploaded_at, zone)}
             </p>
             {data.link && (
@@ -103,6 +109,7 @@ export function LicenceCard({ zone }: { zone: string | null }) {
               <input
                 id="licence-file"
                 ref={input}
+                className="min-w-0 max-w-full text-[13px] text-[var(--c-body)] file:mr-3 file:cursor-pointer file:rounded-[var(--r-control)] file:border file:border-solid file:border-[var(--c-border-control)] file:bg-[var(--c-card)] file:px-3 file:py-1.5 file:text-[13px] file:font-semibold file:text-[var(--c-ink)] file:transition-colors file:duration-150 hover:file:bg-[var(--c-ground)]"
                 type="file"
                 accept={LICENCE_ACCEPT}
                 onChange={(e) => {

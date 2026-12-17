@@ -47,7 +47,7 @@ export function PeriodBar({
         alignItems: "flex-end",
         flexWrap: "wrap",
         gap: 12,
-        marginBottom: 14,
+        marginBottom: 16,
       }}
       onSubmit={(e) => {
         e.preventDefault();

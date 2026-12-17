@@ -37,14 +37,27 @@ export function ScreeningRow({
       style={{ alignItems: "flex-start" }}
     >
       <div className="mc-main">
-        <div className="mc-title">
+        <div className="mc-title tabular-nums">
           {s.instrument_name} · {when}{" "}
           {s.follow_up_pending ? (
-            <span className="mc-badge mc-badge-medium">Follow-up needed</span>
+            <span
+              className="mc-badge mc-badge-medium"
+              style={{ marginLeft: 4, verticalAlign: "1px" }}
+            >
+              Follow-up needed
+            </span>
           ) : s.needs_follow_up ? (
-            <span className="mc-badge mc-badge-stable">Followed up</span>
+            <span
+              className="mc-badge mc-badge-stable"
+              style={{ marginLeft: 4, verticalAlign: "1px" }}
+            >
+              Followed up
+            </span>
           ) : (
-            <span className="mc-badge mc-badge-neutral">
+            <span
+              className="mc-badge mc-badge-neutral"
+              style={{ marginLeft: 4, verticalAlign: "1px" }}
+            >
               No follow-up needed
             </span>
           )}
@@ -54,12 +67,15 @@ export function ScreeningRow({
           {s.phase === "postnatal" ? "After the birth" : "During the pregnancy"}
           {s.submitted_by ? ` · ${s.submitted_by.name}` : ""}
         </div>
-        <div className="mc-meta">
+        <div
+          className="mc-meta tabular-nums"
+          style={{ color: "var(--c-body)" }}
+        >
           {scoreText(s)} · {lineText(s)}
           {band ? ` · ${band}` : ""}
         </div>
         {s.interpretation.self_harm_answered && (
-          <p className="mc-alert mc-alert-error" style={{ margin: "8px 0" }}>
+          <p className="mc-alert mc-alert-error" style={{ margin: "10px 0" }}>
             She gave an answer other than &ldquo;never&rdquo; to the question
             about harming herself. A High alert was raised for her care team.{" "}
             {s.alert_id && (
@@ -70,7 +86,10 @@ export function ScreeningRow({
           </p>
         )}
         <details style={{ marginTop: 6 }}>
-          <summary className="mc-link" style={{ cursor: "pointer" }}>
+          <summary
+            className="mc-link"
+            style={{ cursor: "pointer", fontSize: 13, width: "fit-content" }}
+          >
             Her answers
           </summary>
           <ol style={{ margin: "6px 0 0", paddingLeft: 20 }}>
@@ -87,7 +106,7 @@ export function ScreeningRow({
           <div key={f.id} className="mc-meta">
             Follow-up: {outcomeLabel(f.outcome, f.outcome_display)}
             {f.note ? `. ${f.note}` : ""}
-            <span className="mc-hint">
+            <span className="mc-hint" style={{ display: "inline", margin: 0 }}>
               {" "}
               {f.recorded_by ? `· ${f.recorded_by.name} ` : "· "}
               {formatZoned(f.created_at, zone)}
@@ -99,7 +118,7 @@ export function ScreeningRow({
         </div>
       </div>
       {canFollowUp && s.needs_follow_up && (
-        <div className="mc-actions">
+        <div className="mc-row-actions">
           <button
             type="button"
             className="mc-btn-ghost mc-btn-sm"

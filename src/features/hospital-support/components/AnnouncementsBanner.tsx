@@ -1,5 +1,7 @@
 "use client";
 
+import { Megaphone } from "lucide-react";
+
 import {
   useAnnouncements,
   useDismissAnnouncement,
@@ -37,16 +39,32 @@ export function AnnouncementsBanner({ zone }: { zone: string | null }) {
               alignItems: "flex-start",
               justifyContent: "space-between",
               gap: 14,
+              // The grid's gap spaces them; .mc-alert's own bottom margin
+              // would double it.
+              marginBottom: 0,
             }}
           >
-            <div>
+            <Megaphone
+              size={16}
+              strokeWidth={2}
+              aria-hidden
+              style={{ marginTop: 2, flex: "none" }}
+            />
+            <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 600 }}>
                 {a.severity_display}: {a.title}
               </div>
               <div style={{ whiteSpace: "pre-wrap", marginTop: 4 }}>
                 {a.body}
               </div>
-              {window && <div className="mc-hint">{window}</div>}
+              {window && (
+                <div
+                  className="mc-hint"
+                  style={{ fontVariantNumeric: "tabular-nums" }}
+                >
+                  {window}
+                </div>
+              )}
             </div>
             <button
               type="button"

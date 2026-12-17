@@ -9,12 +9,20 @@ import {
 } from "@/features/ngo/hooks/useNgoBands";
 import type { ApplicationStatus } from "@/features/ngo/types";
 import { TableRowsSkeleton } from "@/features/ngo/components/NgoSkeletons";
-import { PageHeader } from "@/features/ngo/components/ui";
+import {
+  PageHeader,
+  btnSmall,
+  btnSmallDangerSolid,
+  btnSmallPrimary,
+} from "@/features/ngo/components/ui";
 
 const STATUS: Record<ApplicationStatus, string> = {
-  pending: "bg-amber-50 text-amber-800",
-  approved: "bg-emerald-50 text-emerald-700",
-  rejected: "bg-red-50 text-red-700",
+  pending:
+    "border-[var(--c-moderate-border)] bg-[var(--c-moderate-soft)] text-[var(--c-moderate-text)]",
+  approved:
+    "border-[var(--c-stable-border)] bg-[var(--c-stable-soft)] text-[var(--c-stable-text)]",
+  rejected:
+    "border-[var(--c-high-border)] bg-[var(--c-high-soft)] text-[var(--c-high-text)]",
 };
 
 export default function NgoApplicationsPage() {
@@ -41,7 +49,7 @@ export default function NgoApplicationsPage() {
       {(allocate.error || decide.error) && (
         <p
           role="alert"
-          className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
+          className="mt-4 rounded-xl border border-[var(--c-high-border)] bg-[var(--c-high-soft)] px-4 py-3 text-sm text-[var(--c-high-text)]"
         >
           {(allocate.error ?? decide.error)?.message}
         </p>
@@ -75,7 +83,7 @@ export default function NgoApplicationsPage() {
                 </td>
                 <td className="px-4 py-3">
                   <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize ${STATUS[a.status]}`}
+                    className={`whitespace-nowrap rounded-full border px-2.5 py-[3px] text-xs font-semibold capitalize leading-[1.35] ${STATUS[a.status]}`}
                   >
                     {a.status}
                   </span>
@@ -89,7 +97,7 @@ export default function NgoApplicationsPage() {
                         onClick={() =>
                           decide.mutate({ id: a.id, action: "approve" })
                         }
-                        className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-teal-700 disabled:bg-slate-300"
+                        className={btnSmallPrimary}
                       >
                         Approve
                       </button>
@@ -100,7 +108,7 @@ export default function NgoApplicationsPage() {
                           setRejecting(a.id);
                           setReason("");
                         }}
-                        className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                        className={btnSmall}
                       >
                         Reject
                       </button>
@@ -123,21 +131,21 @@ export default function NgoApplicationsPage() {
                           maxLength={500}
                           value={reason}
                           onChange={(e) => setReason(e.target.value)}
-                          className="mt-1 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs"
+                          className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900 outline-none hover:border-[var(--c-border-strong)] focus:border-teal-600 focus:shadow-[var(--ring-focus)] focus-visible:outline-none"
                         />
                       </label>
                       <div className="flex gap-2">
                         <button
                           type="submit"
                           disabled={busy || reason.trim().length === 0}
-                          className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 disabled:bg-slate-300"
+                          className={btnSmallDangerSolid}
                         >
                           Confirm reject
                         </button>
                         <button
                           type="button"
                           onClick={closeReject}
-                          className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          className={btnSmall}
                         >
                           Cancel
                         </button>
@@ -154,7 +162,7 @@ export default function NgoApplicationsPage() {
                         type="button"
                         disabled={busy}
                         onClick={() => allocate.mutate(a.id)}
-                        className="rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-teal-700 disabled:bg-slate-300"
+                        className={btnSmallPrimary}
                       >
                         Allocate band
                       </button>

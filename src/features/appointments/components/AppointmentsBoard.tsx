@@ -1,10 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { CalendarPlus } from "lucide-react";
 
 import { useLocations } from "@/features/locations/hooks/useLocations";
 import { useStaffList } from "@/features/staff/hooks/useStaff";
 import { addDays, todayIn } from "@/shared/lib/zoned";
+import { PageHeader } from "@/shared/ui/PageHeader";
 
 import { useAppointments, useTodaysAppointments } from "../hooks";
 import type {
@@ -93,25 +95,22 @@ export function AppointmentsBoard({
 
   return (
     <>
-      <div className="mc-head">
-        <div>
-          <h1 className="mc-h1">Appointments</h1>
-          <p className="mc-sub">
-            Book patients into the slots your clinicians have opened, see who is
-            coming today, and keep the notes for each visit. Dates and times are
-            on the clock of the branch.
-          </p>
-        </div>
-        {(isClinician || isAdmin) && (
-          <button
-            type="button"
-            className="mc-btn"
-            onClick={() => setBooking(true)}
-          >
-            Book an appointment
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="Appointments"
+        description="Book patients into the slots your clinicians have opened, see who is coming today, and keep the notes for each visit. Dates and times are on the clock of the branch."
+        actions={
+          (isClinician || isAdmin) && (
+            <button
+              type="button"
+              className="mc-btn"
+              onClick={() => setBooking(true)}
+            >
+              <CalendarPlus size={15} strokeWidth={2.1} aria-hidden="true" />
+              Book an appointment
+            </button>
+          )
+        }
+      />
 
       <nav
         className="mc-tabs"
@@ -159,7 +158,7 @@ export function AppointmentsBoard({
 
       {tab === "calendar" && (
         <>
-          <div className="mc-grid-even" style={{ marginBottom: 12 }}>
+          <div className="mc-grid-even">
             <div>
               <label className="mc-label" htmlFor="cal-from">
                 From

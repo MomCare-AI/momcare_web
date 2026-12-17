@@ -51,12 +51,17 @@ export function UsageList() {
 
   return (
     <>
-      <h1 className="mc-h1">Billing</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        What each hospital used in a month, beside what its plan includes. The
-        figures are counted from the records, never stored until an invoice is
-        issued, and a hospital over its plan is shown, never blocked.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">Billing</h1>
+          <p className="mc-sub">
+            What each hospital used in a month, beside what its plan includes.
+            The figures are counted from the records, never stored until an
+            invoice is issued, and a hospital over its plan is shown, never
+            blocked.
+          </p>
+        </div>
+      </div>
       <BillingTabs />
 
       <div

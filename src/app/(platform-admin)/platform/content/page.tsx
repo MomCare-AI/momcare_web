@@ -12,13 +12,18 @@ export default function ContentPage() {
 
   return (
     <>
-      <h1 className="mc-h1">Content</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        The wording the platform serves: emails, pregnancy tips, weekly content,
-        consent texts, danger-sign wording and crisis helplines. The built-in
-        text always stays; a published version only replaces it while it passes
-        its checks. Every change is written, submitted, approved and published.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">Content</h1>
+          <p className="mc-sub">
+            The wording the platform serves: emails, pregnancy tips, weekly
+            content, consent texts, danger-sign wording and crisis helplines.
+            The built-in text always stays; a published version only replaces it
+            while it passes its checks. Every change is written, submitted,
+            approved and published.
+          </p>
+        </div>
+      </div>
 
       {isPending ? (
         <Card>
@@ -56,7 +61,7 @@ export default function ContentPage() {
                 <Link
                   key={k.type}
                   href={`/platform/content/${k.type}`}
-                  className="mc-row"
+                  className="mc-row mc-row-link"
                   aria-label={k.label}
                 >
                   <div className="mc-row-main">

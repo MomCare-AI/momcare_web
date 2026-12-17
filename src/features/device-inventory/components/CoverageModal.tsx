@@ -66,24 +66,17 @@ export function CoverageModal({
               <div key={row.month} className="mc-row">
                 <div className="mc-main">
                   <div className="mc-title">{monthLabel(row.month)}</div>
-                  <div className="mc-meta">{coverageLine(row)}</div>
+                  <div className="mc-meta tabular-nums">
+                    {coverageLine(row)}
+                  </div>
                   <div
                     role="img"
                     aria-label={`${coveragePercent(row)}% of the days`}
-                    style={{
-                      height: 6,
-                      borderRadius: 3,
-                      background: "#e2e8f0",
-                      marginTop: 6,
-                    }}
+                    className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--c-surface-subtle)]"
                   >
                     <div
-                      style={{
-                        width: `${coveragePercent(row)}%`,
-                        height: "100%",
-                        borderRadius: 3,
-                        background: "#2563eb",
-                      }}
+                      className="h-full rounded-full bg-[var(--c-teal)] transition-[width] duration-200 ease-out"
+                      style={{ width: `${coveragePercent(row)}%` }}
                     />
                   </div>
                 </div>

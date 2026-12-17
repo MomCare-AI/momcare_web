@@ -99,7 +99,7 @@ function Outcome({
     return (
       <p
         role="alert"
-        className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
+        className="rounded-xl border border-[var(--c-high-border)] bg-[var(--c-high-soft)] px-4 py-3 text-sm text-[var(--c-high-text)]"
       >
         {rejectionText(outcome.errors)}
       </p>
@@ -407,7 +407,7 @@ function Body({ camp }: { camp: Camp }) {
               {problem && (
                 <p
                   role="alert"
-                  className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
+                  className="mt-3 rounded-xl border border-[var(--c-high-border)] bg-[var(--c-high-soft)] px-4 py-3 text-sm text-[var(--c-high-text)]"
                 >
                   {problem}
                 </p>

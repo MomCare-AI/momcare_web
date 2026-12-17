@@ -70,14 +70,7 @@ export function VoidModal({
             : "Could not void the check."}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions mt-4">
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Keep it
         </button>

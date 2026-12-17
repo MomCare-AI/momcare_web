@@ -264,12 +264,16 @@ function Features() {
 
   return (
     <>
-      <h1 className="mc-h1">Features</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        Switch optional features on or off for one hospital at a time. Safety
-        features (sign-in, readings, risk, alerts, emergencies, consents) can
-        never be switched off.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">Features</h1>
+          <p className="mc-sub">
+            Switch optional features on or off for one hospital at a time.
+            Safety features (sign-in, readings, risk, alerts, emergencies,
+            consents) can never be switched off.
+          </p>
+        </div>
+      </div>
       <Catalogue />
       <Card>
         <CardHeader>

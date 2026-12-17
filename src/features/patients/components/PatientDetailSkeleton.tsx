@@ -23,20 +23,42 @@ export function PatientDetailSkeleton() {
           gap: 20,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            minWidth: 0,
+          }}
+        >
           <Skeleton
             className="rounded-full"
             style={{ width: 38, height: 38 }}
           />
           <div>
-            <Skeleton style={{ width: 160, height: 16, marginBottom: 6 }} />
-            <Skeleton style={{ width: 220, height: 12 }} />
+            <Skeleton
+              style={{
+                width: 160,
+                maxWidth: "100%",
+                height: 16,
+                marginBottom: 6,
+              }}
+            />
+            <Skeleton style={{ width: 220, maxWidth: "100%", height: 12 }} />
           </div>
         </div>
-        <Skeleton style={{ width: 90, height: 28, borderRadius: 999 }} />
+        <Skeleton
+          style={{
+            width: 90,
+            height: 28,
+            borderRadius: "var(--r-pill)",
+            flexShrink: 0,
+          }}
+        />
       </div>
 
       <div
+        className="overflow-hidden"
         style={{
           display: "flex",
           gap: 24,
@@ -46,24 +68,24 @@ export function PatientDetailSkeleton() {
         }}
       >
         {Array.from({ length: 6 }).map((_, i) => (
-          <Skeleton key={i} style={{ width: 70, height: 14 }} />
+          <Skeleton
+            key={i}
+            className="shrink-0"
+            style={{ width: 70, height: 14 }}
+          />
         ))}
       </div>
 
       <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "2fr 1fr 1fr",
-          gap: 18,
-          marginBottom: 18,
-        }}
+        className="grid grid-cols-1 md:grid-cols-[2fr_1fr_1fr]"
+        style={{ gap: 18, marginBottom: 18 }}
       >
-        <Skeleton style={{ height: 160, borderRadius: 14 }} />
-        <Skeleton style={{ height: 160, borderRadius: 14 }} />
-        <Skeleton style={{ height: 160, borderRadius: 14 }} />
+        <Skeleton style={{ height: 160, borderRadius: "var(--r-card)" }} />
+        <Skeleton style={{ height: 160, borderRadius: "var(--r-card)" }} />
+        <Skeleton style={{ height: 160, borderRadius: "var(--r-card)" }} />
       </div>
 
-      <Skeleton style={{ height: 220, borderRadius: 14 }} />
+      <Skeleton style={{ height: 220, borderRadius: "var(--r-card)" }} />
     </div>
   );
 }

@@ -49,7 +49,7 @@ export function RemindersPanel({
     <>
       <Card style={{ marginBottom: 18 }}>
         <CardBody>
-          <p className="mc-hint" style={{ margin: 0 }}>
+          <p className="mc-note-line" style={{ margin: 0 }}>
             {data.gestational_age ? `${data.gestational_age.display} · ` : ""}
             Reminders are worked out from her dates and history. They never
             prescribe, never order a test and never close themselves
@@ -86,7 +86,7 @@ export function RemindersPanel({
               text="Nothing applies to this pregnancy."
             />
           ) : (
-            <div className="mc-rows">
+            <div className="mc-rows -my-2 [&>.mc-row]:px-0!">
               {data.reminders.map((r) => (
                 <ReminderRow
                   key={r.code}

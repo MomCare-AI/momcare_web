@@ -109,14 +109,7 @@ export function DeviceStatusModal({
             )}
           </p>
         )}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "flex-end",
-            gap: 8,
-            marginTop: 14,
-          }}
-        >
+        <div className="mc-modal-actions mt-4">
           <button
             type="button"
             className="mc-btn-ghost"

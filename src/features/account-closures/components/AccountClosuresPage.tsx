@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { UserX } from "lucide-react";
 import { useState } from "react";
 
 import { Pager } from "@/features/platform-admin/components/Pager";
@@ -65,7 +66,7 @@ function Row({
         )}
         {lines.length > 0 && <div className="mc-hint">{lines.join(" · ")}</div>}
       </div>
-      <div className="mc-actions">
+      <div className="mc-actions" style={{ marginBottom: 0 }}>
         {r.patient && (
           <Link
             href={`/dashboard/patients/${r.patient.id}`}
@@ -134,7 +135,7 @@ export function AccountClosuresPage({ zone }: { zone: string | null }) {
           </div>
         </CardHeader>
         <CardBody>
-          <div style={{ marginBottom: 14 }}>
+          <div style={{ marginBottom: 14, maxWidth: 240 }}>
             <label className="mc-label" htmlFor="closure-status">
               Show
             </label>
@@ -164,13 +165,14 @@ export function AccountClosuresPage({ zone }: { zone: string | null }) {
             </p>
           ) : q.data.results.length === 0 ? (
             <EmptyState
+              icon={<UserX size={20} strokeWidth={1.9} aria-hidden />}
               title="No requests here"
               text="When a patient asks to close her account, it is listed here for you to decide."
             />
           ) : (
             <>
               <div
-                className="mc-rows"
+                className="mc-rows transition-opacity duration-200"
                 aria-busy={q.isPlaceholderData}
                 style={{ opacity: q.isPlaceholderData ? 0.55 : 1 }}
               >

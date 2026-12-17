@@ -78,16 +78,20 @@ export function VisitRow({
     <article
       className="mc-row"
       aria-label={`Visit on ${formatZoned(visit.visited_at, zone)}`}
+      style={{ alignItems: "flex-start" }}
     >
       <div className="mc-main">
-        <div className="mc-title">
+        <div className="mc-title tabular-nums">
           {formatZoned(visit.visited_at, zone)}
           {visit.contact_number ? ` · Contact ${visit.contact_number}` : ""}
           {visit.gestational_age?.display
             ? ` · ${visit.gestational_age.display}`
             : ""}
         </div>
-        <div className="mc-meta">
+        <div
+          className="mc-meta tabular-nums"
+          style={{ color: "var(--c-body)" }}
+        >
           {recorded.length > 0
             ? recorded.join(" · ")
             : "Nothing measured was recorded."}
@@ -109,13 +113,14 @@ export function VisitRow({
             className="mc-meta"
             role="note"
             title={flag.source ?? undefined}
+            style={{ marginTop: 6 }}
           >
             <span className="mc-badge mc-badge-medium">Check</span>{" "}
             {flag.detail}
           </div>
         ))}
         {visit.notes && <div className="mc-meta">Notes: {visit.notes}</div>}
-        <div className="mc-meta">
+        <div className="mc-hint">
           {visit.recorded_by
             ? `Recorded by ${visit.recorded_by.name}`
             : "Recorded by staff of another hospital"}
@@ -124,13 +129,15 @@ export function VisitRow({
         </div>
       </div>
       {canCorrect && (
-        <button
-          type="button"
-          className="mc-btn-ghost mc-btn-sm"
-          onClick={onCorrect}
-        >
-          Correct
-        </button>
+        <div className="mc-row-actions">
+          <button
+            type="button"
+            className="mc-btn-ghost mc-btn-sm"
+            onClick={onCorrect}
+          >
+            Correct
+          </button>
+        </div>
       )}
     </article>
   );

@@ -151,7 +151,13 @@ export function PostnatalPanel({
             />
           )}
           {!birth && active && canRecord && (
-            <div style={{ marginTop: 12 }}>
+            <div
+              style={{
+                marginTop: 4,
+                display: "flex",
+                justifyContent: "center",
+              }}
+            >
               <button
                 type="button"
                 className="mc-btn"
@@ -221,7 +227,7 @@ export function PostnatalPanel({
                 />
               ) : (
                 <>
-                  <div className="mc-rows">
+                  <div className="mc-rows -my-2 [&>.mc-row]:px-0!">
                     {visits.data.results.map((v) => (
                       <PncVisitRow
                         key={v.id}
@@ -259,7 +265,10 @@ export function PostnatalPanel({
         <CardBody>
           {active ? (
             <>
-              <p className="mc-hint" style={{ marginTop: 0 }}>
+              <p
+                className="mc-note-line"
+                style={{ margin: canRecord ? "0 0 12px" : 0 }}
+              >
                 Her care is open. Ending it stops her reminders and schedules
                 and returns a hospital band. The server refuses while she has a
                 live alert.
@@ -275,7 +284,7 @@ export function PostnatalPanel({
               )}
             </>
           ) : (
-            <p className="mc-meta" style={{ margin: 0 }}>
+            <p className="mc-note-line" style={{ margin: 0 }}>
               Her care ended
               {episode.discharged_at
                 ? ` on ${formatZoned(episode.discharged_at, zone)}`

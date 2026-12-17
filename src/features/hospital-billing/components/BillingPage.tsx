@@ -18,18 +18,15 @@ export function BillingPage({ zone }: { zone: string | null }) {
   const [tab, setTab] = useState<Tab>("plan");
   return (
     <>
-      <div
-        role="tablist"
-        aria-label="Plan and billing"
-        style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}
-      >
+      <div className="mc-tabs" role="tablist" aria-label="Plan and billing">
         {TABS.map((t) => (
           <button
             key={t.key}
             type="button"
             role="tab"
             aria-selected={tab === t.key}
-            className={tab === t.key ? "mc-btn" : "mc-btn-ghost"}
+            aria-current={tab === t.key ? "page" : undefined}
+            className="mc-tab"
             onClick={() => setTab(t.key)}
           >
             {t.label}

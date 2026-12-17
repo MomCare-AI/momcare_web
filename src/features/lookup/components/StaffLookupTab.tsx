@@ -69,13 +69,7 @@ export function StaffLookupTab() {
         <div className="mc-kpi">
           <div className="mc-kpi-top">
             <span className="mc-kpi-label">Active Staff</span>
-            <span
-              className="mc-kpi-icon"
-              style={{
-                background: "var(--c-stable-soft)",
-                color: "var(--c-stable-text)",
-              }}
-            >
+            <span className="mc-kpi-icon mc-kpi-icon-stable">
               <UserCheck size={17} strokeWidth={1.9} aria-hidden />
             </span>
           </div>
@@ -85,13 +79,7 @@ export function StaffLookupTab() {
         <div className="mc-kpi">
           <div className="mc-kpi-top">
             <span className="mc-kpi-label">Inactive Staff</span>
-            <span
-              className="mc-kpi-icon"
-              style={{
-                background: "var(--c-moderate-soft)",
-                color: "var(--c-moderate-text)",
-              }}
-            >
+            <span className="mc-kpi-icon mc-kpi-icon-attn">
               <UserX size={17} strokeWidth={1.9} aria-hidden />
             </span>
           </div>
@@ -102,7 +90,7 @@ export function StaffLookupTab() {
 
       <div className="mc-card">
         <div className="mc-card-head">
-          <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+          <div className="flex items-start gap-3">
             <span className="mc-kpi-icon mc-kpi-icon-brand" aria-hidden>
               <Briefcase size={17} strokeWidth={1.9} />
             </span>
@@ -115,18 +103,12 @@ export function StaffLookupTab() {
           </div>
         </div>
         <div className="mc-card-body">
-          <div style={{ position: "relative" }}>
+          <div className="relative">
             <Search
               size={16}
               strokeWidth={2}
               aria-hidden
-              style={{
-                position: "absolute",
-                left: 14,
-                top: "50%",
-                transform: "translateY(-50%)",
-                opacity: 0.5,
-              }}
+              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--c-faint)]"
             />
             <input
               maxLength={100}
@@ -142,84 +124,95 @@ export function StaffLookupTab() {
       </div>
 
       {!searching && (
-        <EmptyState
-          icon={<Search size={22} strokeWidth={1.7} aria-hidden />}
-          title="Start typing to search for a staff member"
-          text="Search by name, role, or location to look up a staff member."
-        />
+        <div className="mc-card mt-4">
+          <EmptyState
+            icon={<Search size={22} strokeWidth={1.7} aria-hidden />}
+            title="Start typing to search for a staff member"
+            text="Search by name, role, or location to look up a staff member."
+          />
+        </div>
       )}
 
       {searching && staffQuery.isPending && (
-        <div className="mc-rows" style={{ marginTop: 14 }}>
+        <div className="mc-card mc-rows mt-4 overflow-hidden">
           <RowSkeleton count={4} variant="plain" />
         </div>
       )}
 
       {searching && staffQuery.isError && (
-        <EmptyState
-          title="Couldn't search staff"
-          text="This is a problem reaching the server, not an empty result. Try again."
-        />
+        <div className="mc-card mt-4">
+          <EmptyState
+            title="Couldn't search staff"
+            text="This is a problem reaching the server, not an empty result. Try again."
+          />
+        </div>
       )}
 
       {searching && staffQuery.isSuccess && rows.length === 0 && (
-        <EmptyState
-          icon={<Search size={22} strokeWidth={1.7} aria-hidden />}
-          title="No staff match"
-          text="Try a different name, role, or location."
-        />
+        <div className="mc-card mt-4">
+          <EmptyState
+            icon={<Search size={22} strokeWidth={1.7} aria-hidden />}
+            title="No staff match"
+            text="Try a different name, role, or location."
+          />
+        </div>
       )}
 
       {searching && rows.length > 0 && (
-        <div className="mc-dtable-wrap" style={{ marginTop: 14 }}>
-          <table className="mc-dtable">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Role</th>
-                <th>Location</th>
-                <th>Assigned Patients</th>
-                <th>Email</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((s) => (
-                <tr key={s.id} className="mc-dtable-row">
-                  <td>
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 10,
-                      }}
-                    >
-                      <InitialsAvatar name={s.full_name || s.email} size={32} />
-                      <div className="mc-dtable-primary">
-                        {s.full_name || s.email}
-                      </div>
-                    </div>
-                  </td>
-                  <td>
-                    <span className="mc-badge mc-badge-info">
-                      {s.role_name}
-                    </span>
-                  </td>
-                  <td>
-                    {s.location_ids.length > 0
-                      ? s.location_ids
-                          .map((id) => locationNames.get(id))
-                          .filter(Boolean)
-                          .join(", ") || "—"
-                      : "—"}
-                  </td>
-                  <td className="mc-dtable-sub" title="Not tracked yet">
-                    —
-                  </td>
-                  <td>{s.email}</td>
+        <div className="mc-card mt-4 overflow-hidden">
+          <div className="mc-dtable-wrap">
+            <table className="mc-dtable">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Role</th>
+                  <th>Location</th>
+                  <th>Assigned Patients</th>
+                  <th>Email</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((s) => (
+                  <tr key={s.id} className="mc-dtable-row">
+                    <td>
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 10,
+                        }}
+                      >
+                        <InitialsAvatar
+                          name={s.full_name || s.email}
+                          size={32}
+                        />
+                        <div className="mc-dtable-primary">
+                          {s.full_name || s.email}
+                        </div>
+                      </div>
+                    </td>
+                    <td>
+                      <span className="mc-badge mc-badge-info">
+                        {s.role_name}
+                      </span>
+                    </td>
+                    <td>
+                      {s.location_ids.length > 0
+                        ? s.location_ids
+                            .map((id) => locationNames.get(id))
+                            .filter(Boolean)
+                            .join(", ") || "—"
+                        : "—"}
+                    </td>
+                    <td className="mc-dtable-sub" title="Not tracked yet">
+                      —
+                    </td>
+                    <td>{s.email}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </>

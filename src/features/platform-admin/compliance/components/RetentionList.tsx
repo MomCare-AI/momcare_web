@@ -161,12 +161,16 @@ export function RetentionList() {
 
   return (
     <>
-      <h1 className="mc-h1">Compliance</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        How long each kind of data is kept. Fixed rules come from a clinical,
-        legal or privacy decision and are shown, never changed here. Operational
-        periods can be changed inside their limits.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">Compliance</h1>
+          <p className="mc-sub">
+            How long each kind of data is kept. Fixed rules come from a
+            clinical, legal or privacy decision and are shown, never changed
+            here. Operational periods can be changed inside their limits.
+          </p>
+        </div>
+      </div>
       <ComplianceTabs />
       <DecisionNotice message={notice} onClose={clear} />
 

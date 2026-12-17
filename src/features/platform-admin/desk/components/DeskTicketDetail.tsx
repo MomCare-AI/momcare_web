@@ -111,14 +111,7 @@ function StatusModal({
           {error}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 18,
-        }}
-      >
+      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Cancel
         </button>
@@ -493,13 +486,7 @@ export function DeskTicketDetail({ id }: { id: string }) {
                   </select>
                 </div>
               )}
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  marginTop: 14,
-                }}
-              >
+              <div className="mc-modal-actions" style={{ marginTop: 20 }}>
                 <button
                   type="button"
                   className="mc-btn"

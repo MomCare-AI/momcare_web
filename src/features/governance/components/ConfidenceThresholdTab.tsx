@@ -40,8 +40,17 @@ export function ConfidenceThresholdTab() {
       <CardHeader>
         <div>
           <h2 className="mc-card-title">
-            <Gauge size={17} strokeWidth={1.9} aria-hidden /> Model confidence
-            threshold
+            <Gauge
+              size={17}
+              strokeWidth={1.9}
+              aria-hidden
+              style={{
+                verticalAlign: "-3px",
+                marginRight: 2,
+                color: "var(--c-faint)",
+              }}
+            />{" "}
+            Model confidence threshold
           </h2>
           <p className="mc-card-sub">
             An assessment the model is less sure of than this is flagged for a
@@ -74,6 +83,7 @@ export function ConfidenceThresholdTab() {
             min="0"
             max="100"
             step="1"
+            style={{ maxWidth: 160, fontVariantNumeric: "tabular-nums" }}
             value={value}
             onChange={(e) => setValue(e.target.value)}
           />
@@ -90,7 +100,7 @@ export function ConfidenceThresholdTab() {
           <p className="mc-alert mc-alert-success">Threshold saved.</p>
         )}
 
-        <div className="mc-actions" style={{ marginTop: 14 }}>
+        <div className="mc-actions" style={{ marginTop: 16 }}>
           <button type="submit" className="mc-btn" disabled={update.isPending}>
             {update.isPending ? "Saving…" : "Save threshold"}
           </button>

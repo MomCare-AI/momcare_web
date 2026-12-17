@@ -37,7 +37,10 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section style={{ marginTop: 16 }}>
+    <section
+      className="border-t border-[var(--c-border-soft)] pt-4"
+      style={{ marginTop: 16 }}
+    >
       <h3 className="mc-card-title" style={{ marginBottom: 6 }}>
         {title}
       </h3>
@@ -93,7 +96,7 @@ function Actions({
 
   return (
     <Section title="What to do">
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+      <div className="flex flex-wrap gap-2">
         {r.status === "sent" && (
           <button
             type="button"

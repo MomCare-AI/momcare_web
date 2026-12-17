@@ -10,6 +10,7 @@ import {
 import { VITAL_METRICS, latestForMetric } from "@/features/monitoring/types";
 import { AISummaryPanel } from "./AISummaryPanel";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import { LoadingLines } from "./LoadingLines";
 
 interface Props {
   patientId: string;
@@ -88,7 +89,7 @@ export function PatientOverviewSnapshot({
         </CardHeader>
         <CardBody>
           {readingsQuery.isPending ? (
-            <div className="mc-hint">Loading…</div>
+            <LoadingLines label="Loading…" />
           ) : (
             <div
               style={{

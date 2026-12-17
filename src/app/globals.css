@@ -3485,3 +3485,22 @@ input[type="file"] {
     padding: 18px 16px 48px;
   }
 }
+
+/* ── Reduced motion, site-wide ──────────────────────────────────
+   Someone who asked their system for less motion gets it everywhere,
+   not only on the pages that remembered to check. Durations collapse
+   and loops stop after one pass (an infinite loop at 0.01ms would
+   flicker, not stop); smooth scrolling becomes a jump. The portal has
+   its own copy of this guard in portal.css. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

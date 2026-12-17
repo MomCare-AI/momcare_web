@@ -23,12 +23,17 @@ export function ConsentCounts() {
 
   return (
     <>
-      <h1 className="mc-h1">Compliance</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        How many women have agreed to, or withdrawn from, each use of their
-        data. The console never shows whose consent it is: a hospital&rsquo;s
-        administrator exports the per-patient report for their own hospital.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">Compliance</h1>
+          <p className="mc-sub">
+            How many women have agreed to, or withdrawn from, each use of their
+            data. The console never shows whose consent it is: a
+            hospital&rsquo;s administrator exports the per-patient report for
+            their own hospital.
+          </p>
+        </div>
+      </div>
       <ComplianceTabs />
 
       <div

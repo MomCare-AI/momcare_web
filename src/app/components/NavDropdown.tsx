@@ -102,16 +102,16 @@ export function NavDropdown({
             // pt-3 keeps the hover path unbroken between button and card.
             className="absolute left-1/2 top-full z-50 w-72 -translate-x-1/2 pt-3"
           >
-            <div className="rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lg">
+            <div className="lp-popover rounded-2xl border border-slate-200 bg-white p-1.5">
               {items.map(({ href, title, hint }) => (
                 <Link
                   key={href}
                   href={href}
                   role="menuitem"
                   onClick={() => setOpen(false)}
-                  className="group block rounded-xl px-4 py-2.5 text-left no-underline transition-colors duration-200 hover:bg-[var(--primary-soft,rgba(96,40,104,0.07))] focus-visible:bg-[var(--primary-soft,rgba(96,40,104,0.07))] focus-visible:outline-none"
+                  className="group block rounded-xl px-4 py-2.5 text-left no-underline transition-colors duration-200 hover:bg-[var(--primary-soft,rgba(96,40,104,0.07))] focus-visible:bg-[var(--primary-soft,rgba(96,40,104,0.07))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary)]"
                 >
-                  <span className="block text-sm font-semibold text-slate-900 group-hover:text-[var(--primary)]">
+                  <span className="block text-sm font-semibold text-slate-900 transition-colors duration-200 group-hover:text-[var(--primary)] group-focus-visible:text-[var(--primary)]">
                     {title}
                   </span>
                   <span className="mt-0.5 block text-xs text-slate-500">

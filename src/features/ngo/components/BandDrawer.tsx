@@ -187,7 +187,7 @@ export function BandDrawer({
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
       <div
-        className="absolute inset-0 bg-slate-900/40"
+        className="mc-ngo-backdrop absolute inset-0"
         onClick={onClose}
         aria-hidden
       />
@@ -195,13 +195,13 @@ export function BandDrawer({
         role="dialog"
         aria-modal="true"
         aria-label={`Band ${band.serial}`}
-        className="relative flex h-full w-full max-w-md flex-col overflow-y-auto bg-white shadow-xl"
+        className="relative flex h-full w-full max-w-md flex-col overflow-y-auto bg-white mc-ngo-drawer-panel"
       >
         <div className="flex items-start justify-between border-b border-slate-200 p-5">
           <div>
             <h2 className="text-lg font-bold text-slate-900">{band.serial}</h2>
             <span
-              className={`mt-1 inline-block rounded-full px-2.5 py-1 text-xs font-medium ${status.cls}`}
+              className={`mt-1 inline-block whitespace-nowrap rounded-full border px-2.5 py-[3px] text-xs font-semibold leading-[1.35] ${status.cls}`}
             >
               {status.label}
             </span>
@@ -210,7 +210,7 @@ export function BandDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close details"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 active:bg-slate-200"
           >
             <X size={18} aria-hidden />
           </button>
@@ -249,7 +249,7 @@ export function BandDrawer({
           {act.error && (
             <p
               role="alert"
-              className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
+              className="rounded-xl border border-[var(--c-high-border)] bg-[var(--c-high-soft)] px-4 py-3 text-sm text-[var(--c-high-text)]"
             >
               {act.error.message}
             </p>

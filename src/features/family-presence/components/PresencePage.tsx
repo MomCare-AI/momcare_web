@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
+import { CheckCircle2, Loader2 } from "lucide-react";
 
 import { confirmPresence, lookAtLink } from "../api";
 import type { DeadState, PresenceConfirmed, PresenceLook } from "../types";
@@ -71,8 +72,8 @@ export function PresencePage({ token }: { token: string }) {
   }
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-slate-50 px-4 py-10">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-gradient-to-b from-slate-50 to-slate-100 px-4 py-10 antialiased">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-12px_rgba(15,23,42,0.16)] sm:p-8">
         <Image
           src="/avatars/logo.png"
           alt="MomCare"
@@ -98,7 +99,14 @@ function Body({
 }) {
   if (view.step === "looking")
     return (
-      <p role="status" className="text-center text-sm text-slate-600">
+      <p
+        role="status"
+        className="flex items-center justify-center gap-2 text-center text-sm text-slate-600"
+      >
+        <Loader2
+          aria-hidden="true"
+          className="h-4 w-4 animate-spin text-slate-500 motion-reduce:animate-none"
+        />
         Checking your link…
       </p>
     );
@@ -112,7 +120,7 @@ function Body({
         <button
           type="button"
           onClick={onRetry}
-          className="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-800"
+          className="rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-[background-color,box-shadow] duration-150 ease-out hover:bg-blue-800 active:bg-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 motion-reduce:transition-none"
         >
           Try again
         </button>
@@ -122,7 +130,7 @@ function Body({
   if (view.step === "dead")
     return (
       <div className="space-y-3 text-center">
-        <h1 className="text-xl font-bold text-slate-900">
+        <h1 className="text-xl font-bold tracking-tight text-slate-900">
           {DEAD_TITLE[view.state]}
         </h1>
         <p className="text-sm text-slate-700">{view.message}</p>
@@ -136,12 +144,19 @@ function Body({
     const at = recordedAtText(view.confirmed.confirmed_at);
     return (
       <div className="space-y-3 text-center">
-        <h1 className="text-xl font-bold text-slate-900">Thank you</h1>
+        <CheckCircle2
+          aria-hidden="true"
+          className="mx-auto h-10 w-10 text-emerald-600"
+          strokeWidth={1.75}
+        />
+        <h1 className="text-xl font-bold tracking-tight text-slate-900">
+          Thank you
+        </h1>
         <p className="text-sm text-slate-700">
           {view.confirmed.detail?.trim() ||
             "Her care team can see that you are with her."}
         </p>
-        {at && <p className="text-xs text-slate-500">{at}</p>}
+        {at && <p className="text-xs text-slate-500 tabular-nums">{at}</p>}
         <p className="text-sm text-slate-600">{URGENT_HELP}</p>
       </div>
     );
@@ -151,7 +166,7 @@ function Body({
   return (
     <div className="space-y-4 text-center">
       {hello && <p className="text-sm text-slate-600">{hello}</p>}
-      <h1 className="text-xl font-bold text-slate-900">
+      <h1 className="text-xl leading-snug font-bold tracking-tight text-balance text-slate-900">
         {askText(view.look.patient_first_name)}
       </h1>
       <p className="text-sm text-slate-700">
@@ -162,7 +177,10 @@ function Body({
         does not call anyone, and you can only press it once.
       </p>
       {view.problem && (
-        <p role="alert" className="text-sm text-red-700">
+        <p
+          role="alert"
+          className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+        >
           {view.problem}
         </p>
       )}
@@ -170,7 +188,7 @@ function Body({
         type="button"
         onClick={onConfirm}
         disabled={view.busy}
-        className="w-full rounded-lg bg-blue-700 px-5 py-3 text-base font-semibold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
+        className="w-full rounded-lg bg-blue-700 px-5 py-3 text-base font-semibold text-white shadow-sm transition-[background-color,box-shadow] duration-150 ease-out hover:bg-blue-800 active:bg-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2 motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-blue-700"
       >
         {view.busy ? "Sending…" : "Yes, I am with her"}
       </button>

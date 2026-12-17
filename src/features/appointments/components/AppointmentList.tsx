@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { CalendarDays } from "lucide-react";
 
 import { Pager } from "@/features/platform-admin/components/Pager";
 import { Card, CardBody } from "@/shared/ui/Card";
@@ -42,10 +43,12 @@ export function AppointmentList({
   const { isPending, isError, error, data } = query;
   return (
     <Card>
-      <CardBody>
-        {isPending ? (
+      {isPending ? (
+        <CardBody>
           <RowSkeleton count={4} variant="plain" />
-        ) : isError ? (
+        </CardBody>
+      ) : isError ? (
+        <CardBody>
           <EmptyState
             title={
               isFeatureOff(error)
@@ -60,27 +63,39 @@ export function AppointmentList({
                   : "Try again in a moment."
             }
           />
-        ) : data && data.results.length === 0 ? (
-          <EmptyState title="No appointments" text={empty} />
-        ) : (
-          <div className="mc-rows">
-            <AppointmentRows
-              items={data?.results ?? []}
-              zone={zone}
-              myStaffId={myStaffId}
-              showPatient={showPatient}
-            />
-          </div>
-        )}
-        {data && page && onPage && (
+        </CardBody>
+      ) : data && data.results.length === 0 ? (
+        <CardBody>
+          <EmptyState
+            icon={<CalendarDays size={20} strokeWidth={1.9} aria-hidden />}
+            title="No appointments"
+            text={empty}
+          />
+        </CardBody>
+      ) : (
+        // Rows sit straight in the card (each row brings its own padding),
+        // so the list lines up with every other card list in the portal.
+        <div className="mc-rows">
+          <AppointmentRows
+            items={data?.results ?? []}
+            zone={zone}
+            myStaffId={myStaffId}
+            showPatient={showPatient}
+          />
+        </div>
+      )}
+      {data && page && onPage && data.total_pages > 1 && (
+        // The pager brings its own top margin; the rule and side padding
+        // match the card's other edges.
+        <div className="border-t border-[var(--c-border-soft)] px-5 pb-3.5">
           <Pager
             page={page}
             totalPages={data.total_pages}
             count={data.count}
             onPage={onPage}
           />
-        )}
-      </CardBody>
+        </div>
+      )}
     </Card>
   );
 }

@@ -1,10 +1,12 @@
 "use client";
 
+import { ClipboardList, PenLine } from "lucide-react";
 import { useState } from "react";
 
 import { useLocations } from "@/features/locations/hooks/useLocations";
 import { Pager } from "@/features/platform-admin/components/Pager";
 import { formatZoned } from "@/shared/lib/zoned";
+import { Card, CardBody } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
@@ -52,15 +54,7 @@ export function HandoversPanel({
 
   return (
     <>
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 10,
-          alignItems: "end",
-          marginBottom: 14,
-        }}
-      >
+      <div className="mb-3.5 flex flex-wrap items-end gap-2.5">
         <div>
           <label className="mc-label" htmlFor="ho-mine">
             Which handovers
@@ -103,6 +97,7 @@ export function HandoversPanel({
               className="mc-btn"
               onClick={() => setEditor({})}
             >
+              <PenLine size={15} strokeWidth={2.1} aria-hidden="true" />
               Write a handover
             </button>
           </div>
@@ -118,12 +113,17 @@ export function HandoversPanel({
             : "Could not load the handovers."}
         </p>
       ) : handovers.data.results.length === 0 ? (
-        <EmptyState
-          title="No handovers"
-          text="Nothing has been handed over yet, or none matches these filters."
-        />
+        <Card>
+          <CardBody>
+            <EmptyState
+              icon={<ClipboardList size={20} strokeWidth={1.9} aria-hidden />}
+              title="No handovers"
+              text="Nothing has been handed over yet, or none matches these filters."
+            />
+          </CardBody>
+        </Card>
       ) : (
-        <>
+        <Card>
           <div className="mc-rows">
             {handovers.data.results.map((h) => (
               <article
@@ -132,7 +132,7 @@ export function HandoversPanel({
                 aria-label={`Handover ending ${formatZoned(h.shift_end, zoneOf(h.location?.id))}`}
               >
                 <div className="mc-main">
-                  <div className="mc-title">
+                  <div className="mc-title tabular-nums">
                     {formatZoned(h.shift_start, zoneOf(h.location?.id))} to{" "}
                     {formatZoned(h.shift_end, zoneOf(h.location?.id))}{" "}
                     <span
@@ -160,13 +160,17 @@ export function HandoversPanel({
               </article>
             ))}
           </div>
-          <Pager
-            page={handovers.data.page}
-            totalPages={handovers.data.total_pages}
-            count={handovers.data.count}
-            onPage={(page) => setFilters((p) => ({ ...p, page }))}
-          />
-        </>
+          {handovers.data.total_pages > 1 && (
+            <div className="border-t border-[var(--c-border-soft)] px-5 pb-3.5">
+              <Pager
+                page={handovers.data.page}
+                totalPages={handovers.data.total_pages}
+                count={handovers.data.count}
+                onPage={(page) => setFilters((p) => ({ ...p, page }))}
+              />
+            </div>
+          )}
+        </Card>
       )}
 
       {openId && !editor && (

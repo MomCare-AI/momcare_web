@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { authFetch } from "@/core/api/authFetch";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 
 interface ReferenceMetric {
@@ -58,7 +59,24 @@ export function SafetyNetReference() {
         </div>
       </CardHeader>
       <CardBody>
-        {isPending && <p className="mc-hint">Loading…</p>}
+        {isPending && (
+          <div role="status">
+            <span className="mc-sr-only">Loading…</span>
+            <div aria-hidden="true">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <Skeleton
+                  key={i}
+                  className="h-9"
+                  style={{
+                    width: "100%",
+                    marginBottom: 8,
+                    borderRadius: "var(--r-control)",
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
         {error && (
           <p className="mc-alert mc-alert-error">
             {error instanceof Error ? error.message : "Could not load."}

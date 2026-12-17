@@ -188,13 +188,7 @@ export function PatientsTable({
             size={14}
             strokeWidth={2}
             aria-hidden
-            style={{
-              position: "absolute",
-              left: 10,
-              top: "50%",
-              transform: "translateY(-50%)",
-              opacity: 0.5,
-            }}
+            className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[var(--c-faint)]"
           />
           <input
             maxLength={100}

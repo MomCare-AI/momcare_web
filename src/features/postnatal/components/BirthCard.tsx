@@ -37,11 +37,19 @@ function Baby({ n, total }: { n: Newborn; total: number }) {
       <div className="mc-main">
         <div className="mc-title">
           {babyName(n, total)}{" "}
-          <span className="mc-badge mc-badge-neutral">
+          <span
+            className="mc-badge mc-badge-neutral"
+            style={{ marginLeft: 4, verticalAlign: "1px" }}
+          >
             {outcomeLabel(n.outcome)}
           </span>
           {n.preterm === true && (
-            <span className="mc-badge mc-badge-medium">Preterm</span>
+            <span
+              className="mc-badge mc-badge-medium"
+              style={{ marginLeft: 6, verticalAlign: "1px" }}
+            >
+              Preterm
+            </span>
           )}
         </div>
         <div className="mc-meta">
@@ -88,7 +96,7 @@ export function BirthCard({
   const age = b.gestational_age_at_birth;
   return (
     <>
-      <div className="mc-meta" style={{ marginBottom: 8 }}>
+      <div className="mc-title tabular-nums" style={{ marginBottom: 6 }}>
         Born {formatZoned(b.delivered_at, zone)}
         {age.display ? ` at ${age.display}` : ""}
         {b.postnatal_day !== null
@@ -128,12 +136,19 @@ export function BirthCard({
         </p>
       ))}
       {b.notes && <div className="mc-meta">{b.notes}</div>}
-      <div className="mc-rows" style={{ marginTop: 10 }}>
+      <div
+        className="mc-rows [&>.mc-row]:px-0!"
+        style={{
+          marginTop: 12,
+          borderTop: "1px solid var(--c-border-soft)",
+          borderBottom: "1px solid var(--c-border-soft)",
+        }}
+      >
         {b.newborns.map((n) => (
           <Baby key={n.id} n={n} total={b.newborns.length} />
         ))}
       </div>
-      <div className="mc-hint" style={{ marginTop: 8 }}>
+      <div className="mc-hint" style={{ marginTop: 10 }}>
         Recorded {formatZoned(b.created_at, zone)}
         {b.recorded_by ? ` by ${b.recorded_by.name}` : ""}
         {b.updated_by

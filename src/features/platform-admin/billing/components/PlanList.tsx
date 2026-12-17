@@ -39,11 +39,16 @@ export function PlanList() {
 
   return (
     <>
-      <h1 className="mc-h1">Billing</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        What a hospital can subscribe to. A plan sets a monthly price, how much
-        of each counter is included, and a price for each unit above that.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">Billing</h1>
+          <p className="mc-sub">
+            What a hospital can subscribe to. A plan sets a monthly price, how
+            much of each counter is included, and a price for each unit above
+            that.
+          </p>
+        </div>
+      </div>
       <BillingTabs />
 
       <div

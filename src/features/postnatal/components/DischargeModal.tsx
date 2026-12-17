@@ -84,12 +84,12 @@ export function DischargeModal({
     >
       {confirming ? (
         <>
-          <p style={{ margin: "0 0 12px", fontSize: 14, lineHeight: 1.5 }}>
+          <p className="mc-modal-text">
             End this care episode as{" "}
             <strong>{statusLabel(f.status).toLowerCase()}</strong>, because of{" "}
             <strong>{dischargeReasonLabel(f.reason).toLowerCase()}</strong>?
           </p>
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+          <div className="mc-modal-actions">
             <button
               type="button"
               className="mc-btn-ghost"
@@ -100,7 +100,7 @@ export function DischargeModal({
             </button>
             <button
               type="button"
-              className="mc-btn-dark"
+              className="mc-btn-danger"
               disabled={discharge.isPending}
               onClick={end}
             >
@@ -110,7 +110,7 @@ export function DischargeModal({
         </>
       ) : (
         <>
-          <div className="mc-grid-even">
+          <div className="mc-formgrid">
             <div>
               <label className="mc-label" htmlFor="dis-status">
                 How the pregnancy ended <span className="mc-req">*</span>
@@ -213,18 +213,11 @@ export function DischargeModal({
               )}
             </div>
           )}
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "flex-end",
-              gap: 10,
-              marginTop: 16,
-            }}
-          >
+          <div className="mc-modal-actions" style={{ marginTop: 20 }}>
             <button type="button" className="mc-btn-ghost" onClick={onClose}>
               Cancel
             </button>
-            <button type="button" className="mc-btn-dark" onClick={review}>
+            <button type="button" className="mc-btn" onClick={review}>
               Review
             </button>
           </div>

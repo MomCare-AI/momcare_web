@@ -29,7 +29,8 @@ export function CompanionPanel({
       <div
         role="tablist"
         aria-label="From her app"
-        style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}
+        className="mc-segmented"
+        style={{ marginBottom: 16, maxWidth: "100%", overflowX: "auto" }}
       >
         {PARTS.map((p) => (
           <button
@@ -37,7 +38,14 @@ export function CompanionPanel({
             type="button"
             role="tab"
             aria-selected={part === p.key}
-            className={part === p.key ? "mc-btn" : "mc-btn-ghost"}
+            className="mc-segment"
+            style={{
+              padding: "7px 14px",
+              whiteSpace: "nowrap",
+              ...(part === p.key
+                ? { background: "var(--c-teal)", color: "#fff" }
+                : null),
+            }}
             onClick={() => setPart(p.key)}
           >
             {p.label}

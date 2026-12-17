@@ -43,12 +43,16 @@ export default function OrganizationsPage() {
 
   return (
     <>
-      <h1 className="mc-h1">Organizations</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        Hospitals that were approved and are, or were, live, with how big each
-        is. Counts only; no patient information. NGOs are listed under
-        Applications.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">Organizations</h1>
+          <p className="mc-sub">
+            Hospitals that were approved and are, or were, live, with how big
+            each is. Counts only; no patient information. NGOs are listed under
+            Applications.
+          </p>
+        </div>
+      </div>
 
       <div
         style={{
@@ -149,7 +153,7 @@ export default function OrganizationsPage() {
               <Link
                 key={o.id}
                 href={`/platform/applications/hospital/${o.id}`}
-                className="mc-row"
+                className="mc-row mc-row-link"
                 style={{ textDecoration: "none", color: "inherit" }}
               >
                 <div className="mc-row-main">

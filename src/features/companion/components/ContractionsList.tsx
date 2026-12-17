@@ -55,8 +55,12 @@ export function ContractionsList({
           />
         ) : (
           <>
-            {note && <p className="mc-hint">{note}</p>}
-            <div className="mc-rows">
+            {note && (
+              <p className="mc-hint" style={{ margin: "0 0 10px" }}>
+                {note}
+              </p>
+            )}
+            <div className="mc-rows -my-2 [&>.mc-row]:px-0!">
               {q.data.results.map((s) => (
                 <article
                   key={s.id}
@@ -64,10 +68,13 @@ export function ContractionsList({
                   aria-label={`Contraction session on ${formatZoned(s.started_at, zone)}`}
                 >
                   <div className="mc-main">
-                    <div className="mc-title">
+                    <div className="mc-title tabular-nums">
                       {formatZoned(s.started_at, zone)}{" "}
                       {s.before_37_weeks === true && (
-                        <span className="mc-badge mc-badge-medium">
+                        <span
+                          className="mc-badge mc-badge-medium"
+                          style={{ marginLeft: 4, verticalAlign: "1px" }}
+                        >
                           Before 37 weeks
                         </span>
                       )}
@@ -77,7 +84,9 @@ export function ContractionsList({
                       {s.gestational_age ? ` · ${s.gestational_age}` : ""}
                     </div>
                     {s.note && (
-                      <div className="mc-hint">Her note: {s.note}</div>
+                      <div className="mc-meta" style={{ marginTop: 4 }}>
+                        Her note: {s.note}
+                      </div>
                     )}
                   </div>
                 </article>

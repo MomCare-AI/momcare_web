@@ -101,7 +101,7 @@ export function TaskRow({
         )}
       </div>
       {open && (
-        <div className="mc-actions">
+        <div className="mc-actions" style={{ marginBottom: 0 }}>
           <button
             type="button"
             className="mc-btn-ghost mc-btn-sm"

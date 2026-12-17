@@ -66,7 +66,14 @@ function GainChart({ points }: { points: WeightPoint[] }) {
       viewBox={`0 0 ${W} ${H}`}
       role="img"
       aria-label="Weight gained so far, by week of pregnancy, with the expected range shaded"
-      style={{ width: "100%", maxWidth: W, height: "auto" }}
+      style={{
+        width: "100%",
+        maxWidth: W,
+        height: "auto",
+        display: "block",
+        margin: "4px 0 14px",
+        fontVariantNumeric: "tabular-nums",
+      }}
     >
       {band && (
         <polygon
@@ -80,6 +87,8 @@ function GainChart({ points }: { points: WeightPoint[] }) {
         fill="none"
         stroke="var(--c-ink)"
         strokeWidth={2}
+        strokeLinejoin="round"
+        strokeLinecap="round"
       />
       {usable.map((p) => (
         <circle
@@ -87,12 +96,14 @@ function GainChart({ points }: { points: WeightPoint[] }) {
           cx={sx(weeksOf(p))}
           cy={sy(Number(p.gain_kg))}
           r={4}
+          stroke="var(--c-card)"
+          strokeWidth={1.5}
           fill={
             p.status === "within"
               ? "var(--c-stable)"
               : p.status === "unknown"
                 ? "var(--c-faint)"
-                : "#d98e04"
+                : "var(--c-moderate)"
           }
         >
           <title>{`Week ${p.gestational_age_weeks}: ${decimalText(p.gain_kg, "kg")} gained`}</title>
@@ -130,7 +141,7 @@ function Body({ w }: { w: WeightGain }) {
           {missing.join(" and ")}.
         </p>
       )}
-      <p className="mc-hint" style={{ marginTop: 0 }}>
+      <p className="mc-note-line" style={{ margin: "0 0 12px" }}>
         {w.bmi_category
           ? `Starting from ${BMI_LABEL[w.bmi_category]?.toLowerCase() ?? w.bmi_category} (BMI ${decimalText(w.bmi)}), ${w.basis === "twins" ? "twins" : "one baby"}.`
           : "Her body mass index is not known yet."}
@@ -140,7 +151,9 @@ function Body({ w }: { w: WeightGain }) {
         This does not change her risk score.
       </p>
       {w.points.length === 0 ? (
-        <p className="mc-hint">No visit has a weight yet.</p>
+        <p className="mc-hint" style={{ fontSize: 13 }}>
+          No visit has a weight yet.
+        </p>
       ) : (
         <>
           <GainChart points={w.points} />
@@ -180,8 +193,17 @@ function Body({ w }: { w: WeightGain }) {
           </div>
         </>
       )}
-      <details style={{ marginTop: 12 }}>
-        <summary className="mc-hint" style={{ cursor: "pointer" }}>
+      <details
+        style={{
+          marginTop: 12,
+          paddingTop: 12,
+          borderTop: "1px solid var(--c-border-soft)",
+        }}
+      >
+        <summary
+          className="mc-hint"
+          style={{ cursor: "pointer", marginTop: 0 }}
+        >
           Where the expected range comes from
         </summary>
         <ul className="mc-hint" style={{ paddingLeft: 18 }}>

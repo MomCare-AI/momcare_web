@@ -153,6 +153,7 @@ export function ScoreVitalsForm({
                 // wheel makes scrolling just scroll, never edit.
                 onWheel={(e) => e.currentTarget.blur()}
                 onBlur={() => checks.touch(field)}
+                aria-invalid={checks.error(field) ? true : undefined}
               />
               {checks.error(field) && (
                 <span className="mc-field-error" role="alert">

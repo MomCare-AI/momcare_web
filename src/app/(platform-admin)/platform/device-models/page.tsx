@@ -36,18 +36,10 @@ export default function DeviceModelsPage() {
 
   return (
     <>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          gap: 12,
-          flexWrap: "wrap",
-        }}
-      >
-        <div>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
           <h1 className="mc-h1">Band models</h1>
-          <p className="mc-sub" style={{ marginBottom: 18 }}>
+          <p className="mc-sub">
             The bands hospitals can register. A model counts as approved only
             while evidence for its firmware stands; until then its readings are
             marked unverified in the app, but the band still works.
@@ -129,7 +121,7 @@ export default function DeviceModelsPage() {
               <Link
                 key={m.id}
                 href={`/platform/device-models/${m.id}`}
-                className="mc-row"
+                className="mc-row mc-row-link"
                 aria-label={`${m.manufacturer} ${m.model_name}`}
               >
                 <div className="mc-row-main">

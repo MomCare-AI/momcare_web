@@ -24,6 +24,7 @@ import {
 } from "../vitalLimits";
 import { VitalsChart } from "./VitalsChart";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * The monitoring surface for one pregnancy.
@@ -56,7 +57,27 @@ export function VitalsPanel({ pregnancyId }: Props) {
         <div className="mc-card-head">
           <div className="mc-card-title">Vitals</div>
         </div>
-        <div className="mc-empty">Loading readings…</div>
+        <div role="status">
+          <span className="mc-sr-only">Loading readings…</span>
+          <div className="mc-vitals-row" aria-hidden="true">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="mc-vital" style={{ cursor: "default" }}>
+                <Skeleton className="h-3" style={{ width: 48 }} />
+                <Skeleton className="h-6" style={{ width: 84 }} />
+                <Skeleton className="h-3" style={{ width: 64 }} />
+              </div>
+            ))}
+          </div>
+          <div className="mc-card-body" aria-hidden="true">
+            <Skeleton
+              style={{
+                width: "100%",
+                height: 180,
+                borderRadius: "var(--r-control)",
+              }}
+            />
+          </div>
+        </div>
       </section>
     );
   }
@@ -109,9 +130,9 @@ export function VitalsPanel({ pregnancyId }: Props) {
             onClick={() => setShowEntry((v) => !v)}
           >
             {showEntry ? (
-              <X size={13} strokeWidth={2.2} />
+              <X size={13} strokeWidth={2.2} aria-hidden="true" />
             ) : (
-              <Plus size={13} strokeWidth={2.2} />
+              <Plus size={13} strokeWidth={2.2} aria-hidden="true" />
             )}
             {showEntry ? "Cancel" : "Record reading"}
           </button>
@@ -287,6 +308,7 @@ export function ManualReadingForm({
               // scroll, never silently edit a vital.
               onWheel={(e) => e.currentTarget.blur()}
               onBlur={() => checks.touch(field)}
+              aria-invalid={checks.error(field) ? true : undefined}
             />
             {checks.error(field) && (
               <span className="mc-field-error" role="alert">

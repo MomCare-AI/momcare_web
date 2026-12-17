@@ -57,14 +57,7 @@ export function UploadModal({
           {error}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Cancel
         </button>
@@ -232,14 +225,16 @@ export function PatientLabsPanel({
                 </div>
               ))}
             </div>
-            <div style={{ padding: "0 20px 16px" }}>
-              <Pager
-                page={results.data.page}
-                totalPages={results.data.total_pages}
-                count={results.data.count}
-                onPage={setPage}
-              />
-            </div>
+            {results.data.total_pages > 1 && (
+              <div style={{ padding: "0 20px 16px" }}>
+                <Pager
+                  page={results.data.page}
+                  totalPages={results.data.total_pages}
+                  count={results.data.count}
+                  onPage={setPage}
+                />
+              </div>
+            )}
           </>
         )}
       </Card>

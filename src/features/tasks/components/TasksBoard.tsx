@@ -7,6 +7,14 @@ import { TasksPanel } from "./TasksPanel";
 
 type Tab = "tasks" | "handovers";
 
+/**
+ * The portal draws the current tab from aria-current="page"; these are ARIA
+ * tabs (aria-selected), so the same teal label and underline are applied
+ * here. Important (!) because the unlayered .mc-tab rules outrank utilities.
+ */
+const ACTIVE_TAB =
+  "text-[var(--c-teal)]! font-semibold! after:absolute after:inset-x-[15px] after:-bottom-px after:h-0.5 after:bg-[var(--c-teal)]! after:content-['']";
+
 /** Tasks and shift handovers: the care team's to-do list and the note that passes a shift on. */
 export function TasksBoard({
   myStaffId,
@@ -24,12 +32,7 @@ export function TasksBoard({
   ];
   return (
     <>
-      <div
-        role="tablist"
-        className="mc-tabs"
-        aria-label="Tasks and handovers"
-        style={{ marginBottom: 16 }}
-      >
+      <div role="tablist" className="mc-tabs" aria-label="Tasks and handovers">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -38,7 +41,7 @@ export function TasksBoard({
             id={`tab-${t.id}`}
             aria-selected={tab === t.id}
             aria-controls={`panel-${t.id}`}
-            className="mc-tab"
+            className={tab === t.id ? `mc-tab ${ACTIVE_TAB}` : "mc-tab"}
             onClick={() => setTab(t.id)}
           >
             {t.label}

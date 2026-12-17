@@ -64,7 +64,12 @@ export function JobPanel({
     mutationFn: () => bulkImportApi.downloadReport(id),
   });
 
-  if (q.isPending) return <RowSkeleton count={3} />;
+  if (q.isPending)
+    return (
+      <div className="grid gap-2">
+        <RowSkeleton count={3} />
+      </div>
+    );
   if (q.isError) {
     return (
       <p className="mc-alert mc-alert-error" role="alert">
@@ -85,7 +90,7 @@ export function JobPanel({
         <p
           className="mc-alert mc-alert-success"
           role="status"
-          style={{ marginBottom: 14 }}
+          style={{ marginBottom: 16 }}
         >
           {notice}
         </p>
@@ -116,7 +121,16 @@ export function JobPanel({
         </CardHeader>
         <CardBody>
           <h3 className="mc-label">{stage}</h3>
-          <p style={{ margin: "0 0 12px", fontSize: 14 }}>{countsText(job)}</p>
+          <p
+            style={{
+              margin: "0 0 12px",
+              fontSize: 14,
+              color: "var(--c-ink)",
+              fontVariantNumeric: "tabular-nums",
+            }}
+          >
+            {countsText(job)}
+          </p>
           {all.length === 0 && (
             <p className="mc-hint">The report holds no rows.</p>
           )}
@@ -187,12 +201,11 @@ export function JobPanel({
             </p>
           )}
           <div
+            className="mc-modal-actions"
             style={{
-              display: "flex",
-              justifyContent: "flex-end",
-              gap: 10,
               marginTop: 16,
-              flexWrap: "wrap",
+              paddingTop: 16,
+              borderTop: "1px solid var(--c-border-soft)",
             }}
           >
             <button

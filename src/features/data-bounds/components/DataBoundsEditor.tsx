@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { BoundsError } from "../api";
 import {
@@ -112,7 +113,24 @@ export function DataBoundsEditor({
         </div>
       </CardHeader>
       <CardBody>
-        {isPending && <p className="mc-hint">Loading ranges…</p>}
+        {isPending && (
+          <div role="status">
+            <span className="mc-sr-only">Loading ranges…</span>
+            <div aria-hidden="true">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <Skeleton
+                  key={i}
+                  className="h-9"
+                  style={{
+                    width: "100%",
+                    marginBottom: 8,
+                    borderRadius: "var(--r-control)",
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
         {error && (
           <p className="mc-alert mc-alert-error">
             {error instanceof Error

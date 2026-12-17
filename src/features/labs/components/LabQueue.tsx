@@ -7,6 +7,7 @@ import { Pager } from "@/features/platform-admin/components/Pager";
 import { formatDateTime } from "@/shared/lib/formatDateTime";
 import { Card, CardBody } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { PageHeader } from "@/shared/ui/PageHeader";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
 import { useLabReviews } from "../hooks";
@@ -30,8 +31,8 @@ export function ReviewRow({ r }: { r: LabReviewRow }) {
   return (
     <Link
       href={`/dashboard/labs/${r.id}`}
-      className="mc-row"
-      style={{ textDecoration: "none", color: "inherit" }}
+      className="mc-row mc-row-link"
+      style={{ color: "inherit" }}
     >
       <div className="mc-row-main">
         <div className="mc-row-title">
@@ -79,48 +80,42 @@ export function LabQueue() {
 
   return (
     <>
-      <div className="mc-head">
-        <div>
-          <h1 className="mc-h1">Lab reports</h1>
-          <p className="mc-sub">
-            Reports sent by patients or uploaded by staff. Nothing reaches her
-            record until a clinician has checked the values against the photo
-            and verified them.
-          </p>
+      <PageHeader
+        title="Lab reports"
+        description="Reports sent by patients or uploaded by staff. Nothing reaches her record until a clinician has checked the values against the photo and verified them."
+      />
+
+      <div className="mc-tabs-bar">
+        <nav className="mc-tabs" aria-label="Report status">
+          {TABS.map((t) => (
+            <button
+              key={t.label}
+              type="button"
+              className="mc-tab"
+              aria-current={status === t.value ? "page" : undefined}
+              onClick={() => {
+                setStatus(t.value);
+                setPage(1);
+              }}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+        <div className="mc-tabs-actions">
+          <label className="mc-check">
+            <input
+              type="checkbox"
+              checked={mine}
+              onChange={(e) => {
+                setMine(e.target.checked);
+                setPage(1);
+              }}
+            />
+            Only patients I look after
+          </label>
         </div>
       </div>
-
-      <nav
-        className="mc-tabs"
-        aria-label="Report status"
-        style={{ marginBottom: 12 }}
-      >
-        {TABS.map((t) => (
-          <button
-            key={t.label}
-            type="button"
-            className="mc-tab"
-            aria-current={status === t.value ? "page" : undefined}
-            onClick={() => {
-              setStatus(t.value);
-              setPage(1);
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
-      </nav>
-      <label className="mc-check" style={{ marginBottom: 14 }}>
-        <input
-          type="checkbox"
-          checked={mine}
-          onChange={(e) => {
-            setMine(e.target.checked);
-            setPage(1);
-          }}
-        />
-        Only patients I look after
-      </label>
 
       <Card>
         {isPending ? (

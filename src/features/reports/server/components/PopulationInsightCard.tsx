@@ -38,13 +38,21 @@ export function PopulationInsightCard() {
 
   return (
     <Card
-      style={{ marginBottom: 18 }}
+      style={{ marginBottom: 16 }}
       aria-label="Today's summary of your patients"
     >
       <CardHeader>
         <div>
           <h2 className="mc-card-title">
-            <Sparkles size={15} aria-hidden style={{ marginRight: 6 }} />
+            <Sparkles
+              size={15}
+              aria-hidden
+              style={{
+                marginRight: 6,
+                verticalAlign: "-2px",
+                color: "var(--c-teal)",
+              }}
+            />
             Today across your patients
           </h2>
           <p className="mc-card-sub">
@@ -60,7 +68,16 @@ export function PopulationInsightCard() {
           </p>
         ) : (
           <>
-            <p style={{ margin: 0 }}>{insight.content}</p>
+            <p
+              style={{
+                margin: 0,
+                fontSize: 14,
+                lineHeight: 1.6,
+                color: "var(--c-ink)",
+              }}
+            >
+              {insight.content}
+            </p>
             <p className="mc-hint" style={{ marginBottom: 0 }}>
               {insight.source === "ai"
                 ? "Written by an AI model from those counts alone."

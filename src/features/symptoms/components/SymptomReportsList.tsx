@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Pager } from "@/features/platform-admin/components/Pager";
 import { Card, CardBody } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { PageHeader } from "@/shared/ui/PageHeader";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
 import { useSymptomReports } from "../hooks";
@@ -41,18 +42,12 @@ export function SymptomReportsList({ patientId }: { patientId?: string }) {
   return (
     <>
       {!patientId && (
-        <div className="mc-head">
-          <div>
-            <h1 className="mc-h1">Symptom reports</h1>
-            <p className="mc-sub">
-              Danger signs and notes patients sent from the app. A sign that
-              needs care has already raised an alert: work it from Alerts. This
-              is the record of what she said and her reading at the time.
-            </p>
-          </div>
-        </div>
+        <PageHeader
+          title="Symptom reports"
+          description="Danger signs and notes patients sent from the app. A sign that needs care has already raised an alert: work it from Alerts. This is the record of what she said and her reading at the time."
+        />
       )}
-      <div className="mc-grid-even" style={{ marginBottom: 12 }}>
+      <div className="mc-formgrid" style={{ marginBottom: 16 }}>
         <div>
           <label className="mc-label" htmlFor="sym-severity">
             Severity
@@ -103,20 +98,22 @@ export function SymptomReportsList({ patientId }: { patientId?: string }) {
             }}
           />
         </div>
+        {!patientId && (
+          <div className="flex items-end pb-2.5">
+            <label className="mc-check">
+              <input
+                type="checkbox"
+                checked={mine}
+                onChange={(e) => {
+                  setMine(e.target.checked);
+                  reset();
+                }}
+              />
+              <span>Only patients I look after</span>
+            </label>
+          </div>
+        )}
       </div>
-      {!patientId && (
-        <label className="mc-check" style={{ marginBottom: 14 }}>
-          <input
-            type="checkbox"
-            checked={mine}
-            onChange={(e) => {
-              setMine(e.target.checked);
-              reset();
-            }}
-          />
-          <span>Only patients I look after</span>
-        </label>
-      )}
 
       <Card>
         <CardBody>
@@ -141,7 +138,7 @@ export function SymptomReportsList({ patientId }: { patientId?: string }) {
               }
             />
           ) : (
-            <div className="mc-rows">
+            <div className="mc-rows -my-2 [&>.mc-row]:px-0!">
               {data.results.map((r) => (
                 <SymptomRow key={r.id} r={r} showPatient={!patientId} />
               ))}

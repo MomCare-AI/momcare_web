@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Ambulance } from "lucide-react";
 import { useState } from "react";
 
 import { Pager } from "@/features/platform-admin/components/Pager";
@@ -44,7 +45,7 @@ function Row({
           <span className={SEVERITY_BADGE[c.severity]}>{c.severity_label}</span>{" "}
           <span className={STATUS_BADGE[c.status]}>{c.status_label}</span>
         </div>
-        <div className="mc-meta">
+        <div className="mc-meta tabular-nums">
           Requested {formatZoned(c.timings.requested_at, zone)} ·{" "}
           {SOURCE_LABEL[c.source]}
         </div>
@@ -62,7 +63,7 @@ function Row({
         ) : null}
         {eta && <div className="mc-hint">{eta}</div>}
       </div>
-      <div className="mc-actions">
+      <div className="mc-actions" style={{ marginBottom: 0 }}>
         {c.patient && (
           <Link
             href={`/dashboard/patients/${c.patient.id}`}
@@ -123,7 +124,7 @@ export function EmergenciesPage({
           </div>
         </CardHeader>
         <CardBody>
-          <div style={{ marginBottom: 14 }}>
+          <div style={{ marginBottom: 14, maxWidth: 240 }}>
             <label className="mc-label" htmlFor="emergency-view">
               Show
             </label>
@@ -153,6 +154,7 @@ export function EmergenciesPage({
             </p>
           ) : q.data.results.length === 0 ? (
             <EmptyState
+              icon={<Ambulance size={20} strokeWidth={1.9} aria-hidden />}
               title={
                 view === "open" ? "No emergency is open" : "No emergencies here"
               }
@@ -161,7 +163,7 @@ export function EmergenciesPage({
           ) : (
             <>
               <div
-                className="mc-rows"
+                className="mc-rows transition-opacity duration-200"
                 aria-busy={q.isPlaceholderData}
                 style={{ opacity: q.isPlaceholderData ? 0.55 : 1 }}
               >

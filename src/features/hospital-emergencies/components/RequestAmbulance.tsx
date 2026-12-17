@@ -101,11 +101,11 @@ function RequestModal({
   if (made) {
     return (
       <Modal open onClose={onClose} title="Ambulance requested" subtitle={name}>
-        <p style={{ margin: "0 0 12px", fontSize: 14 }}>
+        <p className="mc-modal-text">
           The request was sent to the NGOs covering her area. The first to
           accept takes the case, and you will be told as it moves.
         </p>
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+        <div className="mc-modal-actions">
           <button type="button" className="mc-btn-ghost" onClick={onClose}>
             Close
           </button>
@@ -151,9 +151,7 @@ function RequestModal({
           </label>
         ))}
         {problems.severity && (
-          <p className="mc-hint" style={{ color: "var(--c-danger, #b42318)" }}>
-            {problems.severity}
-          </p>
+          <p className="mc-field-error">{problems.severity}</p>
         )}
       </fieldset>
 
@@ -174,9 +172,7 @@ function RequestModal({
           </label>
         )}
         {problems.confirmed && (
-          <p className="mc-hint" style={{ color: "var(--c-danger, #b42318)" }}>
-            {problems.confirmed}
-          </p>
+          <p className="mc-field-error">{problems.confirmed}</p>
         )}
       </div>
 
@@ -195,12 +191,7 @@ function RequestModal({
           />
           <p className="mc-hint">Blank uses the address on her record.</p>
           {problems.address && (
-            <p
-              className="mc-hint"
-              style={{ color: "var(--c-danger, #b42318)" }}
-            >
-              {problems.address}
-            </p>
+            <p className="mc-field-error">{problems.address}</p>
           )}
         </div>
         <div>
@@ -217,14 +208,7 @@ function RequestModal({
             aria-invalid={Boolean(problems.phone)}
           />
           <p className="mc-hint">Blank uses the number on her record.</p>
-          {problems.phone && (
-            <p
-              className="mc-hint"
-              style={{ color: "var(--c-danger, #b42318)" }}
-            >
-              {problems.phone}
-            </p>
-          )}
+          {problems.phone && <p className="mc-field-error">{problems.phone}</p>}
         </div>
         <div>
           <span className="mc-label">Her location on the map</span>
@@ -254,12 +238,7 @@ function RequestModal({
             aria-invalid={Boolean(problems.latitude)}
           />
           {problems.latitude && (
-            <p
-              className="mc-hint"
-              style={{ color: "var(--c-danger, #b42318)" }}
-            >
-              {problems.latitude}
-            </p>
+            <p className="mc-field-error">{problems.latitude}</p>
           )}
         </div>
         <div>
@@ -276,12 +255,7 @@ function RequestModal({
             aria-invalid={Boolean(problems.longitude)}
           />
           {problems.longitude && (
-            <p
-              className="mc-hint"
-              style={{ color: "var(--c-danger, #b42318)" }}
-            >
-              {problems.longitude}
-            </p>
+            <p className="mc-field-error">{problems.longitude}</p>
           )}
         </div>
       </div>
@@ -308,14 +282,7 @@ function RequestModal({
           )}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions mt-4">
         <button
           type="button"
           className="mc-btn-ghost"

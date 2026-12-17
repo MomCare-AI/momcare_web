@@ -1,9 +1,11 @@
 "use client";
 
+import { ListChecks, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { useLocations } from "@/features/locations/hooks/useLocations";
 import { Pager } from "@/features/platform-admin/components/Pager";
+import { Card, CardBody } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
@@ -63,15 +65,7 @@ export function TasksPanel({
 
   return (
     <>
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 10,
-          alignItems: "end",
-          marginBottom: 14,
-        }}
-      >
+      <div className="mb-3.5 flex flex-wrap items-end gap-2.5">
         <div>
           <label className="mc-label" htmlFor="tasks-whose">
             Whose tasks
@@ -148,6 +142,7 @@ export function TasksPanel({
         </div>
         <div style={{ marginLeft: "auto" }}>
           <button type="button" className="mc-btn" onClick={() => setForm({})}>
+            <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
             New task
           </button>
         </div>
@@ -168,16 +163,21 @@ export function TasksPanel({
             : "Could not load the tasks."}
         </p>
       ) : tasks.data.results.length === 0 ? (
-        <EmptyState
-          title="No tasks here"
-          text={
-            filters.status === "open"
-              ? "Nothing is waiting. Change the filters to look further back."
-              : "No task matches these filters."
-          }
-        />
+        <Card>
+          <CardBody>
+            <EmptyState
+              icon={<ListChecks size={20} strokeWidth={1.9} aria-hidden />}
+              title="No tasks here"
+              text={
+                filters.status === "open"
+                  ? "Nothing is waiting. Change the filters to look further back."
+                  : "No task matches these filters."
+              }
+            />
+          </CardBody>
+        </Card>
       ) : (
-        <>
+        <Card>
           <div className="mc-rows">
             {tasks.data.results.map((t) => (
               <TaskRow
@@ -190,13 +190,17 @@ export function TasksPanel({
               />
             ))}
           </div>
-          <Pager
-            page={tasks.data.page}
-            totalPages={tasks.data.total_pages}
-            count={tasks.data.count}
-            onPage={(page) => setFilters((p) => ({ ...p, page }))}
-          />
-        </>
+          {tasks.data.total_pages > 1 && (
+            <div className="border-t border-[var(--c-border-soft)] px-5 pb-3.5">
+              <Pager
+                page={tasks.data.page}
+                totalPages={tasks.data.total_pages}
+                count={tasks.data.count}
+                onPage={(page) => setFilters((p) => ({ ...p, page }))}
+              />
+            </div>
+          )}
+        </Card>
       )}
 
       {form && (

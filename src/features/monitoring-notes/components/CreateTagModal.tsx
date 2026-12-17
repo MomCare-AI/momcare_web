@@ -179,7 +179,7 @@ export function CreateTagModal({
 
         <div
           style={{
-            background: "var(--c-teal-wash)",
+            background: "var(--c-ground)",
             margin: "20px -20px -20px",
             padding: "14px 20px",
             borderTop: "1px solid var(--c-border-soft)",

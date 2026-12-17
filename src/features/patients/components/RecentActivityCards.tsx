@@ -18,6 +18,7 @@ import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { InitialsAvatar } from "@/shared/ui/InitialsAvatar";
 import { TintedIconButton } from "@/shared/ui/TintedIconButton";
 import { LogSessionModal } from "./LogSessionModal";
+import { LoadingLines } from "./LoadingLines";
 
 interface Props {
   patientId: string;
@@ -88,7 +89,7 @@ export function RecentActivityCards({
         </CardHeader>
         <CardBody>
           {monitoringQuery.isPending ? (
-            <div className="mc-hint">Loading…</div>
+            <LoadingLines label="Loading…" lines={2} />
           ) : notes.length === 0 ? (
             <div className="mc-hint">No notes logged yet this month.</div>
           ) : (
@@ -160,7 +161,7 @@ export function RecentActivityCards({
             </div>
           )}
           {monitoringQuery.isPending ? (
-            <div className="mc-hint">Loading…</div>
+            <LoadingLines label="Loading…" lines={2} />
           ) : sessions.length === 0 ? (
             <div className="mc-hint">No sessions logged yet this month.</div>
           ) : (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
@@ -16,6 +16,7 @@ import type { Alert, AlertEvent } from "@/features/alerts/types";
 import { RequestAmbulanceButton } from "@/features/hospital-emergencies/components/RequestAmbulance";
 import { RiskBadge } from "@/features/monitoring/components/RiskBadge";
 import { Pager } from "@/features/platform-admin/components/Pager";
+import { Card } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 import { usePortal } from "../portal";
@@ -42,6 +43,28 @@ const WORKSPACE_TITLE: Record<string, string> = {
   provider: "My Alerts",
   nurse: "My Alerts",
   care_manager: "My Alerts",
+};
+
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
+/** True when the system asks for reduced motion. The server (and the first
+ *  client render) say false, so hydration always matches. */
+function usePrefersReducedMotion(): boolean {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia?.(REDUCED_MOTION);
+      query?.addEventListener?.("change", onChange);
+      return () => query?.removeEventListener?.("change", onChange);
+    },
+    () => window.matchMedia?.(REDUCED_MOTION).matches ?? false,
+    () => false
+  );
+}
+
+/** The leading-edge colour for levels portal.css has no stripe rule for. */
+const STRIPE: Partial<Record<string, string>> = {
+  medium: "var(--c-moderate)",
+  low: "var(--c-stable)",
 };
 
 /** "in 4 min" / "overdue". Deadlines read forward; everything else reads back. */
@@ -88,7 +111,7 @@ export default function AlertsPage() {
 
   return (
     <>
-      <p className="mc-hint" style={{ marginBottom: 14 }}>
+      <p className="mc-sub" style={{ marginTop: 0, marginBottom: 16 }}>
         {/* Only a loaded list may say everything is answered: a failed load
             once read as "Everything raised has been answered" (11 Dec 2026). */}
         {!alerts.isSuccess
@@ -135,24 +158,28 @@ export default function AlertsPage() {
       {alerts.isError && (
         /* An error must never render as an empty list. "No alerts" and "we
            could not find out" are opposite messages to a clinician. */
-        <EmptyState
-          title="Alerts unavailable"
-          text="This is not a statement that nothing is wrong — the list could not be loaded. Refresh to try again."
-        />
+        <Card>
+          <EmptyState
+            title="Alerts unavailable"
+            text="This is not a statement that nothing is wrong — the list could not be loaded. Refresh to try again."
+          />
+        </Card>
       )}
 
       {alerts.isSuccess && rows.length === 0 && (
-        <EmptyState
-          icon={<BellRing size={20} strokeWidth={1.9} aria-hidden />}
-          title={tab === "live" ? "No live alerts" : "Nothing resolved yet"}
-          text={
-            tab === "live"
-              ? assignedToMe
-                ? "None of your assigned patients currently have an open alert."
-                : "Nobody is currently waiting on a response. Alerts appear here the moment a reading crosses a clinical threshold."
-              : "Alerts move here once somebody records what happened."
-          }
-        />
+        <Card>
+          <EmptyState
+            icon={<BellRing size={20} strokeWidth={1.9} aria-hidden />}
+            title={tab === "live" ? "No live alerts" : "Nothing resolved yet"}
+            text={
+              tab === "live"
+                ? assignedToMe
+                  ? "None of your assigned patients currently have an open alert."
+                  : "Nobody is currently waiting on a response. Alerts appear here the moment a reading crosses a clinical threshold."
+                : "Alerts move here once somebody records what happened."
+            }
+          />
+        </Card>
       )}
 
       <div className="mc-alertlist">
@@ -194,17 +221,32 @@ function AlertRow({
   onToggle: () => void;
 }) {
   const next = until(alert.next_escalation_at);
+  // The rows fade in and the trail opens with a height animation; both are
+  // instant for anyone who has asked the system for reduced motion.
+  const reduceMotion = usePrefersReducedMotion();
 
   return (
     <motion.div
-      className={`mc-alertrow is-${alert.level}`}
+      className={`mc-alertrow is-${alert.level} shadow-[var(--shadow-card)] transition-shadow duration-200 hover:shadow-[var(--shadow-hover)]`}
+      // portal.css draws the severity stripe for high (and the older
+      // critical/moderate/stable names) only; medium and low get theirs here
+      // so every row carries its level down the leading edge.
+      style={
+        STRIPE[alert.level]
+          ? { borderLeftColor: STRIPE[alert.level] }
+          : undefined
+      }
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, delay: Math.min(index, 8) * 0.035 }}
+      transition={
+        reduceMotion
+          ? { duration: 0 }
+          : { duration: 0.22, delay: Math.min(index, 8) * 0.035 }
+      }
     >
       <button
         type="button"
-        className="mc-alertrow-head"
+        className="mc-alertrow-head transition-colors duration-150"
         onClick={onToggle}
         aria-expanded={open}
       >
@@ -246,7 +288,13 @@ function AlertRow({
             </span>
           )}
           {next ? (
-            <span className={next.overdue ? "is-stale" : "mc-alertrow-next"}>
+            <span
+              className={
+                next.overdue
+                  ? "is-stale font-semibold text-[var(--c-critical-text)]"
+                  : "mc-alertrow-next"
+              }
+            >
               Escalates {next.text}
             </span>
           ) : (
@@ -268,7 +316,7 @@ function AlertRow({
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: reduceMotion ? 0 : 0.2 }}
             style={{ overflow: "hidden" }}
           >
             <AlertTrail alert={alert} />
@@ -292,7 +340,11 @@ function AlertTrail({ alert }: { alert: Alert }) {
 
   return (
     <div className="mc-trail-wrap">
-      {detail.isPending && <div className="mc-hint">Loading history…</div>}
+      {detail.isPending && (
+        <div className="mc-hint" style={{ marginTop: 14 }}>
+          Loading history…
+        </div>
+      )}
       {detail.isError && (
         <div className="mc-alert mc-alert-error" role="alert">
           This alert&apos;s history could not be loaded. Refresh to try again.
@@ -321,7 +373,9 @@ function AlertTrail({ alert }: { alert: Alert }) {
       )}
 
       {failed && (
-        <p className="mc-alert mc-alert-error">{(failed as Error).message}</p>
+        <p className="mc-alert mc-alert-error" style={{ marginBottom: 0 }}>
+          {(failed as Error).message}
+        </p>
       )}
 
       {alert.ambulance_suggested && (

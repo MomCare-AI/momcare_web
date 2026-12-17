@@ -18,10 +18,7 @@ export function VitalsFieldset<F extends VitalsFields>({
   ) => (
     <div>
       <label className="mc-label" htmlFor={id}>
-        {label}{" "}
-        <span className="mc-hint" style={{ margin: 0 }}>
-          ({unit})
-        </span>
+        {label} <span className="mc-unit">({unit})</span>
       </label>
       <input
         maxLength={8}
@@ -35,9 +32,16 @@ export function VitalsFieldset<F extends VitalsFields>({
   );
 
   return (
-    <fieldset style={{ border: 0, padding: 0, margin: "16px 0 0" }}>
-      <legend className="mc-card-title">Vitals</legend>
-      <div className="mc-grid-even">
+    <fieldset
+      style={{ border: 0, padding: 0, margin: "22px 0 0", minWidth: 0 }}
+    >
+      <legend
+        className="mc-card-title"
+        style={{ padding: 0, marginBottom: 10 }}
+      >
+        Vitals
+      </legend>
+      <div className="mc-formgrid">
         {num("v-sys", "Blood pressure, top", "systolic", "mmHg")}
         {num("v-dia", "Blood pressure, bottom", "diastolic", "mmHg")}
         {num("v-hr", "Heart rate", "heartRate", "per min")}

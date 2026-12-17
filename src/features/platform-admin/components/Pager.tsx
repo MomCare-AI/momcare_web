@@ -18,21 +18,16 @@ export function Pager({
   return (
     <nav
       aria-label="Pages"
-      style={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 12,
-        marginTop: 14,
-      }}
+      className="mc-pager flex-wrap"
+      style={{ marginTop: 16 }}
     >
-      <span className="mc-hint" style={{ margin: 0 }}>
+      <span className="mc-pager-label">
         Page {page} of {totalPages} · {count} in total
       </span>
       <div style={{ display: "flex", gap: 8 }}>
         <button
           type="button"
-          className="mc-btn-ghost"
+          className="mc-btn-ghost mc-btn-sm"
           disabled={page <= 1 || busy}
           onClick={() => onPage(page - 1)}
         >
@@ -40,7 +35,7 @@ export function Pager({
         </button>
         <button
           type="button"
-          className="mc-btn-ghost"
+          className="mc-btn-ghost mc-btn-sm"
           disabled={page >= totalPages || busy}
           onClick={() => onPage(page + 1)}
         >

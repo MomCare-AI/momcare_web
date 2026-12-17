@@ -20,7 +20,16 @@ import {
   percentText,
   pick,
 } from "../words";
-import { Breakdown, Notes, Section, Stat, Stats } from "./ReportParts";
+import {
+  Breakdown,
+  EVEN_GRID,
+  NUM,
+  Notes,
+  SUBHEAD,
+  Section,
+  Stat,
+  Stats,
+} from "./ReportParts";
 
 const entries = (m: Record<string, number>, names: Record<string, string>) =>
   Object.entries(m).map(([code, n]) => ({
@@ -214,27 +223,27 @@ export function ExecutiveReport({ report }: { report: Report }) {
               <thead>
                 <tr>
                   <th>Month</th>
-                  <th>New pregnancies</th>
-                  <th>New patients</th>
-                  <th>Transferred in</th>
-                  <th>Transferred out</th>
+                  <th style={NUM}>New pregnancies</th>
+                  <th style={NUM}>New patients</th>
+                  <th style={NUM}>Transferred in</th>
+                  <th style={NUM}>Transferred out</th>
                 </tr>
               </thead>
               <tbody>
                 {enrolment.trend.map((t) => (
                   <tr key={t.month}>
                     <td>{t.month}</td>
-                    <td>{t.new_pregnancies}</td>
-                    <td>{t.new_patients}</td>
-                    <td>{t.transferred_in}</td>
-                    <td>{t.transferred_out}</td>
+                    <td style={NUM}>{t.new_pregnancies}</td>
+                    <td style={NUM}>{t.new_patients}</td>
+                    <td style={NUM}>{t.transferred_in}</td>
+                    <td style={NUM}>{t.transferred_out}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-        <h3 className="mc-card-title" style={{ marginTop: 16 }}>
+        <h3 className="mc-card-title" style={{ ...SUBHEAD, marginTop: 20 }}>
           All pregnancies by status
         </h3>
         <Breakdown
@@ -254,21 +263,29 @@ export function ExecutiveReport({ report }: { report: Report }) {
             foot={`90% within ${minutesText(alerts.time_to_acknowledge.p90_minutes)}`}
           />
         </Stats>
-        <div className="mc-grid-even">
+        <div className="mc-grid-even" style={EVEN_GRID}>
           <div>
-            <h3 className="mc-card-title">By level</h3>
+            <h3 className="mc-card-title" style={SUBHEAD}>
+              By level
+            </h3>
             <Breakdown rows={entries(alerts.by_level, ALERT_LEVELS)} />
           </div>
           <div>
-            <h3 className="mc-card-title">By source</h3>
+            <h3 className="mc-card-title" style={SUBHEAD}>
+              By source
+            </h3>
             <Breakdown rows={entries(alerts.by_source, ALERT_SOURCES)} />
           </div>
           <div>
-            <h3 className="mc-card-title">How they ended</h3>
+            <h3 className="mc-card-title" style={SUBHEAD}>
+              How they ended
+            </h3>
             <Breakdown rows={entries(alerts.by_resolution, RESOLUTIONS)} />
           </div>
           <div>
-            <h3 className="mc-card-title">Escalation</h3>
+            <h3 className="mc-card-title" style={SUBHEAD}>
+              Escalation
+            </h3>
             <Breakdown
               rows={[
                 {
@@ -318,8 +335,8 @@ export function ExecutiveReport({ report }: { report: Report }) {
                 <tr>
                   <th>Name</th>
                   <th>Role</th>
-                  <th>Active patients</th>
-                  <th>Alerts acknowledged</th>
+                  <th style={NUM}>Active patients</th>
+                  <th style={NUM}>Alerts acknowledged</th>
                 </tr>
               </thead>
               <tbody>
@@ -327,8 +344,8 @@ export function ExecutiveReport({ report }: { report: Report }) {
                   <tr key={m.staff_id}>
                     <td>{m.name || "—"}</td>
                     <td>{pick(ROLE_NAMES, m.role)}</td>
-                    <td>{m.active_patients}</td>
-                    <td>{m.alerts_acknowledged}</td>
+                    <td style={NUM}>{m.active_patients}</td>
+                    <td style={NUM}>{m.alerts_acknowledged}</td>
                   </tr>
                 ))}
               </tbody>
@@ -448,13 +465,17 @@ export function ExecutiveReport({ report }: { report: Report }) {
             foot={`${report.births.pnc_48_72h.births} of ${report.births.pnc_48_72h.of}`}
           />
         </Stats>
-        <div className="mc-grid-even">
+        <div className="mc-grid-even" style={EVEN_GRID}>
           <div>
-            <h3 className="mc-card-title">How babies were born</h3>
+            <h3 className="mc-card-title" style={SUBHEAD}>
+              How babies were born
+            </h3>
             <Breakdown rows={entries(report.births.by_mode, BIRTH_MODES)} />
           </div>
           <div>
-            <h3 className="mc-card-title">Outcomes</h3>
+            <h3 className="mc-card-title" style={SUBHEAD}>
+              Outcomes
+            </h3>
             <Breakdown
               rows={entries(report.births.by_outcome, BIRTH_OUTCOMES)}
             />

@@ -17,11 +17,11 @@ export function PncSchedulePanel({
   return (
     <>
       {next && (
-        <p className="mc-meta" style={{ margin: "0 0 8px" }}>
+        <p className="mc-note-line" style={{ margin: "0 0 8px" }}>
           {next}
         </p>
       )}
-      <div className="mc-rows">
+      <div className="mc-rows [&>.mc-row]:px-0!">
         {s.contacts.map((c) => (
           <article
             key={c.number}
@@ -32,11 +32,14 @@ export function PncSchedulePanel({
             <div className="mc-main">
               <div className="mc-title">
                 Contact {c.number}: {c.label}{" "}
-                <span className={`mc-badge ${PNC_STATUS_BADGE[c.status]}`}>
+                <span
+                  className={`mc-badge ${PNC_STATUS_BADGE[c.status]}`}
+                  style={{ marginLeft: 4, verticalAlign: "1px" }}
+                >
                   {PNC_STATUS_LABEL[c.status]}
                 </span>
               </div>
-              <div className="mc-meta">
+              <div className="mc-meta tabular-nums">
                 Window {formatZoned(c.window.opens_at, zone)} to{" "}
                 {formatZoned(c.window.closes_at, zone)}
               </div>
@@ -52,7 +55,14 @@ export function PncSchedulePanel({
           </article>
         ))}
       </div>
-      <p className="mc-hint" style={{ marginTop: 8 }}>
+      <p
+        className="mc-hint"
+        style={{
+          marginTop: 8,
+          paddingTop: 10,
+          borderTop: "1px solid var(--c-border-soft)",
+        }}
+      >
         {s.rule} {s.clinical_review}
       </p>
     </>

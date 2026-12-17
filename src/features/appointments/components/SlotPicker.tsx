@@ -59,21 +59,29 @@ export function SlotPicker({
   return (
     <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
       <legend className="mc-label">Free slots, next 14 days</legend>
-      <div role="radiogroup" aria-label="Free slots">
+      <div
+        role="radiogroup"
+        aria-label="Free slots"
+        className="overflow-hidden rounded-[var(--r-control)] border border-[var(--c-border)]"
+      >
         {data.results.map((s) => {
           const tz = zoneFor(locations, s.location_id, hospitalZone);
           const checked = value?.id === s.id;
           return (
-            <label key={s.id} className="mc-row" style={{ cursor: "pointer" }}>
+            <label
+              key={s.id}
+              className="mc-row cursor-pointer transition-colors duration-150 hover:bg-[var(--c-ground)] has-[:checked]:bg-[var(--c-teal-wash)]"
+            >
               <input
                 type="radio"
                 name="slot"
                 checked={checked}
                 onChange={() => onChange(s)}
+                className="accent-[var(--c-teal)]"
                 aria-label={`${formatZoned(s.starts_at, tz)} with ${s.staff_name}`}
               />
               <div className="mc-row-main">
-                <div className="mc-row-title">
+                <div className="mc-row-title tabular-nums">
                   {formatZoned(s.starts_at, tz)} – {formatClock(s.ends_at, tz)}
                 </div>
                 <div className="mc-row-meta">

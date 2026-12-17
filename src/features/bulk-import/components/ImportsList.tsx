@@ -33,7 +33,9 @@ export function ImportsList({
       </CardHeader>
       <CardBody>
         {q.isPending ? (
-          <RowSkeleton count={3} />
+          <div className="mc-rows">
+            <RowSkeleton count={3} variant="plain" />
+          </div>
         ) : q.isError ? (
           <p className="mc-alert mc-alert-error" role="alert">
             {q.error instanceof Error

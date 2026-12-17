@@ -43,6 +43,19 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 84. UI polish pass (branch ui-polish), 18 Dec
+
+- What: one design-system pass (button states, field focus/error halos, card and table polish, tab and sidebar states,
+  dialog backdrop, thin scrollbars, a site-wide reduced-motion rule, skeletons that match the shell, new PageHeader), then
+  nine area passes on separate files (overview/alerts, patients, the record in two parts, operations, admin reports,
+  platform console, NGO portal, sign-in and public pages). Visual only: wording, labels, roles and behaviour unchanged by
+  rule. Then shared fixes the area passes asked for: role="tab" tabs and segments now show their selected state, alert
+  rows get a colour for medium/low, a two-column grid no longer pushes phones sideways, primary table cells are ink.
+- TESTED: typecheck clean; eslint 0 errors (5 old warnings in untouched files); full suite 228 files / 2602 tests passed.
+- SEEN (local, as the doctor): sign-in, overview, patient record and alerts at 1366px; 10 portal pages at 375px have no
+  sideways overflow; the record reads well on a phone.
+- NOT DONE: no screenshot pass yet of the NGO portal, platform console or public pages; nothing pushed.
+
 ### 83. Local click-through, part 3 (care manager, admin reports and billing, NGO), 17 Dec
 
 - SEEN as the care manager: every portal page opens; the admin-only ones (account closures, billing, bulk import,

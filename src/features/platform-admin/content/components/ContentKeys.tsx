@@ -76,7 +76,7 @@ function Row({ type, r }: { type: string; r: ContentKeyRow }) {
   return (
     <Link
       href={`/platform/content/${type}/${encodeURIComponent(r.key)}`}
-      className="mc-row"
+      className="mc-row mc-row-link"
       aria-label={r.label}
     >
       {body}

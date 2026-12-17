@@ -66,10 +66,14 @@ export function VisitsPanel({
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
+              flexWrap: "wrap",
               gap: 12,
             }}
           >
-            <p className="mc-hint" style={{ margin: 0 }}>
+            <p
+              className="mc-hint"
+              style={{ margin: 0, fontSize: 13, flex: "1 1 260px" }}
+            >
               Face-to-face antenatal contacts. The vitals taken at a visit
               become one reading and are scored like any other.
             </p>
@@ -136,7 +140,7 @@ export function VisitsPanel({
             />
           ) : (
             <>
-              <div className="mc-rows">
+              <div className="mc-rows -my-2 [&>.mc-row]:px-0!">
                 {visits.data.results.map((v) => (
                   <VisitRow
                     key={v.id}

@@ -59,12 +59,16 @@ export function SecurityOverview() {
 
   return (
     <>
-      <h1 className="mc-h1">Security</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        What the sign-in log shows for the last 30 days. Accounts appear by
-        name, role and organisation, never an email address, and a network only
-        as a prefix.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">Security</h1>
+          <p className="mc-sub">
+            What the sign-in log shows for the last 30 days. Accounts appear by
+            name, role and organisation, never an email address, and a network
+            only as a prefix.
+          </p>
+        </div>
+      </div>
       <SecurityTabs />
 
       {isPending ? (

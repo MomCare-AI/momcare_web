@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CalendarClock, Plus } from "lucide-react";
 
 import { Pager } from "@/features/platform-admin/components/Pager";
 import { addDays, formatClock, formatZoned, todayIn } from "@/shared/lib/zoned";
@@ -53,7 +54,7 @@ export function SlotsPanel({
 
   return (
     <>
-      <div className="mc-grid-even" style={{ marginBottom: 12 }}>
+      <div className="mc-grid-even">
         <div>
           <label className="mc-label" htmlFor="slots-from">
             From
@@ -108,14 +109,7 @@ export function SlotsPanel({
           </div>
         )}
       </div>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 12,
-        }}
-      >
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <label className="mc-check">
           <input
             type="checkbox"
@@ -133,24 +127,25 @@ export function SlotsPanel({
             className="mc-btn"
             onClick={() => setEditing("new")}
           >
+            <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
             Add availability
           </button>
         )}
       </div>
       {error && (
-        <div
-          className="mc-alert mc-alert-error"
-          role="alert"
-          style={{ marginBottom: 12 }}
-        >
+        <div className="mc-alert mc-alert-error" role="alert">
           {error}
         </div>
       )}
 
       <Card>
-        <CardBody>
-          {isPending && <RowSkeleton count={4} />}
-          {isError && (
+        {isPending && (
+          <CardBody>
+            <RowSkeleton count={4} />
+          </CardBody>
+        )}
+        {isError && (
+          <CardBody>
             <div className="mc-alert mc-alert-error" role="alert">
               {isFeatureOff(loadError)
                 ? FEATURE_OFF_TEXT
@@ -158,9 +153,12 @@ export function SlotsPanel({
                   ? loadError.message
                   : "Could not load the slots."}
             </div>
-          )}
-          {data && data.results.length === 0 && (
+          </CardBody>
+        )}
+        {data && data.results.length === 0 && (
+          <CardBody>
             <EmptyState
+              icon={<CalendarClock size={20} strokeWidth={1.9} aria-hidden />}
               title="No slots in this range"
               text={
                 canWrite
@@ -168,67 +166,69 @@ export function SlotsPanel({
                   : "Nobody has added availability here yet."
               }
             />
-          )}
-          <div className="mc-rows">
-            {data?.results.map((s) => {
-              const tz = zoneFor(locations, s.location_id, hospitalZone);
-              return (
-                <div key={s.id} className="mc-row">
-                  <div className="mc-row-main">
-                    <div className="mc-row-title">
-                      {formatZoned(s.starts_at, tz)} –{" "}
-                      {formatClock(s.ends_at, tz)}
-                    </div>
-                    <div className="mc-row-meta">
-                      {[
-                        s.staff_name,
-                        s.location_name,
-                        s.appointment_type
-                          ? s.appointment_type_display
-                          : "Any kind",
-                        s.mode === "video" ? "Video call" : "In person",
-                        s.notes || null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </div>
+          </CardBody>
+        )}
+        <div className="mc-rows">
+          {data?.results.map((s) => {
+            const tz = zoneFor(locations, s.location_id, hospitalZone);
+            return (
+              <div key={s.id} className="mc-row">
+                <div className="mc-row-main">
+                  <div className="mc-row-title tabular-nums">
+                    {formatZoned(s.starts_at, tz)} –{" "}
+                    {formatClock(s.ends_at, tz)}
                   </div>
-                  <span
-                    className={`mc-badge ${s.is_booked ? "mc-badge-info" : "mc-badge-stable"}`}
-                  >
-                    {s.is_booked ? "Booked" : "Free"}
-                  </span>
-                  {canWrite && !s.is_booked && (
-                    <div style={{ display: "flex", gap: 6 }}>
-                      <button
-                        type="button"
-                        className="mc-btn-ghost mc-btn-sm"
-                        onClick={() => setEditing(s)}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="mc-btn-ghost mc-btn-sm"
-                        onClick={() => setWithdrawing(s)}
-                      >
-                        Withdraw
-                      </button>
-                    </div>
-                  )}
+                  <div className="mc-row-meta">
+                    {[
+                      s.staff_name,
+                      s.location_name,
+                      s.appointment_type
+                        ? s.appointment_type_display
+                        : "Any kind",
+                      s.mode === "video" ? "Video call" : "In person",
+                      s.notes || null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </div>
                 </div>
-              );
-            })}
-          </div>
-          {data && (
+                <span
+                  className={`mc-badge ${s.is_booked ? "mc-badge-info" : "mc-badge-stable"}`}
+                >
+                  {s.is_booked ? "Booked" : "Free"}
+                </span>
+                {canWrite && !s.is_booked && (
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      className="mc-btn-ghost mc-btn-sm"
+                      onClick={() => setEditing(s)}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className="mc-btn-ghost mc-btn-sm"
+                      onClick={() => setWithdrawing(s)}
+                    >
+                      Withdraw
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        {data && data.total_pages > 1 && (
+          <div className="border-t border-[var(--c-border-soft)] px-5 pb-3.5">
             <Pager
               page={page}
               totalPages={data.total_pages}
               count={data.count}
               onPage={setPage}
             />
-          )}
-        </CardBody>
+          </div>
+        )}
       </Card>
 
       {editing && (

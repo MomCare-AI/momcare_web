@@ -59,6 +59,8 @@ export function MonitoringTimeChart({ data, height = 240 }: Props) {
           stroke={AXIS_COLOUR}
           tick={{ fontSize: 11 }}
           tickLine={false}
+          axisLine={{ stroke: GRID_COLOUR }}
+          minTickGap={16}
         />
         <YAxis
           stroke={AXIS_COLOUR}
@@ -69,10 +71,13 @@ export function MonitoringTimeChart({ data, height = 240 }: Props) {
         />
         <Tooltip
           formatter={(value) => [`${value} min`, "Monitoring time"]}
+          cursor={{ stroke: GRID_COLOUR, strokeWidth: 1 }}
           contentStyle={{
             borderRadius: 9,
             border: "1px solid var(--c-border)",
+            boxShadow: "var(--shadow-pop)",
             fontSize: 12.5,
+            fontVariantNumeric: "tabular-nums",
           }}
         />
         <Area
@@ -81,6 +86,7 @@ export function MonitoringTimeChart({ data, height = 240 }: Props) {
           stroke={LINE_COLOUR}
           strokeWidth={2}
           fill="url(#mtdFill)"
+          activeDot={{ r: 4, strokeWidth: 2, stroke: "#fff" }}
           isAnimationActive={false}
         />
       </AreaChart>

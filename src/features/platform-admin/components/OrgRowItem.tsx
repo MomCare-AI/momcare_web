@@ -24,7 +24,7 @@ export const OrgRowItem = memo(function OrgRowItem({
   return (
     <Link
       href={`/platform/applications/${row.type}/${row.id}`}
-      className="mc-row"
+      className="mc-row mc-row-link"
       style={{ textDecoration: "none", color: "inherit" }}
       onMouseEnter={warm}
       onFocus={warm}

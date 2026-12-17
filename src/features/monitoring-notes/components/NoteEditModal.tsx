@@ -223,15 +223,13 @@ export function NoteEditModal({ patientId, note, open, onClose }: Props) {
         )}
 
         <div
+          className="mc-modal-actions"
           style={{
-            background: "var(--c-teal-wash)",
+            background: "var(--c-ground)",
             margin: "20px -20px -20px",
             padding: "14px 20px",
             borderTop: "1px solid var(--c-border-soft)",
-            display: "flex",
             alignItems: "center",
-            justifyContent: "flex-end",
-            gap: 10,
           }}
         >
           <button

@@ -125,14 +125,7 @@ function RecordModal({
           ))}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Cancel
         </button>
@@ -192,55 +185,62 @@ function History({
           </select>
         </div>
       </CardHeader>
-      <CardBody>
-        {q.isPending ? (
-          <RowSkeleton count={3} />
-        ) : q.isError ? (
+      {q.isPending ? (
+        <div className="mc-rows">
+          <RowSkeleton count={3} variant="plain" />
+        </div>
+      ) : q.isError ? (
+        <CardBody>
           <p className="mc-alert mc-alert-error" role="alert">
             {q.error instanceof Error
               ? q.error.message
               : "Could not load the history."}
           </p>
-        ) : q.data.results.length === 0 ? (
+        </CardBody>
+      ) : q.data.results.length === 0 ? (
+        <CardBody>
           <EmptyState
             title="No answers yet"
             text="Nothing has been recorded for this consent."
           />
-        ) : (
-          <>
-            <div className="mc-rows">
-              {q.data.results.map((h) => (
-                <article
-                  key={h.id}
-                  className="mc-row"
-                  aria-label={`${purposeLabel(h.purpose, labels)} on ${formatZoned(h.created_at, zone)}`}
-                >
-                  <div className="mc-main">
-                    <div className="mc-title">
-                      {purposeLabel(h.purpose, labels)}
-                    </div>
-                    <div className="mc-meta">
-                      {historyChangeText(h.status, h.previous_status)}
-                    </div>
-                    <div className="mc-meta">
-                      {recordedText(h.recorded_via, h.recorded_by)} ·{" "}
-                      {formatZoned(h.created_at, zone)} · wording{" "}
-                      {h.text_version}
-                    </div>
-                    {h.note && <div className="mc-hint">{h.note}</div>}
+        </CardBody>
+      ) : (
+        <>
+          <div className="mc-rows">
+            {q.data.results.map((h) => (
+              <article
+                key={h.id}
+                className="mc-row"
+                aria-label={`${purposeLabel(h.purpose, labels)} on ${formatZoned(h.created_at, zone)}`}
+              >
+                <div className="mc-main">
+                  <div className="mc-title">
+                    {purposeLabel(h.purpose, labels)}
                   </div>
-                </article>
-              ))}
+                  <div className="mc-meta">
+                    {historyChangeText(h.status, h.previous_status)}
+                  </div>
+                  <div className="mc-meta">
+                    {recordedText(h.recorded_via, h.recorded_by)} ·{" "}
+                    {formatZoned(h.created_at, zone)} · wording {h.text_version}
+                  </div>
+                  {h.note && <div className="mc-hint">{h.note}</div>}
+                </div>
+              </article>
+            ))}
+          </div>
+          {q.data.total_pages > 1 && (
+            <div style={{ padding: "0 20px 16px" }}>
+              <Pager
+                page={page}
+                totalPages={q.data.total_pages}
+                count={q.data.count}
+                onPage={setPage}
+              />
             </div>
-            <Pager
-              page={page}
-              totalPages={q.data.total_pages}
-              count={q.data.count}
-              onPage={setPage}
-            />
-          </>
-        )}
-      </CardBody>
+          )}
+        </>
+      )}
     </Card>
   );
 }
@@ -283,65 +283,67 @@ export function ConsentsPanel({
             </p>
           </div>
         </CardHeader>
-        <CardBody>
-          {q.isPending ? (
-            <RowSkeleton count={5} />
-          ) : q.isError ? (
+        {q.isPending ? (
+          <div className="mc-rows">
+            <RowSkeleton count={5} variant="plain" />
+          </div>
+        ) : q.isError ? (
+          <CardBody>
             <p className="mc-alert mc-alert-error" role="alert">
               {q.error instanceof Error
                 ? q.error.message
                 : "Could not load her consents."}
             </p>
-          ) : (
-            <div className="mc-rows">
-              {q.data.results.map((c) => (
-                <article
-                  key={c.purpose}
-                  className="mc-row"
-                  aria-label={c.label}
-                  style={{ alignItems: "flex-start" }}
-                >
-                  <div className="mc-main">
-                    <div className="mc-title">
-                      {c.label}{" "}
-                      <span className={`mc-badge ${STATUS_BADGE[c.status]}`}>
-                        {STATUS_LABEL[c.status]}
-                      </span>
-                    </div>
-                    <div className="mc-meta">{helpFor(c.purpose)}</div>
-                    {c.status !== "not_recorded" && (
-                      <div className="mc-meta">
-                        {recordedText(c.recorded_via, c.recorded_by)}
-                        {c.changed_at
-                          ? ` · ${formatZoned(c.changed_at, zone)}`
-                          : ""}
-                      </div>
-                    )}
-                    {c.status === "granted" &&
-                      c.text_version &&
-                      c.text_version !== c.current_text_version && (
-                        <div className="mc-hint">
-                          She agreed to wording {c.text_version}; the current
-                          wording is {c.current_text_version}.
-                        </div>
-                      )}
+          </CardBody>
+        ) : (
+          <div className="mc-rows">
+            {q.data.results.map((c) => (
+              <article
+                key={c.purpose}
+                className="mc-row"
+                aria-label={c.label}
+                style={{ alignItems: "flex-start" }}
+              >
+                <div className="mc-main">
+                  <div className="mc-title">
+                    {c.label}{" "}
+                    <span className={`mc-badge ${STATUS_BADGE[c.status]}`}>
+                      {STATUS_LABEL[c.status]}
+                    </span>
                   </div>
-                  {canRecord && (
-                    <div className="mc-actions">
-                      <button
-                        type="button"
-                        className="mc-btn-ghost mc-btn-sm"
-                        onClick={() => setRecording(c)}
-                      >
-                        Record her answer
-                      </button>
+                  <div className="mc-meta">{helpFor(c.purpose)}</div>
+                  {c.status !== "not_recorded" && (
+                    <div className="mc-meta">
+                      {recordedText(c.recorded_via, c.recorded_by)}
+                      {c.changed_at
+                        ? ` · ${formatZoned(c.changed_at, zone)}`
+                        : ""}
                     </div>
                   )}
-                </article>
-              ))}
-            </div>
-          )}
-        </CardBody>
+                  {c.status === "granted" &&
+                    c.text_version &&
+                    c.text_version !== c.current_text_version && (
+                      <div className="mc-hint">
+                        She agreed to wording {c.text_version}; the current
+                        wording is {c.current_text_version}.
+                      </div>
+                    )}
+                </div>
+                {canRecord && (
+                  <div className="mc-actions">
+                    <button
+                      type="button"
+                      className="mc-btn-ghost mc-btn-sm"
+                      onClick={() => setRecording(c)}
+                    >
+                      Record her answer
+                    </button>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
       </Card>
       {q.data && (
         <History patientId={patientId} zone={zone} labels={q.data.results} />

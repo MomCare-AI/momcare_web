@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { AlertCircle, Clock, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
 import { usePortal } from "@/app/(portal)/dashboard/portal";
@@ -89,13 +89,7 @@ export function MonitoringNotesPanel({
               size={14}
               strokeWidth={2}
               aria-hidden
-              style={{
-                position: "absolute",
-                left: 10,
-                top: "50%",
-                transform: "translateY(-50%)",
-                opacity: 0.5,
-              }}
+              className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[var(--c-faint)]"
             />
             <input
               maxLength={100}
@@ -243,6 +237,9 @@ function SearchResultRow({
   const [showEdit, setShowEdit] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
 
+  // Cards ease in, unless the reader has asked for less motion.
+  const reduceMotion = useReducedMotion();
+
   return (
     <motion.div
       className="mc-card"
@@ -251,7 +248,7 @@ function SearchResultRow({
         marginBottom: 10,
         border: "1px solid var(--c-border-soft)",
       }}
-      initial={{ opacity: 0, y: 6 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
     >
       <div
@@ -415,6 +412,9 @@ function TimelineRow({
   const owner = note ?? session;
   const rowCanEdit = Boolean(owner && canEdit(owner.added_by));
 
+  // Cards ease in, unless the reader has asked for less motion.
+  const reduceMotion = useReducedMotion();
+
   return (
     <motion.div
       className="mc-card"
@@ -423,7 +423,7 @@ function TimelineRow({
         marginBottom: 10,
         border: "1px solid var(--c-border-soft)",
       }}
-      initial={{ opacity: 0, y: 6 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
     >
       <div

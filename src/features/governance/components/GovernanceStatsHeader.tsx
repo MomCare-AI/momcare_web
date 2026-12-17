@@ -25,7 +25,7 @@ export function GovernanceStatsHeader() {
   const [editOpen, setEditOpen] = useState(false);
 
   return (
-    <Card style={{ marginBottom: 18 }}>
+    <Card style={{ marginBottom: 16 }}>
       <div className="mc-card-head" style={{ alignItems: "center" }}>
         <span className="mc-empty-icon" style={{ flexShrink: 0 }}>
           <Building2 size={17} strokeWidth={1.9} aria-hidden />
@@ -94,7 +94,10 @@ function StatDivider() {
 function InlineStat({ value, label }: { value: number; label: string }) {
   return (
     <div style={{ textAlign: "center", lineHeight: 1.2 }}>
-      <div className="mc-kpi-value" style={{ fontSize: 18 }}>
+      <div
+        className="mc-kpi-value"
+        style={{ fontSize: 18, fontVariantNumeric: "tabular-nums" }}
+      >
         {value}
       </div>
       <div className="mc-kpi-label" style={{ fontSize: 10.5 }}>

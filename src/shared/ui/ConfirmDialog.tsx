@@ -25,13 +25,8 @@ export function ConfirmDialog({
 }) {
   return (
     <Modal open={open} onClose={onClose} title={title}>
-      <p style={{ margin: "0 0 18px", fontSize: 14, lineHeight: 1.5 }}>
-        {message}
-      </p>
-      <div
-        style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}
-        role="group"
-      >
+      <p className="mc-modal-text">{message}</p>
+      <div className="mc-modal-actions" role="group">
         <button
           type="button"
           className="mc-btn-ghost"

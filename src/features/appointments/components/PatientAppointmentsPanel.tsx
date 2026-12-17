@@ -1,5 +1,6 @@
 "use client";
 
+import { CalendarPlus } from "lucide-react";
 import { useState } from "react";
 
 import { useLocations } from "@/features/locations/hooks/useLocations";
@@ -39,13 +40,7 @@ export function PatientAppointmentsPanel({
     <>
       <Card>
         <CardBody>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="mc-hint" style={{ margin: 0 }}>
               Every appointment she has had or has booked at this hospital.
             </p>
@@ -55,13 +50,14 @@ export function PatientAppointmentsPanel({
                 className="mc-btn"
                 onClick={() => setBooking(true)}
               >
+                <CalendarPlus size={15} strokeWidth={2.1} aria-hidden="true" />
                 Book an appointment
               </button>
             )}
           </div>
         </CardBody>
       </Card>
-      <div style={{ marginTop: 12 }}>
+      <div className="mt-3">
         <AppointmentList
           query={query}
           zone={{ hospitalZone, locations: locations.data?.results }}

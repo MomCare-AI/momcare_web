@@ -83,13 +83,17 @@ export default function AccountClosuresPage() {
 
   return (
     <>
-      <h1 className="mc-h1">Account closures</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        Women who registered in the app but were never enrolled at a hospital
-        and asked to close their account. A hospital decides for its own
-        patients; those are not listed here. Completing a request removes the
-        sign-in and keeps any medical record unchanged.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">Account closures</h1>
+          <p className="mc-sub">
+            Women who registered in the app but were never enrolled at a
+            hospital and asked to close their account. A hospital decides for
+            its own patients; those are not listed here. Completing a request
+            removes the sign-in and keeps any medical record unchanged.
+          </p>
+        </div>
+      </div>
       <DecisionNotice message={notice} onClose={clear} />
 
       <div

@@ -66,7 +66,9 @@ export function TicketModal({
                 aria-label={`${m.from_platform ? "MomCare team" : m.author_name} on ${formatZoned(m.created_at, zone)}`}
                 className="mc-card"
                 style={{
-                  padding: 12,
+                  padding: "12px 14px",
+                  // A message inside the dialog: a hairline, no card shadow.
+                  boxShadow: "none",
                   background: m.from_platform
                     ? "var(--c-teal-wash, #eef7f6)"
                     : undefined,
@@ -88,6 +90,9 @@ export function TicketModal({
                 <p
                   style={{
                     margin: "6px 0 0",
+                    fontSize: 14,
+                    lineHeight: 1.55,
+                    color: "var(--c-ink)",
                     whiteSpace: "pre-wrap",
                     fontStyle: m.redacted ? "italic" : undefined,
                   }}
@@ -128,10 +133,10 @@ export function TicketModal({
                     : "Could not send the message."}
                 </div>
               )}
-              <div style={{ marginTop: 10 }}>
+              <div className="mc-modal-actions" style={{ marginTop: 12 }}>
                 <button
                   type="button"
-                  className="mc-btn-dark"
+                  className="mc-btn"
                   disabled={reply.isPending}
                   onClick={send}
                 >

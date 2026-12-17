@@ -116,7 +116,12 @@ export function StaffCredentialsPanel({
 
   if (editing) {
     return (
-      <form onSubmit={submit} className="mc-card" style={{ padding: 16 }}>
+      <form
+        onSubmit={submit}
+        className="mc-card"
+        // Sits inside another card: a hairline, no second shadow.
+        style={{ padding: 16, boxShadow: "none" }}
+      >
         <div className="mc-formgrid">
           <div>
             <label className="mc-label" htmlFor={`qual-${member.id}`}>
@@ -253,14 +258,7 @@ export function StaffCredentialsPanel({
           </p>
         )}
 
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "flex-end",
-            gap: 8,
-            marginTop: 14,
-          }}
-        >
+        <div className="mc-modal-actions" style={{ marginTop: 16 }}>
           <button
             type="button"
             className="mc-btn-ghost mc-btn-sm"
@@ -289,6 +287,7 @@ export function StaffCredentialsPanel({
         display: "flex",
         gap: 16,
         alignItems: "flex-start",
+        boxShadow: "none",
       }}
     >
       {member.photo ? (

@@ -79,16 +79,16 @@ export default function NgoNotificationsPage() {
         {feed.data?.results.map((n) => (
           <li
             key={n.id}
-            className={`flex items-start justify-between gap-4 px-4 py-3 ${
+            className={`flex items-start justify-between gap-4 px-4 py-3.5 ${
               n.is_read ? "" : "bg-teal-50/40"
             }`}
           >
-            <div>
-              <div className="flex items-center gap-2">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <Pill tone={n.is_read ? "slate" : "teal"}>
                   {n.notification_type_display}
                 </Pill>
-                <span className="text-xs text-slate-400">
+                <span className="text-xs tabular-nums text-slate-400">
                   {new Date(n.created_at).toLocaleString()}
                 </span>
               </div>

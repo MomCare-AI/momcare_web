@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Activity } from "lucide-react";
 
 import {
   canonicalLevel,
@@ -12,6 +13,7 @@ import { formatDateTime } from "@/shared/lib/formatDateTime";
 import { formatDay } from "@/shared/lib/zoned";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { PageHeader } from "@/shared/ui/PageHeader";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
 import { useSnapshotReadings, useTransferredOne } from "../hooks";
@@ -72,58 +74,65 @@ function Readings({ id }: { id: string }) {
           after the transfer is here.
         </p>
       </CardHeader>
-      <CardBody>
-        {isPending ? (
+      {isPending ? (
+        <CardBody>
           <RowSkeleton count={3} variant="plain" />
-        ) : isError ? (
+        </CardBody>
+      ) : isError ? (
+        <CardBody>
           <EmptyState
             title="Could not load the readings"
             text={
               error instanceof Error ? error.message : "Try again in a moment."
             }
           />
-        ) : data.results.length === 0 ? (
+        </CardBody>
+      ) : data.results.length === 0 ? (
+        <CardBody>
           <EmptyState
+            icon={<Activity size={20} strokeWidth={1.9} aria-hidden />}
             title="No readings"
             text="She had no readings when she was transferred."
           />
-        ) : (
-          <div className="mc-rows">
-            {data.results.map((r) => (
-              <div key={r.id} className="mc-row">
-                <div className="mc-row-main">
-                  <div className="mc-row-title">
-                    {formatDateTime(r.data.recorded_at ?? r.occurred_at)}
-                  </div>
-                  <div className="mc-row-meta">{line(r) || "No values"}</div>
+        </CardBody>
+      ) : (
+        <div className="mc-rows">
+          {data.results.map((r) => (
+            <div key={r.id} className="mc-row">
+              <div className="mc-row-main">
+                <div className="mc-row-title tabular-nums">
+                  {formatDateTime(r.data.recorded_at ?? r.occurred_at)}
                 </div>
-                {r.data.risk ? (
-                  // The copy keeps the stored level, lowercase ("high"); the
-                  // badge compared it with "High" and showed every reading
-                  // green (local e2e audit, 17 Dec).
-                  <span
-                    className={riskBadgeClass(
-                      canonicalLevel(r.data.risk.final_risk_level)
-                    )}
-                  >
-                    {riskLabel(canonicalLevel(r.data.risk.final_risk_level))}
-                  </span>
-                ) : (
-                  <span className="mc-badge mc-badge-neutral">Not scored</span>
-                )}
+                <div className="mc-row-meta">{line(r) || "No values"}</div>
               </div>
-            ))}
-          </div>
-        )}
-        {data && (
+              {r.data.risk ? (
+                // The copy keeps the stored level, lowercase ("high"); the
+                // badge compared it with "High" and showed every reading
+                // green (local e2e audit, 17 Dec).
+                <span
+                  className={riskBadgeClass(
+                    canonicalLevel(r.data.risk.final_risk_level)
+                  )}
+                >
+                  {riskLabel(canonicalLevel(r.data.risk.final_risk_level))}
+                </span>
+              ) : (
+                <span className="mc-badge mc-badge-neutral">Not scored</span>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {data && data.total_pages > 1 && (
+        <div className="border-t border-[var(--c-border-soft)] px-5 pb-3.5">
           <Pager
             page={page}
             totalPages={data.total_pages}
             count={data.count}
             onPage={setPage}
           />
-        )}
-      </CardBody>
+        </div>
+      )}
     </Card>
   );
 }
@@ -151,20 +160,22 @@ export function TransferredPatientView({ id }: { id: string }) {
     r.transfer?.reason;
   return (
     <>
-      <div className="mc-head">
-        <div>
-          <h1 className="mc-h1">{data.patient_name}</h1>
-          <p className="mc-sub">
+      <PageHeader
+        title={data.patient_name}
+        description={
+          <>
             Moved to {data.transferred_to_name} on{" "}
             {formatDateTime(data.transferred_at)}. This is a read-only copy of
             what this hospital held up to then: nothing after it, and nothing
             here can be changed.
-          </p>
-        </div>
-        <span className="mc-badge mc-badge-neutral">
-          Transferred out · read-only
-        </span>
-      </div>
+          </>
+        }
+        actions={
+          <span className="mc-badge mc-badge-neutral">
+            Transferred out · read-only
+          </span>
+        }
+      />
 
       {p && (
         <Card>
@@ -195,56 +206,54 @@ export function TransferredPatientView({ id }: { id: string }) {
       )}
 
       {(r.pregnancies ?? []).length > 0 && (
-        <div style={{ marginTop: 12 }}>
+        <div className="mt-4">
           <Card>
             <CardHeader>
               <h2 className="mc-card-title">Pregnancies</h2>
             </CardHeader>
-            <CardBody>
-              <div className="mc-rows">
-                {(r.pregnancies ?? []).map((g) => (
-                  <div key={g.id} className="mc-row">
-                    <div className="mc-row-main">
-                      <div className="mc-row-title">
-                        {g.status}
-                        {g.edd ? ` · due ${formatDay(g.edd)}` : ""}
-                      </div>
-                      <div className="mc-row-meta">
-                        {[
-                          g.gravida != null ? `Gravida ${g.gravida}` : null,
-                          g.para != null ? `Para ${g.para}` : null,
-                          g.care_team
-                            ? `Care team then: ${
-                                [
-                                  g.care_team.provider,
-                                  g.care_team.nurse,
-                                  g.care_team.care_manager,
-                                ]
-                                  .filter(Boolean)
-                                  .join(", ") || "none assigned"
-                              }`
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </div>
+            <div className="mc-rows">
+              {(r.pregnancies ?? []).map((g) => (
+                <div key={g.id} className="mc-row">
+                  <div className="mc-row-main">
+                    <div className="mc-row-title">
+                      {g.status}
+                      {g.edd ? ` · due ${formatDay(g.edd)}` : ""}
+                    </div>
+                    <div className="mc-row-meta">
+                      {[
+                        g.gravida != null ? `Gravida ${g.gravida}` : null,
+                        g.para != null ? `Para ${g.para}` : null,
+                        g.care_team
+                          ? `Care team then: ${
+                              [
+                                g.care_team.provider,
+                                g.care_team.nurse,
+                                g.care_team.care_manager,
+                              ]
+                                .filter(Boolean)
+                                .join(", ") || "none assigned"
+                            }`
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </div>
                   </div>
-                ))}
-              </div>
-            </CardBody>
+                </div>
+              ))}
+            </div>
           </Card>
         </div>
       )}
 
       {r.risk_summary && (
-        <div style={{ marginTop: 12 }}>
+        <div className="mt-4">
           <Card>
             <CardHeader>
               <h2 className="mc-card-title">Risk results</h2>
             </CardHeader>
             <CardBody>
-              <p style={{ margin: 0, fontSize: 14 }}>
+              <p className="text-[14px] leading-relaxed text-[var(--c-ink)]">
                 {r.risk_summary.assessment_count} assessments:{" "}
                 {r.risk_summary.by_final_level.low} low,{" "}
                 {r.risk_summary.by_final_level.medium} medium,{" "}
@@ -258,36 +267,34 @@ export function TransferredPatientView({ id }: { id: string }) {
         </div>
       )}
 
-      <div style={{ marginTop: 12 }}>
+      <div className="mt-4">
         <Card>
           <CardHeader>
             <h2 className="mc-card-title">What the copy holds</h2>
           </CardHeader>
-          <CardBody>
-            <div className="mc-rows">
-              {SECTIONS.map((s) => ({ ...s, n: count(r, s.key) }))
-                .filter((s) => s.n !== null)
-                .map((s) => (
-                  <div key={s.key} className="mc-row">
-                    <div className="mc-row-main">
-                      <div className="mc-row-title">{s.label}</div>
-                    </div>
-                    <span className="mc-badge mc-badge-neutral">{s.n}</span>
+          <div className="mc-rows">
+            {SECTIONS.map((s) => ({ ...s, n: count(r, s.key) }))
+              .filter((s) => s.n !== null)
+              .map((s) => (
+                <div key={s.key} className="mc-row">
+                  <div className="mc-row-main">
+                    <div className="mc-row-title">{s.label}</div>
                   </div>
-                ))}
-            </div>
-          </CardBody>
+                  <span className="mc-badge mc-badge-neutral">{s.n}</span>
+                </div>
+              ))}
+          </div>
         </Card>
       </div>
 
       {r.transfer && (
-        <div style={{ marginTop: 12 }}>
+        <div className="mt-4">
           <Card>
             <CardHeader>
               <h2 className="mc-card-title">The transfer</h2>
             </CardHeader>
             <CardBody>
-              <p style={{ margin: 0, fontSize: 14 }}>
+              <p className="text-[14px] leading-relaxed text-[var(--c-ink)]">
                 To {r.transfer.to_hospital}: {reason}. Asked by{" "}
                 {r.transfer.requested_by} on{" "}
                 {formatDateTime(r.transfer.requested_at)}.
@@ -302,7 +309,7 @@ export function TransferredPatientView({ id }: { id: string }) {
         </div>
       )}
 
-      <div style={{ marginTop: 12 }}>
+      <div className="mt-4">
         <Readings id={id} />
       </div>
     </>

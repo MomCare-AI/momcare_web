@@ -31,19 +31,10 @@ export default function PlatformAISummaryTemplatesPage() {
 
   return (
     <>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          marginBottom: 20,
-          gap: 16,
-          flexWrap: "wrap",
-        }}
-      >
-        <div>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
           <h1 className="mc-h1">AI Summary Templates</h1>
-          <p className="mc-sub" style={{ marginTop: 4 }}>
+          <p className="mc-sub">
             The plain-language guidance that shapes every patient&rsquo;s AI
             Summary, platform-wide. Exactly one template is active at a time —
             writing a new one replaces it immediately.

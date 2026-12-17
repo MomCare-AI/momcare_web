@@ -1,6 +1,6 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { Download, Printer, RefreshCw } from "lucide-react";
 import { useState } from "react";
 
 import { refusalMessages } from "@/core/api/request";
@@ -32,10 +32,11 @@ function PrintoutRow({
     <article
       className="mc-row"
       aria-label={`${KIND_LABEL[p.kind]} asked ${formatZoned(p.created_at, zone)}`}
+      style={{ alignItems: "flex-start" }}
     >
       <div className="mc-main">
         <div className="mc-title">{KIND_LABEL[p.kind]}</div>
-        <div className="mc-meta">
+        <div className="mc-meta tabular-nums">
           Asked {formatZoned(p.created_at, zone)}
           {p.status === "ready" && p.expires_at
             ? ` · the file stays until ${formatZoned(p.expires_at, zone)}`
@@ -48,7 +49,11 @@ function PrintoutRow({
           </div>
         )}
         {p.status === "failed" && (
-          <div className="mc-meta" role="alert">
+          <div
+            className="mc-meta"
+            role="alert"
+            style={{ color: "var(--c-critical-text)" }}
+          >
             {p.error || "The file could not be built."}
           </div>
         )}
@@ -58,11 +63,14 @@ function PrintoutRow({
           </div>
         )}
       </div>
-      <span className={`mc-badge ${STATUS_BADGE[p.status]}`}>
+      <span
+        className={`mc-badge ${STATUS_BADGE[p.status]}`}
+        style={{ flex: "none" }}
+      >
         {STATUS_LABEL[p.status]}
       </span>
       {p.status === "ready" && p.download && (
-        <>
+        <div className="mc-row-actions">
           <a
             className="mc-btn-ghost mc-btn-sm"
             href={p.download.url}
@@ -77,9 +85,16 @@ function PrintoutRow({
             disabled={q.isFetching}
             onClick={() => void q.refetch()}
           >
+            <RefreshCw
+              size={14}
+              aria-hidden
+              className={
+                q.isFetching ? "animate-spin motion-reduce:animate-none" : ""
+              }
+            />
             New link
           </button>
-        </>
+        </div>
       )}
     </article>
   );
@@ -128,7 +143,7 @@ export function PrintoutsPanel({
           </div>
         </CardHeader>
         <CardBody>
-          <div className="mc-rows">
+          <div className="mc-rows -my-2 [&>.mc-row]:px-0!">
             {(Object.keys(KIND_LABEL) as PrintoutKind[]).map((kind) => (
               <article
                 key={kind}
@@ -141,10 +156,11 @@ export function PrintoutsPanel({
                 </div>
                 <button
                   type="button"
-                  className="mc-btn"
+                  className="mc-btn-ghost"
                   disabled={request.isPending}
                   onClick={() => ask(kind)}
                 >
+                  <Printer size={15} aria-hidden />
                   {request.isPending && request.variables === kind
                     ? "Asking…"
                     : `Make the ${KIND_LABEL[kind].toLowerCase()}`}
@@ -178,7 +194,7 @@ export function PrintoutsPanel({
             </div>
           </CardHeader>
           <CardBody>
-            <div className="mc-rows">
+            <div className="mc-rows -my-2 [&>.mc-row]:px-0!">
               {made.map((p) => (
                 <PrintoutRow key={p.id} initial={p} zone={zone} />
               ))}

@@ -2,12 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ArrowLeftRight, Archive } from "lucide-react";
 
 import { Pager } from "@/features/platform-admin/components/Pager";
 import { formatDateTime } from "@/shared/lib/formatDateTime";
 import { formatDay } from "@/shared/lib/zoned";
 import { Card, CardBody } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { PageHeader } from "@/shared/ui/PageHeader";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
 import { useTransferred, useTransfers } from "../hooks";
@@ -45,14 +47,16 @@ function TransferRow({
     `${t.patient_summary.first_name} ${t.patient_summary.last_name}`.trim();
   const incoming = t.direction === "incoming";
   return (
-    <div
-      className="mc-row"
-      style={{ alignItems: "flex-start", flexWrap: "wrap" }}
-    >
+    <div className="mc-row" style={{ alignItems: "flex-start" }}>
       <div className="mc-row-main">
         <div className="mc-row-title">
           {t.status === "completed" && incoming && t.patient_id ? (
-            <Link href={`/dashboard/patients/${t.patient_id}`}>{name}</Link>
+            <Link
+              href={`/dashboard/patients/${t.patient_id}`}
+              className="rounded-sm text-[var(--c-ink)] underline decoration-[var(--c-border-strong)] underline-offset-[3px] transition-colors duration-150 hover:text-[var(--c-teal)] hover:decoration-current"
+            >
+              {name}
+            </Link>
           ) : (
             name
           )}
@@ -101,7 +105,10 @@ function TransferRow({
             {!incoming && t.snapshot_id && (
               <>
                 {" · "}
-                <Link href={`/dashboard/transfers/history/${t.snapshot_id}`}>
+                <Link
+                  href={`/dashboard/transfers/history/${t.snapshot_id}`}
+                  className="font-medium text-[var(--c-teal)] underline-offset-[3px] hover:underline"
+                >
                   Your read-only copy
                 </Link>
               </>
@@ -112,15 +119,7 @@ function TransferRow({
       <span className={`mc-badge ${STATUS_BADGE[t.status]}`}>
         {t.status_display}
       </span>
-      <div
-        style={{
-          display: "flex",
-          gap: 6,
-          flexWrap: "wrap",
-          width: "100%",
-          justifyContent: "flex-end",
-        }}
-      >
+      <div className="flex w-full flex-wrap justify-end gap-1.5">
         {t.can_accept && (
           <button
             type="button"
@@ -194,10 +193,12 @@ function TransferList({ direction }: { direction: "incoming" | "outgoing" }) {
         </select>
       </div>
       <Card>
-        <CardBody>
-          {isPending ? (
+        {isPending ? (
+          <CardBody>
             <RowSkeleton count={3} variant="plain" />
-          ) : isError ? (
+          </CardBody>
+        ) : isError ? (
+          <CardBody>
             <EmptyState
               title="Could not load the transfers"
               text={
@@ -206,8 +207,11 @@ function TransferList({ direction }: { direction: "incoming" | "outgoing" }) {
                   : "Try again in a moment."
               }
             />
-          ) : data.results.length === 0 ? (
+          </CardBody>
+        ) : data.results.length === 0 ? (
+          <CardBody>
             <EmptyState
+              icon={<ArrowLeftRight size={20} strokeWidth={1.9} aria-hidden />}
               title={
                 direction === "incoming"
                   ? "Nobody is waiting to be accepted"
@@ -219,22 +223,24 @@ function TransferList({ direction }: { direction: "incoming" | "outgoing" }) {
                   : "Start a transfer from a patient's page."
               }
             />
-          ) : (
-            <div className="mc-rows">
-              {data.results.map((t) => (
-                <TransferRow key={t.id} t={t} onDialog={setDialog} />
-              ))}
-            </div>
-          )}
-          {data && (
+          </CardBody>
+        ) : (
+          <div className="mc-rows">
+            {data.results.map((t) => (
+              <TransferRow key={t.id} t={t} onDialog={setDialog} />
+            ))}
+          </div>
+        )}
+        {data && data.total_pages > 1 && (
+          <div className="border-t border-[var(--c-border-soft)] px-5 pb-3.5">
             <Pager
               page={page}
               totalPages={data.total_pages}
               count={data.count}
               onPage={setPage}
             />
-          )}
-        </CardBody>
+          </div>
+        )}
       </Card>
       {dialog?.kind === "accept" && (
         <AcceptModal t={dialog.t} onClose={() => setDialog(null)} />
@@ -274,10 +280,12 @@ function TransferredOut() {
         />
       </div>
       <Card>
-        <CardBody>
-          {isPending ? (
+        {isPending ? (
+          <CardBody>
             <RowSkeleton count={3} variant="plain" />
-          ) : isError ? (
+          </CardBody>
+        ) : isError ? (
+          <CardBody>
             <EmptyState
               title="Could not load the transferred patients"
               text={
@@ -286,52 +294,57 @@ function TransferredOut() {
                   : "Try again in a moment."
               }
             />
-          ) : data.results.length === 0 ? (
+          </CardBody>
+        ) : data.results.length === 0 ? (
+          <CardBody>
             <EmptyState
+              icon={<Archive size={20} strokeWidth={1.9} aria-hidden />}
               title="No patients transferred out"
               text="After a transfer completes, you keep a read-only copy of what you held, here."
             />
-          ) : (
-            <div className="mc-rows">
-              {data.results.map((p) => (
-                <Link
-                  key={p.id}
-                  href={`/dashboard/transfers/history/${p.id}`}
-                  className="mc-row"
-                  style={{ textDecoration: "none", color: "inherit" }}
-                >
-                  <div className="mc-row-main">
-                    <div className="mc-row-title">{p.patient_name}</div>
-                    <div className="mc-row-meta">
-                      {[
-                        p.date_of_birth
-                          ? `Born ${formatDay(p.date_of_birth)}`
-                          : null,
-                        p.mrn ? `Your MRN ${p.mrn}` : null,
-                        p.from_location_name,
-                        `moved to ${p.transferred_to_name} on ${formatDateTime(p.transferred_at)}`,
-                        `${p.reading_count} readings kept`,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </div>
+          </CardBody>
+        ) : (
+          <div className="mc-rows">
+            {data.results.map((p) => (
+              <Link
+                key={p.id}
+                href={`/dashboard/transfers/history/${p.id}`}
+                className="mc-row mc-row-link"
+                style={{ color: "inherit" }}
+              >
+                <div className="mc-row-main">
+                  <div className="mc-row-title">{p.patient_name}</div>
+                  <div className="mc-row-meta">
+                    {[
+                      p.date_of_birth
+                        ? `Born ${formatDay(p.date_of_birth)}`
+                        : null,
+                      p.mrn ? `Your MRN ${p.mrn}` : null,
+                      p.from_location_name,
+                      `moved to ${p.transferred_to_name} on ${formatDateTime(p.transferred_at)}`,
+                      `${p.reading_count} readings kept`,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
                   </div>
-                  <span className="mc-badge mc-badge-neutral">
-                    Transferred out
-                  </span>
-                </Link>
-              ))}
-            </div>
-          )}
-          {data && (
+                </div>
+                <span className="mc-badge mc-badge-neutral">
+                  Transferred out
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+        {data && data.total_pages > 1 && (
+          <div className="border-t border-[var(--c-border-soft)] px-5 pb-3.5">
             <Pager
               page={page}
               totalPages={data.total_pages}
               count={data.count}
               onPage={setPage}
             />
-          )}
-        </CardBody>
+          </div>
+        )}
       </Card>
     </>
   );
@@ -351,17 +364,10 @@ export function TransfersBoard({ canManage }: { canManage: boolean }) {
   ];
   return (
     <>
-      <div className="mc-head">
-        <div>
-          <h1 className="mc-h1">Transfers</h1>
-          <p className="mc-sub">
-            Move a mother to another hospital, or take one on. Until a hospital
-            accepts, it sees only her name, date of birth, a masked ID number
-            and city. Once it accepts, her record moves and you keep a read-only
-            copy.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Transfers"
+        description="Move a mother to another hospital, or take one on. Until a hospital accepts, it sees only her name, date of birth, a masked ID number and city. Once it accepts, her record moves and you keep a read-only copy."
+      />
       <nav
         className="mc-tabs"
         aria-label="Transfer views"

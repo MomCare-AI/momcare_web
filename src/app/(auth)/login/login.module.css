@@ -1,93 +1,99 @@
 /*
- * Sign-in — cosmetic pass only.
+ * Account-recovery screens (forgot / reset password, hospital and NGO).
  *
- * Restyled to a friendly, layered healthcare-app look (gradient panel +
- * overlapping white card) at the user's request, matching the brand blue
- * already established on the landing page. The form's behaviour, class
- * names, and every functional attribute are untouched — this file only
- * changes how things look.
+ * Visual pass only. These screens now share the sign-in page's look exactly:
+ * a 40% photo panel on the left, a plain white form column on the right,
+ * 12px-radius fields with a soft focus halo, and one solid primary button.
+ * Before, they used a separate pill-button / overlapping-card style that read
+ * like a different product next to the sign-in page. Class names and every
+ * functional attribute are unchanged.
+ *
+ * Text colours: labels and helper text use slate-500 (#64748b, 4.8:1 on
+ * white). The old label grey (#94a3b8) failed WCAG AA at 2.6:1.
  */
 
 .page {
   --ink: #0f172a;
   --slate: #64748b;
-  --pulse: #4361ee;
-  --pulse-dark: #324bc3;
+  --pulse: #2563eb;
+  --pulse-dark: #1d4ed8;
+  --pulse-halo: rgba(37, 99, 235, 0.16);
   --rule-light: #e2e8f0;
+  --rule-strong: #cbd5e1;
   --bone: #f8fafc;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   position: fixed;
   inset: 0;
   display: flex;
-  background: #f8fafc;
+  background: #fff;
   overflow: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* ── Left: the gradient panel — full height, no floating card ────────────── */
+/* ── Left: the photo panel (40%, like the sign-in page) ─────────────────── */
 
-/* The photo + logo + headline inside are plain Tailwind now, matching the
-   sign-in page's own look exactly (that page moved to Tailwind and a real
-   photo when it was restyled; this module used to hold its markup too, but
-   only these two pages still read from it — the gradient-and-canvas look
-   below was never brought along to match, which is what this class fixes).
-   This rule keeps only the structural half: sizing, clipping, and a plain
-   fallback color for the instant before the photo paints. */
+/* The photo, overlay, logo and headline inside are plain Tailwind. This rule
+   keeps the structural half: sizing, clipping, and a fallback colour for the
+   instant before the photo paints. */
 .field {
   position: relative;
-  flex: 1.15;
+  flex: 0 0 40%;
   height: 100%;
   overflow: hidden;
   background: #1e293b;
 }
 
-/* ── Right: the overlapping white card ──────────────────────────────────── */
+/* ── Right: the form column ─────────────────────────────────────────────── */
 
 .panel {
   position: relative;
-  z-index: 3;
   flex: 1;
   height: 100%;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 56px clamp(40px, 6vw, 96px);
+  padding: 48px clamp(32px, 6vw, 64px);
   background: #fff;
-  border-radius: 48px 0 0 48px;
-  margin-left: -48px;
-  box-shadow: -24px 0 60px rgba(15, 23, 42, 0.1);
   overflow-y: auto;
 }
 
 .form {
   width: 100%;
-  max-width: 400px;
+  max-width: 448px;
   margin: 0 auto;
 }
 
 .eyebrow {
   display: block;
-  margin-bottom: 10px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--pulse);
 }
 
 .heading {
   margin: 0 0 8px;
-  font-size: clamp(26px, 2.6vw, 32px);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
   color: var(--ink);
+  text-wrap: balance;
 }
 
 .sub {
-  margin: 0 0 32px;
-  font-size: 13.5px;
-  line-height: 1.55;
+  margin: 0 0 24px;
+  font-size: 14px;
+  line-height: 1.6;
   color: var(--slate);
+  text-wrap: pretty;
+}
+
+.sub + .sub {
+  margin-top: -12px;
 }
 
 .field2 {
@@ -97,37 +103,41 @@
 .label {
   display: block;
   margin-bottom: 8px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.025em;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: var(--slate);
 }
 
 .input {
   width: 100%;
-  padding: 13px 16px;
-  border: 1.5px solid var(--rule-light);
-  border-radius: 14px;
-  background: var(--bone);
+  padding: 12px 16px;
+  border: 1px solid var(--rule-light);
+  border-radius: 12px;
+  background: rgba(248, 250, 252, 0.5);
   font: inherit;
   font-size: 15px;
   color: var(--ink);
   outline: none;
   transition:
-    border-color 140ms ease,
-    box-shadow 140ms ease,
-    background 140ms ease;
+    border-color 150ms var(--ease),
+    box-shadow 150ms var(--ease),
+    background-color 150ms var(--ease);
 }
 
 .input::placeholder {
-  color: #b0bac6;
+  color: #94a3b8;
+}
+
+.input:hover:not(:focus) {
+  border-color: var(--rule-strong);
 }
 
 .input:focus {
   border-color: var(--pulse);
   background: #fff;
-  box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.12);
+  box-shadow: 0 0 0 3px var(--pulse-halo);
 }
 
 /* Chrome paints autofilled fields a pale yellow that fights the palette. */
@@ -140,85 +150,102 @@
 
 .button {
   width: 100%;
-  margin-top: 8px;
-  padding: 15px;
+  margin-top: 4px;
+  padding: 14px 16px;
   border: 0;
-  border-radius: 999px;
-  background: linear-gradient(135deg, var(--pulse), var(--pulse-dark));
+  border-radius: 12px;
+  background: var(--pulse);
   color: #fff;
-  font-size: 14.5px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 10px 24px rgba(67, 97, 238, 0.32);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.08),
+    0 1px 1px rgba(15, 23, 42, 0.04);
   transition:
-    transform 140ms ease,
-    box-shadow 140ms ease,
-    background 140ms ease;
+    background-color 150ms var(--ease),
+    box-shadow 150ms var(--ease),
+    transform 150ms var(--ease);
 }
 
 .button:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 14px 30px rgba(67, 97, 238, 0.4);
+  background: var(--pulse-dark);
+  box-shadow:
+    0 4px 12px rgba(15, 23, 42, 0.12),
+    0 1px 2px rgba(15, 23, 42, 0.06);
 }
 
 .button:active:not(:disabled) {
-  transform: translateY(0);
+  transform: translateY(1px);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
 .button:disabled {
   background: #cbd5e1;
+  color: #334155;
   box-shadow: none;
   cursor: progress;
 }
 
 .button:focus-visible,
-.link:focus-visible {
+.link:focus-visible,
+.labelLink:focus-visible {
   outline: 2px solid var(--pulse);
   outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.button:focus-visible {
+  border-radius: 12px;
 }
 
 /* Soft rounded banners instead of a hairline rule. */
 .error,
 .notice {
   margin: 0 0 20px;
-  padding: 11px 14px;
+  padding: 12px 16px;
   border-radius: 12px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
 .error {
   background: #fef2f2;
-  color: #b42318;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
 }
 
 .notice {
   background: #fffbeb;
-  color: #92660b;
+  border: 1px solid #fde68a;
+  color: #92400e;
 }
 
 .footer {
-  margin-top: 28px;
-  padding-top: 20px;
+  margin-top: 24px;
+  padding-top: 24px;
   border-top: 1px solid var(--rule-light);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--slate);
 }
 
 .link {
   color: var(--pulse);
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
+  text-underline-offset: 3px;
+  transition: color 150ms var(--ease);
 }
 
 .link:hover {
+  color: var(--pulse-dark);
   text-decoration: underline;
 }
 
 /* ── Narrow ─────────────────────────────────────────────────────────────── */
 
-@media (max-width: 900px) {
+@media (max-width: 767px) {
   .page {
     display: block;
     height: auto;
@@ -229,23 +256,29 @@
   .field {
     height: auto;
     min-height: 320px;
-    padding: 44px 0 40px;
+    padding: 32px 0;
   }
 
   .panel {
     height: auto;
-    margin-left: 0;
-    margin-top: -32px;
-    border-radius: 32px 32px 0 0;
-    padding: 40px 28px 48px;
-    box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.08);
+    min-height: 0;
+    padding: 40px 24px 48px;
+  }
+
+  .heading {
+    font-size: 26px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .input,
-  .button {
+  .button,
+  .link {
     transition: none;
+  }
+
+  .button:active:not(:disabled) {
+    transform: none;
   }
 }
 
@@ -260,20 +293,16 @@
 }
 
 .labelLink {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.02em;
   color: var(--pulse);
   text-decoration: none;
+  text-underline-offset: 3px;
 }
 
 .labelLink:hover {
+  color: var(--pulse-dark);
   text-decoration: underline;
-}
-
-.labelLink:focus-visible {
-  outline: 2px solid var(--pulse);
-  outline-offset: 3px;
 }
 
 /* NGO variant of the auth screens: same layout, teal accent instead of blue.
@@ -281,13 +310,5 @@
 .ngo {
   --pulse: #0d9488;
   --pulse-dark: #0f766e;
-}
-.ngo .input:focus {
-  box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.12);
-}
-.ngo .button {
-  box-shadow: 0 10px 24px rgba(13, 148, 136, 0.32);
-}
-.ngo .button:hover:not(:disabled) {
-  box-shadow: 0 14px 30px rgba(13, 148, 136, 0.4);
+  --pulse-halo: rgba(13, 148, 136, 0.18);
 }

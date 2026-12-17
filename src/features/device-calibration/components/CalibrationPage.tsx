@@ -25,7 +25,7 @@ export function CalibrationPage({
       <div
         role="tablist"
         aria-label="Cuff checks"
-        style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}
+        className="mb-4 flex flex-wrap gap-2"
       >
         {TABS.map((t) => (
           <button

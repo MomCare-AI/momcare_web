@@ -66,14 +66,7 @@ function CancelModal({ a, onClose }: { a: Appointment; onClose: () => void }) {
           {error}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions mt-4">
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Keep it
         </button>
@@ -129,14 +122,7 @@ function NotesModal({ a, onClose }: { a: Appointment; onClose: () => void }) {
           {error}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions mt-4">
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Cancel
         </button>
@@ -225,14 +211,7 @@ function RescheduleModal({
           {error}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions mt-4">
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Cancel
         </button>
@@ -301,7 +280,7 @@ function JoinModal({
     >
       {!info && (
         <>
-          <p style={{ margin: "0 0 12px", fontSize: 14, lineHeight: 1.5 }}>
+          <p className="mc-modal-text">
             Opening the link is logged. It is not recorded, and it is not for an
             emergency: if she needs help now, use the emergency button instead.
           </p>
@@ -310,14 +289,7 @@ function JoinModal({
               {error}
             </div>
           )}
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "flex-end",
-              gap: 10,
-              marginTop: 16,
-            }}
-          >
+          <div className="mc-modal-actions mt-4">
             <button type="button" className="mc-btn-ghost" onClick={onClose}>
               Close
             </button>
@@ -362,13 +334,7 @@ function JoinModal({
             Open from {formatClock(info.opens_at, tz)} to{" "}
             {formatClock(info.closes_at, tz)}. Not recorded.
           </p>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "flex-end",
-              marginTop: 16,
-            }}
-          >
+          <div className="mc-modal-actions mt-4">
             <button type="button" className="mc-btn-ghost" onClick={onClose}>
               Close
             </button>
@@ -418,17 +384,17 @@ export function AppointmentRow({
   };
 
   return (
-    <div
-      className="mc-row"
-      style={{ alignItems: "flex-start", flexWrap: "wrap" }}
-    >
+    <div className="mc-row" style={{ alignItems: "flex-start" }}>
       <div className="mc-row-main">
-        <div className="mc-row-title">
+        <div className="mc-row-title tabular-nums">
           {formatZoned(a.starts_at, tz)} – {formatClock(a.ends_at, tz)}
           {showPatient && (
             <>
               {" · "}
-              <Link href={`/dashboard/patients/${a.patient_id}`}>
+              <Link
+                href={`/dashboard/patients/${a.patient_id}`}
+                className="rounded-sm text-[var(--c-ink)] underline decoration-[var(--c-border-strong)] underline-offset-[3px] transition-colors duration-150 hover:text-[var(--c-teal)] hover:decoration-current"
+              >
                 {a.patient_name}
               </Link>
               {a.mrn ? ` · MRN ${a.mrn}` : ""}
@@ -463,15 +429,7 @@ export function AppointmentRow({
       <span className={`mc-badge ${STATUS_BADGE[a.status]}`}>
         {a.status_display}
       </span>
-      <div
-        style={{
-          display: "flex",
-          gap: 6,
-          flexWrap: "wrap",
-          width: "100%",
-          justifyContent: "flex-end",
-        }}
-      >
+      <div className="flex w-full flex-wrap justify-end gap-1.5">
         {canJoin && (
           <button
             type="button"

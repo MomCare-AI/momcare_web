@@ -20,6 +20,7 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 import { usePortal } from "../portal";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { PageHeader } from "@/shared/ui/PageHeader";
 import { InitialsAvatar } from "@/shared/ui/InitialsAvatar";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 import { Select } from "@/shared/ui/Select";
@@ -93,23 +94,23 @@ export default function AccountInsightsPage() {
 
   return (
     <>
-      <div className="mc-head">
-        <h1 className="mc-h1" style={{ margin: 0 }}>
-          Staff Audit Report
-        </h1>
-        <div style={{ width: "100%", maxWidth: 200 }}>
-          <Select
-            value={period}
-            onChange={(v) => setPeriod(v as AuditPeriodCode)}
-            options={PERIODS}
-            placeholder="Period"
-            aria-label="Report period"
-          />
-        </div>
-      </div>
+      <PageHeader
+        title="Staff Audit Report"
+        actions={
+          <div style={{ width: 200, maxWidth: "100%" }}>
+            <Select
+              value={period}
+              onChange={(v) => setPeriod(v as AuditPeriodCode)}
+              options={PERIODS}
+              placeholder="Period"
+              aria-label="Report period"
+            />
+          </div>
+        }
+      />
 
       {staffQuery.isPending && (
-        <Card>
+        <Card style={{ marginBottom: 18 }}>
           <div className="mc-rows">
             <RowSkeleton count={3} variant="plain" />
           </div>
@@ -142,7 +143,7 @@ export default function AccountInsightsPage() {
                   name={activeMember.full_name || activeMember.email}
                   size={44}
                 />
-                <div>
+                <div style={{ minWidth: 0 }}>
                   <div className="mc-card-title" style={{ fontSize: 16 }}>
                     {activeMember.full_name || activeMember.email}
                     <span
@@ -174,7 +175,7 @@ export default function AccountInsightsPage() {
           </Card>
 
           {reportQuery.isPending && (
-            <Card>
+            <Card style={{ marginBottom: 18 }}>
               <div className="mc-rows">
                 <RowSkeleton count={3} variant="plain" />
               </div>
@@ -193,6 +194,7 @@ export default function AccountInsightsPage() {
                 }
                 actions={
                   <button
+                    type="button"
                     className="mc-btn"
                     onClick={() => reportQuery.refetch()}
                   >
@@ -366,16 +368,21 @@ export default function AccountInsightsPage() {
 
               <Card>
                 <CardHeader>
-                  <div className="mc-card-title">Monitoring Time</div>
-                  <div className="mc-card-sub">
-                    Minutes recorded per day, for the selected period
+                  {/* One block, so the subtitle sits under the title rather
+                      than being pushed to the far right of the header. */}
+                  <div>
+                    <div className="mc-card-title">Monitoring Time</div>
+                    <div className="mc-card-sub">
+                      Minutes recorded per day, for the selected period
+                    </div>
                   </div>
                 </CardHeader>
                 <CardBody>
                   {report.monitoring_time.distribution.length === 0 ? (
-                    <p className="mc-hint">
-                      No monitoring sessions logged in this period.
-                    </p>
+                    <EmptyState
+                      icon={<Clock size={20} strokeWidth={1.9} aria-hidden />}
+                      title="No monitoring sessions logged in this period."
+                    />
                   ) : (
                     <MonitoringTimeChart
                       data={report.monitoring_time.distribution}

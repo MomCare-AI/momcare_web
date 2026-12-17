@@ -214,12 +214,17 @@ export default function UsersPage() {
 
   return (
     <>
-      <h1 className="mc-h1">Accounts</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        Find any account on the platform. You can suspend or reactivate it, end
-        its sessions, or send a password reset link. You never see a password,
-        and you cannot change a platform administrator or your own account.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">Accounts</h1>
+          <p className="mc-sub">
+            Find any account on the platform. You can suspend or reactivate it,
+            end its sessions, or send a password reset link. You never see a
+            password, and you cannot change a platform administrator or your own
+            account.
+          </p>
+        </div>
+      </div>
 
       <div
         style={{
@@ -307,13 +312,8 @@ export default function UsersPage() {
               <button
                 key={u.id}
                 type="button"
-                className="mc-row"
-                style={{
-                  textAlign: "left",
-                  width: "100%",
-                  background: "none",
-                  border: "none",
-                }}
+                className="mc-row mc-row-link border-x-0 border-t-0 bg-transparent"
+                style={{ textAlign: "left", width: "100%" }}
                 aria-label={`Open ${u.full_name || u.email}`}
                 onClick={() => setOpen(u.id)}
               >

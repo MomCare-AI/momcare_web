@@ -9,7 +9,12 @@ import { dayOn } from "../words";
 /** What is switched on for this hospital. Only the MomCare team switches anything, and safety features are always on. */
 export function FeaturesPanel({ zone }: { zone: string | null }) {
   const q = useMyFeatures();
-  if (q.isPending) return <RowSkeleton count={5} />;
+  if (q.isPending)
+    return (
+      <div className="grid gap-2">
+        <RowSkeleton count={5} />
+      </div>
+    );
   if (q.isError)
     return (
       <p className="mc-alert mc-alert-error" role="alert">

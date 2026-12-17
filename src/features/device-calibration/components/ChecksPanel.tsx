@@ -1,5 +1,6 @@
 "use client";
 
+import { Gauge, Plus } from "lucide-react";
 import { useState } from "react";
 
 import { Pager } from "@/features/platform-admin/components/Pager";
@@ -58,7 +59,7 @@ function Row({
             </span>
           )}
         </div>
-        <div className="mc-meta">
+        <div className="mc-meta tabular-nums">
           {formatZoned(c.measured_at, zone)} ·{" "}
           {c.device_model_name || "Model not named"}
           {c.firmware ? ` · firmware ${c.firmware}` : ""}
@@ -104,7 +105,7 @@ function Row({
         )}
       </div>
       {canWork && !c.is_voided && (
-        <div className="mc-actions">
+        <div className="mc-actions" style={{ marginBottom: 0 }}>
           {waiting && (
             <button
               type="button"
@@ -172,20 +173,13 @@ export function ChecksPanel({
               className="mc-btn"
               onClick={() => setRecording(true)}
             >
+              <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
               Record a check
             </button>
           )}
         </CardHeader>
         <CardBody>
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 14,
-              alignItems: "flex-end",
-              marginBottom: 14,
-            }}
-          >
+          <div className="mb-3.5 flex flex-wrap items-end gap-3.5">
             <div>
               <label className="mc-label" htmlFor="cc-filter">
                 Show
@@ -235,6 +229,7 @@ export function ChecksPanel({
             </p>
           ) : q.data.results.length === 0 ? (
             <EmptyState
+              icon={<Gauge size={20} strokeWidth={1.9} aria-hidden />}
               title="No checks"
               text={
                 canWork

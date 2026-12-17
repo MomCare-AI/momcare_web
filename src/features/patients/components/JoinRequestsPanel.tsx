@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { motion } from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { AlertCircle, ClipboardCheck, UserRoundPlus } from "lucide-react";
 
 import {
@@ -129,11 +129,14 @@ function JoinRequestRow({
     );
   };
 
+  // Cards ease in, unless the reader has asked for less motion.
+  const reduceMotion = useReducedMotion();
+
   return (
     <motion.div
       className="mc-card"
       style={{ padding: 14, marginBottom: 10 }}
-      initial={{ opacity: 0, y: 6 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, delay: Math.min(index, 8) * 0.03 }}
     >

@@ -40,11 +40,15 @@ export function AuthEvents() {
 
   return (
     <>
-      <h1 className="mc-h1">Security</h1>
-      <p className="mc-sub" style={{ marginBottom: 18 }}>
-        Every sign-in event in the period, newest first. They are kept for 90
-        days unless the retention setting says otherwise.
-      </p>
+      <div className="mc-head">
+        <div style={{ minWidth: 0 }}>
+          <h1 className="mc-h1">Security</h1>
+          <p className="mc-sub">
+            Every sign-in event in the period, newest first. They are kept for
+            90 days unless the retention setting says otherwise.
+          </p>
+        </div>
+      </div>
       <SecurityTabs />
 
       <div

@@ -9,7 +9,12 @@ import { BAND_STATUS } from "@/features/ngo/components/bandStatus";
 import { useNgoBands } from "@/features/ngo/hooks/useNgoBands";
 import type { BandStatus } from "@/features/ngo/types";
 import { TableRowsSkeleton } from "@/features/ngo/components/NgoSkeletons";
-import { PageHeader, btnPrimary } from "@/features/ngo/components/ui";
+import {
+  PageHeader,
+  btnPrimary,
+  field,
+  filterField,
+} from "@/features/ngo/components/ui";
 
 export default function NgoBandsPage() {
   const { data, isLoading } = useNgoBands();
@@ -38,7 +43,7 @@ export default function NgoBandsPage() {
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className={`flex items-center gap-2 ${btnPrimary}`}
+            className={btnPrimary}
           >
             <Plus size={16} aria-hidden />
             Add bands
@@ -54,13 +59,13 @@ export default function NgoBandsPage() {
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search serial or holder"
           aria-label="Search bands"
-          className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-teal-600 sm:w-72"
+          className={`${field} sm:w-72`}
         />
         <select
           value={status}
           onChange={(e) => setStatus(e.target.value as BandStatus | "all")}
           aria-label="Filter by status"
-          className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-teal-600"
+          className={filterField}
         >
           <option value="all">All statuses</option>
           {(Object.keys(BAND_STATUS) as BandStatus[]).map((s) => (
@@ -96,7 +101,7 @@ export default function NgoBandsPage() {
               <tr
                 key={b.id}
                 onClick={() => setSelectedId(b.id)}
-                className="cursor-pointer hover:bg-slate-50"
+                className="cursor-pointer"
               >
                 <td className="px-4 py-3 font-medium text-slate-900">
                   <button
@@ -113,7 +118,7 @@ export default function NgoBandsPage() {
                 <td className="px-4 py-3 text-slate-600">{b.batch}</td>
                 <td className="px-4 py-3">
                   <span
-                    className={`rounded-full px-2.5 py-1 text-xs font-medium ${BAND_STATUS[b.status].cls}`}
+                    className={`whitespace-nowrap rounded-full border px-2.5 py-[3px] text-xs font-semibold leading-[1.35] ${BAND_STATUS[b.status].cls}`}
                   >
                     {BAND_STATUS[b.status].label}
                   </span>

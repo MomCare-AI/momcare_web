@@ -13,7 +13,7 @@ export function DeviceActions({ device }: { device: Device }) {
   const [open, setOpen] = useState<"status" | "coverage" | null>(null);
   const canChange = statusChoices(device).length > 0;
   return (
-    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+    <div className="flex flex-wrap gap-1.5">
       {canChange && (
         <button
           type="button"

@@ -53,7 +53,11 @@ function RecoveryCodes({
   const [copied, setCopied] = useState(false);
   return (
     <div>
-      <div className="mc-alert" role="status" style={{ marginBottom: 12 }}>
+      <div
+        className="mc-alert mc-alert-notice"
+        role="status"
+        style={{ marginBottom: 12 }}
+      >
         Save these recovery codes now. They are shown only once. Each one signs
         you in once if you cannot use your authenticator app.
       </div>
@@ -71,7 +75,20 @@ function RecoveryCodes({
         }}
       >
         {codes.map((c) => (
-          <li key={c}>{c}</li>
+          <li
+            key={c}
+            style={{
+              padding: "7px 10px",
+              border: "1px solid var(--c-border)",
+              borderRadius: "var(--r-control)",
+              background: "var(--c-surface-subtle)",
+              color: "var(--c-ink)",
+              fontVariantNumeric: "tabular-nums",
+              letterSpacing: "0.04em",
+            }}
+          >
+            {c}
+          </li>
         ))}
       </ul>
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -293,6 +310,11 @@ export function MfaPanel() {
                 fontSize: 16,
                 letterSpacing: 1,
                 wordBreak: "break-all",
+                padding: "10px 12px",
+                border: "1px solid var(--c-border)",
+                borderRadius: "var(--r-control)",
+                background: "var(--c-surface-subtle)",
+                color: "var(--c-ink)",
               }}
             >
               {grouped(setup.secret)}
@@ -357,7 +379,7 @@ export function MfaPanel() {
           <>
             {s.required && (
               <div
-                className="mc-alert"
+                className="mc-alert mc-alert-notice"
                 role="status"
                 style={{ marginBottom: 12 }}
               >

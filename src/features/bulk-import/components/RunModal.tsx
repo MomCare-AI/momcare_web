@@ -25,7 +25,7 @@ export function RunModal({
       title="Run the import"
       subtitle={job.original_filename || undefined}
     >
-      <p style={{ margin: "0 0 12px", fontSize: 14, lineHeight: 1.5 }}>
+      <p className="mc-modal-text" style={{ marginBottom: 12 }}>
         {runQuestion(job)}
       </p>
       <p className="mc-hint">
@@ -43,14 +43,7 @@ export function RunModal({
           ))}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
         <button
           type="button"
           className="mc-btn-ghost"

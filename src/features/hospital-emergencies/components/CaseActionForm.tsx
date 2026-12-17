@@ -107,14 +107,7 @@ export function CaseActionForm({
           ))}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 12,
-        }}
-      >
+      <div className="mc-modal-actions mt-3">
         <button
           type="button"
           className="mc-btn-ghost"

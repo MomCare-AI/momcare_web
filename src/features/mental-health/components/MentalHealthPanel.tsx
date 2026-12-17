@@ -108,7 +108,7 @@ export function MentalHealthPanel({
             />
           ) : (
             <>
-              <div className="mc-rows">
+              <div className="mc-rows -my-2 [&>.mc-row]:px-0!">
                 {q.data.results.map((s) => (
                   <ScreeningRow
                     key={s.id}

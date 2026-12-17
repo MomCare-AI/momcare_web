@@ -50,12 +50,17 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 import { TabActions, TabActionsSlot } from "@/shared/ui/TabActions";
 import { todayInput } from "@/shared/lib/inputDates";
 
-// Tinted KPI-tile backgrounds, matching the reference platform's own
-// colored stat cards — light enough to keep dark text readable, distinct
-// from the plain white card background around them.
-const TINT_BLUE = "#eaf1fd";
-const TINT_GREEN = "#e7f6ee";
-const TINT_AMBER = "#fdf1e0";
+// KPI tiles stay plain white like every other KPI row in the portal: the
+// old blue/green/amber tile tints were decoration, and colour here is kept
+// for clinical meaning (the icon chips still carry each tile's accent).
+
+/** A card sitting inside another card: one border, no second shadow. */
+const NESTED_CARD = { boxShadow: "none" } as const;
+
+/** `.mc-grid-even` asks for 330px columns, wider than a phone's card body; this lets a column shrink to fit instead of scrolling the page sideways. */
+const EVEN_GRID = {
+  gridTemplateColumns: "repeat(auto-fit, minmax(min(330px, 100%), 1fr))",
+} as const;
 
 /** Today's date as YYYYMMDD, for a filename that sorts and doesn't collide. */
 function exportDateStamp(): string {
@@ -83,12 +88,7 @@ function ExportButton<T>({
             toCsv(rows, columns)
           )
         }
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          marginLeft: "auto",
-        }}
+        style={{ marginLeft: "auto" }}
       >
         <Download size={15} strokeWidth={1.9} aria-hidden />
         Export CSV
@@ -138,7 +138,12 @@ export default function ReportsPage() {
     if (!deciding && !allowed) router.replace("/dashboard");
   }, [deciding, allowed, router]);
 
-  if (deciding) return <RowSkeleton count={3} />;
+  if (deciding)
+    return (
+      <div className="grid gap-2">
+        <RowSkeleton count={3} />
+      </div>
+    );
   if (!allowed) return null;
 
   const branches: BranchOption[] = (isHospitalAdmin ? every : managed).map(
@@ -247,16 +252,13 @@ function ClinicalOverviewTab() {
         ]}
       />
 
-      <Card style={{ marginBottom: 24 }}>
+      <Card style={{ marginBottom: 16 }}>
         <CardHeader>
           <div className="mc-card-title">Patient Enrollment</div>
         </CardHeader>
         <CardBody>
           <section className="mc-kpis">
-            <div
-              className="mc-kpi"
-              style={{ background: TINT_BLUE, borderLeftColor: "transparent" }}
-            >
+            <div className="mc-kpi">
               <div className="mc-kpi-top">
                 <span className="mc-kpi-label">Total enrolled</span>
                 <span className="mc-kpi-icon mc-kpi-icon-brand">
@@ -265,10 +267,7 @@ function ClinicalOverviewTab() {
               </div>
               <span className="mc-kpi-value">{total ?? "—"}</span>
             </div>
-            <div
-              className="mc-kpi"
-              style={{ background: TINT_GREEN, borderLeftColor: "transparent" }}
-            >
+            <div className="mc-kpi">
               <div className="mc-kpi-top">
                 <span className="mc-kpi-label">Active</span>
                 <span className="mc-kpi-icon mc-kpi-icon-stable">
@@ -277,10 +276,7 @@ function ClinicalOverviewTab() {
               </div>
               <span className="mc-kpi-value">{active ?? "—"}</span>
             </div>
-            <div
-              className="mc-kpi"
-              style={{ background: TINT_AMBER, borderLeftColor: "transparent" }}
-            >
+            <div className="mc-kpi">
               <div className="mc-kpi-top">
                 <span className="mc-kpi-label">Inactive</span>
                 <span className="mc-kpi-icon mc-kpi-icon-neutral">
@@ -289,10 +285,7 @@ function ClinicalOverviewTab() {
               </div>
               <span className="mc-kpi-value">{inactive ?? "—"}</span>
             </div>
-            <div
-              className="mc-kpi"
-              style={{ background: TINT_BLUE, borderLeftColor: "transparent" }}
-            >
+            <div className="mc-kpi">
               <div className="mc-kpi-top">
                 <span className="mc-kpi-label">New this month</span>
                 <span className="mc-kpi-icon mc-kpi-icon-info">
@@ -303,10 +296,7 @@ function ClinicalOverviewTab() {
                 {rowsReady ? newThisMonth : "—"}
               </span>
             </div>
-            <div
-              className="mc-kpi"
-              style={{ background: TINT_BLUE, borderLeftColor: "transparent" }}
-            >
+            <div className="mc-kpi">
               <div className="mc-kpi-top">
                 <span className="mc-kpi-label">Connected devices</span>
                 <span className="mc-kpi-icon mc-kpi-icon-stable">
@@ -336,8 +326,8 @@ function ClinicalOverviewTab() {
               }
             />
           ) : (
-            <div className="mc-grid-even">
-              <Card>
+            <div className="mc-grid-even" style={EVEN_GRID}>
+              <Card style={NESTED_CARD}>
                 <CardHeader>
                   <div className="mc-card-title">Enrollment trend</div>
                   <div className="mc-card-sub">Last 6 months</div>
@@ -351,7 +341,7 @@ function ClinicalOverviewTab() {
                 </CardBody>
               </Card>
 
-              <Card>
+              <Card style={NESTED_CARD}>
                 <CardHeader>
                   <div className="mc-card-title">Pregnancy status</div>
                   <div className="mc-card-sub">
@@ -371,16 +361,13 @@ function ClinicalOverviewTab() {
         </CardBody>
       </Card>
 
-      <Card style={{ marginBottom: 24 }}>
+      <Card style={{ marginBottom: 16 }}>
         <CardHeader>
           <div className="mc-card-title">Patient Overview</div>
         </CardHeader>
         <CardBody>
           <section className="mc-kpis">
-            <div
-              className="mc-kpi"
-              style={{ background: TINT_BLUE, borderLeftColor: "transparent" }}
-            >
+            <div className="mc-kpi">
               <div className="mc-kpi-top">
                 <span className="mc-kpi-label">Total connected devices</span>
                 <span className="mc-kpi-icon mc-kpi-icon-stable">
@@ -391,8 +378,8 @@ function ClinicalOverviewTab() {
             </div>
           </section>
 
-          <div className="mc-grid-even">
-            <Card>
+          <div className="mc-grid-even" style={EVEN_GRID}>
+            <Card style={NESTED_CARD}>
               <CardHeader>
                 <div className="mc-card-title">Device distribution</div>
                 <div className="mc-card-sub">

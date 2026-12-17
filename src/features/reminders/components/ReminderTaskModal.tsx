@@ -63,7 +63,7 @@ export function ReminderTaskModal({
       title="Make a task"
       subtitle={`“${reminder.label}” becomes a task for the care team. It does not order anything.`}
     >
-      <div className="mc-grid-even">
+      <div className="mc-formgrid">
         <div>
           <label className="mc-label" htmlFor="rt-priority">
             Priority
@@ -149,14 +149,7 @@ export function ReminderTaskModal({
           ))}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Cancel
         </button>

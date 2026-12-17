@@ -149,7 +149,7 @@ export function PncVisitModal({
       }
     >
       {!correcting && (
-        <div className="mc-grid-even">
+        <div className="mc-formgrid">
           <div>
             <label className="mc-label" htmlFor="pnc-when">
               When <span className="mc-req">*</span>
@@ -189,15 +189,19 @@ export function PncVisitModal({
 
       {!correcting && <VitalsFieldset f={f} set={(k, v) => set(k, v)} />}
 
-      <fieldset style={{ border: 0, padding: 0, margin: "16px 0 0" }}>
-        <legend className="mc-card-title">Her examination</legend>
-        <div className="mc-grid-even">
+      <fieldset
+        style={{ border: 0, padding: 0, margin: "22px 0 0", minWidth: 0 }}
+      >
+        <legend
+          className="mc-card-title"
+          style={{ padding: 0, marginBottom: 10 }}
+        >
+          Her examination
+        </legend>
+        <div className="mc-formgrid">
           <div>
             <label className="mc-label" htmlFor="pnc-weight">
-              Weight{" "}
-              <span className="mc-hint" style={{ margin: 0 }}>
-                (kg)
-              </span>
+              Weight <span className="mc-unit">(kg)</span>
             </label>
             <input
               maxLength={6}
@@ -237,10 +241,12 @@ export function PncVisitModal({
             key={b.id}
             aria-label={`${who}'s check`}
             style={{
-              border: "1px solid var(--mc-border, #e5e7eb)",
-              borderRadius: 10,
-              padding: 12,
+              border: "1px solid var(--c-border)",
+              borderRadius: "var(--r-card)",
+              background: "var(--c-ground)",
+              padding: "6px 16px 16px",
               margin: "16px 0 0",
+              minWidth: 0,
             }}
           >
             <legend className="mc-card-title" style={{ padding: "0 6px" }}>
@@ -256,13 +262,10 @@ export function PncVisitModal({
             </label>
             {c.included && (
               <>
-                <div className="mc-grid-even" style={{ marginTop: 10 }}>
+                <div className="mc-formgrid" style={{ marginTop: 10 }}>
                   <div>
                     <label className="mc-label" htmlFor={sid("weight")}>
-                      {who}: weight{" "}
-                      <span className="mc-hint" style={{ margin: 0 }}>
-                        (g)
-                      </span>
+                      {who}: weight <span className="mc-unit">(g)</span>
                     </label>
                     <input
                       maxLength={6}
@@ -358,7 +361,7 @@ export function PncVisitModal({
                       Tick any sign that was found. Nothing ticked means none
                       was found.
                     </p>
-                    <div className="mc-grid-even">
+                    <div className="mc-formgrid">
                       {(signs.data?.signs ?? []).map((s) => (
                         <label key={s.code} className="mc-check">
                           <input
@@ -384,8 +387,15 @@ export function PncVisitModal({
         );
       })}
 
-      <fieldset style={{ border: 0, padding: 0, margin: "16px 0 0" }}>
-        <legend className="mc-card-title">Family planning</legend>
+      <fieldset
+        style={{ border: 0, padding: 0, margin: "22px 0 0", minWidth: 0 }}
+      >
+        <legend
+          className="mc-card-title"
+          style={{ padding: 0, marginBottom: 10 }}
+        >
+          Family planning
+        </legend>
         <label className="mc-check">
           <input
             type="checkbox"
@@ -445,14 +455,7 @@ export function PncVisitModal({
           ))}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Cancel
         </button>

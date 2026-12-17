@@ -34,14 +34,7 @@ export function ReportPanel() {
         </div>
       </CardHeader>
       <CardBody>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 14,
-            marginBottom: 14,
-          }}
-        >
+        <div className="mb-3.5 flex flex-wrap items-end gap-3.5">
           <div>
             <label className="mc-label" htmlFor="cr-device">
               Band
@@ -88,19 +81,12 @@ export function ReportPanel() {
           </p>
         ) : (
           <>
-            <div
-              style={{
-                display: "flex",
-                gap: 10,
-                alignItems: "center",
-                flexWrap: "wrap",
-              }}
-            >
+            <div className="flex flex-wrap items-center gap-2.5">
               <span className={RESULT[q.data.screening_result].badge}>
                 {RESULT[q.data.screening_result].label}
               </span>
             </div>
-            <p style={{ margin: "10px 0", fontSize: 13.5, lineHeight: 1.5 }}>
+            <p className="my-2.5 text-[13.5px] leading-normal text-[var(--c-ink)]">
               {q.data.standard.statement}
             </p>
             <p className="mc-hint" style={{ marginTop: 0 }}>

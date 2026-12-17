@@ -118,10 +118,7 @@ export function VisitFormModal({
   ) => (
     <div>
       <label className="mc-label" htmlFor={id}>
-        {label}{" "}
-        <span className="mc-hint" style={{ margin: 0 }}>
-          ({unit})
-        </span>
+        {label} <span className="mc-unit">({unit})</span>
       </label>
       <input
         maxLength={8}
@@ -152,7 +149,7 @@ export function VisitFormModal({
       }
     >
       {!correcting && (
-        <div className="mc-grid-even">
+        <div className="mc-formgrid">
           <div>
             <label className="mc-label" htmlFor="visit-when">
               When <span className="mc-req">*</span>
@@ -210,9 +207,16 @@ export function VisitFormModal({
 
       {!correcting && <VitalsFieldset f={f} set={set} />}
 
-      <fieldset style={{ border: 0, padding: 0, margin: "16px 0 0" }}>
-        <legend className="mc-card-title">Examination</legend>
-        <div className="mc-grid-even">
+      <fieldset
+        style={{ border: 0, padding: 0, margin: "22px 0 0", minWidth: 0 }}
+      >
+        <legend
+          className="mc-card-title"
+          style={{ padding: 0, marginBottom: 10 }}
+        >
+          Examination
+        </legend>
+        <div className="mc-formgrid">
           {num("v-weight", "Weight", "weight", "kg")}
           {num("v-fundal", "Fundal height", "fundalHeight", "cm")}
           {num("v-fhr", "Fetal heart rate", "fetalHeartRate", "bpm")}
@@ -333,8 +337,15 @@ export function VisitFormModal({
       </fieldset>
 
       {items.length > 0 && (
-        <fieldset style={{ border: 0, padding: 0, margin: "16px 0 0" }}>
-          <legend className="mc-card-title">WHO check-up list</legend>
+        <fieldset
+          style={{ border: 0, padding: 0, margin: "22px 0 0", minWidth: 0 }}
+        >
+          <legend
+            className="mc-card-title"
+            style={{ padding: 0, marginBottom: 10 }}
+          >
+            WHO check-up list
+          </legend>
           <p className="mc-hint">
             What is expected at this contact. Recording an item only notes what
             happened; it never orders or prescribes anything.
@@ -404,14 +415,7 @@ export function VisitFormModal({
           ))}
         </div>
       )}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: 10,
-          marginTop: 16,
-        }}
-      >
+      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
         <button type="button" className="mc-btn-ghost" onClick={onClose}>
           Cancel
         </button>

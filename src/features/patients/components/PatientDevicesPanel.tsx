@@ -13,6 +13,7 @@ import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { Pair } from "@/shared/ui/Pair";
+import { LoadingLines } from "./LoadingLines";
 
 interface Props {
   pregnancyId: string;
@@ -56,7 +57,9 @@ export function PatientDevicesPanel({ pregnancyId, canWrite }: Props) {
   if (devicesQuery.isPending) {
     return (
       <Card>
-        <CardBody>Loading devices…</CardBody>
+        <CardBody>
+          <LoadingLines label="Loading devices…" />
+        </CardBody>
       </Card>
     );
   }

@@ -55,7 +55,11 @@ export function SchedulePanel({ pregnancyId }: { pregnancyId: string }) {
             date on the Pregnancy tab.
           </p>
         ) : next ? (
-          <p className="mc-hint" style={{ marginTop: 0 }} role="status">
+          <p
+            className="mc-note-line"
+            style={{ margin: "0 0 8px" }}
+            role="status"
+          >
             Next: contact {next.number}
             {next.target_date
               ? ` around ${formatDay(next.target_date)}`
@@ -64,19 +68,24 @@ export function SchedulePanel({ pregnancyId }: { pregnancyId: string }) {
             {CONTACT_LABEL[next.status].toLowerCase()}.
           </p>
         ) : (
-          <p className="mc-hint" style={{ marginTop: 0 }} role="status">
+          <p
+            className="mc-note-line"
+            style={{ margin: "0 0 8px" }}
+            role="status"
+          >
             No contact is waiting.
           </p>
         )}
-        <div className="mc-rows">
+        <div className="mc-rows [&>.mc-row]:px-0!">
           {s.contacts.map((c) => (
             <article
               key={c.number}
               className="mc-row"
               aria-label={`Contact ${c.number}`}
+              style={{ alignItems: "flex-start" }}
             >
               <div className="mc-main">
-                <div className="mc-title">
+                <div className="mc-title tabular-nums">
                   Contact {c.number} · week {c.target_week}
                   {c.target_date ? ` · ${formatDay(c.target_date)}` : ""}
                 </div>
@@ -109,14 +118,26 @@ export function SchedulePanel({ pregnancyId }: { pregnancyId: string }) {
                   </div>
                 )}
               </div>
-              <span className={`mc-badge ${CONTACT_BADGE[c.status]}`}>
+              <span
+                className={`mc-badge ${CONTACT_BADGE[c.status]}`}
+                style={{ flex: "none" }}
+              >
                 {CONTACT_LABEL[c.status]}
               </span>
             </article>
           ))}
         </div>
-        <details style={{ marginTop: 12 }}>
-          <summary className="mc-hint" style={{ cursor: "pointer" }}>
+        <details
+          style={{
+            marginTop: 12,
+            paddingTop: 12,
+            borderTop: "1px solid var(--c-border-soft)",
+          }}
+        >
+          <summary
+            className="mc-hint"
+            style={{ cursor: "pointer", marginTop: 0 }}
+          >
             How the windows work and where they come from
           </summary>
           <p className="mc-hint">{s.rule}</p>
