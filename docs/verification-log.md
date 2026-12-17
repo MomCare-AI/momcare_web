@@ -43,6 +43,18 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 82. Alert email link was a dead page, 17 Dec
+
+- SEEN: every alert email says "sign in to MomCare ... and acknowledge the alert" with a link to `FRONTEND_URL/alerts/<id>`
+  (backend `alerts/notifications.py`). The website has no page there: the link answered "Page not found". Emails already
+  sent carry that link, so the fix is on the website: `/alerts/<id>` forwards to `/dashboard/alerts?open=<id>` and the
+  alerts page opens that alert (only a UUID-shaped id is passed on).
+- TESTED: 3 new tests, 2 fail with the fix removed; typecheck and eslint clean. SEEN in the browser as the doctor: the
+  emailed link opened the alerts page with that alert open.
+- NOT CHANGED: signing in has no "return to where you were", so a signed-out clinician who clicks the link lands on the
+  overview after signing in, not on the alert.
+- Also seen: NGO registration (4 steps, two PDFs) submitted; the applicant's confirmation email arrived.
+
 ### 81. Local click-through, part 2 (doctor and nurse), 17 Dec
 
 - SEEN as the doctor: alert acknowledged, then resolved "handled"; notice marked read; antenatal visit recorded (contact

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "motion/react";
 import { BellRing, Check, ChevronDown, UserX } from "lucide-react";
 
@@ -72,7 +73,11 @@ export default function AlertsPage() {
   usePageTitle(title);
 
   const [tab, setTab] = useState<"live" | "resolved">("live");
-  const [openId, setOpenId] = useState<string | null>(null);
+  // `?open=<id>` comes from the alert email's link (via /alerts/<id>): that
+  // alert starts opened.
+  const [openId, setOpenId] = useState<string | null>(
+    useSearchParams().get("open")
+  );
   // Review batch 41: the list is 25 a page. It used to show page 1 only, with
   // its length as the tab count, so alerts past the 25th were never seen.
   const [page, setPage] = useState(1);

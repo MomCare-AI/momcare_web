@@ -10,6 +10,13 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+let openParam: string | null = null;
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => ({
+    get: (k: string) => (k === "open" ? openParam : null),
+  }),
+}));
+
 import AlertsPage from "./page";
 import { usePortal } from "../portal";
 import {
@@ -232,6 +239,23 @@ describe("AlertsPage", () => {
     screen.getByText("Ayesha Bibi");
     screen.getByText("Dr. Sana Iqbal");
     screen.getByText(/assigned clinician/);
+  });
+
+  it("opens the alert an email links to (local e2e, 17 Dec)", () => {
+    portal({ role_code: "provider" });
+    stubMutations();
+    mockedUseAlerts.mockReturnValue({
+      data: { results: [alert()], unacknowledged: 1 },
+      isPending: false,
+      isError: false,
+      isSuccess: true,
+    } as unknown as ReturnType<typeof useAlerts>);
+    openParam = alert().id;
+    render(<AlertsPage />);
+    openParam = null;
+    expect(
+      screen.getByRole("button", { name: /Resolve — handled/ })
+    ).toBeTruthy();
   });
 
   it("offers only the closings the API accepts from a clinician", () => {
