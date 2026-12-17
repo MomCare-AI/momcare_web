@@ -106,8 +106,10 @@ function toInput(f: Form, country: string): CampInput {
     admin1: f.admin1 as number,
     admin2: f.admin2,
     address: f.address.trim(),
-    latitude: f.latitude.trim() ? Number(f.latitude) : null,
-    longitude: f.longitude.trim() ? Number(f.longitude) : null,
+    // The server keeps 6 decimal places (~10 cm) and refuses more; a map
+    // app's pasted coordinates carry 14 (review batch 43).
+    latitude: f.latitude.trim() ? sixPlaces(f.latitude) : null,
+    longitude: f.longitude.trim() ? sixPlaces(f.longitude) : null,
     resources: f.resources
       .filter((r) => r.item.trim())
       .map((r) => ({
@@ -615,4 +617,8 @@ export default function NgoCampsPage() {
       )}
     </>
   );
+}
+
+function sixPlaces(value: string): number {
+  return Math.round(Number(value) * 1e6) / 1e6;
 }

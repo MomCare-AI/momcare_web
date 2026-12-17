@@ -40,6 +40,26 @@ async function accept(data: {
 }
 
 /**
+ * The message for a refused sign-in. A wrong password stays the generic line,
+ * but two refusals are not about the password and say nothing about who has an
+ * account, so their own words are shown: a locked account (429, the same answer
+ * for an address with no account) and a network outside the admin IP
+ * allow-list (403 `ip_not_allowed`). Before, both read "Invalid email or
+ * password.", which sent an admin to retry or reset a correct password.
+ */
+export function platformRefusal(status: number, data: unknown): string {
+  const body = (data ?? {}) as { detail?: unknown; code?: unknown };
+  const detail =
+    typeof body.detail === "string" && body.detail ? body.detail : null;
+  if (status === 429)
+    return detail ?? "Too many attempts. Please wait a moment and try again.";
+  if (status === 403 && body.code === "ip_not_allowed") {
+    return detail ?? "The platform console cannot be used from this network.";
+  }
+  return PLATFORM_SIGN_IN_ERROR;
+}
+
+/**
  * Sign in to the platform console.
  *
  * Uses the same API login as everyone else; what makes this the "platform"
@@ -57,7 +77,7 @@ export async function signInPlatformAdmin(
   });
   const data = await res.json().catch(() => null);
 
-  if (!res.ok) throw new Error(PLATFORM_SIGN_IN_ERROR);
+  if (!res.ok) throw new Error(platformRefusal(res.status, data));
 
   const challenge = mfaChallengeFrom(data);
   if (challenge) return { status: "mfa_required", challenge };

@@ -71,9 +71,15 @@ export function AmbulancesTab({ country }: { country: string }) {
   // The ambulance being taken out of service, with the reason typed so far.
   const [removing, setRemoving] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  // On a case the server shows "busy" and hides the stored status, so the
+  // form cannot know it: unless the user changes the status, leave it out of
+  // the edit (review batch 43: an "off duty" ambulance came back available
+  // after any edit made during a case).
+  const [busyAtEdit, setBusyAtEdit] = useState(false);
 
   const close = () => {
     setEditing(null);
+    setBusyAtEdit(false);
     setForm(blank(country));
   };
   const area: AreaChoice = {
@@ -89,8 +95,16 @@ export function AmbulancesTab({ country }: { country: string }) {
       registration_number: form.registration_number.trim(),
     };
     if (editing === "new") add.mutate(input, { onSuccess: close });
-    else if (editing)
-      update.mutate({ id: editing, input }, { onSuccess: close });
+    else if (editing) {
+      const { status, ...rest } = input;
+      update.mutate(
+        {
+          id: editing,
+          input: busyAtEdit && status === "available" ? rest : input,
+        },
+        { onSuccess: close }
+      );
+    }
   };
 
   return (
@@ -331,6 +345,7 @@ export function AmbulancesTab({ country }: { country: string }) {
                         className={btnSmall}
                         onClick={() => {
                           setForm(fromAmbulance(a, country));
+                          setBusyAtEdit(a.status === "busy");
                           setEditing(a.id);
                         }}
                       >

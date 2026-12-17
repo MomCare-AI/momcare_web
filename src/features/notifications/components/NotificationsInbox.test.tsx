@@ -50,6 +50,22 @@ const prefs = {
 };
 
 describe("where a notification leads", () => {
+  it("opens join requests, referrals, support and billing (review batch 43)", () => {
+    expect(targetHref({ kind: "join_request", id: "j1" })).toBe(
+      "/dashboard?tab=requests"
+    );
+    expect(targetHref({ kind: "community_referral", id: "c1" })).toBe(
+      "/dashboard/community-referrals"
+    );
+    expect(targetHref({ kind: "support_ticket", id: "s1" })).toBe(
+      "/dashboard/support"
+    );
+    expect(targetHref({ kind: "invoice", id: "i1" })).toBe(
+      "/dashboard/billing"
+    );
+    expect(TARGET_WORDS.invoice).toBe("Open billing");
+  });
+
   it("opens only what the portal can open", () => {
     expect(targetHref({ kind: "lab_review", id: "r1" })).toBe(
       "/dashboard/labs/r1"

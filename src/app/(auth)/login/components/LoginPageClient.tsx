@@ -92,7 +92,7 @@ export function LoginPageClient() {
   /** Keeps the session, unless it belongs to a platform admin (who has their own door). */
   const acceptSession = async (data: {
     access: string;
-    user?: { role_code?: string };
+    user?: { role_code?: string; portal?: string };
   }) => {
     // Platform admins have their own sign-in. They get the same message as a
     // wrong password here, and the session the server just opened is revoked.
@@ -102,6 +102,24 @@ export function LoginPageClient() {
       clearAccessToken();
       setChallenge(null);
       setError("Invalid email or password.");
+      return;
+    }
+
+    // Review batch 41: only a hospital account belongs past this door. An NGO
+    // admin who forgot the toggle, or an app-only account (patient, family,
+    // field worker), was sent to /dashboard and its "not attached to a
+    // hospital" dead end, the session left open. Say where it signs in instead.
+    const portal = data.user?.portal;
+    if (portal && portal !== "hospital") {
+      setAccessToken(data.access);
+      await logout();
+      clearAccessToken();
+      setChallenge(null);
+      setError(
+        portal === "ngo"
+          ? "This is an NGO account. Choose NGO above, then sign in."
+          : "This account signs in on the MomCare mobile app, not the web portal."
+      );
       return;
     }
 

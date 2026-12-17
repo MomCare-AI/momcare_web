@@ -114,6 +114,11 @@ export default function NgoTasksPage() {
               const mine =
                 session != null && t.assigned_to?.id === session.userId;
               const unassigned = t.assigned_to === null;
+              // bands/services.can_work_task: an admin works any task, a
+              // coordinator only an unassigned one or their own (review batch 43:
+              // Start/Complete were offered on others' tasks, then refused 403).
+              const canWork =
+                session?.roleCode === "ngo_admin" || unassigned || mine;
               return (
                 <tr key={t.id} className="align-top">
                   <td className="px-4 py-3">
@@ -139,7 +144,7 @@ export default function NgoTasksPage() {
                   <td className="px-4 py-3">
                     {isOpen && completing !== t.id && (
                       <ActionMenu label={`Actions for ${t.title}`}>
-                        {t.status === "open" && (
+                        {t.status === "open" && canWork && (
                           <ActionMenuItem
                             icon={<Play size={15} aria-hidden />}
                             label="Start"
@@ -149,15 +154,17 @@ export default function NgoTasksPage() {
                             }
                           />
                         )}
-                        <ActionMenuItem
-                          icon={<CheckCircle2 size={15} aria-hidden />}
-                          label="Complete"
-                          disabled={act.isPending}
-                          onClick={() => {
-                            setCompleting(t.id);
-                            setNote("");
-                          }}
-                        />
+                        {canWork && (
+                          <ActionMenuItem
+                            icon={<CheckCircle2 size={15} aria-hidden />}
+                            label="Complete"
+                            disabled={act.isPending}
+                            onClick={() => {
+                              setCompleting(t.id);
+                              setNote("");
+                            }}
+                          />
+                        )}
                         {unassigned && session && (
                           <ActionMenuItem
                             icon={<UserPlus size={15} aria-hidden />}

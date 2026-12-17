@@ -59,6 +59,7 @@ export function StaffTab({ initialHighlightId = null }: Props) {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<CreateStaffInput>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
+  const [inviteWarning, setInviteWarning] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(
     initialHighlightId
   );
@@ -180,10 +181,15 @@ export function StaffTab({ initialHighlightId = null }: Props) {
       return;
     }
     try {
-      await createStaff.mutateAsync({
+      const created = await createStaff.mutateAsync({
         ...form,
         locations: needsLocations ? form.locations : [],
       });
+      setInviteWarning(
+        created.email_sent === false
+          ? `${created.full_name || created.email} was added, but the invitation email could not be sent. Use "Resend invitation" in their row's menu.`
+          : null
+      );
       setForm(EMPTY_FORM);
       checks.reset();
       setShowForm(false);
@@ -213,6 +219,12 @@ export function StaffTab({ initialHighlightId = null }: Props) {
         <p className="mc-alert mc-alert-error">
           <AlertCircle size={15} strokeWidth={2} aria-hidden />
           {error}
+        </p>
+      )}
+      {inviteWarning && (
+        <p role="alert" className="mc-alert mc-alert-notice">
+          <AlertCircle size={15} strokeWidth={2} aria-hidden />
+          {inviteWarning}
         </p>
       )}
 

@@ -375,4 +375,26 @@ describe("AlertsPage", () => {
       screen.getByText("Request an ambulance (p1, Ayesha Bibi, a1)");
     });
   });
+
+  it("counts every alert, not the page, and pages past the first 25 (review batch 41)", async () => {
+    portal();
+    mockedUseAlerts.mockReturnValue({
+      data: {
+        results: [alert()],
+        unacknowledged: 1,
+        count: 30,
+        total_pages: 2,
+      },
+      isPending: false,
+      isError: false,
+      isSuccess: true,
+      isFetching: false,
+    } as unknown as ReturnType<typeof useAlerts>);
+
+    render(<AlertsPage />);
+    expect(document.querySelector(".mc-tab-count")?.textContent).toBe("30");
+    screen.getByText(/Page 1 of 2/);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(mockedUseAlerts).toHaveBeenLastCalledWith("live", false, 2);
+  });
 });

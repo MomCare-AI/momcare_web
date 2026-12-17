@@ -145,7 +145,10 @@ function Detail({ member }: { member: MemberDetail }) {
             </button>
           )}
         </div>
-        {form ? (
+        {/* Never once she is de-identified (review batch 46): the drawer is keyed
+            by her id, so the edit form outlived the reload and its inputs still
+            held her old name and phone. */}
+        {form && !gone ? (
           <form onSubmit={saveEdit} className="mt-3 grid gap-3 sm:grid-cols-2">
             <label className="text-sm font-medium text-slate-700 sm:col-span-2">
               Name
@@ -533,7 +536,9 @@ export function MemberDrawer({
       <div className="px-5">
         <ErrorNote error={error} />
       </div>
-      {data && <Detail key={data.updated_at} member={data} />}
+      {/* Keyed by id, not updated_at: a reload after a conflict must keep the
+          coordinator's typed edit, now made on the newer copy. */}
+      {data && <Detail key={data.id} member={data} />}
     </Drawer>
   );
 }

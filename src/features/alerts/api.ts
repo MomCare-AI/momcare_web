@@ -8,10 +8,12 @@ import type { AlertDetail, AlertPage } from "./types";
  *  (empty result) for hospital_admin, for whom "my alerts" isn't a concept. */
 export function listAlerts(
   status: "live" | "resolved" = "live",
-  assignedToMe = false
+  assignedToMe = false,
+  page = 1
 ) {
   const query = new URLSearchParams({ status });
   if (assignedToMe) query.set("assigned_to", "me");
+  if (page > 1) query.set("page", String(page));
   return authJson<AlertPage>(`/api/alerts/?${query}`);
 }
 

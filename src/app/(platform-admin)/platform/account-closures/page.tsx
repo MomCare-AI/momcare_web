@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageGone } from "@/features/platform-admin/hooks/usePageGone";
 import { useState } from "react";
 
 import { DecisionModal } from "@/features/platform-admin/components/DecisionModal";
@@ -73,6 +74,7 @@ export default function AccountClosuresPage() {
     status,
     page
   );
+  usePageGone(error, page, setPage);
 
   return (
     <>

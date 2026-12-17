@@ -1,0 +1,10 @@
+[33mThe plugin "vite-tsconfig-paths" is detected. Vite now supports tsconfig paths resolution natively via the [1mresolve.tsconfigPaths[22m option. You can remove the plugin and set [1mresolve.tsconfigPaths: true[22m in your Vite config instead.[39m
+
+ RUN  v4.1.10 D:/BSIT/FYP/MomCare-Project/frontend
+
+
+ Test Files  223 passed (223)
+      Tests  2583 passed (2583)
+   Start at  07:11:32
+   Duration  259.32s (transform 19.75s, setup 177.38s, import 145.07s, tests 333.60s, environment 1043.20s)
+

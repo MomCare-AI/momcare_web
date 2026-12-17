@@ -19,6 +19,7 @@ import {
   CATEGORIES,
   type Category,
   type SupplyFilters,
+  type SupplyItem,
 } from "@/features/ngo/supplies/types";
 
 const BLANK_FILTERS: SupplyFilters = {
@@ -41,7 +42,13 @@ export default function NgoSuppliesPage() {
     description: "",
   });
   // The drawer reads the live row, so stock on hand updates after each movement.
-  const opened = list.data?.find((i) => i.id === open) ?? null;
+  // An item the current filter no longer lists (a receipt lifted it above
+  // "running low", or it was just created in another category) keeps the last
+  // copy seen, instead of the drawer closing or never opening (batch 46).
+  const live = list.data?.find((i) => i.id === open) ?? null;
+  const [lastSeen, setLastSeen] = useState<SupplyItem | null>(null);
+  if (live && live !== lastSeen) setLastSeen(live);
+  const opened = live ?? (lastSeen?.id === open ? lastSeen : null);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -56,6 +63,7 @@ export default function NgoSuppliesPage() {
       {
         onSuccess: (item) => {
           setAdding(false);
+          setLastSeen(item);
           setOpen(item.id);
           setForm({ ...form, name: "", description: "" });
         },

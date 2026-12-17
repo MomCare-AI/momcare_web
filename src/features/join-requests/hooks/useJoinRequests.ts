@@ -33,8 +33,14 @@ export function useRejectJoinRequest() {
   return useMutation({
     mutationFn: ({ requestId, note }: { requestId: string; note?: string }) =>
       rejectJoinRequest(requestId, note),
-    onSuccess: () => {
+    // Settled, not success: a 409 "already decided" must also drop the stale
+    // row. And the dashboard tile counts pending requests from the KPIs
+    // (review batch 43: it kept the old number after a reject).
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: joinRequestsKeys.all });
+      queryClient.invalidateQueries({
+        queryKey: ["patients", "dashboard-kpis"],
+      });
     },
   });
 }

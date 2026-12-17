@@ -493,7 +493,11 @@ function Body({ camp }: { camp: Camp }) {
         )}
         <ul className="mt-3 space-y-2">
           {list.data?.map((r) => {
-            const prefill = prefillOf(r);
+            // A screening a later entry corrected is never referred from
+            // (review batch 46): the hospital's frozen summary would carry the
+            // values that were corrected away.
+            const corrected = list.data?.some((o) => o.corrects === r.id);
+            const prefill = corrected ? null : prefillOf(r);
             return (
               <li
                 key={r.id}

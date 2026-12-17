@@ -13,5 +13,8 @@ export function useStaffAuditReport(
     queryKey: ["staff-audit-report", staffId, period],
     queryFn: () => getStaffAuditReport(staffId as string, period),
     enabled: Boolean(staffId),
+    // A refusal (403) is an answer, not a blip: retrying it only kept the
+    // skeleton up for seconds before the same error.
+    retry: false,
   });
 }

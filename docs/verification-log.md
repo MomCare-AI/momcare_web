@@ -43,6 +43,97 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 74-76. Review batches 45-47 (review agents: appointments, field sync, reports, patients, console, NGO community/supplies, her app, clinical tasks), 17 Dec
+
+Every new test was fault-injected: the fix reverted, the test re-run and failing, then restored.
+
+- 45 backend (appointments: reminder sweep skips inactive patients and closed branches, staff reminder says "Upcoming",
+  no-show "rebooked" needs a future booking, reschedule refuses an inactive patient, slot times need a zone; staff with
+  upcoming bookings cannot be deactivated; field `changes` reports removed tasks; a sync item retried once after a race;
+  a replayed referral returns the stored row). TESTED full backend suite: 4231 passed, 1 failed (a clock-dependent
+  report test, fixed with an explicit window), 1 skipped. Committed locally `59a8e66`.
+- 46 backend (reports leave mental-health alerts out of exact figures; band coverage ends at discharge; a transferred-in
+  mother is not also new; ANC report days in the report's zone; a pregnancy cannot be created ended; reactivation checks
+  care-team capacity; national IDs upper-case; enrolment caps her contacts; enrolments of one woman serialise). TESTED
+  full backend suite: 4238 passed, 2 failed (both caused by the batch: the coverage filter dropped open episodes, one
+  test created an ended pregnancy; fixed, reports + staff re-run 83 passed), 1 skipped
+  (`backend/docs/test-runs/2026-12-17-batch-46-backend.txt`). Committed locally `e50283a`.
+- 47 backend (antenatal reminders refuse actions/tasks after the birth; no antenatal exercise after the birth; her
+  export's gestational age frozen at the birth and in her branch's day; handover to a deactivated person refused at
+  submit, acknowledgeable by another reader once submitted; prefill keeps the sickest before its cut; last episode
+  NULL ordering). TESTED 6 new tests pass, all 6 fail without the fixes; static checks clean.
+  TESTED full backend suite: 4246 passed, 1 skipped, 15:42 (`backend/docs/test-runs/2026-12-17-batch-47-backend.txt`).
+  Committed locally `b5b5935`.
+- Frontend batch 46 (uncommitted): console -- a list page that no longer exists after a decision returns to page 1;
+  date-only values shown in UTC (no day shift); hospital invoices page through older ones. NGO -- the edit form closes
+  when she is de-identified (reload on `member_deidentified`); moving stock to a camp requires the camp; "New version" of
+  a second checklist opens its own questions; a new supply item opens even when the filter hides it; a corrected camp
+  screening offers no referral. TESTED typecheck, eslint, prettier; NGO folders 59 passed; console 300 passed; each new
+  test fails without its fix. TESTED full vitest: 223 files, 2583 tests passed
+  (`docs/test-runs/2026-12-17-batch-47-frontend.txt`).
+- NOT CHANGED (need a migration or a decision): audit-log export follows a transferred mother's current hospital; the
+  sender's past-month counts drop a transferred-out mother; a replayed field member edit after a newer edit answers
+  `conflict`; AI usage rows are written on commit only (a rolled-back paid call is not metered).
+
+### 72-73. Review batches 43-44 (6 review agents, backend + frontend), 17 Dec, overnight
+
+Every new test was fault-injected: the fix reverted, the test re-run and failing, then restored.
+
+- 43 backend (5 fixes: never the last active hospital admin, role change needs a branch, her food/water log read-only
+  after the episode ends, her documents never name the staff uploader, Django admin hospital access audited + fields
+  read-only, a draft's editor is not a second approver). TESTED each new test both ways; static checks clean. TESTED full
+  backend suite: 4216 passed, 1 skipped, 44:40 (`backend/docs/test-runs/2026-12-17-batch-43-backend.txt`). Committed
+  locally `6d946a7`. NOT pushed.
+- 44 backend (7 fixes: NGO band lent to her taken back under RLS -- unpair/unassign/DISCHARGE were 500 in production,
+  proven with a NOBYPASSRLS role; fresh pairing not read as silence; re-pairing her NGO band; staff take-back locked +
+  history row; follower's old notices hidden once access ends; her grant list + revoke open while family access is
+  off; the High email not blocked by an earlier non-critical one). TESTED each new test both ways; static checks clean.
+  TESTED full backend suite: 4221 passed, 1 skipped, 42:08 (`backend/docs/test-runs/2026-12-17-batch-44-backend.txt`).
+  Committed locally `760c47e`. NOT pushed.
+- NOT CHANGED (product decision): a band window that straddles the assignment time is accepted (the documented rule).
+- Frontend batch 43 (uncommitted, not pushed): NGO tasks -- Start/Complete only for the admin, the assignee or an
+  unassigned task; camp coordinates rounded to 6 places; a member edit conflict reloads her record and keeps the typed
+  edit; staff -- a failed invitation email is said, "Resend invitation" for a never-activated account; Account Insights
+  lists only reports the server allows and opens on your own; join request, referral, support and invoice
+  notifications open their page (`/dashboard?tab=requests`); a rejected/refused join request and a refused transfer
+  decision refresh what changed; NGO emergency drawer -- a refused accept reloads, a 404 hides the cached case and its
+  Accept, decline closes, no "Change hospital" after handover, no arrival time after access ended; hospital emergency
+  -- a refused cancel/close reloads, the ETA names the hospital the NGO chose, notes open on the newest page; fleet --
+  editing a crew member/shift drops a deactivated ambulance, editing a busy ambulance does not reset "off duty".
+  TESTED typecheck, eslint, prettier. TESTED 22 affected files: 254 tests passed after updating one existing notes-paging
+  test to the new newest-page behaviour. TESTED 13 new tests fail without their fixes. NOT TESTED by an automated test
+  (state the harness cannot reach): busy status, crew/rota deactivated ambulance, ETA after access ended, decline closes.
+  TESTED full vitest after every batch 43 item: 222 files, 2574 tests passed
+  (`docs/test-runs/2026-12-17-batch-43-frontend.txt`).
+
+### 70-71. Review batches 41-42 (9 review agents, backend + frontend), 17 Dec, overnight
+
+Every new test was fault-injected: the fix reverted, the test re-run and failing, then restored.
+
+- 41 backend (20 fixes: alert recovery/recipients/skipped tiers/superseded reports/resolved order, empty band windows,
+  MFA lock, Django admin sign-in limit + code, wrong-name report removed, unconfirmed meal photo hidden, OCR last save,
+  name/HbA1c parser labels, inactive transfer, referral case re-check, prefill birth date). TESTED each new test both ways.
+  TESTED full backend suite: 4202 passed, 1 skipped, 25:49 (`backend/docs/test-runs/2026-12-17-batch-41-backend.txt`).
+  Committed locally `056e737`. NOT pushed.
+- 42 backend (6 fixes: AI snapshot + care plan current risk in clinical time, AI snapshot skips empty windows, finished
+  NGO task notes cleared on withdrawal, impact rating mean beside a hidden count, total-plus-parts protected together).
+  TESTED each new test both ways; ruff, format, mypy, lint-imports, makemigrations clean. TESTED full backend suite:
+  4208 passed, 1 skipped, 22:53 (`backend/docs/test-runs/2026-12-17-batch-42-backend.txt`). Committed locally
+  `6b0d0f2`. NOT pushed.
+- NOT FIXED (needs a decision): AI usage rows are written on commit only, so a paid AI call inside a block that rolls
+  back is never metered (READ `core/ai/usage.py`; not reproduced).
+- Frontend (uncommitted, not pushed): readings read every page of 180 days; devices, branches, staff picker, NGO case
+  notes read every page; alerts page has a pager and counts the real total; today's appointments page; risk history
+  says "latest N"; the hospital door turns NGO and app-only accounts away with a message; platform sign-in shows the
+  lock-out and IP refusal; hospital registration names the refused field; enrolling refreshes join requests and
+  referrals; no antenatal "Record a visit" after the birth; the history editor has the 4 missing answers, height,
+  pre-pregnancy weight + source and last birth date; a new Dating form opens a pregnancy or corrects its dates.
+  TESTED typecheck, eslint, prettier. TESTED full vitest before the last three items: 216 files, 2554 tests passed
+  (`docs/test-runs/2026-12-17-batch-41-42-frontend.txt`). TESTED 7 new tests fail without their fixes.
+  TESTED final full vitest after every item: 217 files, 2560 tests passed (`docs/test-runs/2026-12-17-frontend-final.txt`);
+  the stylesheet test caught an unstyled `mc-field` class in the two new forms (replaced), and the onboarding test's
+  fixed "7 factors" now counts `RISK_FACTORS`. NOT DONE: nothing checked in a browser.
+
 ### 63-69. Backend review batches 34-40 (the other 7 agent findings), 15 Dec
 
 Each new test failed without its fix (fault injection: the source reverted, the test re-run) and passes with it.

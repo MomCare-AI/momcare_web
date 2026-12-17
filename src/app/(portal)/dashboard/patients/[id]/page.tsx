@@ -47,6 +47,7 @@ import { PatientStickyHeader } from "@/features/patients/components/PatientStick
 import { PatientOverviewSnapshot } from "@/features/patients/components/PatientOverviewSnapshot";
 import { RecentActivityCards } from "@/features/patients/components/RecentActivityCards";
 import { RiskHistoryEditor } from "@/features/patients/components/RiskHistoryEditor";
+import { PregnancyDatingForm } from "@/features/patients/components/PregnancyDatingForm";
 import { PatientQueueNav } from "@/features/patients/components/PatientQueueNav";
 import {
   parseQueue,
@@ -386,6 +387,12 @@ function PatientProfile({ id }: { id: string }) {
       {tab === "pregnancy" &&
         (current ? (
           <>
+            <PregnancyDatingForm
+              key={`dating-${current.updated_at}`}
+              patientId={patient.id}
+              pregnancy={current}
+              canWrite={canManageCareTeam}
+            />
             <CareTeamEditor
               key={`team-${current.updated_at}`}
               patientId={patient.id}
@@ -400,12 +407,19 @@ function PatientProfile({ id }: { id: string }) {
             />
           </>
         ) : (
-          <div className="mc-card">
-            <EmptyState
-              title="No active pregnancy"
-              text="The care team and obstetric history belong to an active pregnancy."
+          <>
+            <div className="mc-card" style={{ marginBottom: 18 }}>
+              <EmptyState
+                title="No active pregnancy"
+                text="The care team and obstetric history belong to an active pregnancy."
+              />
+            </div>
+            <PregnancyDatingForm
+              patientId={patient.id}
+              pregnancy={null}
+              canWrite={canManageCareTeam}
             />
-          </div>
+          </>
         ))}
       {/* Her clinician outside this hospital: hers, not the pregnancy's, so shown with or
           without one. Off Overview since 4543b5c (clutter) and nowhere else since, so no
@@ -426,6 +440,7 @@ function PatientProfile({ id }: { id: string }) {
             hospitalZone={org.timezone || null}
             weeks={current.gestational_age_weeks}
             canRecord={isClinician}
+            postnatal={current.phase === "postnatal"}
           />
         ) : (
           <div className="mc-card">

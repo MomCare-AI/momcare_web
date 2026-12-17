@@ -45,12 +45,10 @@ export const emergenciesRepository = {
       )
     ).results,
 
-  notes: async (caseId: string) =>
-    (
-      await ngoRequest<Page<CoordinationNote>>(
-        `/coordination-notes/?case=${caseId}`
-      )
-    ).results,
+  // Review batch 41: oldest first, 25 a page -- one page hid the newest notes
+  // (the hospital's latest reply) on a long case. Every page is read.
+  notes: (caseId: string) =>
+    ngoListAll<CoordinationNote>(`/coordination-notes/?case=${caseId}`),
 
   addNote: (caseId: string, body: string) =>
     ngoRequest<CoordinationNote>("/coordination-notes/", {

@@ -73,6 +73,24 @@ describe("today's appointments", () => {
     );
   });
 
+  it("pages today's list past the first page (review batch 41)", async () => {
+    const { calls } = stubNgoApi({
+      ...base,
+      [TODAY]: { body: { ...page([APPT], "next"), count: 30, total_pages: 2 } },
+    });
+    board();
+    await screen.findByText("Ayesha Bibi");
+    expect(screen.getByText(/Page 1 of 2/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() =>
+      expect(
+        calls.some(
+          (c) => c.pathname.endsWith("/today/") && c.search.get("page") === "2"
+        )
+      ).toBe(true)
+    );
+  });
+
   it("says plainly when nobody is booked", async () => {
     stubNgoApi({ ...base, [TODAY]: { body: page([]) } });
     board();

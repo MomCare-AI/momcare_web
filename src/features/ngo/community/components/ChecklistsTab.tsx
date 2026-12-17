@@ -309,9 +309,17 @@ export function ChecklistsTab() {
     initial: Initial;
   }>(null);
   const [open, setOpen] = useState<string | null>(null);
+  // Each opening of the form is a fresh form (review batch 46): keyed only by
+  // the edited id, "New version" of B after "New version" of A kept A's name
+  // and questions (both keyed "new") and Save made A v(n+1).
+  const [opened, setOpened] = useState(0);
+  const openForm = (next: { editingId: string | null; initial: Initial }) => {
+    setOpened((n) => n + 1);
+    setForm(next);
+  };
 
   const fromChecklist = (c: Checklist, editing: boolean) =>
-    setForm({
+    openForm({
       editingId: editing ? c.id : null,
       initial: {
         name: c.name,
@@ -334,7 +342,7 @@ export function ChecklistsTab() {
             type="button"
             className={btnPrimary}
             onClick={() =>
-              setForm({
+              openForm({
                 editingId: null,
                 initial: {
                   name: "",
@@ -352,7 +360,7 @@ export function ChecklistsTab() {
 
       {form && (
         <ChecklistForm
-          key={form.editingId ?? "new"}
+          key={opened}
           initial={form.initial}
           editingId={form.editingId}
           onDone={() => setForm(null)}

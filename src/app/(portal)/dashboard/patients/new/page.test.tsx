@@ -7,6 +7,7 @@
  * optional at onboarding (patients/migrations/0012).
  */
 
+import { RISK_FACTORS } from "@/features/patients/types";
 import {
   cleanup,
   fireEvent,
@@ -214,8 +215,8 @@ describe("EnrolPatientPage", () => {
     const unknownButtons = screen
       .getAllByRole("button", { pressed: true })
       .filter((b) => b.textContent === "Unknown");
-    // 7 risk factors, all defaulting to the pressed "Unknown" segment.
-    expect(unknownButtons.length).toBe(7);
+    // Every risk factor (11 since review batch 42), all on the pressed "Unknown" segment.
+    expect(unknownButtons.length).toBe(RISK_FACTORS.length);
   });
 
   it("submits without consent being checked — it's optional, not a gate, since the backend rebuild", async () => {

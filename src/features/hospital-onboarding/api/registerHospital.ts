@@ -26,6 +26,58 @@ export interface ApiError {
   message: string;
 }
 
+const firstText = (value: unknown): string | null => {
+  if (typeof value === "string") return value || null;
+  if (Array.isArray(value)) return firstText(value[0]);
+  if (value && typeof value === "object") {
+    for (const v of Object.values(value)) {
+      const text = firstText(v);
+      if (text) return text;
+    }
+  }
+  return null;
+};
+
+/** The server's field names, in words a person would use. */
+const FIELD_LABEL: Record<string, string> = {
+  email: "Email",
+  phone: "Phone",
+  password: "Password",
+  first_name: "First name",
+  last_name: "Last name",
+  org_name: "Hospital name",
+  org_email: "Hospital email",
+  org_phone: "Hospital phone",
+  license_number: "Licence number",
+  postal_code: "Postal code",
+  city: "City",
+  state: "Province",
+  country: "Country",
+  address_line1: "Address",
+};
+
+/**
+ * One sentence from a refusal: the server's own words, led by the field they
+ * are about. Before, only five keys were read, so a refused password ("This
+ * password is too common."), licence number or postal code all came out as
+ * "Registration failed" with no hint which field was wrong.
+ */
+export function registrationError(body: unknown, status: number): string {
+  const b = (body ?? {}) as Record<string, unknown>;
+  if (typeof b.detail === "string" && b.detail) return b.detail;
+  const nonField = firstText(b.non_field_errors);
+  if (nonField) return nonField;
+  for (const [field, value] of Object.entries(b)) {
+    const text = firstText(value);
+    if (!text) continue;
+    const label = FIELD_LABEL[field];
+    return label ? `${label}: ${text}` : text;
+  }
+  return status === 429
+    ? "Too many attempts. Please wait a moment and try again."
+    : "Registration failed. Please try again.";
+}
+
 export async function registerHospital(
   form: WizardFormData
 ): Promise<RegisterResponse> {
@@ -60,15 +112,7 @@ export async function registerHospital(
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    // DRF validation errors are nested under field names
-    const firstError =
-      body.email?.[0] ??
-      body.phone?.[0] ??
-      body.org_name?.[0] ??
-      body.non_field_errors?.[0] ??
-      body.detail ??
-      "Registration failed. Please try again.";
-    throw new Error(firstError);
+    throw new Error(registrationError(body, res.status));
   }
 
   return res.json() as Promise<RegisterResponse>;

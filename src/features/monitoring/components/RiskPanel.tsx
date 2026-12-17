@@ -394,7 +394,7 @@ function RiskHistoryList({ history }: { history: RiskAssessment[] }) {
           Assessment history
         </div>
         <div className="mc-card-sub">
-          Every reading and the risk level it produced
+          The latest {history.length} readings and the risk level each produced
         </div>
       </div>
       <div className="mc-dtable-wrap">

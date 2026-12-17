@@ -353,12 +353,17 @@ function Body({ item }: { item: SupplyItem }) {
               {mv.kind === "to_camp" && (
                 <label className="text-sm font-medium text-slate-700">
                   Camp
+                  {/* Required: the server refuses stock taken to no camp
+                      (camp_required), so "Not named" always failed (batch 46). */}
                   <select
                     value={mv.camp}
                     onChange={(e) => setMv({ ...mv, camp: e.target.value })}
                     className={`${field} mt-1`}
+                    required
                   >
-                    <option value="">Not named</option>
+                    <option value="" disabled>
+                      Choose the camp
+                    </option>
                     {camps.data?.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.title}

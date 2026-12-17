@@ -27,7 +27,11 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
   useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock("@/core/api/authFetch", () => ({ setAccessToken: vi.fn() }));
+vi.mock("@/core/api/authFetch", () => ({
+  setAccessToken: vi.fn(),
+  clearAccessToken: vi.fn(),
+  logout: vi.fn().mockResolvedValue(undefined),
+}));
 vi.mock("@/core/query/queryClient", () => ({ clearQueryCache: vi.fn() }));
 
 /** Write to the field the way a password manager does — no React event. */
@@ -182,6 +186,40 @@ describe("two-step sign-in", () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
     expect(fetchFn.mock.calls[1][0]).toMatch(/\/api\/auth\/mfa\/verify\/$/);
     expect(lastBody()).toEqual({ mfa_token: "signed-token", code: "492039" });
+  });
+
+  it("turns an NGO account away from the hospital door, saying where to go (review batch 41)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        ok({
+          access: "token",
+          user: { role_code: "ngo_admin", portal: "ngo" },
+        })
+      )
+    );
+    render(<LoginPage />);
+    typeCredentials();
+    expect(await screen.findByText(/This is an NGO account/)).toBeTruthy();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("turns an app-only account away from the web portal (review batch 41)", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        ok({
+          access: "token",
+          user: { role_code: "patient", portal: "patient_app" },
+        })
+      )
+    );
+    render(<LoginPage />);
+    typeCredentials();
+    expect(
+      await screen.findByText(/signs in on the MomCare mobile app/)
+    ).toBeTruthy();
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("shows the server's words for a wrong code, and stays on the step", async () => {

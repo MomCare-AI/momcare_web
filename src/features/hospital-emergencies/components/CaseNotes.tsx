@@ -23,8 +23,15 @@ export function CaseNotes({
   hasResponder: boolean;
   zone: string | null;
 }) {
-  const [page, setPage] = useState(1);
+  // Notes are oldest first: open on the LAST page, where the NGO's latest
+  // reply and the note just sent are (review batch 43). A page the user picks
+  // stays picked; sending returns to the latest.
+  const [chosen, setChosen] = useState<number | null>(null);
+  const [last, setLast] = useState(1);
+  const page = chosen ?? last;
   const notes = useCaseNotes(hasResponder ? caseId : null, page);
+  const totalPages = notes.data?.total_pages ?? 1;
+  if (chosen === null && totalPages > last) setLast(totalPages);
   const add = useAddNote(caseId);
   const [body, setBody] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
@@ -36,7 +43,10 @@ export function CaseNotes({
     setProblem(p);
     if (p) return;
     add.mutate(body, {
-      onSuccess: () => setBody(""),
+      onSuccess: () => {
+        setBody("");
+        setChosen(null);
+      },
       onError: (e) =>
         setRefused(refusalMessages(e, "Could not send the note.")),
     });
@@ -87,7 +97,7 @@ export function CaseNotes({
                 page={page}
                 totalPages={notes.data.total_pages}
                 count={notes.data.count}
-                onPage={setPage}
+                onPage={setChosen}
               />
             </>
           )}

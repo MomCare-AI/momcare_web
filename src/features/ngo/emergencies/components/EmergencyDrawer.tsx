@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 
+import { NgoApiError } from "../../api";
 import { useAmbulances } from "../../fleet/hooks";
 import {
   ErrorNote,
@@ -60,6 +61,7 @@ export function EmergencyDrawer({
   onClose: () => void;
 }) {
   const { data: c, isLoading, error } = useCase(id);
+  const gone = error instanceof NgoApiError && error.status === 404;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -110,13 +112,16 @@ export function EmergencyDrawer({
         <div className="px-5">
           <ErrorNote error={error} />
         </div>
-        {c && <CaseBody c={c} />}
+        {/* A 404 means the case is no longer this NGO's to see (declined, or
+            another NGO accepted it): the cached copy and its Accept button
+            must not stay on screen (review batch 43). */}
+        {c && !gone && <CaseBody c={c} onClose={onClose} />}
       </aside>
     </div>
   );
 }
 
-function CaseBody({ c }: { c: NgoCase }) {
+function CaseBody({ c, onClose }: { c: NgoCase; onClose: () => void }) {
   const act = useCaseAction();
   const finished = c.status === "closed" || c.status === "cancelled";
 
@@ -146,7 +151,7 @@ function CaseBody({ c }: { c: NgoCase }) {
 
       <ErrorNote error={act.error} />
 
-      <Steps c={c} act={act} />
+      <Steps c={c} act={act} onClose={onClose} />
 
       {c.is_owner && c.ambulance && (
         <Section title="Ambulance">
@@ -248,7 +253,15 @@ function LocationBlock({ c }: { c: NgoCase }) {
 type Act = ReturnType<typeof useCaseAction>;
 
 /** Only the next legal steps are offered; the server still decides. */
-function Steps({ c, act }: { c: NgoCase; act: Act }) {
+function Steps({
+  c,
+  act,
+  onClose,
+}: {
+  c: NgoCase;
+  act: Act;
+  onClose: () => void;
+}) {
   const [form, setForm] = useState<
     null | "decline" | "dispatch" | "cancel" | "close" | "destination" | "eta"
   >(null);
@@ -269,7 +282,12 @@ function Steps({ c, act }: { c: NgoCase; act: Act }) {
   const run = (
     action: Parameters<Act["mutate"]>[0]["action"],
     body?: Parameters<Act["mutate"]>[0]["body"]
-  ) => act.mutate({ id: c.id, action, body }, { onSuccess: reset });
+  ) =>
+    act.mutate(
+      { id: c.id, action, body },
+      // A declined request leaves this NGO's view: close, do not show it on.
+      { onSuccess: action === "decline" ? onClose : reset }
+    );
 
   const status: CaseStatus = c.status;
   const open = !["closed", "cancelled"].includes(status);
@@ -367,7 +385,7 @@ function Steps({ c, act }: { c: NgoCase; act: Act }) {
                 Update arrival time
               </button>
             )}
-          {c.is_owner && (
+          {c.is_owner && status !== "handed_to_hospital" && (
             <button
               type="button"
               className={btnGhost}
@@ -563,7 +581,9 @@ function TrackBlock({ c }: { c: NgoCase }) {
   const committed = ["dispatched", "en_route", "arrived"].includes(c.status);
   const track = useTrack(c.id, committed && c.access.active);
   if (!committed) return null;
-  const eta = track.data?.eta ?? c.eta;
+  // Once access ends the server sends no ETA; the last cached track must not
+  // keep showing one under "Position access has ended" (review batch 43).
+  const eta = c.access.active ? (track.data?.eta ?? c.eta) : null;
   return (
     <Section title="Ambulance position and arrival">
       {!c.access.active && (
@@ -598,7 +618,7 @@ function TrackBlock({ c }: { c: NgoCase }) {
           )}
         </div>
       )}
-      {track.data && (
+      {c.access.active && track.data && (
         <p className="mt-2 text-xs text-slate-500">
           {track.data.positions.length} position
           {track.data.positions.length === 1 ? "" : "s"} recorded.

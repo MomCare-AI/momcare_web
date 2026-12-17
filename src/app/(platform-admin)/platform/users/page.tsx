@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageGone } from "@/features/platform-admin/hooks/usePageGone";
 import { useState } from "react";
 
 import { DecisionModal } from "@/features/platform-admin/components/DecisionModal";
@@ -209,6 +210,7 @@ export default function UsersPage() {
     is_active: active,
     page,
   });
+  usePageGone(error, page, setPage);
 
   return (
     <>

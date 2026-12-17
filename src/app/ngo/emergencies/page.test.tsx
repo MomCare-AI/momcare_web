@@ -208,4 +208,46 @@ describe("NGO emergencies page", () => {
       await screen.findByText("Another NGO accepted this request first.")
     ).toBeTruthy();
   });
+
+  it("reloads the case after a refused accept (review batch 43)", async () => {
+    const { calls } = stubNgoApi({
+      "GET /api/ngo/emergencies/": { body: page([BASE]) },
+      "GET /api/ngo/emergencies/c1/": { body: BASE },
+      "POST /api/ngo/emergencies/c1/accept/": {
+        status: 409,
+        body: { detail: "Another NGO accepted this request first." },
+      },
+    });
+    renderWithClient(<NgoEmergenciesPage />);
+    fireEvent.click(await screen.findByText("Attock, Punjab"));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Accept this request" })
+    );
+    await screen.findByText("Another NGO accepted this request first.");
+    const reads = () =>
+      calls.filter(
+        (c) => c.method === "GET" && c.pathname === "/api/ngo/emergencies/c1/"
+      ).length;
+    await waitFor(() => expect(reads()).toBeGreaterThanOrEqual(2));
+  });
+
+  it("offers no change of hospital once she is handed over (review batch 43)", async () => {
+    const HANDED = {
+      ...OWNED,
+      status: "handed_to_hospital",
+      status_label: "Handed to hospital",
+    };
+    stubNgoApi({
+      "GET /api/ngo/emergencies/": { body: page([HANDED]) },
+      "GET /api/ngo/emergencies/c1/": { body: HANDED },
+      "GET /api/ngo/coordination-notes/": { body: page([]) },
+      "GET /api/ngo/ambulances/": { body: page([]) },
+    });
+    renderWithClient(<NgoEmergenciesPage />);
+    fireEvent.click(await screen.findByText("Attock, Punjab"));
+    await screen.findByText("Next step");
+    expect(
+      screen.queryByRole("button", { name: "Change hospital" })
+    ).toBeNull();
+  });
 });

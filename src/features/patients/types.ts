@@ -23,11 +23,18 @@ export const RISK_FACTORS = [
   { field: "chronic_hypertension", label: "Chronic hypertension" },
   { field: "diabetes", label: "Diabetes" },
   { field: "multiple_pregnancy", label: "Multiple pregnancy" },
+  // Phase 16 (C6) answers the backend has stored since Dec 2026 but no screen
+  // could set (review batch 42): the aspirin high-risk reminder reads the last
+  // two, so "unknown" forever kept it from firing.
+  { field: "previous_pph", label: "Previous postpartum haemorrhage" },
+  { field: "previous_stillbirth", label: "Previous stillbirth" },
+  { field: "chronic_kidney_disease", label: "Chronic kidney disease" },
+  { field: "autoimmune_disease", label: "Autoimmune disease (e.g. lupus)" },
 ] as const;
 
 export type RiskFactorField = (typeof RISK_FACTORS)[number]["field"];
 
-/** The 7 obstetric-history factor fields, flat on `Pregnancy` itself as of
+/** The obstetric-history factor fields, flat on `Pregnancy` itself as of
  *  the Sep 2026 backend rebuild — no longer a nested sub-object. */
 export type RiskFactors = Record<RiskFactorField, RiskAnswer>;
 
@@ -61,6 +68,12 @@ export interface Pregnancy extends RiskFactors {
   notes: string;
   present_factors: RiskFactorField[];
   unanswered_factors: RiskFactorField[];
+  /** Her last birth, for the interpregnancy interval (WHO 2005: < 24 months). */
+  previous_birth_date?: string | null;
+  /** Decimals arrive as strings ("158.0"); the weight-gain chart needs both. */
+  height_cm?: string | null;
+  pre_pregnancy_weight_kg?: string | null;
+  pre_pregnancy_weight_source?: PreWeightSource | "";
   /** Antenatal until a birth is recorded, postnatal after it (derived by the server, never stored). */
   phase?: "antenatal" | "postnatal";
   delivered_at?: string | null;
@@ -71,6 +84,14 @@ export interface Pregnancy extends RiskFactors {
   created_at: string;
   updated_at: string;
 }
+
+export type PreWeightSource = "measured" | "self_reported" | "booking_proxy";
+
+export const PRE_WEIGHT_SOURCES: { value: PreWeightSource; label: string }[] = [
+  { value: "measured", label: "Measured before pregnancy" },
+  { value: "self_reported", label: "Her own report" },
+  { value: "booking_proxy", label: "Weight at booking (first trimester)" },
+];
 
 /** What `PATCH .../pregnancies/{id}/` accepts — every field optional. */
 export type PregnancyUpdateInput = Partial<
@@ -87,6 +108,10 @@ export type PregnancyUpdateInput = Partial<
     | "status"
     | "outcome_date"
     | "notes"
+    | "previous_birth_date"
+    | "height_cm"
+    | "pre_pregnancy_weight_kg"
+    | "pre_pregnancy_weight_source"
   > &
     RiskFactors
 >;

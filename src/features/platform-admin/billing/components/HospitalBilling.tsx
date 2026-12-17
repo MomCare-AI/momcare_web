@@ -23,6 +23,7 @@ import {
   useDecisionNotice,
 } from "@/features/platform-admin/components/DecisionNotice";
 import { fmtDate } from "@/features/platform-admin/components/format";
+import { Pager } from "@/features/platform-admin/components/Pager";
 import { useFeatureCatalogue } from "@/features/platform-admin/switches/hooks";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
@@ -44,11 +45,14 @@ function useFeatureText() {
 
 function Invoices({ id, name }: { id: string; name: string }) {
   const [drafting, setDrafting] = useState(false);
-  const { data, isPending, isError, error } = useInvoices({
+  // Every page (review batch 46): past 25 invoices the older ones silently
+  // fell off this card, which read as the whole list.
+  const [page, setPage] = useState(1);
+  const { data, isPending, isError, error, isPlaceholderData } = useInvoices({
     organization: id,
     status: "",
     month: "",
-    page: 1,
+    page,
   });
   return (
     <Card style={{ marginTop: 18 }}>
@@ -126,6 +130,13 @@ function Invoices({ id, name }: { id: string; name: string }) {
               </strong>
             </Link>
           ))}
+          <Pager
+            page={page}
+            totalPages={data.total_pages}
+            count={data.count}
+            onPage={setPage}
+            busy={isPlaceholderData}
+          />
         </div>
       )}
       {drafting && (

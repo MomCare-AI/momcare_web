@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { NgoApiError } from "../api";
 import { communityRepository as repo } from "./repository";
 import type {
   ChecklistInput,
@@ -79,11 +80,26 @@ function useRefresh() {
 
 export function useMemberMutations() {
   const refresh = useRefresh();
+  const qc = useQueryClient();
   return {
     update: useMutation({
       mutationFn: (v: { id: string; edit: MemberEdit; base: string }) =>
         repo.updateMember(v.id, v.edit, v.base),
       onSuccess: refresh,
+      // A stale edit (409 conflict) used to stay stale: every retry sent the
+      // same old timestamp (review batch 43). Reload her record so the drawer
+      // holds the newer copy; the typed edit is kept to check and save again.
+      onError: (err, v) => {
+        // ... and when her details were removed meanwhile (batch 46): the
+        // reload shows her de-identified and the edit form closes.
+        if (
+          err instanceof NgoApiError &&
+          (err.code === "conflict" || err.code === "member_deidentified")
+        )
+          qc.invalidateQueries({
+            queryKey: ["ngo", "community", "member", v.id],
+          });
+      },
     }),
     assign: useMutation({
       mutationFn: (v: { id: string; worker: string | null }) =>

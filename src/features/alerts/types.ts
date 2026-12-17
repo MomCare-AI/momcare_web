@@ -59,6 +59,8 @@ export interface AlertDetail extends Alert {
 
 export interface AlertPage {
   count: number;
+  /** DefaultPagination: 25 a page. */
+  total_pages?: number;
   /** How many nobody has answered yet — what the notification badge shows. */
   unacknowledged: number;
   results: Alert[];

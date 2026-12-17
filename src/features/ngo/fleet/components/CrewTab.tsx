@@ -43,7 +43,12 @@ export function CrewTab() {
       name: m.name,
       role: m.role,
       phone: m.phone,
-      ambulance: m.ambulance_id,
+      // A deactivated ambulance is not in the picker and the server refuses
+      // it: an edit of her phone failed with an ambulance error while the
+      // form showed "Not assigned" (review batch 43).
+      ambulance: ambulances.data?.some((a) => a.id === m.ambulance_id)
+        ? m.ambulance_id
+        : null,
       user: m.user?.id ?? null,
     });
     setEditing(m.id);

@@ -113,6 +113,14 @@ export default function OverviewPage() {
     if (workflowFilter || careActivityFilter || showingInactive)
       setListTab("patients");
   }
+  // `?tab=requests`: a join-request notification opens the Requests tab
+  // (review batch 43: it led nowhere). Same "only on a change" rule.
+  const tabParam = searchParams.get("tab");
+  const [seenTabParam, setSeenTabParam] = useState<string | null>(null);
+  if (seenTabParam !== tabParam) {
+    setSeenTabParam(tabParam);
+    if (tabParam === "requests") setListTab("requests");
+  }
 
   // page_size=100: the whole hospital's list fetched once, so Search and
   // Advance Filters (both client-side, in PatientsTable) share one

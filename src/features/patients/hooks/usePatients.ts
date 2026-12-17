@@ -13,6 +13,7 @@ import {
   listClinicians,
   listPatients,
   listPatientStatuses,
+  createPregnancy,
   listPregnancies,
   listWorklist,
   removePatientStatus,
@@ -245,6 +246,10 @@ export function useEnrolPatient() {
       // A new patient changes both the list and the dashboard's count.
       queryClient.invalidateQueries({ queryKey: patientKeys.all });
       queryClient.invalidateQueries({ queryKey: ["organization"] });
+      // Enrolling from a join request or an NGO referral closes it in the same
+      // save (review batch 42): both lists showed it pending until refetched.
+      queryClient.invalidateQueries({ queryKey: ["join-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["community-referrals"] });
     },
   });
 }
@@ -278,6 +283,26 @@ export function useUpdatePregnancy(patientId: string, pregnancyId: string) {
       queryClient.invalidateQueries({
         queryKey: patientKeys.detail(patientId),
       });
+    },
+  });
+}
+
+/** Opening a pregnancy changes her record, its list and every "current
+ *  pregnancy" panel. */
+export function useCreatePregnancy(patientId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: PregnancyUpdateInput) =>
+      createPregnancy(patientId, input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: patientKeys.pregnancies(patientId),
+      });
+      queryClient.invalidateQueries({
+        queryKey: patientKeys.detail(patientId),
+      });
+      queryClient.invalidateQueries({ queryKey: patientKeys.all });
     },
   });
 }

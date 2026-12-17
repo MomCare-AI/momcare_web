@@ -25,9 +25,12 @@ export const appointmentsApi = {
     ),
 
   /** Today in the hospital's own time zone: the server decides what "today" is. */
-  today: (mine: boolean) =>
+  today: (mine: boolean, page = 1) =>
     apiRequest<Page<Appointment>>(
-      `/api/appointments/today/${qs({ assigned_to: mine ? "me" : "" })}`
+      `/api/appointments/today/${qs({
+        assigned_to: mine ? "me" : "",
+        page: page > 1 ? page : undefined,
+      })}`
     ),
 
   book: (b: {

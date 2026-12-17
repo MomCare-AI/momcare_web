@@ -124,4 +124,28 @@ describe("NGO tasks page", () => {
       await screen.findByText("This task is assigned to someone else.")
     ).toBeTruthy();
   });
+
+  it("offers a coordinator no Start or Complete on someone else's task; an admin keeps them (review batch 43)", async () => {
+    const theirs = { ...TASK, assigned_to: { id: "u-9", name: "Sana Malik" } };
+    stubNgoApi({
+      "GET /api/auth/me/": { body: ngoUser("ngo_coordinator") },
+      "GET /api/ngo/tasks/": { body: page([theirs]) },
+    });
+    const { unmount } = renderWithClient(<NgoTasksPage />);
+    await screen.findByText(TASK.title);
+    fireEvent.click(
+      await screen.findByRole("button", { name: /^Actions for/ })
+    );
+    expect(screen.queryByRole("menuitem", { name: "Start" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Complete" })).toBeNull();
+    unmount();
+    resetNgoTestState();
+
+    stubNgoApi({
+      "GET /api/auth/me/": { body: ngoUser("ngo_admin") },
+      "GET /api/ngo/tasks/": { body: page([theirs]) },
+    });
+    renderWithClient(<NgoTasksPage />);
+    await chooseAction("Start");
+  });
 });

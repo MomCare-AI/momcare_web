@@ -8,8 +8,29 @@ import type {
   LocationUpdateInput,
 } from "./types";
 
-export function listLocations() {
-  return authJson<Paginated<Location>>("/api/locations/");
+/** Every branch: the pickers that use it must not lose any. Review batch 41:
+ *  one default page (25) dropped branches past the 25th. */
+export async function listLocations(): Promise<Paginated<Location>> {
+  const results: Location[] = [];
+  let count = 0;
+  for (let page = 1; page <= 50; page += 1) {
+    const body = await authJson<Paginated<Location> & { next?: string | null }>(
+      `/api/locations/?page_size=100&page=${page}`
+    );
+    count = body.count;
+    results.push(...body.results);
+    if (!body.next || body.results.length === 0 || results.length >= count)
+      break;
+  }
+  return {
+    count,
+    page: 1,
+    page_size: results.length,
+    total_pages: 1,
+    next: null,
+    previous: null,
+    results,
+  };
 }
 
 /** Every patient at one specific site — `LocationPatientsView`, a

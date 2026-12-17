@@ -1,5 +1,6 @@
 "use client";
 
+import { usePageGone } from "@/features/platform-admin/hooks/usePageGone";
 import { useState } from "react";
 import Link from "next/link";
 
@@ -47,6 +48,7 @@ export default function DeactivationRequestsPage() {
 
   const { data, isPending, isError, error, isPlaceholderData } =
     useDeactivationRequests(status, page);
+  usePageGone(error, page, setPage);
 
   return (
     <>

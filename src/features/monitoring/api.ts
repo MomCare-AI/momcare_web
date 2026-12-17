@@ -62,23 +62,52 @@ export function getLatestReadings(pregnancyId: string) {
   );
 }
 
+/** The chart's longest range (PatientReadingsPanel: 6 months). */
+export const READINGS_WINDOW_DAYS = 180;
+/** The server's largest page (core/common/pagination.py max_page_size). */
+const READINGS_PAGE_SIZE = 100;
+/** A guard, not a target: 5,000 readings (well past six months of manual
+ *  readings). Beyond it the newest are kept and `count` still says the total. */
+const READINGS_MAX_PAGES = 50;
+
 /**
- * A pregnancy's readings, newest first.
+ * A pregnancy's readings over the chart's longest window, newest first.
  *
  * The portal asks for the whole window rather than a page: the chart, the
  * per-vital summary and the staleness warnings are all derived from one
  * series, so paging it would silently truncate the clinical picture.
+ *
+ * Review batch 41: it used to send `page_size=200`, which the server caps at
+ * 100 without saying so, and read one page -- the "3 months" chart and the
+ * 24-hour count saw only the newest 100 readings. Now every page of the
+ * window is read; `count` is the server's total for the window.
  */
-export function listReadings(
+export async function listReadings(
   pregnancyId: string,
-  params: { since?: string; pageSize?: number } = {}
-) {
-  const query = new URLSearchParams();
-  if (params.since) query.set("since", params.since);
-  query.set("page_size", String(params.pageSize ?? 200));
-  return authJson<Paginated<VitalReading>>(
-    `/api/pregnancies/${pregnancyId}/readings/?${query}`
-  );
+  params: { since?: string } = {}
+): Promise<Paginated<VitalReading>> {
+  const since =
+    params.since ??
+    new Date(
+      Date.now() - READINGS_WINDOW_DAYS * 24 * 60 * 60 * 1000
+    ).toISOString();
+  const results: VitalReading[] = [];
+  let count = 0;
+  for (let page = 1; page <= READINGS_MAX_PAGES; page += 1) {
+    const query = new URLSearchParams({
+      since,
+      page: String(page),
+      page_size: String(READINGS_PAGE_SIZE),
+    });
+    const body = await authJson<
+      Paginated<VitalReading> & { next?: string | null }
+    >(`/api/pregnancies/${pregnancyId}/readings/?${query}`);
+    count = body.count;
+    results.push(...body.results);
+    if (!body.next || body.results.length === 0 || results.length >= count)
+      break;
+  }
+  return { count, results };
 }
 
 /** Preset windows the statistics endpoint accepts for `period` — mirrors
@@ -137,13 +166,19 @@ export async function recordReading(
 }
 
 export async function listDevices(): Promise<Device[]> {
-  // page_size=100 (the server's max) — this feeds a management list and an
-  // assignment picker, neither of which should silently drop devices past
-  // page 1.
-  const { results } = await authJson<Paginated<Device>>(
-    "/api/devices/?page_size=100"
-  );
-  return results;
+  // This feeds a management list, its tab counts and an assignment picker,
+  // none of which may silently drop devices. Review batch 41: one page of 100
+  // (the server's max) did, past the 100th serial number -- every page is read.
+  const devices: Device[] = [];
+  for (let page = 1; page <= 100; page += 1) {
+    const body = await authJson<Paginated<Device> & { next?: string | null }>(
+      `/api/devices/?page_size=100&page=${page}`
+    );
+    devices.push(...body.results);
+    if (!body.next || body.results.length === 0 || devices.length >= body.count)
+      break;
+  }
+  return devices;
 }
 
 /**

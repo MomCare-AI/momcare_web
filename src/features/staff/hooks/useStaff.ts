@@ -132,7 +132,13 @@ export function useCreateStaff() {
             "Could not create this staff member."
         );
       }
-      return body as StaffMember;
+      // The server says whether the invitation email left (review batch 43):
+      // a failed send used to look like success, and the person stayed
+      // "Pending activation" with no link.
+      return body as StaffMember & {
+        email_sent?: boolean;
+        email_status?: string;
+      };
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: staffKeys.all });
@@ -177,6 +183,24 @@ export function useDeactivateStaff() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: staffKeys.list });
+    },
+  });
+}
+
+/** Send a fresh invitation link to someone who has not yet activated their
+ *  account (the old link expires after 72 hours, or the email may have
+ *  failed). Answers with the server's own sentence. */
+export function useResendInvite() {
+  return useMutation({
+    mutationFn: async (staffId: string) => {
+      const res = await authFetch(`/api/staff/${staffId}/resend-invite/`, {
+        method: "POST",
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(body?.detail ?? "Could not resend the invitation.");
+      }
+      return body as { detail: string; email_sent: boolean };
     },
   });
 }

@@ -204,6 +204,22 @@ describe("when the ambulance is expected", () => {
     );
   });
 
+  it("names the hospital the NGO is taking her to (review batch 43)", () => {
+    const destination = { name: "Holy Family Hospital", located: true };
+    expect(etaText(withEta({ leg: "to_hospital", destination }))).toBe(
+      "About 12 min to reach Holy Family Hospital, 6.3 km away (an estimate in a straight line)."
+    );
+    expect(
+      etaText(
+        withEta({
+          status: "destination_not_located",
+          minutes: null,
+          destination: { ...destination, located: false },
+        })
+      )
+    ).toContain("Holy Family Hospital's position is not on record");
+  });
+
   it("says why no time can be given", () => {
     expect(etaText(withEta({ status: "no_position", minutes: null }))).toBe(
       "The ambulance has not shared its position yet."

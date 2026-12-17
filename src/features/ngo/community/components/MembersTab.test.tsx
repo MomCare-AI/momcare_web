@@ -209,6 +209,78 @@ describe("Community: women", () => {
     ).toBeTruthy();
   });
 
+  it("reloads her record after a conflict and keeps the typed edit (review batch 43)", async () => {
+    const { calls } = stubNgoApi({
+      ...ROUTES,
+      "PATCH /api/ngo/community-members/m1/": {
+        status: 409,
+        body: {
+          detail: "Someone changed this record since you opened it.",
+          code: "conflict",
+        },
+      },
+    });
+    renderWithClient(<MembersTab />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Open Rabia Noor" })
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Edit details" })
+    );
+    const reads = () =>
+      calls.filter(
+        (c) =>
+          c.method === "GET" && c.pathname.endsWith("/community-members/m1/")
+      ).length;
+    const before = reads();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Someone changed this record since you opened it.");
+    await waitFor(() => expect(reads()).toBeGreaterThan(before));
+    // Still editing: the Save button of the open form is there to try again.
+    expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+  });
+
+  it("drops the typed copy of her details once she is de-identified (review batch 46)", async () => {
+    let withdrawn = false;
+    stubNgoApi({
+      ...ROUTES,
+      "GET /api/ngo/community-members/m1/": () => ({
+        body: withdrawn
+          ? {
+              ...DETAIL,
+              name: "",
+              phone: "",
+              deidentified: true,
+              status: "withdrawn",
+            }
+          : DETAIL,
+      }),
+      "PATCH /api/ngo/community-members/m1/": () => {
+        withdrawn = true;
+        return {
+          status: 409,
+          body: {
+            detail: "Her details were removed.",
+            code: "member_deidentified",
+          },
+        };
+      },
+    });
+    renderWithClient(<MembersTab />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Open Rabia Noor" })
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Edit details" })
+    );
+    expect(screen.getByDisplayValue("Rabia Noor")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(screen.queryByDisplayValue("Rabia Noor")).toBeNull()
+    );
+    expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  });
+
   it("assigns her to a person, or to nobody", async () => {
     const { calls } = stubNgoApi({
       ...ROUTES,

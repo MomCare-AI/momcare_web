@@ -135,6 +135,28 @@ describe("Camp screenings drawer", () => {
     expect(within(sent).queryByRole("button")).toBeNull();
   });
 
+  it("offers no referral from a screening a later entry corrected (review batch 46)", async () => {
+    const CORRECTION = {
+      ...HIGH_BP,
+      id: "s9",
+      values: { ...VALUES, systolic_bp: 118, diastolic_bp: 76 },
+      level: "low",
+      suggested_referral: null,
+      corrects: "s1",
+    };
+    stubNgoApi({
+      ...ROUTES,
+      "GET /api/ngo/camps/c1/screenings/": {
+        body: page([HIGH_BP, CORRECTION]),
+      },
+    });
+    open();
+    await screen.findAllByText("Rabia Noor");
+    expect(
+      screen.queryByRole("button", { name: /^Refer Rabia Noor/ })
+    ).toBeNull();
+  });
+
   it("asks the server for the level and the walk-in filters chosen", async () => {
     const { calls } = stubNgoApi(ROUTES);
     open();

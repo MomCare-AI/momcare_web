@@ -59,7 +59,9 @@ export function useCaseAction() {
   return useMutation({
     mutationFn: (v: { id: string; action: CaseAction; body?: ActionBody }) =>
       repo.act(v.id, v.action, v.body),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["ngo"] }),
+    // Settled, not success (review batch 43): a 409 (another NGO accepted
+    // first, she cancelled) changes the case too, and must show it.
+    onSettled: () => qc.invalidateQueries({ queryKey: ["ngo"] }),
   });
 }
 

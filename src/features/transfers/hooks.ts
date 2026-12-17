@@ -56,12 +56,14 @@ export const useSnapshotReadings = (id: string, page: number) =>
     retry: false,
   });
 
-/** A decision changes both lists, and a completed one moves a whole patient out of or into the hospital. */
+/** A decision changes both lists, and a completed one moves a whole patient out of or into the hospital.
+ *  Settled, not success: a refused accept (409) is still recorded on the transfer, and a decision
+ *  that lost to another must show the transfer as it now is (review batch 43). */
 function useChange<V, R>(fn: (v: V) => Promise<R>) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: fn,
-    onSuccess: () => {
+    onSettled: () => {
       void qc.invalidateQueries({ queryKey: KEY });
       void qc.invalidateQueries({ queryKey: ["patients"] });
     },

@@ -29,6 +29,15 @@ export function targetHref(t: NotificationTarget | null): string | null {
       return "/dashboard/bulk-import";
     case "emergency":
       return `/dashboard/emergencies?case=${t.id}`;
+    // Review batch 43: these four reached the inbox with no way to open them.
+    case "join_request":
+      return "/dashboard?tab=requests";
+    case "community_referral":
+      return "/dashboard/community-referrals";
+    case "support_ticket":
+      return "/dashboard/support";
+    case "invoice":
+      return "/dashboard/billing";
     default:
       return null;
   }
@@ -46,4 +55,8 @@ export const TARGET_WORDS: Record<string, string> = {
   patient_transfer: "Open transfers",
   import_job: "Open bulk onboarding",
   emergency: "Open the emergency",
+  join_request: "Open join requests",
+  community_referral: "Open community referrals",
+  support_ticket: "Open the support desk",
+  invoice: "Open billing",
 };

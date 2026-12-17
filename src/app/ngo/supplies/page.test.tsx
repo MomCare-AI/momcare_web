@@ -197,6 +197,47 @@ describe("NGO supplies page", () => {
     ).toBeTruthy();
   });
 
+  it("opens a new item even when the list does not show it (review batch 46)", async () => {
+    // A filter (here: the list never returns it) left the drawer unopened.
+    const created = { ...IFA, id: "s9", name: "Calcium 500", on_hand: 0 };
+    stubNgoApi({
+      ...ROUTES,
+      "POST /api/ngo/supplies/": { status: 201, body: created },
+      "GET /api/ngo/supplies/s9/movements/": { body: page([]) },
+    });
+    renderWithClient(<NgoSuppliesPage />);
+    await screen.findByText(IFA.name);
+    fireEvent.click(screen.getByRole("button", { name: "Add an item" }));
+    fireEvent.change(screen.getByLabelText("Name"), {
+      target: { value: "Calcium 500" },
+    });
+    fireEvent.change(screen.getByLabelText("Counted in"), {
+      target: { value: "tablet" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText("Nothing recorded yet.")
+    ).toBeTruthy();
+  });
+
+  it("asks which camp stock went to, never leaving it unnamed (review batch 46)", async () => {
+    stubNgoApi(ROUTES);
+    renderWithClient(<NgoSuppliesPage />);
+    const dialog = await openFirst();
+    fireEvent.click(
+      await within(dialog).findByRole("button", { name: "Record a movement" })
+    );
+    fireEvent.change(within(dialog).getByLabelText("What happened"), {
+      target: { value: "to_camp" },
+    });
+    const camp = within(dialog).getByLabelText("Camp") as HTMLSelectElement;
+    expect(camp.required).toBe(true);
+    expect(
+      within(dialog).queryByRole("option", { name: "Not named" })
+    ).toBeNull();
+  });
+
   it("shows the ledger with who recorded each movement", async () => {
     stubNgoApi(ROUTES);
     renderWithClient(<NgoSuppliesPage />);

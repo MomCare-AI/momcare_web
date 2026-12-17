@@ -151,6 +151,37 @@ describe("Community: checklists", () => {
     });
   });
 
+  it("opens the second checklist's own questions after the first's (review batch 46)", async () => {
+    const OTHER = {
+      ...PUBLISHED,
+      id: "c3",
+      name: "Postnatal home visit",
+      items: [
+        {
+          code: "breastfeeding",
+          label: "Is she breastfeeding?",
+          type: "yes_no",
+          required: true,
+        },
+      ],
+    };
+    stubNgoApi({
+      "GET /api/auth/me/": { body: ngoUser() },
+      "GET /api/ngo/visit-checklists/": { body: page([PUBLISHED, OTHER]) },
+    });
+    renderWithClient(<ChecklistsTab />);
+    const buttons = await screen.findAllByRole("button", {
+      name: "New version",
+    });
+    fireEvent.click(buttons[0]);
+    expect(screen.getByDisplayValue("Antenatal home visit")).toBeTruthy();
+    fireEvent.click(screen.getAllByRole("button", { name: "New version" })[1]);
+    expect(
+      await screen.findByDisplayValue("Postnatal home visit")
+    ).toBeTruthy();
+    expect(screen.queryByDisplayValue("Antenatal home visit")).toBeNull();
+  });
+
   it("gives a coordinator the list and no way to change it", async () => {
     stubNgoApi({
       "GET /api/auth/me/": { body: ngoUser("ngo_coordinator") },

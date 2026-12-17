@@ -55,6 +55,9 @@ export function AppointmentsBoard({
   const [status, setStatus] = useState<AppointmentStatus | "">("booked");
   const [type, setType] = useState<AppointmentType | "">("");
   const [page, setPage] = useState(1);
+  // Review batch 41: today's list is 25 a page too; without a pager a busy
+  // hospital-wide day lost every booking past the 25th.
+  const [todayPage, setTodayPage] = useState(1);
 
   const locationsQuery = useLocations();
   const staffQuery = useStaffList();
@@ -84,7 +87,7 @@ export function AppointmentsBoard({
     patient: "",
     page,
   };
-  const todays = useTodaysAppointments(mine);
+  const todays = useTodaysAppointments(mine, todayPage);
   const calendar = useAppointments(filters, tab === "calendar");
   const canWriteSlots = isClinician || isAdmin;
 
@@ -136,6 +139,7 @@ export function AppointmentsBoard({
             onChange={(e) => {
               setMine(e.target.checked);
               setPage(1);
+              setTodayPage(1);
             }}
           />
           <span>Only mine</span>
@@ -148,6 +152,8 @@ export function AppointmentsBoard({
           zone={zone}
           myStaffId={myStaffId}
           empty="Nobody is booked for today."
+          page={todayPage}
+          onPage={setTodayPage}
         />
       )}
 

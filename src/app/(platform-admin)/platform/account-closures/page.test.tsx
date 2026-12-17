@@ -188,4 +188,32 @@ describe("account closures", () => {
     expect(await screen.findByText("Could not load the requests")).toBeTruthy();
     expect(screen.getByText("Not allowed.")).toBeTruthy();
   });
+
+  it("goes back to the first page when the page it was on is gone", async () => {
+    // Review batch 46: deciding the only request on page 2 emptied it; the
+    // refetch got "Invalid page." and the screen had no way back.
+    const { calls } = stubNgoApi({
+      [LIST]: (req) =>
+        req.search.get("page") === "2"
+          ? { status: 404, body: { detail: "Invalid page." } }
+          : {
+              body: {
+                ...page([PENDING], "next"),
+                count: 26,
+                total_pages: 2,
+              },
+            },
+    });
+    renderWithClient(<AccountClosuresPage />);
+    await screen.findByText("Mina Khan");
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => {
+      const asked = calls.map((c) => c.search.get("page") ?? "1");
+      const second = asked.indexOf("2");
+      expect(second).toBeGreaterThan(-1);
+      expect(asked.slice(second + 1)).toContain("1");
+    });
+    expect(await screen.findByText("Mina Khan")).toBeTruthy();
+    expect(screen.queryByText(/Invalid page/)).toBeNull();
+  });
 });

@@ -1106,7 +1106,7 @@ describe("notes, more closely", () => {
     expect(noteCalls(calls)[0].search.has("page")).toBe(false);
   });
 
-  it("turns to the next page of notes, and asks the server for that page", async () => {
+  it("opens on the newest page of notes, and turns back to an older one (review batch 43)", async () => {
     const { calls } = await openIn({
       [`GET ${NOTES}`]: (c) => ({
         body: {
@@ -1123,12 +1123,13 @@ describe("notes, more closely", () => {
       }),
     });
     const s = section("Notes with the ambulance service");
-    await s.findByText("Page 1 note");
-    fireEvent.click(s.getByRole("button", { name: "Next" }));
+    // Oldest first on the server: the latest notes are on the last page.
     expect(await s.findByText("Page 2 note")).toBeTruthy();
-    expect(s.queryByText("Page 1 note")).toBeNull();
     expect(noteCalls(calls).map((c) => c.search.get("page"))).toContain("2");
     expect(s.getByText(/Page 2 of 2/)).toBeTruthy();
+    fireEvent.click(s.getByRole("button", { name: "Previous" }));
+    expect(await s.findByText("Page 1 note")).toBeTruthy();
+    expect(s.queryByText("Page 2 note")).toBeNull();
   });
 
   it("forgets the server's last refusal when it is tried again with nothing written", async () => {

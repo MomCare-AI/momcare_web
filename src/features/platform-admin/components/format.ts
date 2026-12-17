@@ -1,9 +1,14 @@
+// A date-only value ("2026-12-31") is a calendar day, not a moment: read as
+// UTC midnight and shown in a zone west of UTC it became 30 Dec (review batch 46).
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
 export const fmtDate = (iso: string | null | undefined) =>
   iso
     ? new Date(iso).toLocaleDateString(undefined, {
         day: "numeric",
         month: "short",
         year: "numeric",
+        ...(DATE_ONLY.test(iso) ? { timeZone: "UTC" } : {}),
       })
     : "—";
 

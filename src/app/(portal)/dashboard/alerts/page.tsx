@@ -14,6 +14,7 @@ import {
 import type { Alert, AlertEvent } from "@/features/alerts/types";
 import { RequestAmbulanceButton } from "@/features/hospital-emergencies/components/RequestAmbulance";
 import { RiskBadge } from "@/features/monitoring/components/RiskBadge";
+import { Pager } from "@/features/platform-admin/components/Pager";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 import { usePortal } from "../portal";
@@ -72,8 +73,11 @@ export default function AlertsPage() {
 
   const [tab, setTab] = useState<"live" | "resolved">("live");
   const [openId, setOpenId] = useState<string | null>(null);
+  // Review batch 41: the list is 25 a page. It used to show page 1 only, with
+  // its length as the tab count, so alerts past the 25th were never seen.
+  const [page, setPage] = useState(1);
 
-  const alerts = useAlerts(tab, assignedToMe);
+  const alerts = useAlerts(tab, assignedToMe, page);
   const rows = alerts.data?.results ?? [];
   const unanswered = alerts.data?.unacknowledged ?? 0;
 
@@ -105,10 +109,13 @@ export default function AlertsPage() {
               onClick={() => {
                 setTab(item.key);
                 setOpenId(null);
+                setPage(1);
               }}
             >
               {item.label}
-              {active && <span className="mc-tab-count">{rows.length}</span>}
+              {active && alerts.isSuccess && (
+                <span className="mc-tab-count">{alerts.data.count}</span>
+              )}
             </button>
           );
         })}
@@ -154,6 +161,18 @@ export default function AlertsPage() {
           />
         ))}
       </div>
+      {alerts.isSuccess && (
+        <Pager
+          page={page}
+          totalPages={alerts.data.total_pages ?? 1}
+          count={alerts.data.count}
+          onPage={(next) => {
+            setPage(next);
+            setOpenId(null);
+          }}
+          busy={alerts.isFetching}
+        />
+      )}
     </>
   );
 }
@@ -271,7 +290,7 @@ function AlertTrail({ alert }: { alert: Alert }) {
       {detail.isPending && <div className="mc-hint">Loading history…</div>}
       {detail.isError && (
         <div className="mc-alert mc-alert-error" role="alert">
-          This alert's history could not be loaded. Refresh to try again.
+          This alert&apos;s history could not be loaded. Refresh to try again.
         </div>
       )}
 

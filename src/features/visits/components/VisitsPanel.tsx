@@ -29,6 +29,7 @@ export function VisitsPanel({
   hospitalZone,
   weeks,
   canRecord,
+  postnatal = false,
 }: {
   pregnancyId: string;
   /** The branch she attends: her visits are read on its clock. */
@@ -36,6 +37,9 @@ export function VisitsPanel({
   hospitalZone: string | null;
   weeks: number | null;
   canRecord: boolean;
+  /** After the birth an antenatal visit is refused (409 postnatal_phase); a
+   *  postnatal visit is recorded on the Birth & postnatal tab. Review batch 42. */
+  postnatal?: boolean;
 }) {
   const [page, setPage] = useState(1);
   const [form, setForm] = useState<{ visit?: Visit } | null>(null);
@@ -69,7 +73,13 @@ export function VisitsPanel({
               Face-to-face antenatal contacts. The vitals taken at a visit
               become one reading and are scored like any other.
             </p>
-            {canRecord && (
+            {canRecord && postnatal && (
+              <span className="mc-hint" style={{ margin: 0 }}>
+                The baby is born: record postnatal visits on the Birth &amp;
+                postnatal tab.
+              </span>
+            )}
+            {canRecord && !postnatal && (
               <button
                 type="button"
                 className="mc-btn"

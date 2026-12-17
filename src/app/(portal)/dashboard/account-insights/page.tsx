@@ -14,8 +14,10 @@ import {
 import { MonitoringTimeChart } from "@/features/staff-audit/components/MonitoringTimeChart";
 import { useStaffAuditReport } from "@/features/staff-audit/hooks/useStaffAudit";
 import type { AuditPeriodCode } from "@/features/staff-audit/types";
+import { useLocations } from "@/features/locations/hooks/useLocations";
 import { useStaffList } from "@/features/staff/hooks/useStaff";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import { usePortal } from "../portal";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { InitialsAvatar } from "@/shared/ui/InitialsAvatar";
@@ -45,13 +47,31 @@ const PERIODS: { value: AuditPeriodCode; label: string }[] = [
 export default function AccountInsightsPage() {
   usePageTitle("Account Insights");
 
+  const { user, isHospitalAdmin } = usePortal();
   const staffQuery = useStaffList();
-  const staff = staffQuery.data ?? [];
+  const locationsQuery = useLocations();
+  // Only the reports the server will show (review batch 43): an admin sees
+  // everyone; anyone else sees their own, plus the non-admin staff of a
+  // branch they manage (staff.services.can_manage_staff). The tab used to
+  // open on someone else's report and fail for every nurse and provider.
+  const managed = new Set(
+    (locationsQuery.data?.results ?? [])
+      .filter((l) => l.location_manager === user.id)
+      .map((l) => l.id)
+  );
+  const staff = (staffQuery.data ?? []).filter(
+    (m) =>
+      isHospitalAdmin ||
+      m.user_id === user.id ||
+      (m.role_code !== "hospital_admin" &&
+        m.location_ids.some((id) => managed.has(id)))
+  );
 
   const [staffId, setStaffId] = useState<string | null>(null);
   const [period, setPeriod] = useState<AuditPeriodCode>("month");
 
-  const activeStaffId = staffId ?? staff[0]?.id ?? null;
+  const own = staff.find((m) => m.user_id === user.id);
+  const activeStaffId = staffId ?? own?.id ?? staff[0]?.id ?? null;
   const reportQuery = useStaffAuditReport(activeStaffId, period);
   const activeMember = staff.find((m) => m.id === activeStaffId);
   const report = reportQuery.data;

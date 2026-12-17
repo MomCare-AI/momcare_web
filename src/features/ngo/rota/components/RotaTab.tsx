@@ -112,7 +112,10 @@ export function RotaTab() {
   const edit = (s: Shift) => {
     setForm({
       crew_member: s.crew_member.id,
-      ambulance: s.ambulance?.id ?? "",
+      // Only an ambulance still in service (review batch 43, as on the crew form).
+      ambulance: ambulances.data?.some((a) => a.id === s.ambulance?.id)
+        ? (s.ambulance?.id ?? "")
+        : "",
       role: s.role,
       starts_at: isoToLocal(s.starts_at),
       ends_at: isoToLocal(s.ends_at),

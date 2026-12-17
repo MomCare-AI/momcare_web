@@ -9,8 +9,8 @@ const ALERTS_ROOT = ["alerts"] as const;
 
 export const alertKeys = {
   all: ALERTS_ROOT,
-  list: (status: string, assignedToMe: boolean) =>
-    [...ALERTS_ROOT, "list", status, assignedToMe] as const,
+  list: (status: string, assignedToMe: boolean, page = 1) =>
+    [...ALERTS_ROOT, "list", status, assignedToMe, page] as const,
   detail: (id: string) => [...ALERTS_ROOT, "detail", id] as const,
 };
 
@@ -29,11 +29,12 @@ function retryUnlessSessionExpired(failureCount: number, error: unknown) {
  */
 export function useAlerts(
   status: "live" | "resolved" = "live",
-  assignedToMe = false
+  assignedToMe = false,
+  page = 1
 ) {
   return useQuery({
-    queryKey: alertKeys.list(status, assignedToMe),
-    queryFn: () => listAlerts(status, assignedToMe),
+    queryKey: alertKeys.list(status, assignedToMe, page),
+    queryFn: () => listAlerts(status, assignedToMe, page),
     retry: retryUnlessSessionExpired,
     staleTime: 15 * 1000,
     refetchInterval: status === "live" ? 30 * 1000 : false,

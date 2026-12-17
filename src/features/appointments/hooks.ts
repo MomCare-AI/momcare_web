@@ -15,10 +15,10 @@ export const useAppointments = (f: AppointmentFilters, enabled = true) =>
     retry: false,
   });
 
-export const useTodaysAppointments = (mine: boolean) =>
+export const useTodaysAppointments = (mine: boolean, page = 1) =>
   useQuery({
-    queryKey: [...KEY, "today", mine],
-    queryFn: () => appointmentsApi.today(mine),
+    queryKey: [...KEY, "today", mine, page],
+    queryFn: () => appointmentsApi.today(mine, page),
     retry: false,
   });
 

@@ -167,6 +167,46 @@ describe("NGO camps page", () => {
     });
   });
 
+  it("rounds pasted map coordinates to the 6 places the server keeps (review batch 43)", async () => {
+    const { calls } = stubNgoApi({
+      ...ROUTES,
+      "POST /api/ngo/camps/": { status: 201, body: CAMP },
+    });
+    renderWithClient(<NgoCampsPage />);
+    await screen.findByText(CAMP.title);
+    fireEvent.click(screen.getByRole("button", { name: "Schedule a camp" }));
+    fireEvent.change(await screen.findByLabelText("Title"), {
+      target: { value: "Camp" },
+    });
+    fireEvent.change(screen.getByLabelText("Starts"), {
+      target: { value: "2026-12-10T09:00" },
+    });
+    fireEvent.change(screen.getByLabelText("Ends"), {
+      target: { value: "2026-12-10T15:00" },
+    });
+    await screen.findByRole("option", { name: "Punjab" });
+    fireEvent.change(screen.getByLabelText("Province"), {
+      target: { value: "5" },
+    });
+    fireEvent.change(screen.getByLabelText("Address"), {
+      target: { value: "BHU Hazro" },
+    });
+    fireEvent.change(screen.getByLabelText(/Latitude/), {
+      target: { value: "31.52036974914366" },
+    });
+    fireEvent.change(screen.getByLabelText(/Longitude/), {
+      target: { value: "74.35874652862549" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === "POST")).toBe(true)
+    );
+    expect(calls.find((c) => c.method === "POST")!.body).toMatchObject({
+      latitude: 31.52037,
+      longitude: 74.358747,
+    });
+  });
+
   it("will not save until a province and both times are chosen", async () => {
     stubNgoApi(ROUTES);
     renderWithClient(<NgoCampsPage />);

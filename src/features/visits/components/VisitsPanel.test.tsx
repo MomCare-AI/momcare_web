@@ -101,6 +101,16 @@ describe("the visits list", () => {
     expect(screen.queryByRole("button", { name: "Correct" })).toBeNull();
   });
 
+  it("offers no antenatal visit after the birth, and says where postnatal visits go (review batch 42)", async () => {
+    stubNgoApi(base);
+    panel({ postnatal: true });
+    await screen.findByRole("article", { name: OPEN });
+    expect(screen.queryByRole("button", { name: "Record a visit" })).toBeNull();
+    expect(
+      screen.getByText(/record postnatal visits on the Birth/)
+    ).toBeTruthy();
+  });
+
   it("says when the hospital has the antenatal visit form switched off", async () => {
     stubNgoApi({
       ...base,

@@ -228,6 +228,26 @@ export async function listPregnancies(patientId: string): Promise<Pregnancy[]> {
   return results;
 }
 
+/** Open a new pregnancy on her record (`POST .../pregnancies/`). Review batch
+ *  42: no screen did, so a patient enrolled without one, discharged, or back for
+ *  another baby could never be monitored again. The server refuses a second
+ *  active pregnancy. */
+export async function createPregnancy(
+  patientId: string,
+  input: PregnancyUpdateInput
+): Promise<Pregnancy> {
+  const res = await authFetch(`/api/patients/${patientId}/pregnancies/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error(firstError(data) ?? "Could not open this pregnancy.");
+  }
+  return data as Pregnancy;
+}
+
 /** Care team (provider/nurse/care_manager) lives directly on the pregnancy
  *  now — there is no separate care-team endpoint any more. */
 export async function updatePregnancy(
@@ -269,11 +289,18 @@ export interface StaffOption {
  * so this list is convenience, never the authorization boundary.
  */
 export async function listClinicians(): Promise<StaffOption[]> {
-  // page_size=100 (the server's max), same reasoning as useStaffList — a
-  // role-filtered picker must never silently truncate the roster.
-  const { results: staff } = await authJson<Paginated<StaffOption>>(
-    "/api/staff/?page_size=100"
-  );
+  // A role-filtered picker must never silently truncate the roster. Review
+  // batch 42: one page of 100 (the server's max) did, in a hospital with more
+  // than 100 staff records -- every page is read.
+  const staff: StaffOption[] = [];
+  for (let page = 1; page <= 50; page += 1) {
+    const body = await authJson<Paginated<StaffOption>>(
+      `/api/staff/?page_size=100&page=${page}`
+    );
+    staff.push(...body.results);
+    if (!body.next || body.results.length === 0 || staff.length >= body.count)
+      break;
+  }
   const rank = (r: string) => (r === "provider" ? 0 : r === "nurse" ? 1 : 2);
   return staff
     .filter((s) => s.is_active && s.is_user_active)

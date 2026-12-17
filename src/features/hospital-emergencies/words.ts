@@ -130,12 +130,21 @@ export function etaText(
       return "The ambulance has not shared its position yet.";
     if (eta.status === "pickup_not_located")
       return "Her location is not on the case, so no arrival time can be worked out.";
+    // The NGO may send her to another hospital (review batch 43): name the
+    // destination the server measured to, never assume it is this one.
+    const elsewhere = eta.destination?.name ?? null;
     if (eta.status === "destination_not_located") {
-      return "This hospital's own position is not set (an administrator adds it under Locations), so no arrival time can be worked out.";
+      return elsewhere
+        ? `${elsewhere}'s position is not on record (that hospital's administrator adds it under Locations), so no arrival time can be worked out.`
+        : "This hospital's own position is not set (an administrator adds it under Locations), so no arrival time can be worked out.";
     }
     if (eta.status === "ok" && eta.minutes !== null) {
       const where =
-        eta.leg === "to_her" ? "to reach her" : "to reach this hospital";
+        eta.leg === "to_her"
+          ? "to reach her"
+          : elsewhere
+            ? `to reach ${elsewhere}`
+            : "to reach this hospital";
       const km =
         eta.distance_km !== null
           ? `, ${Math.round(eta.distance_km * 10) / 10} km away`

@@ -47,6 +47,11 @@ function useCaseChange<V>(fn: (v: V) => Promise<HospitalCase>) {
       qc.setQueryData([...KEY, "case", c.id], c);
       void qc.invalidateQueries({ queryKey: [...KEY, "list"] });
     },
+    // A refusal (409: the NGO or she finished the case first) also changed
+    // the case: reload it rather than keep the stale status (review batch 43).
+    onError: () => {
+      void qc.invalidateQueries({ queryKey: KEY });
+    },
   });
 }
 

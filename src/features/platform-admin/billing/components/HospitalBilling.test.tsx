@@ -126,6 +126,35 @@ describe("a subscribed hospital", () => {
   });
 });
 
+describe("a hospital with more than one page of invoices", () => {
+  it("can turn to its older invoices", async () => {
+    // Review batch 46: only the newest 25 were ever shown, with no pager.
+    const { calls } = stubs("h1", BILLING_SUBSCRIBED, {
+      "GET /api/platform-admin/invoices/": (req) => ({
+        body: {
+          ...page(req.search.get("page") === "2" ? [DRAFT_IN_LIST] : [ISSUED]),
+          count: 26,
+          total_pages: 2,
+          page: Number(req.search.get("page") ?? "1"),
+        },
+      }),
+    });
+    renderWithClient(<HospitalBilling id="h1" />);
+    await screen.findByRole("link", { name: /MC-2026-00007/ });
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(
+      await screen.findByRole("link", { name: /Draft November 2026/ })
+    ).toBeTruthy();
+    expect(
+      calls.some(
+        (c) =>
+          c.pathname === "/api/platform-admin/invoices/" &&
+          c.search.get("page") === "2"
+      )
+    ).toBe(true);
+  });
+});
+
 describe("changing the subscription", () => {
   const open = async () => {
     fireEvent.click(

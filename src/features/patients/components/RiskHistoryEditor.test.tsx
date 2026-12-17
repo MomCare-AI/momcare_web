@@ -43,10 +43,12 @@ describe("RiskHistoryEditor", () => {
       const unknown = group(label).querySelector('[aria-pressed="true"]');
       expect(unknown?.textContent).toBe("Unknown");
     }
-    expect(screen.getByText("7 not answered")).toBeTruthy();
+    expect(
+      screen.getByText(`${RISK_FACTORS.length} not answered`)
+    ).toBeTruthy();
   });
 
-  it("keeps Save disabled until an answer changes, then sends all seven", () => {
+  it("keeps Save disabled until an answer changes, then sends every answer", () => {
     render(
       <RiskHistoryEditor patientId="p1" pregnancy={makePregnancy()} canWrite />
     );
@@ -63,7 +65,7 @@ describe("RiskHistoryEditor", () => {
 
     const sent = mutate.mock.calls[0][0];
     expect(sent.diabetes).toBe("yes");
-    expect(Object.keys(sent)).toHaveLength(RISK_FACTORS.length);
+    for (const { field } of RISK_FACTORS) expect(sent).toHaveProperty(field);
   });
 
   it("renders no Save button and disables the answers without write access", () => {
@@ -79,5 +81,54 @@ describe("RiskHistoryEditor", () => {
       "button"
     ) as HTMLButtonElement;
     expect(first.disabled).toBe(true);
+  });
+
+  it("offers the four Phase 16 answers no screen could set before (review batch 42)", () => {
+    render(
+      <RiskHistoryEditor patientId="p1" pregnancy={makePregnancy()} canWrite />
+    );
+    for (const label of [
+      "Previous postpartum haemorrhage",
+      "Previous stillbirth",
+      "Chronic kidney disease",
+      "Autoimmune disease (e.g. lupus)",
+    ])
+      expect(group(label)).toBeTruthy();
+  });
+
+  it("saves height, pre-pregnancy weight and the last birth's date (review batch 42)", () => {
+    render(
+      <RiskHistoryEditor
+        patientId="p1"
+        pregnancy={makePregnancy({ height_cm: "158.0" })}
+        canWrite
+      />
+    );
+    const save = screen.getByRole("button", {
+      name: "Save obstetric history",
+    }) as HTMLButtonElement;
+    // "158" is the stored "158.0": nothing changed yet.
+    fireEvent.change(screen.getByLabelText("Height (cm)"), {
+      target: { value: "158" },
+    });
+    expect(save.disabled).toBe(true);
+
+    fireEvent.change(screen.getByLabelText("Weight before pregnancy (kg)"), {
+      target: { value: "54.5" },
+    });
+    fireEvent.change(screen.getByLabelText("Where that weight came from"), {
+      target: { value: "self_reported" },
+    });
+    fireEvent.change(screen.getByLabelText("Date of her last birth"), {
+      target: { value: "2025-03-14" },
+    });
+    expect(save.disabled).toBe(false);
+    fireEvent.click(save);
+
+    const sent = mutate.mock.calls[0][0];
+    expect(sent.pre_pregnancy_weight_kg).toBe("54.5");
+    expect(sent.pre_pregnancy_weight_source).toBe("self_reported");
+    expect(sent.previous_birth_date).toBe("2025-03-14");
+    expect(sent.height_cm).toBe("158");
   });
 });

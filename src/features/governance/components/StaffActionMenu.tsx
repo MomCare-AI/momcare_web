@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Pencil, Power, UserCheck } from "lucide-react";
+import { AlertTriangle, Mail, Pencil, Power, UserCheck } from "lucide-react";
 
 import {
   useDeactivateStaff,
   useReactivateStaff,
+  useResendInvite,
   useStaffAssignmentStatus,
   type StaffMember,
 } from "@/features/staff/hooks/useStaff";
@@ -29,6 +30,7 @@ export function StaffActionMenu({ member }: Props) {
   const [showEdit, setShowEdit] = useState(false);
   const [showDeactivate, setShowDeactivate] = useState(false);
   const reactivateStaff = useReactivateStaff();
+  const resendInvite = useResendInvite();
 
   return (
     <div onClick={(e) => e.stopPropagation()}>
@@ -38,6 +40,14 @@ export function StaffActionMenu({ member }: Props) {
           label="Edit"
           onClick={() => setShowEdit(true)}
         />
+        {member.is_active && !member.has_activated && (
+          <ActionMenuItem
+            icon={<Mail size={13} strokeWidth={2} aria-hidden />}
+            label={resendInvite.isPending ? "Sending…" : "Resend invitation"}
+            disabled={resendInvite.isPending}
+            onClick={() => resendInvite.mutate(member.id)}
+          />
+        )}
         {member.is_active ? (
           <ActionMenuItem
             icon={<Power size={13} strokeWidth={2} aria-hidden />}
@@ -54,6 +64,28 @@ export function StaffActionMenu({ member }: Props) {
           />
         )}
       </ActionMenu>
+      {resendInvite.isSuccess && (
+        <p
+          role="status"
+          className={
+            resendInvite.data.email_sent
+              ? "mc-alert mc-alert-notice"
+              : "mc-alert mc-alert-error"
+          }
+          style={{ marginTop: 8 }}
+        >
+          {resendInvite.data.detail}
+        </p>
+      )}
+      {resendInvite.isError && (
+        <p
+          role="alert"
+          className="mc-alert mc-alert-error"
+          style={{ marginTop: 8 }}
+        >
+          {resendInvite.error.message}
+        </p>
+      )}
       {reactivateStaff.isError && (
         <p
           role="alert"
