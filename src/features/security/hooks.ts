@@ -20,7 +20,9 @@ function useChange<TVars, TOut>(fn: (v: TVars) => Promise<TOut>) {
 export const useStartMfa = () =>
   useChange<void, MfaSetup>(() => securityApi.start());
 export const useConfirmMfa = () =>
-  useChange((code: string) => securityApi.confirm(code));
+  useChange((v: { code: string; password: string }) =>
+    securityApi.confirm(v.code, v.password)
+  );
 export const useNewRecoveryCodes = () =>
   useChange((code: string) => securityApi.newRecoveryCodes(code));
 export const useDisableMfa = () =>

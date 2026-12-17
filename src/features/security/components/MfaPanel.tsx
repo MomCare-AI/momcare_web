@@ -183,14 +183,21 @@ export function MfaPanel() {
 
   const finish = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const password = String(
+      new FormData(e.currentTarget).get("password") ?? ""
+    );
     const proof = readProof(e.currentTarget, false);
     if (!proof || !("code" in proof)) {
       setProblem("Enter the 6-digit code from your authenticator app.");
       return;
     }
+    if (!password) {
+      setProblem("Enter your password.");
+      return;
+    }
     setProblem(null);
     try {
-      const out = await confirm.mutateAsync(proof.code);
+      const out = await confirm.mutateAsync({ code: proof.code, password });
       setSetup(null);
       setCodes(out.recovery_codes);
     } catch (err) {
@@ -313,6 +320,21 @@ export function MfaPanel() {
               maxLength={7}
               placeholder="123456"
               autoFocus
+            />
+            <label
+              className="mc-label"
+              htmlFor="mfa-confirm-password"
+              style={{ marginTop: 12 }}
+            >
+              Your password
+            </label>
+            <input
+              id="mfa-confirm-password"
+              name="password"
+              type="password"
+              className="mc-input"
+              style={{ maxWidth: 320 }}
+              autoComplete="current-password"
             />
             <Problem text={problem} />
             <div style={{ display: "flex", gap: 10, marginTop: 14 }}>

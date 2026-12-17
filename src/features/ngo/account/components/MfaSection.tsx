@@ -127,9 +127,10 @@ export function MfaSection() {
     e.preventDefault();
     const code = appCode(typed);
     if (!code) return setProblem(NEED_APP_CODE);
+    if (!password) return setProblem(NEED_PASSWORD);
     setProblem(null);
     try {
-      const out = await confirm.mutateAsync(code);
+      const out = await confirm.mutateAsync({ code, password });
       reset();
       setCodes(out.recovery_codes);
     } catch (err) {
@@ -238,6 +239,20 @@ export function MfaSection() {
               "Code from your authenticator app",
               false
             )}
+            <label
+              htmlFor="ngo-mfa-confirm-password"
+              className="mb-1 mt-3 block text-sm font-medium text-slate-700"
+            >
+              Your password
+            </label>
+            <input
+              id="ngo-mfa-confirm-password"
+              type="password"
+              className={`${field} max-w-xs`}
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
             {problem && <ErrorNote error={new Error(problem)} />}
             <div className="mt-4 flex gap-3">
               <button type="submit" className={btnPrimary} disabled={busy}>

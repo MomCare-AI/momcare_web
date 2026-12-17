@@ -60,15 +60,19 @@ export function nameNotice(
 
 function RejectModal({
   id,
+  staffFiled,
   onClose,
   onDone,
 }: {
   id: string;
+  /** Uploaded by a staff member, not from her app: the reason goes to them. */
+  staffFiled: boolean;
   onClose: () => void;
   onDone: () => void;
 }) {
   const reject = useRejectLab();
   const [reason, setReason] = useState("");
+  const [wrongPatient, setWrongPatient] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const trimmed = reason.trim();
   return (
@@ -76,7 +80,11 @@ function RejectModal({
       open
       onClose={onClose}
       title="Reject this report"
-      subtitle="Nothing is stored from it. She sees your reason beside the document in her app, so say what she should do."
+      subtitle={
+        staffFiled
+          ? "Nothing is stored from it. A staff member uploaded it, so your reason goes to them, not to her."
+          : "Nothing is stored from it. She sees your reason beside the document in her app, so say what she should do."
+      }
     >
       <label className="mc-label" htmlFor="lab-reject">
         Reason <span className="mc-req">*</span>
@@ -89,7 +97,32 @@ function RejectModal({
         value={reason}
         onChange={(e) => setReason(e.target.value)}
       />
-      <span className="mc-hint">3 to 500 characters. She will read it.</span>
+      <span className="mc-hint">
+        3 to 500 characters.{" "}
+        {staffFiled
+          ? "The person who uploaded it will read it."
+          : "She will read it."}
+      </span>
+      {staffFiled && (
+        <label
+          style={{
+            display: "flex",
+            gap: 8,
+            alignItems: "flex-start",
+            marginTop: 12,
+          }}
+        >
+          <input
+            type="checkbox"
+            checked={wrongPatient}
+            onChange={(e) => setWrongPatient(e.target.checked)}
+          />
+          <span>
+            This is another woman&apos;s report: remove it from this
+            patient&apos;s record.
+          </span>
+        </label>
+      )}
       {error && (
         <div
           className="mc-alert mc-alert-error"
@@ -117,7 +150,11 @@ function RejectModal({
           onClick={async () => {
             setError(null);
             try {
-              await reject.mutateAsync({ id, reason: trimmed });
+              await reject.mutateAsync({
+                id,
+                reason: trimmed,
+                wrongPatient: staffFiled && wrongPatient,
+              });
               onDone();
             } catch (e) {
               setError(
@@ -233,7 +270,9 @@ function Editor({
   if (rejected) {
     return (
       <div className="mc-alert mc-alert-success" role="status">
-        The report was rejected. She will see your reason in her app.
+        {review.source === "staff"
+          ? "The report was rejected. The person who uploaded it has been told."
+          : "The report was rejected. She will see your reason in her app."}
       </div>
     );
   }
@@ -522,6 +561,7 @@ function Editor({
       {rejecting && (
         <RejectModal
           id={review.id}
+          staffFiled={review.source === "staff"}
           onClose={() => setRejecting(false)}
           onDone={() => {
             setRejecting(false);

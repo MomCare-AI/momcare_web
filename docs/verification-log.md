@@ -43,6 +43,40 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 78. Review batch 49 (alert lifecycle, sign-in and sessions), 17 Dec
+
+- Backend (5 fixes): a vitals alert closes "recovered" only once every metric measured on the readings that kept it going
+  is measured normal again (an SpO2 alert repointed to a BP-only reading used to close on six normal BP readings with her
+  oxygen never re-measured); the alert list's unanswered badge count ignores the list's status/source filters; turning
+  two-step sign-in ON needs the password; a wrong current password (password change, two-step off) counts toward the
+  account's sign-in lockout and is a `login_failed` event; a refresh token with no session is refused. TESTED 4 new tests
+  pass and fail without the fixes (the alert test with the reviewer's own scenario); 1 existing test changed on purpose
+  (the session-less token is now refused); static checks clean. TESTED full backend suite: 4258 passed, 1 skipped, 21:07
+  (`backend/docs/test-runs/2026-12-17-batch-49-backend.txt`). Committed locally `a3b3cf7`. NOT pushed.
+- Frontend: both two-step panels (console/hospital `MfaPanel`, NGO `MfaSection`) ask for the password at "Turn on" and
+  send `{code, password}`; nothing is sent without it. TESTED typecheck, eslint. TESTED full vitest: 2584 passed, 2 failed --
+  my own test edit had also added the password to the recovery-codes body; corrected, the two files then 62 passed, and 6
+  fail with the change reverted. Uncommitted.
+- NOT CHANGED (decisions): resolving any alert (symptom, SOS, mental health) starts the 48-hour vitals watch; forgot
+  password / resend verification answer slower for a registered address while email is sent inline (timing reveals who
+  has an account); no console action yet to clear a locked-out admin's authenticator.
+
+### 77. Review batch 48 (lab report review flow, hospital-side emergencies), 17 Dec
+
+- Backend (8 fixes): a clinician's reject of a STAFF-filed report goes to its uploader, never to her, and `wrong_patient`
+  removes the file from her record; late OCR never auto-rejects a clinician's draft; Verify reads the saved fields under
+  its row lock (not tested: a race); her document list prefetches (query-count test); her new SOS ends an accepted case
+  whose access grant ended and is routed anew; a typed ETA clears `eta_provider`; one message to her when no NGO covers
+  her area; a hospital's request checks her account's open case. TESTED 8 new tests pass and fail without the fixes;
+  static checks clean. TESTED full backend suite: 4254 passed, 1 skipped, 19:36
+  (`backend/docs/test-runs/2026-12-17-batch-48-backend.txt`). Committed locally `a93d229`. NOT pushed.
+- Frontend: the lab reject form says a staff-filed report's reason goes to its uploader and offers "another woman's
+  report: remove it from this patient's record" (`wrong_patient`). TESTED typecheck, eslint; labs 37 passed; the new
+  test and the updated body test fail without the change. Uncommitted.
+- NOT CHANGED (product decisions): an owning NGO's cancel is not re-offered; her "I am safe" cancels any open case of
+  hers; a case may be cancelled after arrival; coordination notes do not follow a corrected destination; no sweep for
+  lab reviews never checked (production has no broker, so OCR runs inline).
+
 ### 74-76. Review batches 45-47 (review agents: appointments, field sync, reports, patients, console, NGO community/supplies, her app, clinical tasks), 17 Dec
 
 Every new test was fault-injected: the fix reverted, the test re-run and failing, then restored.

@@ -476,6 +476,39 @@ describe("reviewing a report", () => {
     expect(await screen.findByText(/The report was rejected/)).toBeTruthy();
     expect(calls.find((c) => c.method === "POST")?.body).toEqual({
       reason: "Please send the whole page.",
+      wrong_patient: false,
+    });
+    // Her own upload: no "another woman's report" choice.
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("sends a staff-filed report back to its uploader, and can take it off her record (review batch 48)", async () => {
+    const STAFF = { ...DETAIL, source: "staff" };
+    const { calls } = stubNgoApi({
+      [GET]: { body: STAFF },
+      [REJECT]: {
+        body: { ...STAFF, status: "rejected", reject_reason: "Sana's report." },
+      },
+    });
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Reject" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByText(/your reason goes to them, not to her/)
+    ).toBeTruthy();
+    fireEvent.change(within(dialog).getByLabelText(/Reason/), {
+      target: { value: "This is Sana Malik's report." },
+    });
+    fireEvent.click(within(dialog).getByRole("checkbox"));
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Reject report" })
+    );
+    expect(
+      await screen.findByText(/The person who uploaded it has been told/)
+    ).toBeTruthy();
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({
+      reason: "This is Sana Malik's report.",
+      wrong_patient: true,
     });
   });
 

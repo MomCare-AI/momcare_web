@@ -71,6 +71,6 @@ export const useVerifyLab = () =>
     labsApi.verify(v.id, v.input)
   );
 export const useRejectLab = () =>
-  useChange((v: { id: string; reason: string }) =>
-    labsApi.reject(v.id, v.reason)
+  useChange((v: { id: string; reason: string; wrongPatient?: boolean }) =>
+    labsApi.reject(v.id, v.reason, v.wrongPatient)
   );

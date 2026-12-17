@@ -44,10 +44,10 @@ export const labsApi = {
       body: input,
     }),
 
-  reject: (id: string, reason: string) =>
+  reject: (id: string, reason: string, wrongPatient = false) =>
     apiRequest<LabReviewDetail>(`/api/lab-reviews/${id}/reject/`, {
       method: "POST",
-      body: { reason: reason.trim() },
+      body: { reason: reason.trim(), wrong_patient: wrongPatient },
     }),
 
   results: (patient: string, analyte = "", page = 1) =>

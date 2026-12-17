@@ -85,10 +85,10 @@ export const sessionsApi = {
 export const securityApi = {
   status: () => request<MfaStatus>("/"),
   start: () => request<MfaSetup>("/setup/", { method: "POST" }),
-  confirm: (code: string) =>
+  confirm: (code: string, password: string) =>
     request<RecoveryCodes & { enabled: boolean }>("/confirm/", {
       method: "POST",
-      body: { code },
+      body: { code, password },
     }),
   newRecoveryCodes: (code: string) =>
     request<RecoveryCodes>("/recovery-codes/", {

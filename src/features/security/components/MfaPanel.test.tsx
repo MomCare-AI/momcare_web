@@ -92,6 +92,7 @@ describe("two-step sign-in settings", () => {
     ).toBe(SETUP_BODY.provisioning_uri);
 
     type("Code from your authenticator app", "492 039");
+    type("Your password", "Correct-Horse-9");
     fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
 
     const list = await screen.findByRole("list", { name: "Recovery codes" });
@@ -102,6 +103,7 @@ describe("two-step sign-in settings", () => {
         ?.body
     ).toEqual({
       code: "492039",
+      password: "Correct-Horse-9",
     });
 
     // Once she has saved them they are gone from the screen, and it reads On.
@@ -133,6 +135,22 @@ describe("two-step sign-in settings", () => {
     expect(calls.some((c) => c.pathname.endsWith("/confirm/"))).toBe(false);
   });
 
+  it("will not turn it on without the password (review batch 49)", async () => {
+    const { calls } = stubNgoApi({
+      [STATUS]: { body: OFF },
+      [SETUP]: { status: 201, body: SETUP_BODY },
+    });
+    renderWithClient(<MfaPanel />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Turn on two-step sign-in" })
+    );
+    await screen.findByLabelText("Setup key");
+    type("Code from your authenticator app", "492039");
+    fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
+    expect(await screen.findByText("Enter your password.")).toBeTruthy();
+    expect(calls.some((c) => c.pathname.endsWith("/confirm/"))).toBe(false);
+  });
+
   it("shows the server's words for a wrong code and stays on the step", async () => {
     stubNgoApi({
       [STATUS]: { body: OFF },
@@ -148,6 +166,7 @@ describe("two-step sign-in settings", () => {
     );
     await screen.findByLabelText("Setup key");
     type("Code from your authenticator app", "000000");
+    type("Your password", "Correct-Horse-9");
     fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
     expect(await screen.findByText("That code is not valid.")).toBeTruthy();
     expect(screen.getByLabelText("Setup key")).toBeTruthy();
