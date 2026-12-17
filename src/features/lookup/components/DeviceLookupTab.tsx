@@ -194,11 +194,11 @@ export function DeviceLookupTab() {
                     {d.is_assigned ? (
                       <>
                         {d.wearer_name}
-                        {d.assigned_pregnancy && (
+                        {d.wearer_patient_id && (
                           <>
                             {" "}
                             <Link
-                              href={`/dashboard/patients/${d.assigned_pregnancy}`}
+                              href={`/dashboard/patients/${d.wearer_patient_id}`}
                               className="mc-row-link"
                             >
                               Open patient

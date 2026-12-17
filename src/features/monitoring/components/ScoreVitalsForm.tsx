@@ -9,6 +9,7 @@ import {
   VITAL_FIELDS,
   assessmentCategories,
   assessmentSource,
+  populationAdjusted,
   riskLabel,
   type NumericVital,
   type RiskAssessment,
@@ -229,11 +230,11 @@ export function ScoreResult({
       {/* The model is trained region-blind, so the level acted on can differ
           from the one it returned — showing only the final level would hide
           that adjustment from someone testing the model. */}
-      {assessment.final_risk_level !== assessment.risk_level && (
+      {populationAdjusted(assessment) && (
         <p className="mc-note-line">
           The model returned <strong>{riskLabel(assessment.risk_level)}</strong>
           ; the population adjustment raised it to{" "}
-          <strong>{riskLabel(assessment.final_risk_level)}</strong>.
+          <strong>{riskLabel(assessment.model_level || null)}</strong>.
         </p>
       )}
 

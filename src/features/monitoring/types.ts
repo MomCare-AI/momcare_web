@@ -333,6 +333,8 @@ export interface Device {
   acquisition_display: string;
   assigned_pregnancy: string | null;
   wearer_name: string;
+  /** Her Patient id (the patient page's key); `assigned_pregnancy` is the pregnancy's. */
+  wearer_patient_id?: string | null;
   is_assigned: boolean;
   assigned_at: string | null;
   notes: string;
@@ -510,6 +512,19 @@ export function riskLabel(level: RiskLevel | null): string {
   const canonical = canonicalLevel(level);
   if (!canonical) return "Not assessed";
   return { low: "Low", medium: "Medium", high: "High" }[canonical];
+}
+
+/**
+ * True only when the population adjustment changed the model's answer
+ * (`model_level` vs the raw `risk_level`). A final level raised by the safety
+ * net is not an adjustment; neither is a blank model answer.
+ */
+export function populationAdjusted(
+  a: Pick<RiskAssessment, "risk_level" | "model_level">
+): boolean {
+  return Boolean(
+    a.risk_level && a.model_level && a.model_level !== a.risk_level
+  );
 }
 
 export function riskBadgeClass(level: RiskLevel | null): string {

@@ -57,7 +57,9 @@ describe("a patient who has moved on", () => {
     expect(
       await screen.findByText(/BP 150\/96 · HR 88 · Temp 98.6 °F · SpO₂ 98/)
     ).toBeTruthy();
-    expect(screen.getByText("High", { selector: ".mc-badge" })).toBeTruthy();
+    // The API sends the stored level, lowercase; the badge reads it as High.
+    const badge = screen.getByText("High", { selector: ".mc-badge" });
+    expect(badge.className).toContain("mc-badge-high");
     fireEvent.click(screen.getByRole("button", { name: /next/i }));
     await waitFor(() =>
       expect(calls.some((c) => c.search.get("page") === "2")).toBe(true)

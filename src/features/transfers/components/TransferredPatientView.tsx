@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 
+import {
+  canonicalLevel,
+  riskBadgeClass,
+  riskLabel,
+} from "@/features/monitoring/types";
 import { Pager } from "@/features/platform-admin/components/Pager";
 import { formatDateTime } from "@/shared/lib/formatDateTime";
 import { formatDay } from "@/shared/lib/zoned";
@@ -93,16 +98,15 @@ function Readings({ id }: { id: string }) {
                   <div className="mc-row-meta">{line(r) || "No values"}</div>
                 </div>
                 {r.data.risk ? (
+                  // The copy keeps the stored level, lowercase ("high"); the
+                  // badge compared it with "High" and showed every reading
+                  // green (local e2e audit, 17 Dec).
                   <span
-                    className={`mc-badge ${
-                      r.data.risk.final_risk_level === "High"
-                        ? "mc-badge-high"
-                        : r.data.risk.final_risk_level === "Medium"
-                          ? "mc-badge-medium"
-                          : "mc-badge-stable"
-                    }`}
+                    className={riskBadgeClass(
+                      canonicalLevel(r.data.risk.final_risk_level)
+                    )}
                   >
-                    {r.data.risk.final_risk_level}
+                    {riskLabel(canonicalLevel(r.data.risk.final_risk_level))}
                   </span>
                 ) : (
                   <span className="mc-badge mc-badge-neutral">Not scored</span>
@@ -246,7 +250,7 @@ export function TransferredPatientView({ id }: { id: string }) {
                 {r.risk_summary.by_final_level.medium} medium,{" "}
                 {r.risk_summary.by_final_level.high} high.
                 {r.risk_summary.latest
-                  ? ` The last, on ${formatDateTime(r.risk_summary.latest.assessed_at)}, was ${r.risk_summary.latest.final_risk_level}.`
+                  ? ` The last, on ${formatDateTime(r.risk_summary.latest.assessed_at)}, was ${riskLabel(canonicalLevel(r.risk_summary.latest.final_risk_level)).toLowerCase()}.`
                   : ""}
               </p>
             </CardBody>

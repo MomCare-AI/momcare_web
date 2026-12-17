@@ -35,6 +35,18 @@ describe("the stock list's actions", () => {
     expect(row.getByRole("button", { name: "Days with data" })).toBeTruthy();
   });
 
+  it("opens her patient record, not the pregnancy id, from a worn band (local e2e, 17 Dec)", async () => {
+    // The link used `assigned_pregnancy` (a Pregnancy id) on a page keyed by
+    // the Patient id, so it always landed on "not found".
+    stubNgoApi(ALL);
+    renderWithClient(<DevicesPage />);
+    await screen.findByText("MC-2026-0500");
+    const link = within(rowOf("MC-2026-0500")).getByRole("link", {
+      name: "Open patient",
+    });
+    expect(link.getAttribute("href")).toBe("/dashboard/patients/pat-1");
+  });
+
   it("does not let an NGO's band be changed, but still shows its days with data", async () => {
     stubNgoApi(ALL);
     renderWithClient(<DevicesPage />);

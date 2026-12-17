@@ -35,8 +35,13 @@ export function summaryLines(
     out.push(
       `${s.sessions_ended} sign-in ${s.sessions_ended === 1 ? "session" : "sessions"} ended`
     );
-  if (s.account_fields_cleared !== undefined)
-    out.push(`${s.account_fields_cleared} account details cleared`);
+  if (s.account_fields_cleared !== undefined) {
+    // A list of field names from the server: count it, never print it.
+    const cleared = Array.isArray(s.account_fields_cleared)
+      ? s.account_fields_cleared.length
+      : s.account_fields_cleared;
+    out.push(`${cleared} account details cleared`);
+  }
   if (s.profile_cleared) out.push("Profile details cleared");
   if (s.join_requests_withdrawn !== undefined)
     out.push(`${s.join_requests_withdrawn} join requests withdrawn`);

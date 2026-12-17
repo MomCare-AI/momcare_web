@@ -19,6 +19,16 @@ export const STATUS_BADGE: Record<TransferStatus, string> = {
 
 export const NOTE_MAX = 2000;
 
+/**
+ * How many: the server sends the returned bands and the handed-over alerts as
+ * lists of what moved (``[{serial_number}]``, ``[{id, level, ...}]``), not as
+ * numbers, so those two lines never showed (local e2e audit, 17 Dec).
+ */
+function howMany(value: unknown): number | null {
+  if (Array.isArray(value)) return value.length;
+  return typeof value === "number" ? value : null;
+}
+
 /** What moved, in the words staff use, from the summary the server sends after completion. */
 export function summaryLines(summary: Record<string, unknown>): string[] {
   const out: string[] = [];
@@ -32,9 +42,9 @@ export function summaryLines(summary: Record<string, unknown>): string[] {
   }
   if (typeof summary.appointments_cancelled === "number")
     out.push(`${summary.appointments_cancelled} future appointments cancelled`);
-  if (typeof summary.bands_returned === "number")
-    out.push(`${summary.bands_returned} bands returned`);
-  if (typeof summary.alerts_rerouted === "number")
-    out.push(`${summary.alerts_rerouted} live alerts handed over`);
+  const bands = howMany(summary.bands_returned);
+  if (bands !== null) out.push(`${bands} bands returned`);
+  const alerts = howMany(summary.alerts_rerouted);
+  if (alerts !== null) out.push(`${alerts} live alerts handed over`);
   return out;
 }

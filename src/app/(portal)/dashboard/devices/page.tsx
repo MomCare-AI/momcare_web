@@ -188,9 +188,9 @@ function DeviceRow({ device, index }: { device: Device; index: number }) {
           {device.is_assigned ? (
             <>
               <span>{device.wearer_name}</span>
-              {device.assigned_pregnancy && (
+              {device.wearer_patient_id && (
                 <Link
-                  href={`/dashboard/patients/${device.assigned_pregnancy}`}
+                  href={`/dashboard/patients/${device.wearer_patient_id}`}
                   className="mc-row-link"
                 >
                   Open patient

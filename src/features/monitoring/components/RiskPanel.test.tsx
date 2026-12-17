@@ -176,11 +176,30 @@ describe("RiskPanel", () => {
   it("renders the level acted on, and says so when it differs from the model's answer", () => {
     stubMutations();
     history({
-      current: assessment({ risk_level: "medium", final_risk_level: "high" }),
+      current: assessment({
+        risk_level: "medium",
+        model_level: "high",
+        final_risk_level: "high",
+      }),
     });
 
     render(<RiskPanel pregnancyId="preg1" />);
     screen.getByText(/population adjustment raised it to/);
+  });
+
+  it("never credits the population adjustment for a raise by the safety net (local e2e audit, 17 Dec)", () => {
+    stubMutations();
+    history({
+      current: assessment({
+        risk_level: "low",
+        model_level: "low",
+        final_risk_level: "high",
+        final_source: "safety_net",
+      }),
+    });
+
+    render(<RiskPanel pregnancyId="preg1" />);
+    expect(screen.queryByText(/population adjustment/)).toBeNull();
   });
 
   it("labels the assessment as decision support, not a diagnosis", () => {

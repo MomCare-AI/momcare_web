@@ -24,6 +24,7 @@ export const WORN: Device = {
   status_display: "Assigned",
   assigned_pregnancy: "p1",
   wearer_name: "Ayesha Khan",
+  wearer_patient_id: "pat-1",
   is_assigned: true,
 };
 export const FAULTY: Device = {

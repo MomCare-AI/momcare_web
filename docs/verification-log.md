@@ -43,6 +43,25 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 80. Website vs API field audit, 17 Dec
+
+- An agent compared what each website screen reads against what the backend endpoint it calls actually sends (about 55
+  feature areas), after entry 79's `provider_name` find. I re-read both sides of each confirmed item before fixing it.
+- Fixed (each with a test that fails without the fix, TESTED; the tests' made-up payloads now use the API's real shape):
+  - band "Open patient" link (devices page, quick lookup) used the pregnancy id on the patient page: always "not found".
+    Backend now sends `wearer_patient_id` (backend `88d2ac9`, pushed); the link uses it.
+  - transferred-out patient's readings: risk badge compared "High" with the stored "high", so every reading showed the
+    green badge; the summary printed "high" in lowercase.
+  - completed transfer: "N bands returned" / "N live alerts handed over" never showed (the API sends lists, not counts).
+  - completed account closure (hospital and console): printed the cleared field names ("first_name,last_name,...") where
+    a count was meant.
+  - risk panel / score form: credited "this hospital's population adjustment" whenever the final level differed from the
+    model's, including when the safety net raised it (contradicting "Decided by: safety net" just below). Now only when
+    `model_level` differs from `risk_level`.
+- NOT CHANGED (minor or unsure, for later): data-bounds history shows a blank name instead of "Someone" (API sends ""
+  not null); patient statuses and the console AI-templates card read page 1 only (past 25 rows); console users list shows
+  "—" for NGO accounts' tenant.
+
 ### 79. Local end-to-end click-through, part 1 (hospital side), 17 Dec
 
 - Setup: backend + website run locally (`e2e-backend` / `e2e-frontend` in backend `.claude/launch.json`: emails printed to

@@ -55,7 +55,18 @@ export const COMPLETED: ClosureRequest = {
   decision_note: "Confirmed with her by phone.",
   summary: {
     sessions_ended: 2,
-    account_fields_cleared: 9,
+    // As privacy/closure.py sends it: the cleared fields, by name.
+    account_fields_cleared: [
+      "first_name",
+      "last_name",
+      "phone",
+      "date_of_birth",
+      "address_line1",
+      "address_line2",
+      "city",
+      "country",
+      "email_replaced",
+    ],
     profile_cleared: true,
     join_requests_withdrawn: 0,
     account_contacts_deactivated: 1,

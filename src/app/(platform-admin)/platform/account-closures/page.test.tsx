@@ -145,7 +145,13 @@ describe("account closures", () => {
             decision_note: "Requested in the app",
             summary: {
               sessions_ended: 2,
-              account_fields_cleared: 5,
+              account_fields_cleared: [
+                "first_name",
+                "last_name",
+                "phone",
+                "city",
+                "email_replaced",
+              ],
               profile_cleared: true,
               join_requests_withdrawn: 1,
               account_contacts_deactivated: 1,
@@ -157,6 +163,9 @@ describe("account closures", () => {
     });
     renderWithClient(<AccountClosuresPage />);
     expect(await screen.findByText(/2 sign-in sessions ended/)).toBeTruthy();
+    // The server lists the cleared fields; the page counts them, never prints them.
+    expect(screen.getByText(/5 account details cleared/)).toBeTruthy();
+    expect(screen.queryByText(/first_name/)).toBeNull();
     expect(screen.getByText(/Medical record kept unchanged/)).toBeTruthy();
     expect(
       screen.getByText(/by Sam Admin · Note: Requested in the app/)

@@ -65,8 +65,8 @@ export const COMPLETED_OUT: Transfer = {
   summary: {
     rows_moved: { readings: 40, alerts: 2 },
     appointments_cancelled: 1,
-    bands_returned: 1,
-    alerts_rerouted: 0,
+    bands_returned: [{ serial_number: "MC-2026-0500" }],
+    alerts_rerouted: [],
   },
 };
 
@@ -183,7 +183,7 @@ export const OUT_DETAIL: TransferredPatientDetail = {
       by_final_level: { low: 7, medium: 2, high: 1 },
       latest: {
         assessed_at: "2026-12-06T08:00:00Z",
-        final_risk_level: "Medium",
+        final_risk_level: "medium",
       },
     },
     alerts: [{}, {}],
@@ -212,6 +212,6 @@ export const READING: SnapshotReading = {
     hemoglobin: null,
     blood_glucose: null,
     spo2: 98,
-    risk: { final_risk_level: "High", review_status: "pending" },
+    risk: { final_risk_level: "high", review_status: "pending" },
   },
 };

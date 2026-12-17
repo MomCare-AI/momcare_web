@@ -19,6 +19,7 @@ import {
 import {
   assessmentCategories,
   assessmentSource,
+  populationAdjusted,
   riskLabel,
   VITAL_METRICS,
   vitalValue,
@@ -120,14 +121,16 @@ export function RiskPanel({ pregnancyId, canVerify = true }: Props) {
 
             {/* The model was trained region-blind, so an Africa-region
                   Medium is escalated before anything acts on it. Saying so
-                  keeps the badge from contradicting the stated confidence. */}
-            {current.final_risk_level !== current.risk_level && (
+                  keeps the badge from contradicting the stated confidence.
+                  Only `model_level` vs `risk_level` is that adjustment: a
+                  final level raised by the safety net is said by RiskBasis
+                  below, and was wrongly credited to the adjustment here. */}
+            {populationAdjusted(current) && (
               <p className="mc-note-line">
                 The model returned{" "}
                 <strong>{riskLabel(current.risk_level)}</strong>; this
                 hospital&rsquo;s population adjustment raised it to{" "}
-                <strong>{riskLabel(current.final_risk_level)}</strong>, which is
-                the level acted on.
+                <strong>{riskLabel(current.model_level || null)}</strong>.
               </p>
             )}
 

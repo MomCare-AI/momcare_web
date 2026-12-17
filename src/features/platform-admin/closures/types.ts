@@ -23,7 +23,8 @@ export interface ClosureRequest {
   /** After completion: what was done to the account. */
   summary: {
     sessions_ended?: number;
-    account_fields_cleared?: number;
+    /** The server lists the fields it cleared (closure.py), not a count. */
+    account_fields_cleared?: string[] | number;
     profile_cleared?: boolean;
     join_requests_withdrawn?: number;
     account_contacts_deactivated?: number;
