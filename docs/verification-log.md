@@ -43,6 +43,31 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 79. Local end-to-end click-through, part 1 (hospital side), 17 Dec
+
+- Setup: backend + website run locally (`e2e-backend` / `e2e-frontend` in backend `.claude/launch.json`: emails printed to
+  the backend log, website pointed at `localhost:8000`, not the live API). Test accounts use the owner's address with
+  `+tags`; nothing touched the live site.
+- SEEN in the browser: hospital registration (4 steps) -> received email -> platform admin console sign-in at `/ops/login`
+  -> approval (email) -> owner signs in -> staff invited (doctor, nurse, care manager; invitation emails) -> each sets a
+  password from the link -> doctor signs in -> patient enrolled -> manual reading 165/112 -> High alert listed.
+  All 24 hospital-portal pages opened as the hospital admin: no failed API request (backend log), no console error.
+- Fixed (each with a test that fails without the fix, TESTED):
+  - alerts list, alert bell and the reports page's alert CSV read `assigned_staff_name`; the API has sent `provider_name`
+    since the alerts serializer was rebuilt, so EVERY alert said "No clinician" and the CSV column was blank. The unit
+    tests passed because their made-up alerts used the old name.
+  - the alert offered "Resolve — pregnancy ended", which the API refuses from a clinician: removed.
+  - after enrolment the banner read "enrolled — medical record number ." (the form has no MRN field): now "enrolled."
+  - the invitation link opened "Account recovery / Set a new password / signs this account out everywhere" for a brand-new
+    account: wording now true for an invitation and a reset ("Choose your password").
+  - registration step 1 promised "unverified until the email link is confirmed"; no such email exists (approval opens
+    sign-in): wording corrected.
+- NOT CHANGED (for the owner): (a) the risk model scores a booking-labs-only reading (Hb 11.2, glucose 95, six vitals
+  missing and filled with training medians) High at 97.8% while the safety net says Low, so a live High alert is raised at
+  enrolment; a clinical decision. (b) the enrolment form's Continue never checks a step (documented choice in its tests),
+  so a skipped required field shows only after "Enrol patient". (c) manual Add Reading has no SpO2, respiratory rate or
+  glucose timing, which the API accepts.
+
 ### 78. Review batch 49 (alert lifecycle, sign-in and sessions), 17 Dec
 
 - Backend (5 fixes): a vitals alert closes "recovered" only once every metric measured on the readings that kept it going

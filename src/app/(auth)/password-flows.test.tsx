@@ -261,7 +261,7 @@ describe("reset password", () => {
     type(screen.getByLabelText(/confirm password/i), "A-Strong-One!2026");
     fireEvent.click(screen.getByRole("button", { name: /set password/i }));
 
-    expect(await screen.findByText(/password changed/i)).toBeTruthy();
+    expect(await screen.findByText(/password set/i)).toBeTruthy();
     expect(screen.getByRole("link", { name: /go to sign in/i })).toBeTruthy();
   });
 });

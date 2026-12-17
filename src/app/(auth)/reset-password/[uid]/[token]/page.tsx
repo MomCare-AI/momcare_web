@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { ResetPasswordPageClient } from "./components/ResetPasswordPageClient";
 
 export const metadata: Metadata = {
-  title: "Set a New Password",
-  description: "Set a new password for your MomCare account.",
+  title: "Choose Your Password",
+  description: "Choose the password for your MomCare account.",
   robots: {
     index: false,
     follow: false,

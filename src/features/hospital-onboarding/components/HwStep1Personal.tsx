@@ -29,8 +29,8 @@ export default function HwStep1Personal({ defaultValues, onSubmit }: Props) {
         <span className="hw-eyebrow">Step 1 — Account Setup</span>
         <h1 className="hw-title">Create your owner account</h1>
         <p className="hw-desc">
-          Register yourself as the hospital or organization owner. Your account
-          starts unverified until the email link is confirmed.
+          Register yourself as the hospital or organization owner. You can sign
+          in once the MomCare team approves your hospital.
         </p>
       </div>
 

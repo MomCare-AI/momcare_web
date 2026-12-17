@@ -106,7 +106,7 @@ function alert(overrides: Partial<Alert> = {}): Alert {
     patient_name: "Ayesha Bibi",
     mrn: "MRN-1",
     gestational_age: "28w",
-    assigned_staff_name: "Dr. Sana Iqbal",
+    provider_name: "Dr. Sana Iqbal",
     ...overrides,
   };
 }
@@ -234,11 +234,53 @@ describe("AlertsPage", () => {
     screen.getByText(/assigned clinician/);
   });
 
+  it("offers only the closings the API accepts from a clinician", () => {
+    // ResolveSerializer refuses "pregnancy_ended" from a clinician; the page
+    // offered it as a third button that could only fail (local e2e, 17 Dec).
+    portal({ role_code: "provider" });
+    stubMutations();
+    mockedUseAlerts.mockReturnValue({
+      data: { results: [alert()], unacknowledged: 1 },
+      isPending: false,
+      isError: false,
+      isSuccess: true,
+    } as unknown as ReturnType<typeof useAlerts>);
+    render(<AlertsPage />);
+    fireEvent.click(screen.getByText("Ayesha Bibi"));
+    screen.getByRole("button", { name: /Resolve — handled/ });
+    expect(
+      screen.queryByRole("button", { name: /pregnancy ended/i })
+    ).toBeNull();
+  });
+
+  it("names the clinician from the field the API sends (provider_name)", () => {
+    // The API has sent the responsible clinician as `provider_name` since the
+    // alerts serializer was rebuilt; the page read `assigned_staff_name`, which
+    // never arrives, so every live alert said "No clinician" even with a
+    // provider assigned (local end-to-end run, 17 Dec 2026). This payload is
+    // shaped like the API's, without the old key.
+    portal();
+    const fromApi = alert({
+      provider_name: "Dr. Sara Malik",
+    }) as unknown as Record<string, unknown>;
+    delete fromApi.assigned_staff_name;
+    mockedUseAlerts.mockReturnValue({
+      data: { results: [fromApi], unacknowledged: 1 },
+      isPending: false,
+      isError: false,
+      isSuccess: true,
+    } as unknown as ReturnType<typeof useAlerts>);
+
+    render(<AlertsPage />);
+    screen.getByText("Dr. Sara Malik");
+    expect(screen.queryByText("No clinician")).toBeNull();
+  });
+
   it("calls out a patient with no responsible clinician instead of leaving it blank", () => {
     portal();
     mockedUseAlerts.mockReturnValue({
       data: {
-        results: [alert({ assigned_staff_name: "" })],
+        results: [alert({ provider_name: "" })],
         unacknowledged: 1,
       },
       isPending: false,

@@ -4,12 +4,7 @@ import { use, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import {
-  AlertCircle,
-  AlertTriangle,
-  ArrowLeft,
-  CheckCircle2,
-} from "lucide-react";
+import { AlertCircle, AlertTriangle, ArrowLeft } from "lucide-react";
 
 import { SessionExpiredError } from "@/core/api/authFetch";
 import {
@@ -60,6 +55,7 @@ import { EmptyState } from "@/shared/ui/EmptyState";
 import { usePortal } from "../../portal";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { formatGestationalAge } from "@/shared/lib/gestation";
+import { EnrolledNotice } from "./EnrolledNotice";
 import { PatientTabs } from "./PatientTabs";
 import { isPatientTab, type PatientTab } from "./patientTabGroups";
 
@@ -293,11 +289,7 @@ function PatientProfile({ id }: { id: string }) {
       )}
 
       {justEnrolled && (
-        <p className="mc-alert mc-alert-success" style={{ marginBottom: 16 }}>
-          <CheckCircle2 size={15} strokeWidth={2} aria-hidden />
-          {patient.full_name} enrolled — medical record number{" "}
-          <strong>{patient.mrn}</strong>.
-        </p>
+        <EnrolledNotice fullName={patient.full_name} mrn={patient.mrn} />
       )}
 
       {/* An unassigned — or departed — provider is a silent failure: the record

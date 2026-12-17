@@ -608,7 +608,7 @@ function AlertsTab() {
           },
           {
             header: "Assigned staff",
-            value: (a) => a.assigned_staff_name,
+            value: (a) => a.provider_name,
           },
         ]}
       />

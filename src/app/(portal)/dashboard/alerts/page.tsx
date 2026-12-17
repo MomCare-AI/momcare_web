@@ -232,8 +232,8 @@ function AlertRow({
                 nothing to somebody who has not read the policy. */}
             With the {alert.tier_label.toLowerCase()}
           </span>
-          {alert.assigned_staff_name ? (
-            <span>{alert.assigned_staff_name}</span>
+          {alert.provider_name ? (
+            <span>{alert.provider_name}</span>
           ) : (
             <span className="mc-queue-unassigned">
               <UserX size={12} strokeWidth={2.2} aria-hidden />
@@ -376,19 +376,9 @@ function AlertTrail({ alert }: { alert: Alert }) {
             >
               Resolve — handled
             </button>
-            <button
-              type="button"
-              className="mc-btn mc-btn-ghost mc-btn-sm"
-              disabled={busy}
-              onClick={() =>
-                resolve.mutate({
-                  alertId: alert.id,
-                  resolution: "pregnancy_ended",
-                })
-              }
-            >
-              Resolve — pregnancy ended
-            </button>
+            {/* No "pregnancy ended" here: the API refuses it from a clinician
+                (an episode ends through the discharge, which itself refuses
+                while an alert is live), so the button only ever failed. */}
           </>
         )}
       </div>
@@ -406,8 +396,8 @@ function AlertTrail({ alert }: { alert: Alert }) {
            that an unanswered alert is a fact about cover, not clutter. */
         <p className="mc-hint">
           Answering an alert is a clinical act, so it is left to the
-          {alert.assigned_staff_name
-            ? ` clinician assigned to this patient, ${alert.assigned_staff_name}.`
+          {alert.provider_name
+            ? ` clinician assigned to this patient, ${alert.provider_name}.`
             : " clinical team — nobody is assigned to this patient."}{" "}
           Alerts nobody answers keep climbing, and stay here.
         </p>

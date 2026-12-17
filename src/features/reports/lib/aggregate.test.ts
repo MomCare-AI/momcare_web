@@ -274,7 +274,7 @@ function alert(overrides: Partial<Alert>): Alert {
     patient_name: "Test",
     mrn: "",
     gestational_age: "20w",
-    assigned_staff_name: "",
+    provider_name: "",
     ...overrides,
   };
 }

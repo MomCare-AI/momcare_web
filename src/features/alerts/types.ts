@@ -28,7 +28,7 @@ export interface Alert {
   mrn: string;
   gestational_age: string;
   /** Empty when nobody is responsible, including a clinician who has left. */
-  assigned_staff_name: string;
+  provider_name: string;
   /**
    * A live High alert at the top of the ladder, for a woman with no ambulance case open. Only a suggestion: a person
    * decides, and nothing is dispatched by itself.

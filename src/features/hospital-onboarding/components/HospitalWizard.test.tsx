@@ -36,6 +36,16 @@ describe("HospitalWizard shell", () => {
     ).toBeTruthy();
   });
 
+  it("says sign-in opens on approval, not after an email link (local e2e, 17 Dec)", () => {
+    // No verification email is sent to the owner: the platform admin's approval
+    // is what lets her sign in. The page used to promise an email link.
+    render(<HospitalWizard />);
+    expect(screen.queryByText(/until the email link is confirmed/i)).toBeNull();
+    expect(
+      screen.getByText(/sign in once the MomCare team approves your hospital/i)
+    ).toBeTruthy();
+  });
+
   it("blocks Continue until the step validates", async () => {
     render(<HospitalWizard />);
     fireEvent.click(screen.getByRole("button", { name: /continue/i }));

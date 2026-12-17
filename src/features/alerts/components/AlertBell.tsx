@@ -162,8 +162,8 @@ function AlertRow({
 
       <div className="mc-bell-meta">
         <span>{formatGestationalAge(alert.gestational_age)}</span>
-        {alert.assigned_staff_name ? (
-          <span>{alert.assigned_staff_name}</span>
+        {alert.provider_name ? (
+          <span>{alert.provider_name}</span>
         ) : (
           <span className="mc-bell-unassigned">
             <UserX size={11} strokeWidth={2.2} aria-hidden />
