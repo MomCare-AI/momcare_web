@@ -128,6 +128,25 @@ describe("NGO reset password", () => {
     ).toBe("/forgot-password/ngo");
   });
 
+  it("reads right for an invitation as well as a reset (local e2e, 17 Dec)", async () => {
+    render(<NgoResetPasswordClient uid="u" token="t" />);
+    expect(
+      await screen.findByRole("heading", { name: "Choose your password" }, SLOW)
+    ).toBeTruthy();
+    expect(screen.queryByText(/account recovery/i)).toBeNull();
+    expect(screen.queryByText(/set a new password/i)).toBeNull();
+  });
+
+  it("never promises a one-hour link: an invitation lasts 72 hours", async () => {
+    replies["/api/auth/verify-reset-token/"] = {
+      status: 400,
+      body: { detail: "This reset link is not valid." },
+    };
+    render(<NgoResetPasswordClient uid="nope" token="nope" />);
+    await screen.findByText("This reset link is not valid.", {}, SLOW);
+    expect(screen.queryByText(/one hour/i)).toBeNull();
+  });
+
   it("catches a mismatch without calling the server", async () => {
     render(<NgoResetPasswordClient uid="u" token="t" />);
     await screen.findByLabelText(/^new password$/i, {}, SLOW);
@@ -157,7 +176,7 @@ describe("NGO reset password", () => {
     const view = render(<NgoResetPasswordClient uid="u1" token="t1" />);
     await screen.findByLabelText(/^new password$/i, {}, SLOW);
     fill("BrandNewPass9");
-    expect(await screen.findByText("Password changed", {}, SLOW)).toBeTruthy();
+    expect(await screen.findByText("Password set", {}, SLOW)).toBeTruthy();
     expect(calls.at(-1)).toEqual({
       path: "/api/auth/reset-password/",
       body: { uid: "u1", token: "t1", new_password: "BrandNewPass9" },

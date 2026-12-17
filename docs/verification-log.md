@@ -43,6 +43,24 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 83. Local click-through, part 3 (care manager, admin reports and billing, NGO), 17 Dec
+
+- SEEN as the care manager: every portal page opens; the admin-only ones (account closures, billing, bulk import,
+  governance, reports) send her back to the overview; her "Register device" and "Record a check" buttons match what the
+  server allows her (she counts as a clinician there).
+- SEEN as the hospital admin: reports (overview, care team, alerts and escalation, executive report, WHO ANC indicators,
+  alert response, files) agree with tonight's alerts and times; billing shows no plan, usage only, nothing limited.
+- SEEN for the NGO: registration -> console (start review, each document opened through its 5-minute link -- the same
+  link without its token answers 401 -- verified, NGO verified) -> invitation email -> NGO admin chose a password -> signed
+  in; every NGO portal page opens; settings carry the registered contact details; no refused request in the backend log.
+- Fixed (TESTED, 3 tests fail without it): the NGO admin's invitation page read "NGO account recovery / Set a new
+  password / signs this account out on every other device" for a brand-new account, and its expired state promised
+  "Reset links last one hour" while the invitation lasts 72 hours. Same wording as the staff page now.
+- NOT CHANGED (for the owner): the hospital's registering owner has no Staff row, so billing's "active staff accounts"
+  leaves them out while an invited admin would count; the report's Care Team card shows the developer note "the care team
+  relationship has no hospital-wide endpoint yet" to customers; the console list says "Pending" for an NGO and "Pending
+  review" for a hospital.
+
 ### 82. Alert email link was a dead page, 17 Dec
 
 - SEEN: every alert email says "sign in to MomCare ... and acknowledge the alert" with a link to `FRONTEND_URL/alerts/<id>`

@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import { NgoResetPasswordClient } from "./components/NgoResetPasswordClient";
 
 export const metadata: Metadata = {
-  title: "Set a New NGO Password",
-  description: "Set a new password for your MomCare NGO account.",
+  title: "Choose Your NGO Password",
+  description: "Choose the password for your MomCare NGO account.",
   robots: { index: false, follow: false },
 };
 

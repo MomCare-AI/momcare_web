@@ -109,16 +109,16 @@ export function NgoResetPasswordClient({
     >
       {checking ? (
         <div className={styles.form}>
-          <span className={styles.eyebrow}>NGO account recovery</span>
+          <span className={styles.eyebrow}>Your NGO password</span>
           <h1 className={styles.heading}>Checking your link…</h1>
         </div>
       ) : done ? (
         <div className={styles.form}>
           <span className={styles.eyebrow}>All set</span>
-          <h1 className={styles.heading}>Password changed</h1>
+          <h1 className={styles.heading}>Password set</h1>
           <p className={styles.sub}>
-            You can sign in with your new password now. Any other device that
-            was signed in to this account has been signed out.
+            You can sign in with it now. If this account was signed in on any
+            other device, that device has been signed out.
           </p>
           <p className={styles.footer}>
             <Link href="/login?portal=ngo" className={styles.link}>
@@ -132,8 +132,8 @@ export function NgoResetPasswordClient({
           <h1 className={styles.heading}>This link has expired</h1>
           <p className={styles.sub}>{dead}</p>
           <p className={styles.sub}>
-            Reset links last one hour and work once. Requesting a new one takes
-            a moment.
+            Links in our emails work once and expire after a while. Requesting a
+            new one takes a moment.
           </p>
           <p className={styles.footer}>
             <Link href="/forgot-password/ngo" className={styles.link}>
@@ -143,11 +143,15 @@ export function NgoResetPasswordClient({
         </div>
       ) : (
         <form onSubmit={handleSubmit} noValidate className={styles.form}>
-          <span className={styles.eyebrow}>NGO account recovery</span>
-          <h1 className={styles.heading}>Set a new password</h1>
+          <span className={styles.eyebrow}>Your NGO password</span>
+          {/* This page also opens the NGO admin's invitation, a brand-new
+              account: it read "NGO account recovery / Set a new password"
+              and promised a one-hour link the invitation gives 72 hours
+              (local e2e, 17 Dec). */}
+          <h1 className={styles.heading}>Choose your password</h1>
           <p className={styles.sub}>
-            Choose something you have not used elsewhere. Setting it signs this
-            account out on every other device.
+            Choose something you have not used elsewhere. If this account is
+            signed in on any other device, setting it signs that device out.
           </p>
 
           <div className={styles.field2}>
