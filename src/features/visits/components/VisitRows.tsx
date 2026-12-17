@@ -5,6 +5,7 @@ import { formatZoned } from "@/shared/lib/zoned";
 import type { Visit } from "../types";
 import {
   CHECKLIST_LABEL,
+  GLUCOSE_CONTEXTS,
   MOVEMENT_LABEL,
   decimalText,
   oedemaLabel,
@@ -21,8 +22,26 @@ function facts(v: Visit): string[] {
     );
   if (r && r.heart_rate !== null)
     out.push(`Heart rate ${Number(r.heart_rate)}`);
+  // Every vital the visit form takes is listed: the line used to stop at
+  // heart rate, so a temperature, oxygen level, breathing rate or blood
+  // sugar taken at the visit looked as if it was never measured (local e2e,
+  // 17 Dec).
+  if (r && r.body_temp_f !== null && r.body_temp_f !== undefined)
+    out.push(`Temperature ${decimalText(r.body_temp_f, "°F")}`);
+  if (r && r.spo2 !== null && r.spo2 !== undefined)
+    out.push(`Oxygen ${Number(r.spo2)}%`);
+  if (r && r.respiratory_rate !== null && r.respiratory_rate !== undefined)
+    out.push(`Breathing rate ${Number(r.respiratory_rate)}`);
   if (r && r.hemoglobin !== null)
     out.push(`Haemoglobin ${decimalText(r.hemoglobin)}`);
+  if (r && r.blood_glucose !== null && r.blood_glucose !== undefined) {
+    const when = GLUCOSE_CONTEXTS.find(
+      (c) => c.value === r.glucose_context
+    )?.label;
+    out.push(
+      `Blood sugar ${Number(r.blood_glucose)} mg/dL${when ? ` (${when.toLowerCase()})` : ""}`
+    );
+  }
   if (v.weight_kg !== null)
     out.push(`Weight ${decimalText(v.weight_kg, "kg")}`);
   if (v.fundal_height_cm !== null)

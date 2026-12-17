@@ -43,6 +43,20 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 81. Local click-through, part 2 (doctor and nurse), 17 Dec
+
+- SEEN as the doctor: alert acknowledged, then resolved "handled"; notice marked read; antenatal visit recorded (contact
+  3, BP 150/95, urine protein 1+): pre-eclampsia prompt shown, check-up plan moved to contact 4, the visit made one
+  reading, and the 48-hour watch raised a new High alert that told the doctor and the clinical team. SEEN as the nurse:
+  that alert acknowledged; all 23 sub-pages of the patient record opened, no refused request, no error text.
+- Fixed (each with a test that fails without the fix, TESTED):
+  - the Overview page fetched the hospital's audit log on every visit although no screen reads it any more; it is
+    hospital_admin only, so every other role got a refused request each time. Removed (with the dead hook).
+  - a visit's line listed blood pressure, heart rate and haemoglobin only: temperature, oxygen, breathing rate and blood
+    sugar taken at the visit looked as if never measured (all were stored). Now listed.
+- NOT CHANGED: the clinician's daily "Today across your patients" paragraph is made once a day, so one written before
+  her first patient was enrolled says "no active patients" beside the list showing her (by design, one per day).
+
 ### 80. Website vs API field audit, 17 Dec
 
 - An agent compared what each website screen reads against what the backend endpoint it calls actually sends (about 55

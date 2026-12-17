@@ -3,7 +3,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { authFetch, authJson, SessionExpiredError } from "@/core/api/authFetch";
-import type { Paginated } from "@/features/patients/types";
 
 /**
  * The signed-in user and their hospital, fetched once by the portal shell.
@@ -77,27 +76,9 @@ export interface CurrentUser {
   staff_id: string | null;
 }
 
-/** One row from the hospital's own audit trail — every PHI-touching
- *  request, not just the "interesting" ones; callers filter for
- *  noteworthy actions themselves (see dashboard/page.tsx's isNoteworthy). */
-export interface AuditLogEntry {
-  id: string;
-  user_email: string;
-  /** Empty when the acting account has since been deactivated. */
-  user_name: string;
-  action: string;
-  action_display: string;
-  resource: string;
-  resource_id: string;
-  ip_address: string;
-  endpoint: string;
-  timestamp: string;
-}
-
 export const portalKeys = {
   organization: ["organization"] as const,
   currentUser: ["current-user"] as const,
-  auditLog: ["organization", "audit-log"] as const,
 };
 
 function retryUnlessSessionExpired(failureCount: number, error: unknown) {
@@ -151,21 +132,6 @@ export function useCurrentUser() {
     queryKey: portalKeys.currentUser,
     queryFn: () => authJson<CurrentUser>("/api/auth/me/"),
     retry: retryUnlessSessionExpired,
-  });
-}
-
-/** The Overview page's activity feed. Replaces the dead
- *  `/api/dashboard/summary/` endpoint's `activity` array — same idea, real
- *  audit-log data instead of a server-side summary that no longer exists. */
-export function useAuditLog() {
-  return useQuery({
-    queryKey: portalKeys.auditLog,
-    queryFn: () =>
-      authJson<Paginated<AuditLogEntry>>("/api/organization/me/audit-log/"),
-    retry: retryUnlessSessionExpired,
-    // Not a live clock — reused across a normal page visit rather than
-    // refetched on every focus, unlike alerts.
-    staleTime: 60 * 1000,
   });
 }
 

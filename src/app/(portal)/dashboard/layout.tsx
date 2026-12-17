@@ -9,13 +9,11 @@ import {
   SessionExpiredError,
 } from "@/core/api/authFetch";
 import { clearQueryCache } from "@/core/query/queryClient";
-import { useAlerts } from "@/features/alerts/hooks/useAlerts";
 import { useUnreadNotifications } from "@/features/notifications/hooks";
 import { useDashboardKpis } from "@/features/patients/hooks/usePatients";
 import { LocationScopeProvider } from "@/features/locations/LocationScopeContext";
 import { useLocations } from "@/features/locations/hooks/useLocations";
 import {
-  useAuditLog,
   useCurrentUser,
   useOrganization,
   useRefreshPortal,
@@ -28,6 +26,7 @@ import { DashboardSkeleton } from "./components/DashboardSkeleton";
 import { MobileSidebarDrawer } from "./components/MobileSidebarDrawer";
 import { Sidebar } from "./components/Sidebar";
 import { HubTabs } from "./components/HubTabs";
+import { OverviewPrefetch } from "./components/OverviewPrefetch";
 import { HubAsideContext } from "@/shared/ui/HubAside";
 import { hubNavItems, hubTabRowFor } from "./hubs";
 import "../../portal.css";
@@ -91,21 +90,6 @@ function readStoredCollapsed(): boolean {
     // Private browsing, storage disabled - default (expanded) stands.
     return false;
   }
-}
-
-/**
- * Starts the Overview page's own data as soon as the shell mounts, instead
- * of waiting for org/user to resolve and page.tsx to mount before either
- * request even begins — the two waterfalls were fully sequential otherwise.
- * React Query dedupes by query key, so Overview's own hooks just subscribe
- * to whatever this already kicked off rather than firing a second request.
- * Mounted only for the Overview route so other dashboard pages don't pay
- * for data they never use.
- */
-function OverviewPrefetch() {
-  useAlerts("live", false);
-  useAuditLog();
-  return null;
 }
 
 export default function DashboardLayout({

@@ -54,6 +54,28 @@ const type = (label: string | RegExp, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 describe("the visits list", () => {
+  it("lists every vital the visit took, not only blood pressure and heart rate (local e2e, 17 Dec)", async () => {
+    const full = {
+      ...VISIT,
+      reading: {
+        ...VISIT.reading!,
+        body_temp_f: "98.6",
+        spo2: "97.00",
+        respiratory_rate: "18.00",
+        blood_glucose: "95.00",
+        glucose_context: "fasting",
+      },
+    };
+    stubNgoApi({ ...base, [LIST]: { body: page([full]) } });
+    panel();
+    const row = await screen.findByRole("article", { name: OPEN });
+    const text = row.textContent ?? "";
+    expect(text).toContain("Temperature 98.6 °F");
+    expect(text).toContain("Oxygen 97%");
+    expect(text).toContain("Breathing rate 18");
+    expect(text).toContain("Blood sugar 95 mg/dL (fasting)");
+  });
+
   it("shows each visit on the branch's clock with what was measured and the prompts the server raised", async () => {
     stubNgoApi(base);
     panel();
