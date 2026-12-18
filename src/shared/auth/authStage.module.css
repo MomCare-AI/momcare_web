@@ -22,9 +22,11 @@
   min-height: 100dvh;
   display: grid;
   place-items: center;
-  padding: clamp(16px, 4vw, 48px);
+  padding: clamp(12px, 3vh, 40px) clamp(16px, 4vw, 48px);
   background: #eef3fb;
-  overflow-x: hidden;
+  /* clip, not hidden: nothing sticking out of the stage (the corner sphere)
+     may add a scrollbar, yet the stage still grows with a tall card. */
+  overflow: clip;
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.7s ease;
 }
@@ -103,7 +105,7 @@
   display: grid;
   grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
   width: min(1060px, 100%);
-  min-height: 640px;
+  min-height: 560px;
   border-radius: 32px;
   background: #fff;
   box-shadow:
@@ -397,9 +399,18 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: clamp(28px, 4.5vw, 60px) clamp(24px, 5vw, 64px)
-    clamp(28px, 4.5vw, 60px) clamp(56px, 6vw, 80px);
+  padding: clamp(20px, 4vh, 52px) clamp(24px, 5vw, 64px) clamp(20px, 4vh, 52px)
+    clamp(56px, 6vw, 80px);
   min-width: 0;
+}
+
+/* The form's vertical rhythm follows the window's height, so the card fits a
+   short laptop screen without the page needing a scrollbar. */
+.stage:not([data-tall]) .formSide form > * + * {
+  margin-block-start: clamp(12px, 2.3vh, 24px);
+}
+.stage:not([data-tall]) .formSide [role="group"] {
+  margin-bottom: clamp(14px, 3vh, 32px);
 }
 
 /* Everything in the form lifts in one after another. */
@@ -854,4 +865,26 @@
 }
 .stage[data-tall] .brandContent {
   gap: 20px;
+}
+
+/* Short windows (a laptop with its browser bars): trim the card's margins so
+   sign-in still fits without a page scrollbar. */
+@media (max-height: 760px) and (min-width: 861px) {
+  .stage {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .stage:not([data-tall]) .formSide {
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+  .stage:not([data-tall]) .formSide form > * + * {
+    margin-block-start: 12px;
+  }
+  .stage:not([data-tall]) .formSide [role="group"] {
+    margin-bottom: 12px;
+  }
+  .card {
+    min-height: 0;
+  }
 }
