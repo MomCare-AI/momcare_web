@@ -37,6 +37,7 @@ import {
   usePendingDeactivations,
 } from "../hooks/usePlatformAdmin";
 import { usePlatformSidebarCollapsed } from "../hooks/useSidebarCollapsed";
+import { CountUpNumbers } from "@/shared/ui/CountUpNumbers";
 
 /** Which live count a menu entry shows as its badge. */
 type BadgeKind = "pending" | "deactivation" | "support";
@@ -230,7 +231,9 @@ export function PlatformShell({
           menuOpen={menuOpen}
           onToggleMenu={() => setMenuOpen((v) => !v)}
         />
-        <main className="pa-main">{children}</main>
+        <main className="pa-main">
+          <CountUpNumbers key={pathname}>{children}</CountUpNumbers>
+        </main>
       </div>
     </div>
   );

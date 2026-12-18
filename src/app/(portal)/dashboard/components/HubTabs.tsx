@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { motion } from "motion/react";
 
 import type { HubTabRow } from "../hubs";
 
@@ -28,7 +29,15 @@ export function HubTabs({
             className="mc-hubnav-link"
             aria-current={active ? "page" : undefined}
           >
-            {tab.label}
+            {active && (
+              <motion.span
+                layoutId={`mc-hubnav-${row.label}`}
+                className="mc-hubnav-pill"
+                aria-hidden
+                transition={{ type: "spring", stiffness: 420, damping: 36 }}
+              />
+            )}
+            <span className="mc-hubnav-text">{tab.label}</span>
             {tab.badge ? (
               <span
                 className="mc-tab-count"

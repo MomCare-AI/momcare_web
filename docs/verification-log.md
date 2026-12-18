@@ -1461,3 +1461,11 @@ Earlier demo records (the NGO itself, its administrator account, the demo patien
   (`.env.example`, `CLAUDE.md`, `README.md`, `docs/architecture-decisions.md`). Nothing is pushed without a fresh OK.
 - A temporary SSH key (`momcare-temp-claude`) is still registered on Railway and on this machine (`~/.ssh/momcare_temp_claude`); it is to be
   removed when the server checks are finished.
+
+## 85. Motion layer (branch `motion-polish`, not pushed)
+
+- READ: the existing animations were few (overview tiles fade in; some landing sections). Nothing moved between pages.
+- Built: a sliding active highlight in the sidebar and hub tabs (motion `layoutId`), a page entrance on every page of the hospital portal, NGO portal and platform console (`mc-page-enter`, keyed by address), cards and number tiles rising in a short cascade, table/list rows sliding in, hover lift on clickable cards, a pop on count badges, and big figures counting up once (`CountUpNumbers`, always ends on the real value, stops if React writes a new one).
+- SEEN (local browser, doctor account): sidebar highlight gliding between items (measured top moving 109 → 140 → 332 px over ~1 s), page opacity 0 → 1 on navigation, KPI value counting 0 → 1, final screen correct.
+- TESTED: typecheck clean; stylesheet test and the changed areas' tests pass; new `CountUpNumbers.test.tsx` (animation skipped under jsdom, so the real figure is shown).
+- NOT DONE: the full vitest run (the commit hook runs it); a check on a phone-size screen; checked with "reduce motion" turned on (the CSS guard is in place but I did not toggle the setting).

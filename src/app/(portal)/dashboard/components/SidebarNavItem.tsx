@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { motion } from "motion/react";
 import type { LucideIcon } from "lucide-react";
 
 export interface NavItem {
@@ -62,6 +63,16 @@ export function SidebarNavItem({ item, active, collapsed, onNavigate }: Props) {
       }
       onClick={onNavigate}
     >
+      {/* The highlight is one shared element: on navigation it glides from
+          the old item to the new one instead of jumping. */}
+      {active && (
+        <motion.span
+          layoutId="sidebar-active-pill"
+          className="mc-sidebar-navitem-pill"
+          aria-hidden
+          transition={{ type: "spring", stiffness: 420, damping: 36 }}
+        />
+      )}
       <span className="mc-sidebar-navitem-icon">
         <Icon size={18} strokeWidth={1.9} aria-hidden />
       </span>

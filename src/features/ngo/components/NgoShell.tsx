@@ -19,6 +19,7 @@ import { signOutNgo } from "../services/ngoAuth";
 import type { NgoSession } from "../types";
 import { AnnouncementBanner } from "../support/components/AnnouncementBanner";
 import { NgoShellSkeleton } from "./NgoSkeletons";
+import { CountUpNumbers } from "@/shared/ui/CountUpNumbers";
 
 const ROLE_LABEL: Record<string, string> = {
   ngo_admin: "Administrator",
@@ -130,7 +131,7 @@ function NgoFrame({
         <div className="mc-page">
           <AnnouncementBanner />
           {tabRow && <HubTabs row={tabRow} pathname={pathname} />}
-          {children}
+          <CountUpNumbers key={pathname}>{children}</CountUpNumbers>
         </div>
       </div>
     </div>

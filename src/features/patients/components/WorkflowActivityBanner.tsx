@@ -79,6 +79,7 @@ function TileContent({ label, value, icon, selected }: TileContentProps) {
       <span className="mc-kpi-icon">{icon}</span>
       <span>
         <div
+          className="mc-kpi-number"
           style={{
             fontSize: 17,
             fontWeight: 700,

@@ -36,6 +36,7 @@ import {
   roleLabelFor,
   type PortalValue,
 } from "./portal";
+import { CountUpNumbers } from "@/shared/ui/CountUpNumbers";
 
 /** Inactivity before the hospital portal signs itself out, and how long
  *  before that the "still there?" warning appears. */
@@ -284,7 +285,8 @@ export default function DashboardLayout({
                     <div className="mc-hubrow-aside" ref={setHubAsideNode} />
                   </div>
                 )}
-                {children}
+                {/* Keyed by the address, so each page you open eases in. */}
+                <CountUpNumbers key={pathname}>{children}</CountUpNumbers>
               </HubAsideContext.Provider>
             </div>
             <IdleWarning

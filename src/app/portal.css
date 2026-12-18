@@ -561,13 +561,27 @@ body::-webkit-scrollbar-thumb:hover {
   color: var(--sb-text);
 }
 .mc-sidebar-navitem[data-active="true"] {
-  background: var(--sb-bg-active);
+  background: transparent;
   color: #ffffff;
   font-weight: 600;
 }
+/* The active surface is its own element (SidebarNavItem's motion pill),
+   so it can glide between items; the icon, label and badge sit above it. */
+.mc-sidebar-navitem > :not(.mc-sidebar-navitem-pill):not(.mc-sidebar-tooltip) {
+  position: relative;
+  z-index: 1;
+}
+.mc-sidebar-navitem-pill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background: var(--sb-bg-active);
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.45);
+}
 /* An inset bar, not a filled pill — the surface change already says
    "active"; this just makes it findable at a glance down the list. */
-.mc-sidebar-navitem[data-active="true"]::before {
+.mc-sidebar-navitem-pill::before {
   content: "";
   position: absolute;
   left: 0;
@@ -2489,11 +2503,29 @@ select.mc-input {
   outline: 2px solid var(--c-teal);
   outline-offset: 2px;
 }
+.mc-hubnav-link {
+  position: relative;
+}
 .mc-hubnav-link[aria-current="page"] {
-  background: var(--c-teal);
+  background: transparent;
   border-color: var(--c-teal);
   color: #fff;
   font-weight: 600;
+}
+/* The selected tab's fill glides to the tab you open (HubTabs' motion
+   pill); the label and count sit above it. */
+.mc-hubnav-pill {
+  position: absolute;
+  inset: -1px;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--c-teal);
+  box-shadow: 0 6px 14px -8px rgba(15, 118, 110, 0.7);
+}
+.mc-hubnav-text,
+.mc-hubnav-link .mc-tab-count {
+  position: relative;
+  z-index: 1;
 }
 .mc-hubnav-link[aria-current="page"] .mc-tab-count {
   background: #fff;
@@ -4760,4 +4792,157 @@ a.mc-kpi:hover,
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* ── Motion layer ───────────────────────────────────────────────────────
+   Every page eases in when you open it, and what it is made of (cards,
+   number tiles, table rows, list rows) arrives in a short cascade rather
+   than all at once. Each ends on `transform: none`, never a leftover
+   translate, so nothing here becomes the containing block of a fixed
+   pop-up inside it. The portal's reduced-motion guard above stills all of
+   it for anyone who has asked their device for less motion. */
+@keyframes mcPageIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mcRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mcRowIn {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mcPop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+  }
+}
+.mc-page-enter {
+  animation: mcPageIn 0.42s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
+}
+.mc-page-enter .mc-card,
+.mc-page-enter .mc-kpi,
+.mc-page-enter .mc-kpi-tile {
+  animation: mcRise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.mc-page-enter :is(.mc-card, .mc-kpi, .mc-kpi-tile):nth-child(2) {
+  animation-delay: 0.05s;
+}
+.mc-page-enter :is(.mc-card, .mc-kpi, .mc-kpi-tile):nth-child(3) {
+  animation-delay: 0.1s;
+}
+.mc-page-enter :is(.mc-card, .mc-kpi, .mc-kpi-tile):nth-child(4) {
+  animation-delay: 0.15s;
+}
+.mc-page-enter :is(.mc-card, .mc-kpi, .mc-kpi-tile):nth-child(5) {
+  animation-delay: 0.2s;
+}
+.mc-page-enter :is(.mc-card, .mc-kpi, .mc-kpi-tile):nth-child(n + 6) {
+  animation-delay: 0.25s;
+}
+/* Rows: the first dozen cascade, the rest simply arrive with the last. */
+.mc-page-enter :is(.mc-dtable tbody tr, .mc-rows > *, .mc-alertrow) {
+  animation: mcRowIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.mc-page-enter
+  :is(.mc-dtable tbody tr, .mc-rows > *, .mc-alertrow):nth-child(2) {
+  animation-delay: 0.03s;
+}
+.mc-page-enter
+  :is(.mc-dtable tbody tr, .mc-rows > *, .mc-alertrow):nth-child(3) {
+  animation-delay: 0.06s;
+}
+.mc-page-enter
+  :is(.mc-dtable tbody tr, .mc-rows > *, .mc-alertrow):nth-child(4) {
+  animation-delay: 0.09s;
+}
+.mc-page-enter
+  :is(.mc-dtable tbody tr, .mc-rows > *, .mc-alertrow):nth-child(5) {
+  animation-delay: 0.12s;
+}
+.mc-page-enter
+  :is(.mc-dtable tbody tr, .mc-rows > *, .mc-alertrow):nth-child(6) {
+  animation-delay: 0.15s;
+}
+.mc-page-enter
+  :is(.mc-dtable tbody tr, .mc-rows > *, .mc-alertrow):nth-child(7) {
+  animation-delay: 0.18s;
+}
+.mc-page-enter
+  :is(.mc-dtable tbody tr, .mc-rows > *, .mc-alertrow):nth-child(8) {
+  animation-delay: 0.21s;
+}
+.mc-page-enter
+  :is(.mc-dtable tbody tr, .mc-rows > *, .mc-alertrow):nth-child(9) {
+  animation-delay: 0.24s;
+}
+.mc-page-enter
+  :is(.mc-dtable tbody tr, .mc-rows > *, .mc-alertrow):nth-child(10) {
+  animation-delay: 0.27s;
+}
+.mc-page-enter
+  :is(.mc-dtable tbody tr, .mc-rows > *, .mc-alertrow):nth-child(n + 11) {
+  animation-delay: 0.3s;
+}
+/* Cards you can open lift toward you on hover. */
+.mc-portal a.mc-card,
+.mc-portal button.mc-card,
+.mc-portal a.mc-kpi,
+.mc-portal button.mc-kpi {
+  transition:
+    transform var(--dur, 0.2s) var(--ease-out, ease),
+    box-shadow var(--dur, 0.2s) var(--ease-out, ease),
+    border-color var(--dur, 0.2s) ease;
+}
+.mc-portal a.mc-card:hover,
+.mc-portal button.mc-card:hover,
+.mc-portal a.mc-kpi:hover,
+.mc-portal button.mc-kpi:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-hover, 0 12px 28px -12px rgba(15, 23, 42, 0.25));
+}
+/* A count appears with a small pop, so a new unread number is noticed. */
+.mc-sidebar-badge,
+.mc-tab-count {
+  animation: mcPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+/* The console's shell sits outside .mc-portal, so the guard is repeated
+   for the motion layer itself. */
+@media (prefers-reduced-motion: reduce) {
+  .mc-page-enter,
+  .mc-page-enter * {
+    animation: none !important;
+  }
+}
+/* The overview tiles' figure (counted up by CountUpNumbers): fixed-width
+   digits so the tile does not shiver while it counts. */
+.mc-kpi-number {
+  font-variant-numeric: tabular-nums;
 }

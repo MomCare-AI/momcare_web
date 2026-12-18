@@ -3,6 +3,7 @@
 import { Fragment } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { LayoutGroup } from "motion/react";
 import { ChevronLeft, LogOut, Settings } from "lucide-react";
 
 import { LocationSwitcher } from "@/features/locations/components/LocationSwitcher";
@@ -143,30 +144,32 @@ export function Sidebar({
 
       <div className="mc-sidebar-divider" />
 
-      <nav className="mc-sidebar-nav" aria-label={navLabel}>
-        {navItems.map((item, i) => {
-          // A heading where a new group starts (collapsed: a thin rule).
-          const startsGroup =
-            item.section !== undefined &&
-            item.section !== navItems[i - 1]?.section;
-          return (
-            <Fragment key={item.href}>
-              {startsGroup &&
-                (iconOnly ? (
-                  <div className="mc-sidebar-section-rule" aria-hidden />
-                ) : (
-                  <p className="mc-sidebar-section">{item.section}</p>
-                ))}
-              <SidebarNavItem
-                item={item}
-                active={isItemActive(item, pathname)}
-                collapsed={iconOnly}
-                onNavigate={onNavigate}
-              />
-            </Fragment>
-          );
-        })}
-      </nav>
+      <LayoutGroup id={`mc-sidebar-${variant}`}>
+        <nav className="mc-sidebar-nav" aria-label={navLabel}>
+          {navItems.map((item, i) => {
+            // A heading where a new group starts (collapsed: a thin rule).
+            const startsGroup =
+              item.section !== undefined &&
+              item.section !== navItems[i - 1]?.section;
+            return (
+              <Fragment key={item.href}>
+                {startsGroup &&
+                  (iconOnly ? (
+                    <div className="mc-sidebar-section-rule" aria-hidden />
+                  ) : (
+                    <p className="mc-sidebar-section">{item.section}</p>
+                  ))}
+                <SidebarNavItem
+                  item={item}
+                  active={isItemActive(item, pathname)}
+                  collapsed={iconOnly}
+                  onNavigate={onNavigate}
+                />
+              </Fragment>
+            );
+          })}
+        </nav>
+      </LayoutGroup>
 
       <div className="mc-sidebar-footer">
         <div className="mc-sidebar-divider" />
