@@ -24,6 +24,7 @@ import {
   type VisitForm,
 } from "../words";
 import { nowInput } from "@/shared/lib/inputDates";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /** The checklist items to ask for: those expected at the contact being recorded, else every item the plan knows. */
 export function checklistFor(
@@ -168,7 +169,7 @@ export function VisitFormModal({
             <label className="mc-label" htmlFor="visit-contact">
               Which check-up
             </label>
-            <select
+            <SelectField
               id="visit-contact"
               className="mc-input"
               value={f.contact}
@@ -180,7 +181,7 @@ export function VisitFormModal({
                   Contact {n}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
         </div>
       )}
@@ -189,7 +190,7 @@ export function VisitFormModal({
           <label className="mc-label" htmlFor="visit-contact">
             Which check-up
           </label>
-          <select
+          <SelectField
             id="visit-contact"
             className="mc-input"
             value={f.contact}
@@ -201,7 +202,7 @@ export function VisitFormModal({
                 Contact {n}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
       )}
 
@@ -234,7 +235,7 @@ export function VisitFormModal({
             <label className="mc-label" htmlFor="v-moves">
               Baby&apos;s movements
             </label>
-            <select
+            <SelectField
               id="v-moves"
               className="mc-input"
               value={f.movements}
@@ -247,14 +248,14 @@ export function VisitFormModal({
                   {m.label}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
           {showPresentation && (
             <div>
               <label className="mc-label" htmlFor="v-pres">
                 Baby&apos;s position
               </label>
-              <select
+              <SelectField
                 id="v-pres"
                 className="mc-input"
                 value={f.presentation}
@@ -270,7 +271,7 @@ export function VisitFormModal({
                     {m.label}
                   </option>
                 ))}
-              </select>
+              </SelectField>
               <p className="mc-hint">
                 Recorded from {PRESENTATION_FROM_WEEK} weeks.
               </p>
@@ -280,7 +281,7 @@ export function VisitFormModal({
             <label className="mc-label" htmlFor="v-oedema">
               Swelling
             </label>
-            <select
+            <SelectField
               id="v-oedema"
               className="mc-input"
               value={f.oedema}
@@ -293,13 +294,13 @@ export function VisitFormModal({
                   {m.label}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
           <div>
             <label className="mc-label" htmlFor="v-uprot">
               Urine protein
             </label>
-            <select
+            <SelectField
               id="v-uprot"
               className="mc-input"
               value={f.urineProtein}
@@ -312,13 +313,13 @@ export function VisitFormModal({
                   {m.label}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
           <div>
             <label className="mc-label" htmlFor="v-uglu">
               Urine sugar
             </label>
-            <select
+            <SelectField
               id="v-uglu"
               className="mc-input"
               value={f.urineGlucose}
@@ -331,7 +332,7 @@ export function VisitFormModal({
                   {m.label}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
         </div>
       </fieldset>
@@ -355,7 +356,7 @@ export function VisitFormModal({
               <label className="mc-label" htmlFor={`cl-${item.code}`}>
                 {item.label}
               </label>
-              <select
+              <SelectField
                 id={`cl-${item.code}`}
                 className="mc-input"
                 value={f.checklist[item.code] ?? ""}
@@ -372,7 +373,7 @@ export function VisitFormModal({
                     {a.label}
                   </option>
                 ))}
-              </select>
+              </SelectField>
               <p className="mc-hint" style={{ margin: "2px 0 0" }}>
                 {item.recommendation}
               </p>

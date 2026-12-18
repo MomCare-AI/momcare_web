@@ -29,6 +29,7 @@ import {
 import { StaffCredentialsPanel } from "@/features/staff/components/StaffCredentialsPanel";
 import { useLocations } from "@/features/locations/hooks/useLocations";
 import { StaffActionMenu } from "./StaffActionMenu";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const ROLES = [
   { code: "provider", label: "Doctor / Provider" },
@@ -268,7 +269,7 @@ export function StaffTab({ initialHighlightId = null }: Props) {
                 <label className="mc-label" htmlFor="staff-role">
                   Role <span className="mc-req">*</span>
                 </label>
-                <select
+                <SelectField
                   id="staff-role"
                   className="mc-input"
                   value={form.role_code}
@@ -281,7 +282,7 @@ export function StaffTab({ initialHighlightId = null }: Props) {
                       {r.label}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
               <div>
                 <label className="mc-label" htmlFor="staff-first">
@@ -475,7 +476,7 @@ export function StaffTab({ initialHighlightId = null }: Props) {
                   aria-label="Search staff"
                 />
               </div>
-              <select
+              <SelectField
                 className="mc-input"
                 style={{ maxWidth: 180 }}
                 value={roleFilter}
@@ -488,7 +489,7 @@ export function StaffTab({ initialHighlightId = null }: Props) {
                     {r}
                   </option>
                 ))}
-              </select>
+              </SelectField>
               {isHospitalAdmin && (
                 <button
                   className="mc-btn"

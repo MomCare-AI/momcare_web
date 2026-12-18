@@ -41,6 +41,7 @@ import {
   VITAL_LIMITS,
   checkVitalValues,
 } from "@/features/monitoring/vitalLimits";
+import { SelectField } from "@/shared/ui/SelectField";
 
 interface Form {
   member: string;
@@ -275,7 +276,7 @@ function Body({ camp }: { camp: Camp }) {
           >
             <label className="text-sm font-medium text-slate-700 sm:col-span-2">
               Who was measured
-              <select
+              <SelectField
                 value={form.member}
                 onChange={(e) => set({ member: e.target.value })}
                 className={`${field} mt-1`}
@@ -288,7 +289,7 @@ function Body({ camp }: { camp: Camp }) {
                       {m.name}
                     </option>
                   ))}
-              </select>
+              </SelectField>
             </label>
             {form.member === "" && (
               <p className="text-xs text-slate-500 sm:col-span-2">
@@ -386,7 +387,7 @@ function Body({ camp }: { camp: Camp }) {
             {form.glucose.trim() !== "" && (
               <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                 When the glucose was taken
-                <select
+                <SelectField
                   value={form.glucose_context}
                   onChange={(e) => set({ glucose_context: e.target.value })}
                   className={`${field} mt-1`}
@@ -396,7 +397,7 @@ function Body({ camp }: { camp: Camp }) {
                       {c.label}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </label>
             )}
             <div className="sm:col-span-2">
@@ -452,7 +453,7 @@ function Body({ camp }: { camp: Camp }) {
           Everyone screened here
         </h3>
         <div className="mt-2 flex flex-wrap gap-3">
-          <select
+          <SelectField
             aria-label="Filter by level"
             value={filters.level}
             onChange={(e) =>
@@ -467,8 +468,8 @@ function Body({ camp }: { camp: Camp }) {
             <option value="low">In range</option>
             <option value="medium">Refer to a health facility</option>
             <option value="high">Refer today</option>
-          </select>
-          <select
+          </SelectField>
+          <SelectField
             aria-label="Filter by who"
             value={filters.walkIn}
             onChange={(e) =>
@@ -482,7 +483,7 @@ function Body({ camp }: { camp: Camp }) {
             <option value="">Everyone</option>
             <option value="false">Women in your register</option>
             <option value="true">Walk-ins</option>
-          </select>
+          </SelectField>
         </div>
         <ErrorNote error={list.error} />
         {list.isLoading && (

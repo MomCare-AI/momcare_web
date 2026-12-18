@@ -30,6 +30,7 @@ import {
   type BirthForm,
 } from "../words";
 import { nowInput } from "@/shared/lib/inputDates";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /**
  * Record the birth, or correct it within 72 hours. Recording it turns her episode postnatal; it never
@@ -115,7 +116,7 @@ export function BirthFormModal({
           <label className="mc-label" htmlFor="birth-place">
             Where <span className="mc-req">*</span>
           </label>
-          <select
+          <SelectField
             id="birth-place"
             className="mc-input"
             value={f.place}
@@ -127,7 +128,7 @@ export function BirthFormModal({
                 {o.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         {f.place === "other_facility" && (
           <div>
@@ -147,7 +148,7 @@ export function BirthFormModal({
           <label className="mc-label" htmlFor="birth-mode">
             How she gave birth <span className="mc-req">*</span>
           </label>
-          <select
+          <SelectField
             id="birth-mode"
             className="mc-input"
             value={f.mode}
@@ -159,13 +160,13 @@ export function BirthFormModal({
                 {o.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="mc-label" htmlFor="birth-attendant">
             Who attended
           </label>
-          <select
+          <SelectField
             id="birth-attendant"
             className="mc-input"
             value={f.attendedBy}
@@ -178,7 +179,7 @@ export function BirthFormModal({
                 {o.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="mc-label" htmlFor="birth-loss">
@@ -357,7 +358,7 @@ function BabyFields({
           <label className="mc-label" htmlFor={id("outcome")}>
             {who}: outcome <span className="mc-req">*</span>
           </label>
-          <select
+          <SelectField
             id={id("outcome")}
             className="mc-input"
             value={b.outcome}
@@ -371,13 +372,13 @@ function BabyFields({
                 {o.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="mc-label" htmlFor={id("sex")}>
             {who}: sex
           </label>
-          <select
+          <SelectField
             id={id("sex")}
             className="mc-input"
             value={b.sex}
@@ -390,7 +391,7 @@ function BabyFields({
                 {o.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="mc-label" htmlFor={id("weight")}>
@@ -435,7 +436,7 @@ function BabyFields({
           <label className="mc-label" htmlFor={id("resus")}>
             {who}: needed resuscitation
           </label>
-          <select
+          <SelectField
             id={id("resus")}
             className="mc-input"
             value={b.resuscitated}
@@ -450,14 +451,14 @@ function BabyFields({
                 {o.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         {alive && (
           <div>
             <label className="mc-label" htmlFor={id("fed")}>
               {who}: breastfed within the first hour
             </label>
-            <select
+            <SelectField
               id={id("fed")}
               className="mc-input"
               value={b.breastfed}
@@ -471,7 +472,7 @@ function BabyFields({
                   {o.label}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
         )}
       </div>
@@ -483,7 +484,7 @@ function BabyFields({
               <label className="mc-label" htmlFor={id(d.code)}>
                 {who}: {d.label}
               </label>
-              <select
+              <SelectField
                 id={id(d.code)}
                 className="mc-input"
                 value={b.doses[d.code] ?? ""}
@@ -498,7 +499,7 @@ function BabyFields({
                     {o.label}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </div>
           ))}
         </div>

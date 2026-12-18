@@ -29,6 +29,7 @@ import type {
   CampInput,
   CampStatus,
 } from "@/features/ngo/outreach/types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const STATUS_TONE: Record<CampStatus, "teal" | "green" | "slate"> = {
   scheduled: "teal",
@@ -321,7 +322,7 @@ export default function NgoCampsPage() {
               </label>
               <label className="text-sm font-medium text-slate-700">
                 Program (optional)
-                <select
+                <SelectField
                   value={form.programme}
                   onChange={(e) =>
                     setForm({ ...form, programme: e.target.value })
@@ -338,7 +339,7 @@ export default function NgoCampsPage() {
                         {p.name}
                       </option>
                     ))}
-                </select>
+                </SelectField>
               </label>
 
               <fieldset className="sm:col-span-2">

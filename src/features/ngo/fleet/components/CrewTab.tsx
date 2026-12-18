@@ -15,6 +15,7 @@ import {
 } from "../../components/ui";
 import { useAmbulances, useCrew, useCrewMutations } from "../hooks";
 import { CREW_ROLES, type CrewInput, type CrewMember } from "../types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const BLANK: CrewInput = {
   name: "",
@@ -108,7 +109,7 @@ export function CrewTab() {
             </label>
             <label className="text-sm font-medium text-slate-700">
               Role
-              <select
+              <SelectField
                 value={form.role}
                 onChange={(e) =>
                   setForm({
@@ -123,11 +124,11 @@ export function CrewTab() {
                     {r.label}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </label>
             <label className="text-sm font-medium text-slate-700">
               Ambulance
-              <select
+              <SelectField
                 value={form.ambulance ?? ""}
                 onChange={(e) =>
                   setForm({ ...form, ambulance: e.target.value || null })
@@ -140,11 +141,11 @@ export function CrewTab() {
                     {a.registration_number}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </label>
             <label className="text-sm font-medium text-slate-700 sm:col-span-2">
               Sign-in account (the app that sends the ambulance&apos;s position)
-              <select
+              <SelectField
                 value={form.user ?? ""}
                 onChange={(e) =>
                   setForm({ ...form, user: e.target.value || null })
@@ -159,7 +160,7 @@ export function CrewTab() {
                       {`${m.first_name} ${m.last_name}`.trim() || m.email}
                     </option>
                   ))}
-              </select>
+              </SelectField>
             </label>
             <div className="sm:col-span-2">
               <ErrorNote error={add.error ?? update.error} />

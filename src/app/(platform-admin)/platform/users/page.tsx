@@ -25,6 +25,7 @@ import { EmptyState } from "@/shared/ui/EmptyState";
 import { Modal } from "@/shared/ui/Modal";
 import { Pair } from "@/shared/ui/Pair";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const ROLES = [
   { value: "platform_admin", label: "Platform admin" },
@@ -235,7 +236,7 @@ export default function UsersPage() {
           marginBottom: 16,
         }}
       >
-        <select
+        <SelectField
           className="mc-input"
           style={{ width: "auto" }}
           aria-label="Filter by role"
@@ -251,8 +252,8 @@ export default function UsersPage() {
               {r.label}
             </option>
           ))}
-        </select>
-        <select
+        </SelectField>
+        <SelectField
           className="mc-input"
           style={{ width: "auto" }}
           aria-label="Filter by status"
@@ -265,7 +266,7 @@ export default function UsersPage() {
           <option value="">Active or suspended</option>
           <option value="true">Active only</option>
           <option value="false">Suspended only</option>
-        </select>
+        </SelectField>
         <input
           maxLength={100}
           type="search"

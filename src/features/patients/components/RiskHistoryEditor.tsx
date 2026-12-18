@@ -11,6 +11,7 @@ import {
   type RiskAnswer,
   type RiskFactorField,
 } from "../types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const ANSWERS: { value: RiskAnswer; label: string }[] = [
   { value: "yes", label: "Yes" },
@@ -195,7 +196,7 @@ export function RiskHistoryEditor({
           </label>
           <label style={{ display: "block" }}>
             <span className="mc-label">Where that weight came from</span>
-            <select
+            <SelectField
               className="mc-input"
               value={measures.pre_pregnancy_weight_source}
               disabled={!canWrite}
@@ -213,7 +214,7 @@ export function RiskHistoryEditor({
                   {o.label}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </label>
         </div>
         <p className="mc-hint" style={{ marginTop: 8 }}>

@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { useCreatePregnancy, useUpdatePregnancy } from "../hooks/usePatients";
 import type { Pregnancy, PregnancyUpdateInput } from "../types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 type EddSource = Pregnancy["edd_source"];
 
@@ -104,7 +105,7 @@ export function PregnancyDatingForm({
         <div className="mc-grid-even" style={{ gap: 12 }}>
           <label style={{ display: "block" }}>
             <span className="mc-label">How the due date was worked out</span>
-            <select
+            <SelectField
               className="mc-input"
               value={fields.edd_source}
               disabled={!canWrite}
@@ -115,7 +116,7 @@ export function PregnancyDatingForm({
                   {s.label}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </label>
           <label style={{ display: "block" }}>
             <span className="mc-label">First day of her last period</span>

@@ -19,6 +19,7 @@ import { Pager } from "@/features/platform-admin/components/Pager";
 import { Card, CardBody } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const FILTERS = [
   { value: "", label: "All plans" },
@@ -65,7 +66,7 @@ export function PlanList() {
           <label className="mc-label" htmlFor="plan-filter">
             Show
           </label>
-          <select
+          <SelectField
             id="plan-filter"
             className="mc-input"
             value={active}
@@ -79,7 +80,7 @@ export function PlanList() {
                 {f.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <button
           type="button"

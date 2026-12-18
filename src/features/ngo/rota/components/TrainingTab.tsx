@@ -20,6 +20,7 @@ import { useNgoSession } from "../../hooks/useNgoSession";
 import { formatDay } from "@/shared/lib/zoned";
 import { useTraining, useTrainingMutations } from "../hooks";
 import type { TrainingFilters, TrainingRecord, TrainingStatus } from "../types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 interface RecordForm {
   /** `crew:<id>` or `user:<id>`; empty until chosen. */
@@ -145,7 +146,7 @@ export function TrainingTab() {
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-sm font-medium text-slate-700">
             Show
-            <select
+            <SelectField
               aria-label="Filter by status"
               value={filters.status}
               onChange={(e) =>
@@ -161,11 +162,11 @@ export function TrainingTab() {
                   {s.label}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </label>
           <label className="text-sm font-medium text-slate-700">
             Records
-            <select
+            <SelectField
               aria-label="Filter by state"
               disabled={filters.status === "needs_renewal"}
               value={filters.active}
@@ -179,7 +180,7 @@ export function TrainingTab() {
             >
               <option value="true">In use</option>
               <option value="false">Withdrawn</option>
-            </select>
+            </SelectField>
           </label>
         </div>
         {editing === null && (
@@ -203,7 +204,7 @@ export function TrainingTab() {
           <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm font-medium text-slate-700 sm:col-span-2">
               Who holds it
-              <select
+              <SelectField
                 required
                 disabled={editing !== "new"}
                 value={form.holder}
@@ -233,7 +234,7 @@ export function TrainingTab() {
                       </option>
                     ))}
                 </optgroup>
-              </select>
+              </SelectField>
             </label>
             <label className="text-sm font-medium text-slate-700 sm:col-span-2">
               Course

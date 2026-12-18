@@ -19,6 +19,7 @@ import {
   RANGES,
 } from "../words";
 import { ScheduleModal, StopModal } from "./ScheduleModals";
+import { SelectField } from "@/shared/ui/SelectField";
 
 type Dialog =
   | {
@@ -190,7 +191,7 @@ export function AdherencePanel({
               <label className="mc-label" htmlFor="adh-range">
                 Period
               </label>
-              <select
+              <SelectField
                 id="adh-range"
                 className="mc-input"
                 style={{ maxWidth: 220 }}
@@ -202,7 +203,7 @@ export function AdherencePanel({
                     {r.label}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </div>
             {timeline.isPending ? (
               <RowSkeleton count={3} variant="plain" />

@@ -27,6 +27,7 @@ import {
   type TicketForm,
 } from "../words";
 import { TicketModal } from "./TicketModal";
+import { SelectField } from "@/shared/ui/SelectField";
 
 function NewRequest({
   onClose,
@@ -71,7 +72,7 @@ function NewRequest({
           <label className="mc-label" htmlFor="sup-category">
             What is it about
           </label>
-          <select
+          <SelectField
             id="sup-category"
             className="mc-input"
             value={f.category}
@@ -82,13 +83,13 @@ function NewRequest({
                 {c.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="mc-label" htmlFor="sup-priority">
             How urgent
           </label>
-          <select
+          <SelectField
             id="sup-priority"
             className="mc-input"
             value={f.priority}
@@ -99,7 +100,7 @@ function NewRequest({
                 {p.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div style={{ gridColumn: "1 / -1" }}>
           <label className="mc-label" htmlFor="sup-body">
@@ -211,7 +212,7 @@ export function SupportDesk({ zone }: { zone: string | null }) {
               <label className="mc-label" htmlFor="sup-state">
                 Show
               </label>
-              <select
+              <SelectField
                 id="sup-state"
                 className="mc-input mc-input-sm"
                 style={{ minWidth: 180 }}
@@ -228,7 +229,7 @@ export function SupportDesk({ zone }: { zone: string | null }) {
                     {o.label}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </div>
             <label className="mc-check" style={{ paddingBottom: 6 }}>
               <input

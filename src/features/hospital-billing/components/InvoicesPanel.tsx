@@ -22,6 +22,7 @@ import {
   money,
   monthLabel,
 } from "../words";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /** `.mc-grid-even` asks for 330px columns, wider than a phone's card body; this lets a column shrink to fit instead of scrolling the page sideways. */
 const EVEN_GRID = {
@@ -162,7 +163,7 @@ export function InvoicesPanel({ zone }: { zone: string | null }) {
             <label className="mc-label" htmlFor="inv-status">
               Show
             </label>
-            <select
+            <SelectField
               id="inv-status"
               className="mc-input"
               style={{ maxWidth: 260 }}
@@ -179,7 +180,7 @@ export function InvoicesPanel({ zone }: { zone: string | null }) {
                   {o.label}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
           {q.isPending ? (
             <div className="mc-rows">

@@ -20,6 +20,7 @@ import {
   summaryLines,
 } from "../words";
 import { DecideModal } from "./DecideModal";
+import { SelectField } from "@/shared/ui/SelectField";
 
 function Row({
   r,
@@ -139,7 +140,7 @@ export function AccountClosuresPage({ zone }: { zone: string | null }) {
             <label className="mc-label" htmlFor="closure-status">
               Show
             </label>
-            <select
+            <SelectField
               id="closure-status"
               className="mc-input"
               value={status}
@@ -153,7 +154,7 @@ export function AccountClosuresPage({ zone }: { zone: string | null }) {
                   {o.label}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
           {q.isPending ? (
             <RowSkeleton count={3} />

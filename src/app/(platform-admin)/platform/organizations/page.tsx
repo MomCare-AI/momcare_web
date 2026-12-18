@@ -15,6 +15,7 @@ import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { Card, CardBody } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const ORDERINGS = [
   { value: "name", label: "Name" },
@@ -63,7 +64,7 @@ export default function OrganizationsPage() {
           marginBottom: 16,
         }}
       >
-        <select
+        <SelectField
           className="mc-input"
           style={{ width: "auto" }}
           aria-label="Filter by status"
@@ -76,8 +77,8 @@ export default function OrganizationsPage() {
           <option value="">Approved and suspended</option>
           <option value="approved">Approved</option>
           <option value="suspended">Suspended</option>
-        </select>
-        <select
+        </SelectField>
+        <SelectField
           className="mc-input"
           style={{ width: "auto" }}
           aria-label="Filter by access"
@@ -90,8 +91,8 @@ export default function OrganizationsPage() {
           <option value="">Active or deactivated</option>
           <option value="true">Active only</option>
           <option value="false">Deactivated only</option>
-        </select>
-        <select
+        </SelectField>
+        <SelectField
           className="mc-input"
           style={{ width: "auto" }}
           aria-label="Sort by"
@@ -106,7 +107,7 @@ export default function OrganizationsPage() {
               {o.label}
             </option>
           ))}
-        </select>
+        </SelectField>
         <input
           maxLength={100}
           type="search"

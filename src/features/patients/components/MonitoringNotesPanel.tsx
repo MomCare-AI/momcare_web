@@ -27,6 +27,7 @@ import { Modal } from "@/shared/ui/Modal";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 import { ActionMenu, ActionMenuItem } from "@/shared/ui/ActionMenu";
 import { LogSessionModal } from "./LogSessionModal";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /** ~350ms after the last keystroke, not on every keystroke. */
 function useDebouncedValue<T>(value: T, delayMs: number): T {
@@ -102,7 +103,7 @@ export function MonitoringNotesPanel({
             />
           </div>
           {tagsQuery.data && tagsQuery.data.results.length > 0 && (
-            <select
+            <SelectField
               className="mc-input"
               style={{ maxWidth: 160 }}
               value={tagFilter}
@@ -115,7 +116,7 @@ export function MonitoringNotesPanel({
                   {tag.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           )}
         </div>
 

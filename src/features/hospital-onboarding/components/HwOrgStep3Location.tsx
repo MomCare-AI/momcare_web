@@ -5,6 +5,7 @@ import { filtered, keepPlace } from "@/shared/lib/validation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { orgStep3Schema, type OrgStep3Data } from "./hwSchemas";
 import { isSupported, regionLabelFor } from "../regions";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const COUNTRIES = [
   "Afghanistan",
@@ -265,7 +266,7 @@ export default function HwOrgStep3Location({
             <label className="hw-label" htmlFor="hw-country">
               Country <span className="hw-req">*</span>
             </label>
-            <select
+            <SelectField
               id="hw-country"
               {...filtered(register("country"), keepPlace)}
               defaultValue=""
@@ -279,7 +280,7 @@ export default function HwOrgStep3Location({
                   {c}
                 </option>
               ))}
-            </select>
+            </SelectField>
             {errors.country && (
               <span className="hw-err-msg">{errors.country.message}</span>
             )}

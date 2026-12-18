@@ -14,6 +14,7 @@ import { useNoteTemplates } from "@/features/note-templates/hooks/useNoteTemplat
 import { Modal } from "@/shared/ui/Modal";
 import { TagChip } from "@/shared/ui/TagChip";
 import { nowInput } from "@/shared/lib/inputDates";
+import { SelectField } from "@/shared/ui/SelectField";
 
 function toLocalDateTimeValue(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -240,7 +241,7 @@ export function LogSessionModal({
             <label className="mc-label" htmlFor="session-template">
               Note Template
             </label>
-            <select
+            <SelectField
               id="session-template"
               className="mc-input"
               defaultValue=""
@@ -257,7 +258,7 @@ export function LogSessionModal({
                   {t.title}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
         )}
 

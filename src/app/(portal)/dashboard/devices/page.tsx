@@ -16,6 +16,7 @@ import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { DeviceActions } from "@/features/device-inventory/components/DeviceActions";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /**
  * The hospital's stock of wearable bands — who has one, and who does not.
@@ -275,14 +276,14 @@ function RegisterForm({ onDone }: { onDone: () => void }) {
               how it gets handed out, and it can still be set at assignment.
               A default would put a billing arrangement nobody agreed to on
               the record. */}
-          <select id="acquisition" name="acquisition" className="mc-input">
+          <SelectField id="acquisition" name="acquisition" className="mc-input">
             <option value="">Not decided yet</option>
             {ACQUISITION_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
       </div>
       {register.error && (

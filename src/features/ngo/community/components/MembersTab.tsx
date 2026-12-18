@@ -14,6 +14,7 @@ import { memberName } from "../constants";
 import { useCommunityMembers } from "../hooks";
 import type { MemberFilters, MemberStatus } from "../types";
 import { MemberDrawer } from "./MemberDrawer";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const STATUS: Record<MemberStatus, { label: string; tone: "green" | "slate" }> =
   {
@@ -57,7 +58,7 @@ export function MembersTab() {
         </label>
         <label className="text-sm font-medium text-slate-700">
           Status
-          <select
+          <SelectField
             value={draft.status}
             onChange={(e) => setDraft({ ...draft, status: e.target.value })}
             className={`${field} mt-1`}
@@ -66,11 +67,11 @@ export function MembersTab() {
             <option value="active">Active</option>
             <option value="withdrawn">Consent withdrawn</option>
             <option value="closed">Closed</option>
-          </select>
+          </SelectField>
         </label>
         <label className="text-sm font-medium text-slate-700">
           Looked after by
-          <select
+          <SelectField
             value={draft.worker}
             onChange={(e) => setDraft({ ...draft, worker: e.target.value })}
             className={`${field} mt-1`}
@@ -85,7 +86,7 @@ export function MembersTab() {
                   {`${t.first_name} ${t.last_name}`.trim() || t.email}
                 </option>
               ))}
-          </select>
+          </SelectField>
         </label>
         <button type="submit" className={btnPrimary}>
           Search

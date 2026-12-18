@@ -5,6 +5,7 @@ import { AlertCircle } from "lucide-react";
 
 import { Modal } from "@/shared/ui/Modal";
 import type { AdjustmentInput, PlanItem } from "../types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 type Content = NonNullable<AdjustmentInput["content"]>;
 
@@ -90,7 +91,7 @@ export function PlanItemEditor({
               <label className="mc-label" htmlFor="plan-item-slot">
                 Meal
               </label>
-              <select
+              <SelectField
                 id="plan-item-slot"
                 className="mc-input"
                 value={slot}
@@ -101,7 +102,7 @@ export function PlanItemEditor({
                     {s[0].toUpperCase() + s.slice(1)}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </div>
           )}
 
@@ -138,7 +139,7 @@ export function PlanItemEditor({
                 <label className="mc-label" htmlFor="plan-item-intensity">
                   Intensity
                 </label>
-                <select
+                <SelectField
                   id="plan-item-intensity"
                   className="mc-input"
                   value={intensity}
@@ -148,7 +149,7 @@ export function PlanItemEditor({
                 >
                   <option value="light">Light</option>
                   <option value="moderate">Moderate</option>
-                </select>
+                </SelectField>
               </div>
             </>
           )}

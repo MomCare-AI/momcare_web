@@ -22,6 +22,7 @@ import {
   taskProblem,
   type TaskForm,
 } from "../words";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /**
  * Write a task, or change an open one. A task is a to-do for the care team; it is not an alert and it
@@ -127,7 +128,7 @@ export function TaskFormModal({
           <label className="mc-label" htmlFor="task-priority">
             Priority
           </label>
-          <select
+          <SelectField
             id="task-priority"
             className="mc-input"
             value={f.priority}
@@ -140,7 +141,7 @@ export function TaskFormModal({
                 {p.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="mc-label" htmlFor="task-due">
@@ -159,7 +160,7 @@ export function TaskFormModal({
           <label className="mc-label" htmlFor="task-assignee">
             Assigned to
           </label>
-          <select
+          <SelectField
             id="task-assignee"
             className="mc-input"
             value={f.assignedTo}
@@ -178,14 +179,14 @@ export function TaskFormModal({
                 {s.full_name} ({s.role_name})
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         {!editing && (
           <div>
             <label className="mc-label" htmlFor="task-location">
               Branch
             </label>
-            <select
+            <SelectField
               id="task-location"
               className="mc-input"
               value={f.locationId}
@@ -197,7 +198,7 @@ export function TaskFormModal({
                   {l.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
         )}
       </div>

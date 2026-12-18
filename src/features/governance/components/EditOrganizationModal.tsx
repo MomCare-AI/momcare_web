@@ -25,6 +25,7 @@ import { CardBody, CardHeader } from "@/shared/ui/Card";
 import { Modal } from "@/shared/ui/Modal";
 import { Pair } from "@/shared/ui/Pair";
 import { TimeZoneSelect } from "@/shared/ui/TimeZoneSelect";
+import { SelectField } from "@/shared/ui/SelectField";
 
 interface Props {
   open: boolean;
@@ -411,7 +412,7 @@ export function EditOrganizationModal({ open, onClose }: Props) {
               <label className="mc-label" htmlFor="org-date-format">
                 Date format
               </label>
-              <select
+              <SelectField
                 id="org-date-format"
                 className="mc-input"
                 value={form.date_format}
@@ -420,7 +421,7 @@ export function EditOrganizationModal({ open, onClose }: Props) {
                 <option value="MM-DD-YYYY">MM-DD-YYYY</option>
                 <option value="DD-MM-YYYY">DD-MM-YYYY</option>
                 <option value="YYYY-MM-DD">YYYY-MM-DD</option>
-              </select>
+              </SelectField>
             </div>
           </div>
         </CardBody>

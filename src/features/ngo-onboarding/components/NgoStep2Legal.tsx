@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { legalSchema, type LegalData } from "../schemas";
 import { REGISTRATION_AUTHORITIES, REGISTRATION_TYPES } from "../types";
 import { todayInput } from "@/shared/lib/inputDates";
+import { SelectField } from "@/shared/ui/SelectField";
 
 interface Props {
   defaultValues?: Partial<LegalData>;
@@ -45,7 +46,7 @@ export default function NgoStep2Legal({ defaultValues, onSubmit }: Props) {
             <label className="hw-label" htmlFor="authority">
               Registration authority <span className="hw-req">*</span>
             </label>
-            <select
+            <SelectField
               {...register("authority")}
               id="authority"
               defaultValue=""
@@ -59,7 +60,7 @@ export default function NgoStep2Legal({ defaultValues, onSubmit }: Props) {
                   {a}
                 </option>
               ))}
-            </select>
+            </SelectField>
             {errors.authority && (
               <span className="hw-err-msg">{errors.authority.message}</span>
             )}
@@ -68,7 +69,7 @@ export default function NgoStep2Legal({ defaultValues, onSubmit }: Props) {
             <label className="hw-label" htmlFor="registrationType">
               Registration type <span className="hw-req">*</span>
             </label>
-            <select
+            <SelectField
               {...register("registrationType")}
               id="registrationType"
               defaultValue=""
@@ -82,7 +83,7 @@ export default function NgoStep2Legal({ defaultValues, onSubmit }: Props) {
                   {t}
                 </option>
               ))}
-            </select>
+            </SelectField>
             {errors.registrationType && (
               <span className="hw-err-msg">
                 {errors.registrationType.message}

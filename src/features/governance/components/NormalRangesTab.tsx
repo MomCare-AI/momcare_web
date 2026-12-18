@@ -6,6 +6,7 @@ import { SafetyNetReference } from "@/features/data-bounds/components/SafetyNetR
 import { DataBoundsEditor } from "@/features/data-bounds/components/DataBoundsEditor";
 import type { BoundScope } from "@/features/data-bounds/types";
 import { useLocations } from "@/features/locations/hooks/useLocations";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /**
  * Hospital-wide normal ranges, or one branch's own (which override the
@@ -27,7 +28,7 @@ export function NormalRangesTab() {
         <label className="mc-label" htmlFor="ranges-scope">
           Ranges for
         </label>
-        <select
+        <SelectField
           id="ranges-scope"
           className="mc-input"
           style={{ maxWidth: 320 }}
@@ -40,7 +41,7 @@ export function NormalRangesTab() {
               {l.name}
             </option>
           ))}
-        </select>
+        </SelectField>
       </div>
       {/* Remount per level so one level's unsaved edits never show on another. */}
       <DataBoundsEditor

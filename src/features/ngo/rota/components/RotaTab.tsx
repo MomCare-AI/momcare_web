@@ -18,6 +18,7 @@ import { CREW_ROLES, type CrewRole } from "../../fleet/types";
 import { dayString, isoToLocal, localToIso } from "../../outreach/dates";
 import { useRota, useShiftMutations } from "../hooks";
 import type { Shift } from "../types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 interface ShiftForm {
   crew_member: string;
@@ -189,7 +190,7 @@ export function RotaTab() {
           <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm font-medium text-slate-700">
               Crew member
-              <select
+              <SelectField
                 required
                 disabled={editing !== "new"}
                 value={form.crew_member}
@@ -206,11 +207,11 @@ export function RotaTab() {
                     </option>
                   )
                 )}
-              </select>
+              </SelectField>
             </label>
             <label className="text-sm font-medium text-slate-700">
               Ambulance
-              <select
+              <SelectField
                 value={form.ambulance}
                 onChange={(e) =>
                   setForm({ ...form, ambulance: e.target.value })
@@ -225,7 +226,7 @@ export function RotaTab() {
                       {a.registration_number}
                     </option>
                   ))}
-              </select>
+              </SelectField>
             </label>
             <label className="text-sm font-medium text-slate-700">
               Starts
@@ -251,7 +252,7 @@ export function RotaTab() {
             </label>
             <label className="text-sm font-medium text-slate-700">
               Role on this shift
-              <select
+              <SelectField
                 value={form.role}
                 onChange={(e) =>
                   setForm({
@@ -267,7 +268,7 @@ export function RotaTab() {
                     {r.label}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </label>
             <label className="text-sm font-medium text-slate-700">
               Note (optional)

@@ -1,6 +1,7 @@
 "use client";
 
 import { useDistricts, useProvinces } from "../hooks";
+import { SelectField } from "@/shared/ui/SelectField";
 
 export interface AreaChoice {
   admin1: number | null;
@@ -37,7 +38,7 @@ export function AdminAreaPicker({
         >
           Province
         </label>
-        <select
+        <SelectField
           id={`${idPrefix}-province`}
           className={SELECT}
           value={value.admin1 ?? ""}
@@ -57,7 +58,7 @@ export function AdminAreaPicker({
               {a.name}
             </option>
           ))}
-        </select>
+        </SelectField>
         {provinces.isError && (
           <p role="alert" className="mt-1 text-xs text-red-700">
             The provinces could not be loaded.
@@ -71,7 +72,7 @@ export function AdminAreaPicker({
         >
           District
         </label>
-        <select
+        <SelectField
           id={`${idPrefix}-district`}
           className={SELECT}
           value={value.admin2 ?? ""}
@@ -89,7 +90,7 @@ export function AdminAreaPicker({
               {a.name}
             </option>
           ))}
-        </select>
+        </SelectField>
       </div>
     </div>
   );

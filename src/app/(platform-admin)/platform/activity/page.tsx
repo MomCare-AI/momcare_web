@@ -10,6 +10,7 @@ import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { Card, CardBody } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /** The server's target types, in its own words. */
 const TARGETS = [
@@ -75,7 +76,7 @@ export default function ActivityPage() {
           marginBottom: 16,
         }}
       >
-        <select
+        <SelectField
           className="mc-input"
           style={{ width: "auto" }}
           aria-label="Filter by what it was done to"
@@ -88,7 +89,7 @@ export default function ActivityPage() {
               {t.label}
             </option>
           ))}
-        </select>
+        </SelectField>
         <input
           maxLength={100}
           className="mc-input"

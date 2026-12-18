@@ -18,6 +18,7 @@ import { Pager } from "@/features/platform-admin/components/Pager";
 import { Card, CardBody } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const STATUSES: ("" | InvoiceStatus)[] = [
   "",
@@ -75,7 +76,7 @@ export function InvoiceList() {
             <label className="mc-label" htmlFor="inv-status">
               Step
             </label>
-            <select
+            <SelectField
               id="inv-status"
               className="mc-input"
               value={status}
@@ -89,7 +90,7 @@ export function InvoiceList() {
                   {s ? INVOICE_STATUS[s].label : "All"}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
           <div>
             <label className="mc-label" htmlFor="inv-month">

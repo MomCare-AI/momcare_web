@@ -13,6 +13,7 @@ import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 import { useReport } from "../hooks";
 import type { ReportFilters } from "../types";
 import { STANDARD_NOTE } from "../words";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /** How this hospital's bands agree with the cuffs it measured, from its own checks only. */
 export function ReportPanel() {
@@ -39,7 +40,7 @@ export function ReportPanel() {
             <label className="mc-label" htmlFor="cr-device">
               Band
             </label>
-            <select
+            <SelectField
               id="cr-device"
               className="mc-input"
               value={filters.device}
@@ -53,7 +54,7 @@ export function ReportPanel() {
                   {d.serial_number}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
           <div>
             <label className="mc-label" htmlFor="cr-firmware-text">

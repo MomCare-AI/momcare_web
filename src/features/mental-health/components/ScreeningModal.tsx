@@ -15,6 +15,7 @@ import {
   type Chosen,
 } from "../words";
 import { nowInput } from "@/shared/lib/inputDates";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /**
  * Record a questionnaire asked at a visit. The clinician ticks each answer the woman gave; the server
@@ -75,7 +76,7 @@ export function ScreeningModal({
           <label className="mc-label" htmlFor="scr-instrument">
             Questionnaire <span className="mc-req">*</span>
           </label>
-          <select
+          <SelectField
             id="scr-instrument"
             className="mc-input"
             value={code}
@@ -87,7 +88,7 @@ export function ScreeningModal({
                 {o.short_name}: {o.name}
               </option>
             ))}
-          </select>
+          </SelectField>
           {list.isError && (
             <p
               className="mc-alert mc-alert-error"

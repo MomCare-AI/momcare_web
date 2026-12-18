@@ -1,6 +1,7 @@
 "use client";
 
 import { GLUCOSE_CONTEXTS, type VitalsFields } from "../words";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /** The vitals boxes of a visit form: the same for an antenatal and a postnatal visit. */
 export function VitalsFieldset<F extends VitalsFields>({
@@ -54,7 +55,7 @@ export function VitalsFieldset<F extends VitalsFields>({
           <label className="mc-label" htmlFor="v-glu-ctx">
             Blood sugar taken
           </label>
-          <select
+          <SelectField
             id="v-glu-ctx"
             className="mc-input"
             value={f.glucoseContext}
@@ -65,7 +66,7 @@ export function VitalsFieldset<F extends VitalsFields>({
                 {c.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
       </div>
     </fieldset>

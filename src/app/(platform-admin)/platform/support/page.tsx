@@ -25,6 +25,7 @@ import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 import { TagChip } from "@/shared/ui/TagChip";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const STATES = [
   { value: "open,waiting_on_platform", label: "Needs us" },
@@ -148,7 +149,7 @@ export default function SupportQueuePage() {
             onClick={() => reset(setStatus)(s.value)}
           />
         ))}
-        <select
+        <SelectField
           className="mc-input"
           style={{ width: "auto" }}
           aria-label="Filter by who it is assigned to"
@@ -160,8 +161,8 @@ export default function SupportQueuePage() {
               {o.label}
             </option>
           ))}
-        </select>
-        <select
+        </SelectField>
+        <SelectField
           className="mc-input"
           style={{ width: "auto" }}
           aria-label="Filter by priority"
@@ -174,8 +175,8 @@ export default function SupportQueuePage() {
               {p.label}
             </option>
           ))}
-        </select>
-        <select
+        </SelectField>
+        <SelectField
           className="mc-input"
           style={{ width: "auto" }}
           aria-label="Filter by topic"
@@ -188,7 +189,7 @@ export default function SupportQueuePage() {
               {c.label}
             </option>
           ))}
-        </select>
+        </SelectField>
         <input
           maxLength={100}
           type="search"

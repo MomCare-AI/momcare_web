@@ -15,6 +15,7 @@ import type {
   SlotInput,
 } from "../types";
 import { MODES, TYPES, zoneFor } from "../words";
+import { SelectField } from "@/shared/ui/SelectField";
 
 export interface StaffChoice {
   id: string;
@@ -127,7 +128,7 @@ export function SlotModal({
       <label className="mc-label" htmlFor="slot-location">
         Branch <span className="mc-req">*</span>
       </label>
-      <select
+      <SelectField
         id="slot-location"
         className="mc-input"
         value={location}
@@ -138,7 +139,7 @@ export function SlotModal({
             {l.name}
           </option>
         ))}
-      </select>
+      </SelectField>
       {fields.location && (
         <div className="mc-field-error">{fields.location[0]}</div>
       )}
@@ -148,7 +149,7 @@ export function SlotModal({
           <label className="mc-label" htmlFor="slot-staff">
             Clinician <span className="mc-req">*</span>
           </label>
-          <select
+          <SelectField
             id="slot-staff"
             className="mc-input"
             value={who}
@@ -160,7 +161,7 @@ export function SlotModal({
                 {s.name}
               </option>
             ))}
-          </select>
+          </SelectField>
           {fields.staff && (
             <div className="mc-field-error">{fields.staff[0]}</div>
           )}
@@ -207,7 +208,7 @@ export function SlotModal({
           <label className="mc-label" htmlFor="slot-type">
             Kind of visit
           </label>
-          <select
+          <SelectField
             id="slot-type"
             className="mc-input"
             value={type}
@@ -219,13 +220,13 @@ export function SlotModal({
                 {t.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="mc-label" htmlFor="slot-mode">
             How
           </label>
-          <select
+          <SelectField
             id="slot-mode"
             className="mc-input"
             value={mode}
@@ -236,7 +237,7 @@ export function SlotModal({
                 {m.label}
               </option>
             ))}
-          </select>
+          </SelectField>
           {fields.mode && (
             <div className="mc-field-error">{fields.mode[0]}</div>
           )}

@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import { useDistricts, useProvinces } from "@/features/geo/hooks";
 import { orgInfoSchema, type OrgInfoData } from "../schemas";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /** The wizard is for Pakistani organizations (CNIC, SECP); the server reads PK too. */
 const COUNTRY = "PK";
@@ -135,7 +136,7 @@ export default function NgoStep1Organization({
             <label className="hw-label" htmlFor="province">
               Province / administrative area <span className="hw-req">*</span>
             </label>
-            <select
+            <SelectField
               id="province"
               value={province ?? ""}
               disabled={provinces.isLoading}
@@ -160,7 +161,7 @@ export default function NgoStep1Organization({
                   {p.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
             {errors.admin1 && (
               <span className="hw-err-msg">{errors.admin1.message}</span>
             )}
@@ -174,7 +175,7 @@ export default function NgoStep1Organization({
             <label className="hw-label" htmlFor="district">
               District <span className="hw-req">*</span>
             </label>
-            <select
+            <SelectField
               id="district"
               value={district ?? ""}
               disabled={!province || districts.isLoading}
@@ -196,7 +197,7 @@ export default function NgoStep1Organization({
                   {d.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
             {errors.admin2 && (
               <span className="hw-err-msg">{errors.admin2.message}</span>
             )}

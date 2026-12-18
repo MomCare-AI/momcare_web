@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useUpdatePatient } from "@/features/patients/hooks/usePatients";
 import type { PatientDetail } from "@/features/patients/types";
 import { useSecondaryProviders } from "@/features/secondary-providers/hooks/useSecondaryProviders";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /**
  * The referring clinician outside this hospital, if any — a patient-level
@@ -49,7 +50,7 @@ export function SecondaryProviderEditor({
         <label className="mc-label" htmlFor="secondary-provider">
           Secondary provider
         </label>
-        <select
+        <SelectField
           id="secondary-provider"
           className="mc-input"
           value={value}
@@ -63,7 +64,7 @@ export function SecondaryProviderEditor({
               {p.affiliation && ` · ${p.affiliation}`}
             </option>
           ))}
-        </select>
+        </SelectField>
 
         {update.isError && (
           <p className="mc-alert mc-alert-error" style={{ marginTop: 12 }}>

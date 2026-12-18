@@ -15,6 +15,7 @@ import {
 import { Card, CardBody } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const FAILED = "login_failed,login_locked_out";
 
@@ -64,7 +65,7 @@ export function AuthEvents() {
           <label className="mc-label" htmlFor="ev-kind">
             Kind
           </label>
-          <select
+          <SelectField
             id="ev-kind"
             className="mc-input"
             value={kind}
@@ -77,7 +78,7 @@ export function AuthEvents() {
                 {KIND_LABEL[k]}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="mc-label" htmlFor="ev-from">

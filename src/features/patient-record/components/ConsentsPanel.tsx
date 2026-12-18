@@ -25,6 +25,7 @@ import {
   purposeLabel,
   recordedText,
 } from "../words";
+import { SelectField } from "@/shared/ui/SelectField";
 
 function RecordModal({
   patientId,
@@ -167,7 +168,7 @@ function History({
           <label className="mc-label" htmlFor="consent-history-purpose">
             Show
           </label>
-          <select
+          <SelectField
             id="consent-history-purpose"
             className="mc-input"
             value={purpose}
@@ -182,7 +183,7 @@ function History({
                 {l.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
       </CardHeader>
       {q.isPending ? (

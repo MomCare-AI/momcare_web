@@ -32,6 +32,7 @@ import {
   reportErrorText,
 } from "../words";
 import type { BranchOption } from "./PeriodBar";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const ALL_KINDS = Object.keys(REPORT_NAMES) as ExportReportKind[];
 
@@ -182,7 +183,7 @@ export function ExportsPanel({
               <label className="mc-label" htmlFor="exp-report">
                 Report
               </label>
-              <select
+              <SelectField
                 id="exp-report"
                 className="mc-input"
                 value={report}
@@ -193,13 +194,13 @@ export function ExportsPanel({
                     {REPORT_NAMES[k]}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </div>
             <div>
               <label className="mc-label" htmlFor="exp-format">
                 Format
               </label>
-              <select
+              <SelectField
                 id="exp-format"
                 className="mc-input"
                 value={effectiveFormat}
@@ -208,7 +209,7 @@ export function ExportsPanel({
               >
                 <option value="csv">CSV (spreadsheet)</option>
                 {csvOnly ? null : <option value="pdf">PDF</option>}
-              </select>
+              </SelectField>
             </div>
             {undated ? null : (
               <>
@@ -243,7 +244,7 @@ export function ExportsPanel({
                 <label className="mc-label" htmlFor="exp-location">
                   Branch
                 </label>
-                <select
+                <SelectField
                   id="exp-location"
                   className="mc-input"
                   value={location}
@@ -255,7 +256,7 @@ export function ExportsPanel({
                       {b.name}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
             ) : null}
             {report === "alert_response" ? (
@@ -263,7 +264,7 @@ export function ExportsPanel({
                 <label className="mc-label" htmlFor="exp-group">
                   Group by
                 </label>
-                <select
+                <SelectField
                   id="exp-group"
                   className="mc-input"
                   value={groupBy}
@@ -274,7 +275,7 @@ export function ExportsPanel({
                       {g.label}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
             ) : null}
             <button

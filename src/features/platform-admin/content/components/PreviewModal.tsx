@@ -7,6 +7,7 @@ import type { ContentVersion } from "@/features/platform-admin/content/types";
 import { Modal } from "@/shared/ui/Modal";
 
 import { PayloadView } from "./PayloadView";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const LANGUAGE_NAME: Record<string, string> = { en: "English", ur: "Urdu" };
 
@@ -56,7 +57,7 @@ export function PreviewModal({
           <label className="mc-label" htmlFor="pv-language">
             Language
           </label>
-          <select
+          <SelectField
             id="pv-language"
             className="mc-input"
             style={{ maxWidth: 200 }}
@@ -68,7 +69,7 @@ export function PreviewModal({
                 {LANGUAGE_NAME[l] ?? l}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
       )}
       {preview.isPending ? (

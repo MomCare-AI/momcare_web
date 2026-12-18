@@ -16,6 +16,7 @@ import {
 } from "../hooks";
 import type { Instruction, InstructionCategory } from "../types";
 import { CATEGORIES, TEXT_MAX, TEXT_MIN } from "../words";
+import { SelectField } from "@/shared/ui/SelectField";
 
 function WriteModal({
   pregnancyId,
@@ -39,7 +40,7 @@ function WriteModal({
       <label className="mc-label" htmlFor="ins-category">
         Kind
       </label>
-      <select
+      <SelectField
         id="ins-category"
         className="mc-input"
         value={category}
@@ -50,7 +51,7 @@ function WriteModal({
             {c.label}
           </option>
         ))}
-      </select>
+      </SelectField>
       <div style={{ marginTop: 12 }}>
         <label className="mc-label" htmlFor="ins-text">
           What she should know <span className="mc-req">*</span>

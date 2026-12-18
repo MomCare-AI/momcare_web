@@ -18,6 +18,7 @@ import {
 import { analyteLabel, labNumber } from "../words";
 import { LabTrend } from "./LabTrend";
 import { ReviewRow } from "./LabQueue";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
 
@@ -253,7 +254,7 @@ export function PatientLabsPanel({
             <label className="mc-label" htmlFor="lab-trend">
               Test
             </label>
-            <select
+            <SelectField
               id="lab-trend"
               className="mc-input"
               style={{ maxWidth: 260 }}
@@ -266,7 +267,7 @@ export function PatientLabsPanel({
                   {label || analyteLabel(code)}
                 </option>
               ))}
-            </select>
+            </SelectField>
             <div style={{ marginTop: 14 }}>
               {analyte && trend.isPending ? (
                 <RowSkeleton count={2} variant="plain" />

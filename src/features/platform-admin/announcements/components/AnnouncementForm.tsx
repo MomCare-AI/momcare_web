@@ -13,6 +13,7 @@ import {
 import { Modal } from "@/shared/ui/Modal";
 
 import { TenantPicker } from "./TenantPicker";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const TITLE_MAX = 120;
 const BODY_MAX = 2000;
@@ -165,7 +166,7 @@ export function AnnouncementForm({
           <label className="mc-label" htmlFor="an-severity">
             Kind
           </label>
-          <select
+          <SelectField
             id="an-severity"
             className="mc-input"
             style={{ maxWidth: 260 }}
@@ -177,7 +178,7 @@ export function AnnouncementForm({
                 {s.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
 
         <fieldset style={{ border: "none", padding: 0, margin: 0 }}>

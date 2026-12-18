@@ -20,6 +20,7 @@ import {
 } from "../hooks";
 import type { DirectoryHospital, Transfer, TransferReason } from "../types";
 import { NOTE_MAX, REASONS, summaryLines } from "../words";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const failure = (e: unknown, fallback: string) =>
   e instanceof Error ? e.message : fallback;
@@ -141,7 +142,7 @@ export function RequestTransferModal({
           <label className="mc-label" htmlFor="tr-branch">
             Branch (optional)
           </label>
-          <select
+          <SelectField
             id="tr-branch"
             className="mc-input"
             value={location}
@@ -153,7 +154,7 @@ export function RequestTransferModal({
                 {[l.name, l.city].filter(Boolean).join(" · ")}
               </option>
             ))}
-          </select>
+          </SelectField>
           {fields.to_location && (
             <div className="mc-field-error">{fields.to_location[0]}</div>
           )}
@@ -164,7 +165,7 @@ export function RequestTransferModal({
         <label className="mc-label" htmlFor="tr-reason">
           Why <span className="mc-req">*</span>
         </label>
-        <select
+        <SelectField
           id="tr-reason"
           className="mc-input"
           value={reason}
@@ -176,7 +177,7 @@ export function RequestTransferModal({
               {r.label}
             </option>
           ))}
-        </select>
+        </SelectField>
         {fields.reason && (
           <div className="mc-field-error">{fields.reason[0]}</div>
         )}
@@ -272,7 +273,7 @@ export function AcceptModal({
       <label className="mc-label" htmlFor="acc-branch">
         Branch
       </label>
-      <select
+      <SelectField
         id="acc-branch"
         className="mc-input"
         value={location}
@@ -288,7 +289,7 @@ export function AcceptModal({
             {l.name}
           </option>
         ))}
-      </select>
+      </SelectField>
       {fields.location && (
         <div className="mc-field-error">{fields.location[0]}</div>
       )}

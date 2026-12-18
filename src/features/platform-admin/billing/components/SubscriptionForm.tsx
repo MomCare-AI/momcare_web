@@ -15,6 +15,7 @@ import {
 } from "@/features/platform-admin/billing/types";
 import { SUBSCRIPTION_STATUS } from "@/features/platform-admin/billing/words";
 import { Modal } from "@/shared/ui/Modal";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const STATUSES: SubscriptionStatus[] = [
   "trialing",
@@ -106,7 +107,7 @@ export function SubscriptionForm({
             <label className="mc-label" htmlFor="sub-plan">
               Plan
             </label>
-            <select
+            <SelectField
               id="sub-plan"
               className="mc-input"
               value={plan}
@@ -119,14 +120,14 @@ export function SubscriptionForm({
                   {p.is_active ? "" : " (retired)"}
                 </option>
               ))}
-            </select>
+            </SelectField>
             {show("plan")}
           </div>
           <div>
             <label className="mc-label" htmlFor="sub-status">
               Status
             </label>
-            <select
+            <SelectField
               id="sub-status"
               className="mc-input"
               value={status}
@@ -137,7 +138,7 @@ export function SubscriptionForm({
                   {SUBSCRIPTION_STATUS[s].label}
                 </option>
               ))}
-            </select>
+            </SelectField>
             {show("status")}
           </div>
         </div>

@@ -21,6 +21,7 @@ import type { StaffMember } from "@/features/staff/hooks/useStaff";
 import { usePortal } from "@/app/(portal)/dashboard/portal";
 import { Modal } from "@/shared/ui/Modal";
 import { TimeZoneSelect } from "@/shared/ui/TimeZoneSelect";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const EMPTY_FORM: LocationCreateInput = {
   name: "",
@@ -140,7 +141,7 @@ export function CreateLocationModal({ open, onClose, managers }: Props) {
             <label className="mc-label" htmlFor="new-loc-manager">
               Location manager <span className="mc-req">*</span>
             </label>
-            <select
+            <SelectField
               id="new-loc-manager"
               className="mc-input"
               required
@@ -157,7 +158,7 @@ export function CreateLocationModal({ open, onClose, managers }: Props) {
                   {m.full_name || m.email} · {m.role_name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
           <div>
             <label className="mc-label" htmlFor="new-loc-addr1">

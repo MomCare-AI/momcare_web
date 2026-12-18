@@ -11,6 +11,7 @@ import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 import { useSymptomReports } from "../hooks";
 import type { Severity } from "../types";
 import { SymptomRow } from "./SymptomRows";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const SEVERITIES: { value: Severity | ""; label: string }[] = [
   { value: "", label: "Any severity" },
@@ -52,7 +53,7 @@ export function SymptomReportsList({ patientId }: { patientId?: string }) {
           <label className="mc-label" htmlFor="sym-severity">
             Severity
           </label>
-          <select
+          <SelectField
             id="sym-severity"
             className="mc-input"
             value={severity}
@@ -66,7 +67,7 @@ export function SymptomReportsList({ patientId }: { patientId?: string }) {
                 {s.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="mc-label" htmlFor="sym-from">

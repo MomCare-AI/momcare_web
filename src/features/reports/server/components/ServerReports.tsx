@@ -14,6 +14,7 @@ import { AncReport } from "./AncReport";
 import { ExecutiveReport } from "./ExecutiveReport";
 import { ExportsPanel } from "./ExportsPanel";
 import { PeriodPicker, type BranchOption } from "./PeriodBar";
+import { SelectField } from "@/shared/ui/SelectField";
 
 export type ServerTab = "executive" | "anc" | "alert-response" | "files";
 
@@ -104,7 +105,7 @@ function GroupByPicker({
 }) {
   const onTabRow = useOnTabRow();
   const select = (
-    <select
+    <SelectField
       id="rep-group"
       className="mc-input"
       aria-label={onTabRow ? "Group by" : undefined}
@@ -116,7 +117,7 @@ function GroupByPicker({
           {onTabRow ? `By ${g.label.toLowerCase()}` : g.label}
         </option>
       ))}
-    </select>
+    </SelectField>
   );
   if (onTabRow) return <TabActions>{select}</TabActions>;
   return (

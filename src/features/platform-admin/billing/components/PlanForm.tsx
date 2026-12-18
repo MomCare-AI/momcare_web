@@ -20,6 +20,7 @@ import { COUNTER_LABEL } from "@/features/platform-admin/billing/words";
 import { PlatformApiError } from "@/features/platform-admin/api";
 import { useFeatureCatalogue } from "@/features/platform-admin/switches/hooks";
 import { Modal } from "@/shared/ui/Modal";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /** Adds a plan, or changes one. A price change applies to invoices issued from now on; issued ones stay as they were. */
 export function PlanForm({
@@ -174,7 +175,7 @@ export function PlanForm({
             <label className="mc-label" htmlFor="plan-currency">
               Currency
             </label>
-            <select
+            <SelectField
               id="plan-currency"
               className="mc-input"
               value={values.currency}
@@ -182,7 +183,7 @@ export function PlanForm({
             >
               <option value="PKR">PKR</option>
               <option value="USD">USD</option>
-            </select>
+            </SelectField>
             {show("currency")}
           </div>
           <div>

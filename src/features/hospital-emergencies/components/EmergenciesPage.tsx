@@ -22,6 +22,7 @@ import {
   whoText,
 } from "../words";
 import { CaseModal } from "./CaseModal";
+import { SelectField } from "@/shared/ui/SelectField";
 
 function Row({
   c,
@@ -128,7 +129,7 @@ export function EmergenciesPage({
             <label className="mc-label" htmlFor="emergency-view">
               Show
             </label>
-            <select
+            <SelectField
               id="emergency-view"
               className="mc-input"
               value={view}
@@ -142,7 +143,7 @@ export function EmergenciesPage({
                   {o.label}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
           {q.isPending ? (
             <RowSkeleton count={3} />

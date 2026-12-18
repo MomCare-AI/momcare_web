@@ -22,6 +22,7 @@ import {
   type TicketFilters,
   type TicketInput,
 } from "@/features/support/types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const BLANK = {
   subject: "",
@@ -101,7 +102,7 @@ export default function NgoSupportPage() {
               </label>
               <label className="text-sm font-medium text-slate-700">
                 What is it about
-                <select
+                <SelectField
                   value={form.category}
                   onChange={(e) =>
                     setForm({
@@ -116,11 +117,11 @@ export default function NgoSupportPage() {
                       {c.label}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </label>
               <label className="text-sm font-medium text-slate-700">
                 How urgent
-                <select
+                <SelectField
                   value={form.priority}
                   onChange={(e) =>
                     setForm({
@@ -135,7 +136,7 @@ export default function NgoSupportPage() {
                       {p.label}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </label>
               <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                 Tell us what happened
@@ -185,7 +186,7 @@ export default function NgoSupportPage() {
       )}
 
       <div className="mt-6 flex flex-wrap items-center gap-4">
-        <select
+        <SelectField
           aria-label="Filter by state"
           value={filters.state}
           onChange={(e) =>
@@ -199,7 +200,7 @@ export default function NgoSupportPage() {
           <option value="active">Open requests</option>
           <option value="ended">Resolved or closed</option>
           <option value="">All</option>
-        </select>
+        </SelectField>
         <label className="flex items-center gap-2 text-sm text-slate-700">
           <input
             type="checkbox"

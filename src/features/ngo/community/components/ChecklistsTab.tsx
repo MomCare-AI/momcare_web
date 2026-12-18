@@ -23,6 +23,7 @@ import type {
   ChecklistStatus,
   ItemType,
 } from "../types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const STATUS_TONE: Record<ChecklistStatus, "slate" | "green" | "amber"> = {
   draft: "amber",
@@ -165,7 +166,7 @@ function ChecklistForm({
             </label>
             <label className="text-sm font-medium text-slate-700">
               Used for
-              <select
+              <SelectField
                 value={phase}
                 onChange={(e) => setPhase(e.target.value as ChecklistPhase)}
                 className={`${field} mt-1`}
@@ -175,7 +176,7 @@ function ChecklistForm({
                     {PHASE_LABEL[p]}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </label>
             <label className="text-sm font-medium text-slate-700 sm:col-span-2">
               What it is for (optional)
@@ -205,7 +206,7 @@ function ChecklistForm({
                   onChange={(e) => set(i, { label: e.target.value })}
                   className={`${field} sm:col-span-3`}
                 />
-                <select
+                <SelectField
                   aria-label={`Answer type ${i + 1}`}
                   value={r.type}
                   onChange={(e) => set(i, { type: e.target.value as ItemType })}
@@ -216,7 +217,7 @@ function ChecklistForm({
                       {TYPE_LABEL[t]}
                     </option>
                   ))}
-                </select>
+                </SelectField>
                 <label className="flex items-center gap-2 text-sm text-slate-700">
                   <input
                     type="checkbox"

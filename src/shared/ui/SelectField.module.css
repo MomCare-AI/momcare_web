@@ -1,0 +1,131 @@
+/* A real <select> stays in the page for forms, labels, validation and
+   assistive tech; it is visually hidden and the button + list below are what
+   people see and click. The page's own tokens are used when present (portal),
+   with fallbacks for the public and registration pages that have none. */
+
+.native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.trigger.trigger {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  appearance: none;
+  background-image: none;
+  padding-right: 34px;
+}
+.trigger.trigger:disabled {
+  cursor: not-allowed;
+}
+.native:focus-visible + .trigger,
+.trigger[data-open="true"] {
+  border-color: var(--c-teal, #4662e8);
+  box-shadow: var(--ring-focus, 0 0 0 3px rgba(70, 98, 232, 0.22));
+}
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* The text is drawn from an attribute, so the visible button never repeats the
+   option's text in the page's text content. */
+.label::before {
+  content: attr(data-label);
+}
+.trigger[data-empty="true"] .label {
+  color: var(--c-faint, #94a3b8);
+}
+.chevron {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  margin-top: -7px;
+  flex: none;
+  color: var(--c-faint, #64748b);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.trigger[data-open="true"] .chevron {
+  transform: rotate(180deg);
+}
+
+.panel {
+  position: fixed;
+  z-index: 1000;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+  margin: 0;
+  background: var(--c-card, #fff);
+  border: 1px solid var(--c-border, #e2e8f0);
+  border-radius: var(--r-control, 10px);
+  box-shadow: var(--shadow-pop, 0 14px 34px -10px rgba(15, 23, 42, 0.28));
+  font-size: 13.5px;
+  font-family: inherit;
+  color: var(--c-ink, #0f172a);
+}
+.group {
+  padding: 8px 10px 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-faint, #94a3b8);
+}
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: calc(var(--r-control, 10px) - 3px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+.option[data-active="true"] {
+  background: var(--c-surface-subtle, #f1f5f9);
+}
+.option[aria-selected="true"] {
+  background: var(--c-teal-wash, #eef2ff);
+  font-weight: 600;
+}
+.option[aria-selected="true"][data-active="true"] {
+  background: var(--c-teal-wash, #e4eaff);
+}
+.option:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.tick {
+  flex: none;
+  color: var(--c-teal, #4662e8);
+}
+.empty {
+  padding: 10px;
+  color: var(--c-faint, #94a3b8);
+}

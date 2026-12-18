@@ -14,6 +14,7 @@ import {
   coveragePercent,
   monthLabel,
 } from "../words";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /** Which days a band delivered data, month by month: a quick way to see a band that has gone quiet. */
 export function CoverageModal({
@@ -36,7 +37,7 @@ export function CoverageModal({
       <label className="mc-label" htmlFor="coverage-months">
         Show
       </label>
-      <select
+      <SelectField
         id="coverage-months"
         className="mc-input"
         value={months}
@@ -47,7 +48,7 @@ export function CoverageModal({
             the last {m} months
           </option>
         ))}
-      </select>
+      </SelectField>
 
       {q.isPending && <RowSkeleton count={3} />}
       {q.isError && (

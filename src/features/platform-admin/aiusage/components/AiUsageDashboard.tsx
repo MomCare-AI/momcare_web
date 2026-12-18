@@ -19,6 +19,7 @@ import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { SelectField } from "@/shared/ui/SelectField";
 
 function Tile({
   label,
@@ -141,7 +142,7 @@ export function AiUsageDashboard() {
           <label className="mc-label" htmlFor="ai-group">
             Group by
           </label>
-          <select
+          <SelectField
             id="ai-group"
             className="mc-input"
             value={groupBy}
@@ -152,13 +153,13 @@ export function AiUsageDashboard() {
                 {g.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="mc-label" htmlFor="ai-feature">
             Feature
           </label>
-          <select
+          <SelectField
             id="ai-feature"
             className="mc-input"
             value={feature}
@@ -170,7 +171,7 @@ export function AiUsageDashboard() {
                 {f.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="mc-label" htmlFor="ai-model">

@@ -31,6 +31,7 @@ import { EmptyState } from "@/shared/ui/EmptyState";
 import { Modal } from "@/shared/ui/Modal";
 import { Pair } from "@/shared/ui/Pair";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { SelectField } from "@/shared/ui/SelectField";
 
 function StatusModal({
   current,
@@ -69,7 +70,7 @@ function StatusModal({
       <label className="mc-label" htmlFor="st-status">
         Status
       </label>
-      <select
+      <SelectField
         id="st-status"
         className="mc-input"
         value={status}
@@ -80,7 +81,7 @@ function StatusModal({
             {s.label}
           </option>
         ))}
-      </select>
+      </SelectField>
       {status === "closed" && (
         <span className="mc-hint">
           A closed request stays closed. The requester has to open a new one.
@@ -359,7 +360,7 @@ export function DeskTicketDetail({ id }: { id: string }) {
               <label className="mc-label" htmlFor="ticket-assignee">
                 Assigned to
               </label>
-              <select
+              <SelectField
                 id="ticket-assignee"
                 className="mc-input"
                 value={t.assigned_to?.id ?? ""}
@@ -372,7 +373,7 @@ export function DeskTicketDetail({ id }: { id: string }) {
                     {a.full_name || a.email}
                   </option>
                 ))}
-              </select>
+              </SelectField>
               <span className="mc-hint">
                 The requester only sees that it is assigned.
               </span>
@@ -471,7 +472,7 @@ export function DeskTicketDetail({ id }: { id: string }) {
                   <label className="mc-label" htmlFor="ticket-after">
                     After sending
                   </label>
-                  <select
+                  <SelectField
                     id="ticket-after"
                     className="mc-input"
                     style={{ maxWidth: 320 }}
@@ -483,7 +484,7 @@ export function DeskTicketDetail({ id }: { id: string }) {
                     <option value="">Wait for the requester</option>
                     <option value="resolved">Mark as resolved</option>
                     <option value="open">Keep open</option>
-                  </select>
+                  </SelectField>
                 </div>
               )}
               <div className="mc-modal-actions" style={{ marginTop: 20 }}>

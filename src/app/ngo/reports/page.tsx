@@ -18,6 +18,7 @@ import {
 } from "@/features/ngo/outreach/hooks";
 import { outreachRepository } from "@/features/ngo/outreach/repository";
 import { ReportTree } from "@/features/ngo/outreach/components/ReportTree";
+import { SelectField } from "@/shared/ui/SelectField";
 
 type Kind = "activity" | "impact";
 
@@ -107,7 +108,7 @@ export default function NgoReportsPage() {
             {kind === "impact" && (
               <label className="text-sm font-medium text-slate-700">
                 Program
-                <select
+                <SelectField
                   value={programme}
                   onChange={(e) => setProgramme(e.target.value)}
                   className={`${field} mt-1`}
@@ -118,7 +119,7 @@ export default function NgoReportsPage() {
                       {p.name}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </label>
             )}
             <div className="ml-auto flex gap-2">

@@ -20,6 +20,7 @@ import {
 } from "../words";
 import { HandoverDetailModal } from "./HandoverDetailModal";
 import { HandoverEditorModal } from "./HandoverEditorModal";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /** Shift handovers: the ones you wrote, the ones addressed to you, and every other your branches can read. */
 export function HandoversPanel({
@@ -59,7 +60,7 @@ export function HandoversPanel({
           <label className="mc-label" htmlFor="ho-mine">
             Which handovers
           </label>
-          <select
+          <SelectField
             id="ho-mine"
             className="mc-input"
             value={filters.mine}
@@ -70,13 +71,13 @@ export function HandoversPanel({
             <option value="">All I can read</option>
             <option value="given">Written by me</option>
             <option value="received">Addressed to me</option>
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="mc-label" htmlFor="ho-status">
             Status
           </label>
-          <select
+          <SelectField
             id="ho-status"
             className="mc-input"
             value={filters.status}
@@ -88,7 +89,7 @@ export function HandoversPanel({
             <option value="draft">Draft</option>
             <option value="submitted">Waiting to be acknowledged</option>
             <option value="acknowledged">Acknowledged</option>
-          </select>
+          </SelectField>
         </div>
         {myStaffId !== null && (
           <div style={{ marginLeft: "auto" }}>

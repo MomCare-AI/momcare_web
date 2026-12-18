@@ -19,6 +19,7 @@ import {
   type CheckForm,
 } from "../words";
 import { nowInput } from "@/shared/lib/inputDates";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /** A cuff measurement taken beside her band. The server pairs it with the band's window of readings. */
 export function RecordCheckModal({
@@ -60,7 +61,7 @@ export function RecordCheckModal({
           <label className="mc-label" htmlFor="cc-device">
             Band <span className="mc-req">*</span>
           </label>
-          <select
+          <SelectField
             id="cc-device"
             className="mc-input"
             value={f.device}
@@ -73,7 +74,7 @@ export function RecordCheckModal({
                 {d.wearer_name ? ` · ${d.wearer_name}` : ""}
               </option>
             ))}
-          </select>
+          </SelectField>
           {devices.isSuccess && onBands.length === 0 && (
             <span className="mc-hint">
               No band is on a patient now, so there is nothing to check.
@@ -97,7 +98,7 @@ export function RecordCheckModal({
           <label className="mc-label" htmlFor="cc-method">
             How it was measured
           </label>
-          <select
+          <SelectField
             id="cc-method"
             className="mc-input"
             value={f.method}
@@ -110,7 +111,7 @@ export function RecordCheckModal({
                 {m.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div style={{ gridColumn: "1 / -1" }}>
           <label className="mc-label" htmlFor="cc-cuff">

@@ -28,6 +28,7 @@ import type {
   MemberEdit,
 } from "../types";
 import { todayInput } from "@/shared/lib/inputDates";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const CONSENT_TONE: Record<ConsentStatus, "green" | "red" | "slate"> = {
   granted: "green",
@@ -286,7 +287,7 @@ function Detail({ member }: { member: MemberDetail }) {
         <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
           Looked after by
         </h3>
-        <select
+        <SelectField
           aria-label="Assigned to"
           disabled={gone || assign.isPending}
           value={member.assigned_worker?.id ?? ""}
@@ -303,7 +304,7 @@ function Detail({ member }: { member: MemberDetail }) {
                 {`${t.first_name} ${t.last_name}`.trim() || t.email}
               </option>
             ))}
-        </select>
+        </SelectField>
         <ErrorNote error={assign.error} />
       </section>
 
@@ -357,7 +358,7 @@ function Detail({ member }: { member: MemberDetail }) {
           >
             <label className="block text-sm font-medium text-slate-700">
               About
-              <select
+              <SelectField
                 value={change.purpose}
                 onChange={(e) =>
                   setChange({
@@ -373,11 +374,11 @@ function Detail({ member }: { member: MemberDetail }) {
                     {PURPOSE_LABEL[p]}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </label>
             <label className="block text-sm font-medium text-slate-700">
               She now
-              <select
+              <SelectField
                 value={change.status}
                 onChange={(e) =>
                   setChange({
@@ -390,11 +391,11 @@ function Detail({ member }: { member: MemberDetail }) {
               >
                 <option value="granted">Agrees</option>
                 <option value="withdrawn">Withdraws</option>
-              </select>
+              </SelectField>
             </label>
             <label className="block text-sm font-medium text-slate-700">
               How she told you
-              <select
+              <SelectField
                 value={change.method}
                 onChange={(e) =>
                   setChange({
@@ -411,7 +412,7 @@ function Detail({ member }: { member: MemberDetail }) {
                     {METHOD_LABEL[m]}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </label>
             {wipes && (
               <label className="flex items-start gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-800">

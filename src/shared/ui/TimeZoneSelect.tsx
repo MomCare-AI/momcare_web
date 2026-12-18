@@ -1,4 +1,5 @@
 "use client";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /** Every IANA zone the browser knows, UTC first (the list leaves UTC itself out). Empty on a
  *  browser without the API: the field falls back to typing the name. */
@@ -42,7 +43,7 @@ export function TimeZoneSelect({
   return (
     <>
       {ZONES.length > 0 ? (
-        <select
+        <SelectField
           id={id}
           className="mc-input"
           value={zone}
@@ -53,7 +54,7 @@ export function TimeZoneSelect({
               {z}
             </option>
           ))}
-        </select>
+        </SelectField>
       ) : (
         <input
           maxLength={64}

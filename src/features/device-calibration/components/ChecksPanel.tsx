@@ -22,6 +22,7 @@ import {
 } from "../words";
 import { RecordCheckModal } from "./RecordCheckModal";
 import { VoidModal } from "./VoidModal";
+import { SelectField } from "@/shared/ui/SelectField";
 
 function Row({
   c,
@@ -184,7 +185,7 @@ export function ChecksPanel({
               <label className="mc-label" htmlFor="cc-filter">
                 Show
               </label>
-              <select
+              <SelectField
                 id="cc-filter"
                 className="mc-input"
                 value={filters.match_status}
@@ -202,7 +203,7 @@ export function ChecksPanel({
                     {o.label}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </div>
             <label className="mc-check">
               <input

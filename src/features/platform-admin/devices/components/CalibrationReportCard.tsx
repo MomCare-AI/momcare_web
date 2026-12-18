@@ -10,6 +10,7 @@ import type {
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { Pair } from "@/shared/ui/Pair";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { SelectField } from "@/shared/ui/SelectField";
 
 export const RESULT: Record<ScreeningResult, { label: string; badge: string }> =
   {
@@ -111,7 +112,7 @@ export function CalibrationReportCard({ id }: { id: string }) {
             <label className="mc-label" htmlFor="cr-firmware">
               Firmware
             </label>
-            <select
+            <SelectField
               id="cr-firmware"
               className="mc-input"
               value={firmware}
@@ -123,7 +124,7 @@ export function CalibrationReportCard({ id }: { id: string }) {
                   {f.firmware || "No version reported"} ({f.checks})
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
         )}
       </CardHeader>

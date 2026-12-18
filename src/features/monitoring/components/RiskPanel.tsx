@@ -31,6 +31,7 @@ import { useOrganization } from "@/features/portal/hooks/usePortalData";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RiskBadge } from "./RiskBadge";
+import { SelectField } from "@/shared/ui/SelectField";
 
 interface Props {
   pregnancyId: string;
@@ -316,7 +317,7 @@ function ReviewControl({
     <div>
       <div className="mc-row-actions" style={{ flexWrap: "wrap" }}>
         {correcting && (
-          <select
+          <SelectField
             className="mc-input mc-input-sm"
             aria-label="Corrected risk level"
             value={level}
@@ -327,7 +328,7 @@ function ReviewControl({
                 {riskLabel(l)}
               </option>
             ))}
-          </select>
+          </SelectField>
         )}
 
         <button

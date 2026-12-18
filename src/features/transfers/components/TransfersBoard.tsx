@@ -21,6 +21,7 @@ import {
   DeclineModal,
   DetailModal,
 } from "./TransferModals";
+import { SelectField } from "@/shared/ui/SelectField";
 
 type TabId = "incoming" | "outgoing" | "history";
 type Dialog =
@@ -176,7 +177,7 @@ function TransferList({ direction }: { direction: "incoming" | "outgoing" }) {
         <label className="mc-label" htmlFor={`tr-status-${direction}`}>
           Status
         </label>
-        <select
+        <SelectField
           id={`tr-status-${direction}`}
           className="mc-input"
           value={status}
@@ -190,7 +191,7 @@ function TransferList({ direction }: { direction: "incoming" | "outgoing" }) {
               {s.label}
             </option>
           ))}
-        </select>
+        </SelectField>
       </div>
       <Card>
         {isPending ? (

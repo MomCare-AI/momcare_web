@@ -15,6 +15,7 @@ import {
   taskProblem,
   type TaskForm,
 } from "../words";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /** Turn a reminder into a task for a named person or the branch. The title and the patient come from the reminder. */
 export function ReminderTaskModal({
@@ -68,7 +69,7 @@ export function ReminderTaskModal({
           <label className="mc-label" htmlFor="rt-priority">
             Priority
           </label>
-          <select
+          <SelectField
             id="rt-priority"
             className="mc-input"
             value={f.priority}
@@ -81,7 +82,7 @@ export function ReminderTaskModal({
                 {p.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="mc-label" htmlFor="rt-due">
@@ -100,7 +101,7 @@ export function ReminderTaskModal({
           <label className="mc-label" htmlFor="rt-assignee">
             Assigned to
           </label>
-          <select
+          <SelectField
             id="rt-assignee"
             className="mc-input"
             value={f.assignedTo}
@@ -112,7 +113,7 @@ export function ReminderTaskModal({
                 {s.full_name} ({s.role_name})
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
       </div>
       <div style={{ marginTop: 12 }}>

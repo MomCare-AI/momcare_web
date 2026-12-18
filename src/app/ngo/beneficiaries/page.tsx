@@ -20,6 +20,7 @@ import {
   useBeneficiaryMutations,
   useProgrammes,
 } from "@/features/ngo/outreach/hooks";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const ELIGIBILITY = [
   { value: "eligible", label: "Eligible" },
@@ -89,7 +90,7 @@ export default function NgoBeneficiariesPage() {
             <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
               <label className="text-sm font-medium text-slate-700">
                 Program
-                <select
+                <SelectField
                   required
                   value={form.programme}
                   onChange={(e) =>
@@ -103,11 +104,11 @@ export default function NgoBeneficiariesPage() {
                       {p.name}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </label>
               <label className="text-sm font-medium text-slate-700">
                 Approved band application
-                <select
+                <SelectField
                   required
                   value={form.band_application}
                   onChange={(e) =>
@@ -121,11 +122,11 @@ export default function NgoBeneficiariesPage() {
                       {a.applicantName} — {a.area}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </label>
               <label className="text-sm font-medium text-slate-700">
                 Eligibility
-                <select
+                <SelectField
                   value={form.eligibility}
                   onChange={(e) =>
                     setForm({ ...form, eligibility: e.target.value })
@@ -137,7 +138,7 @@ export default function NgoBeneficiariesPage() {
                       {o.label}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </label>
               <label className="text-sm font-medium text-slate-700">
                 Notes (optional)
@@ -175,7 +176,7 @@ export default function NgoBeneficiariesPage() {
       )}
 
       <div className="mt-6 flex flex-wrap items-center gap-4">
-        <select
+        <SelectField
           aria-label="Filter by program"
           value={programme}
           onChange={(e) => setProgramme(e.target.value)}
@@ -187,7 +188,7 @@ export default function NgoBeneficiariesPage() {
               {p.name}
             </option>
           ))}
-        </select>
+        </SelectField>
         <label className="flex items-center gap-2 text-sm text-slate-700">
           <input
             type="checkbox"

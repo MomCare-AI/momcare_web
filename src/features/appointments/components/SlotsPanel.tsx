@@ -14,6 +14,7 @@ import { useSlots, useWithdrawSlot } from "../hooks";
 import type { Slot } from "../types";
 import { FEATURE_OFF_TEXT, isFeatureOff, zoneFor } from "../words";
 import { SlotModal, type LocationChoice, type StaffChoice } from "./SlotModal";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /** Every slot in a date range, for adding, changing and withdrawing availability. */
 export function SlotsPanel({
@@ -90,7 +91,7 @@ export function SlotsPanel({
             <label className="mc-label" htmlFor="slots-staff">
               Clinician
             </label>
-            <select
+            <SelectField
               id="slots-staff"
               className="mc-input"
               value={who}
@@ -105,7 +106,7 @@ export function SlotsPanel({
                   {s.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
         )}
       </div>

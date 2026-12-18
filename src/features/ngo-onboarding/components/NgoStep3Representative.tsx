@@ -19,6 +19,7 @@ import {
   type NgoDocumentInput,
   type NgoDocumentType,
 } from "../types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 interface Props {
   defaultValues?: Partial<RepresentativeData>;
@@ -144,7 +145,7 @@ export default function NgoStep3Representative({
           <label className="hw-label" htmlFor="designation">
             Designation <span className="hw-req">*</span>
           </label>
-          <select
+          <SelectField
             {...register("designation")}
             id="designation"
             defaultValue=""
@@ -158,7 +159,7 @@ export default function NgoStep3Representative({
                 {d}
               </option>
             ))}
-          </select>
+          </SelectField>
           {errors.designation && (
             <span className="hw-err-msg">{errors.designation.message}</span>
           )}
@@ -224,7 +225,7 @@ export default function NgoStep3Representative({
               Add a supporting document{" "}
               <span className="hw-opt-tag">optional</span>
             </label>
-            <select
+            <SelectField
               id="extraType"
               value={extraType}
               onChange={(e) => setExtraType(e.target.value as NgoDocumentType)}
@@ -235,7 +236,7 @@ export default function NgoStep3Representative({
                   {d.label}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
           <DocumentUpload
             label={documentLabel(extraType)}

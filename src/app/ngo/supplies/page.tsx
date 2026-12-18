@@ -21,6 +21,7 @@ import {
   type SupplyFilters,
   type SupplyItem,
 } from "@/features/ngo/supplies/types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const BLANK_FILTERS: SupplyFilters = {
   category: "",
@@ -105,7 +106,7 @@ export default function NgoSuppliesPage() {
               </label>
               <label className="text-sm font-medium text-slate-700">
                 Kind
-                <select
+                <SelectField
                   value={form.category}
                   onChange={(e) =>
                     setForm({ ...form, category: e.target.value as Category })
@@ -117,7 +118,7 @@ export default function NgoSuppliesPage() {
                       {c.label}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </label>
               <label className="text-sm font-medium text-slate-700">
                 Counted in
@@ -181,7 +182,7 @@ export default function NgoSuppliesPage() {
       )}
 
       <div className="mt-6 flex flex-wrap items-center gap-4">
-        <select
+        <SelectField
           aria-label="Filter by kind"
           value={filters.category}
           onChange={(e) => setFilters({ ...filters, category: e.target.value })}
@@ -193,8 +194,8 @@ export default function NgoSuppliesPage() {
               {c.label}
             </option>
           ))}
-        </select>
-        <select
+        </SelectField>
+        <SelectField
           aria-label="Filter by state"
           value={filters.active}
           onChange={(e) => setFilters({ ...filters, active: e.target.value })}
@@ -203,7 +204,7 @@ export default function NgoSuppliesPage() {
           <option value="true">In use</option>
           <option value="false">Retired</option>
           <option value="all">All</option>
-        </select>
+        </SelectField>
         <label className="flex items-center gap-2 text-sm text-slate-700">
           <input
             type="checkbox"

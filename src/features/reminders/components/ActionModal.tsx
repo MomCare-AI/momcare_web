@@ -19,6 +19,7 @@ import {
   emptyActionForm,
   type ActionForm,
 } from "../words";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /**
  * Record what a clinician did about a reminder. This only records: it never orders a test, starts a
@@ -72,7 +73,7 @@ export function ActionModal({
       <label className="mc-label" htmlFor="rem-action">
         What happened
       </label>
-      <select
+      <SelectField
         id="rem-action"
         className="mc-input"
         value={f.action}
@@ -83,7 +84,7 @@ export function ActionModal({
             {a.label}
           </option>
         ))}
-      </select>
+      </SelectField>
 
       {f.action === "done" && (
         <div className="mc-formgrid" style={{ marginTop: 12 }}>
@@ -141,7 +142,7 @@ export function ActionModal({
               <label className="mc-label" htmlFor="rem-lab">
                 Lab result it rests on
               </label>
-              <select
+              <SelectField
                 id="rem-lab"
                 className="mc-input"
                 value={f.lab}
@@ -154,7 +155,7 @@ export function ActionModal({
                     {formatDay(l.collected_on)}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </div>
           )}
         </div>

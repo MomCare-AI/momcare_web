@@ -58,6 +58,7 @@ import { formatGestationalAge } from "@/shared/lib/gestation";
 import { EnrolledNotice } from "./EnrolledNotice";
 import { PatientTabs } from "./PatientTabs";
 import { isPatientTab, type PatientTab } from "./patientTabGroups";
+import { SelectField } from "@/shared/ui/SelectField";
 
 // Lazy-loaded: the patient detail route was shipping ~850KB of JS (2-3x
 // every other route) because these four tab panels were statically
@@ -736,7 +737,7 @@ function CareTeamEditor({
             <label className="mc-label" htmlFor="ct-provider">
               Provider
             </label>
-            <select
+            <SelectField
               id="ct-provider"
               className="mc-input"
               value={provider}
@@ -749,13 +750,13 @@ function CareTeamEditor({
                   {c.full_name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
           <div>
             <label className="mc-label" htmlFor="ct-nurse">
               Nurse
             </label>
-            <select
+            <SelectField
               id="ct-nurse"
               className="mc-input"
               value={nurse}
@@ -768,13 +769,13 @@ function CareTeamEditor({
                   {c.full_name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
           <div>
             <label className="mc-label" htmlFor="ct-care-manager">
               Care manager
             </label>
-            <select
+            <SelectField
               id="ct-care-manager"
               className="mc-input"
               value={careManager}
@@ -787,7 +788,7 @@ function CareTeamEditor({
                   {c.full_name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
         </div>
 

@@ -22,6 +22,7 @@ import {
   type MovementKind,
   type SupplyItem,
 } from "../types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 interface MovementForm {
   kind: MovementKind;
@@ -203,7 +204,7 @@ function Body({ item }: { item: SupplyItem }) {
               </label>
               <label className="text-sm font-medium text-slate-700">
                 Kind
-                <select
+                <SelectField
                   value={edit.category}
                   onChange={(e) =>
                     setEdit({ ...edit, category: e.target.value as Category })
@@ -215,7 +216,7 @@ function Body({ item }: { item: SupplyItem }) {
                       {c.label}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </label>
               <label className="text-sm font-medium text-slate-700">
                 Counted in
@@ -299,7 +300,7 @@ function Body({ item }: { item: SupplyItem }) {
             >
               <label className="text-sm font-medium text-slate-700 sm:col-span-2">
                 What happened
-                <select
+                <SelectField
                   value={mv.kind}
                   onChange={(e) =>
                     setMv({ ...mv, kind: e.target.value as MovementKind })
@@ -311,7 +312,7 @@ function Body({ item }: { item: SupplyItem }) {
                       {k.label}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </label>
               <label className="text-sm font-medium text-slate-700">
                 {mv.kind === "adjust"
@@ -355,7 +356,7 @@ function Body({ item }: { item: SupplyItem }) {
                   Camp
                   {/* Required: the server refuses stock taken to no camp
                       (camp_required), so "Not named" always failed (batch 46). */}
-                  <select
+                  <SelectField
                     value={mv.camp}
                     onChange={(e) => setMv({ ...mv, camp: e.target.value })}
                     className={`${field} mt-1`}
@@ -369,13 +370,13 @@ function Body({ item }: { item: SupplyItem }) {
                         {c.title}
                       </option>
                     ))}
-                  </select>
+                  </SelectField>
                 </label>
               )}
               {mv.kind === "distribute" && (
                 <label className="text-sm font-medium text-slate-700">
                   Woman
-                  <select
+                  <SelectField
                     value={mv.member}
                     onChange={(e) => setMv({ ...mv, member: e.target.value })}
                     className={`${field} mt-1`}
@@ -388,7 +389,7 @@ function Body({ item }: { item: SupplyItem }) {
                           {m.name}
                         </option>
                       ))}
-                  </select>
+                  </SelectField>
                 </label>
               )}
               <label className="text-sm font-medium text-slate-700 sm:col-span-2">

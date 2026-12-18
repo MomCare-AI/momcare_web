@@ -14,6 +14,7 @@ import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { Pair } from "@/shared/ui/Pair";
 import { LoadingLines } from "./LoadingLines";
+import { SelectField } from "@/shared/ui/SelectField";
 
 interface Props {
   pregnancyId: string;
@@ -164,7 +165,7 @@ export function PatientDevicesPanel({ pregnancyId, canWrite }: Props) {
                 <label className="mc-label" htmlFor="device-select">
                   Device <span className="mc-req">*</span>
                 </label>
-                <select
+                <SelectField
                   id="device-select"
                   className="mc-input"
                   value={deviceId}
@@ -177,13 +178,13 @@ export function PatientDevicesPanel({ pregnancyId, canWrite }: Props) {
                       {d.serial_number}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
               <div>
                 <label className="mc-label" htmlFor="device-acquisition">
                   Acquisition
                 </label>
-                <select
+                <SelectField
                   id="device-acquisition"
                   className="mc-input"
                   value={acquisition}
@@ -195,7 +196,7 @@ export function PatientDevicesPanel({ pregnancyId, canWrite }: Props) {
                       {o.label}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </div>
             </div>
 

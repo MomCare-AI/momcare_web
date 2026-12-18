@@ -21,6 +21,7 @@ import {
   type RangeDays,
 } from "../words";
 import { DayCard } from "./DayCard";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /**
  * What she ate, day by day, from her app, and the score each day earned. Read-only: staff never write her log.
@@ -41,7 +42,7 @@ export function NutritionPanel({
       <label className="mc-label" htmlFor="nutrition-range">
         Show
       </label>
-      <select
+      <SelectField
         id="nutrition-range"
         className="mc-input"
         style={{ maxWidth: 220 }}
@@ -53,7 +54,7 @@ export function NutritionPanel({
             Last {n} days
           </option>
         ))}
-      </select>
+      </SelectField>
     </div>
   );
 

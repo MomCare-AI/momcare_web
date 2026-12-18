@@ -24,6 +24,7 @@ import {
   type AmbulanceInput,
   type AmbulanceStatus,
 } from "../types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const STATUS_PILL: Record<
   AmbulanceStatus,
@@ -143,7 +144,7 @@ export function AmbulancesTab({ country }: { country: string }) {
             </label>
             <label className="text-sm font-medium text-slate-700">
               Type
-              <select
+              <SelectField
                 value={form.vehicle_type}
                 onChange={(e) =>
                   setForm({
@@ -159,7 +160,7 @@ export function AmbulancesTab({ country }: { country: string }) {
                     {t.label}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </label>
             <label className="text-sm font-medium text-slate-700">
               Patients it can carry
@@ -177,7 +178,7 @@ export function AmbulancesTab({ country }: { country: string }) {
             </label>
             <label className="text-sm font-medium text-slate-700">
               Availability
-              <select
+              <SelectField
                 value={form.status}
                 onChange={(e) =>
                   setForm({
@@ -189,7 +190,7 @@ export function AmbulancesTab({ country }: { country: string }) {
               >
                 <option value="available">Available</option>
                 <option value="off">Off duty</option>
-              </select>
+              </SelectField>
             </label>
             <div className="sm:col-span-2">
               <p className="mb-1 text-sm font-medium text-slate-700">

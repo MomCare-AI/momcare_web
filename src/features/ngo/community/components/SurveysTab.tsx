@@ -24,6 +24,7 @@ import type {
   SurveyQuestion,
   SurveyStatus,
 } from "../types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const STATUS: Record<
   SurveyStatus,
@@ -136,7 +137,7 @@ function SurveyForm({
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm font-medium text-slate-700">
               Who is asked
-              <select
+              <SelectField
                 value={audience}
                 onChange={(e) => setAudience(e.target.value as SurveyAudience)}
                 className={`${field} mt-1`}
@@ -147,12 +148,12 @@ function SurveyForm({
                 <option value="programme">
                   One program&apos;s beneficiaries
                 </option>
-              </select>
+              </SelectField>
             </label>
             {audience === "programme" && (
               <label className="text-sm font-medium text-slate-700">
                 Program
-                <select
+                <SelectField
                   required
                   value={programme}
                   onChange={(e) => setProgramme(e.target.value)}
@@ -164,7 +165,7 @@ function SurveyForm({
                       {p.name}
                     </option>
                   ))}
-                </select>
+                </SelectField>
               </label>
             )}
           </div>
@@ -185,7 +186,7 @@ function SurveyForm({
                   onChange={(e) => set(i, { text: e.target.value })}
                   className={`${field} sm:col-span-3`}
                 />
-                <select
+                <SelectField
                   aria-label={`Answer type ${i + 1}`}
                   value={r.type}
                   onChange={(e) =>
@@ -198,7 +199,7 @@ function SurveyForm({
                       {TYPE_LABEL[t]}
                     </option>
                   ))}
-                </select>
+                </SelectField>
                 <label className="flex items-center gap-2 text-sm text-slate-700">
                   <input
                     type="checkbox"

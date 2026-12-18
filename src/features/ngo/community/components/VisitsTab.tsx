@@ -7,6 +7,7 @@ import { ErrorNote, Pill, btnSmall, field } from "../../components/ui";
 import { memberName } from "../constants";
 import { useChecklists, useCommunityMembers, useHomeVisits } from "../hooks";
 import type { Checklist, HomeVisit, VisitFilters } from "../types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const BLANK: VisitFilters = {
   from: "",
@@ -144,7 +145,7 @@ export function VisitsTab() {
         </label>
         <label className="text-sm font-medium text-slate-700">
           Visited by
-          <select
+          <SelectField
             value={draft.worker}
             onChange={(e) => setDraft({ ...draft, worker: e.target.value })}
             className={`${field} mt-1`}
@@ -155,7 +156,7 @@ export function VisitsTab() {
                 {`${t.first_name} ${t.last_name}`.trim() || t.email}
               </option>
             ))}
-          </select>
+          </SelectField>
         </label>
         <label className="flex items-center gap-2 pb-2.5 text-sm text-slate-700">
           <input

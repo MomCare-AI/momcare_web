@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { filtered, keepName, keepPhone } from "@/shared/lib/validation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { step1Schema, type Step1Data } from "./hwSchemas";
+import { SelectField } from "@/shared/ui/SelectField";
 
 interface Props {
   defaultValues?: Partial<Step1Data>;
@@ -153,7 +154,7 @@ export default function HwStep1Personal({ defaultValues, onSubmit }: Props) {
             <label className="hw-label" htmlFor="hw-gender">
               Gender
             </label>
-            <select
+            <SelectField
               id="hw-gender"
               {...register("gender")}
               className="hw-input hw-select"
@@ -164,7 +165,7 @@ export default function HwStep1Personal({ defaultValues, onSubmit }: Props) {
               <option value="female">Female</option>
               <option value="other">Other</option>
               <option value="unknown">Unknown</option>
-            </select>
+            </SelectField>
             {errors.gender && (
               <span className="hw-err-msg">{errors.gender.message}</span>
             )}

@@ -10,6 +10,7 @@ import { bulkImportApi } from "../api";
 import { useUploadImport } from "../hooks";
 import type { ImportJob, ImportKind, ImportTemplates } from "../types";
 import { KIND_OPTIONS, fileProblem, sizeText } from "../words";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /** Choose what the file holds, take the template, and send the file to be checked. Nothing is created yet. */
 export function UploadPanel({
@@ -71,7 +72,7 @@ export function UploadPanel({
             <label className="mc-label" htmlFor="bi-kind">
               What the file holds
             </label>
-            <select
+            <SelectField
               id="bi-kind"
               className="mc-input"
               value={kind}
@@ -82,7 +83,7 @@ export function UploadPanel({
                   {o.label}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
           <button
             type="button"

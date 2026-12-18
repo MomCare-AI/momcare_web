@@ -13,6 +13,7 @@ import { useBook } from "../hooks";
 import type { AppointmentType, Slot } from "../types";
 import { TYPES } from "../words";
 import { SlotPicker } from "./SlotPicker";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /** Book a free slot for a patient: the clinician's side of what her app does for herself. */
 export function BookModal({
@@ -106,7 +107,7 @@ export function BookModal({
           <label className="mc-label" htmlFor="book-type">
             Type of visit <span className="mc-req">*</span>
           </label>
-          <select
+          <SelectField
             id="book-type"
             className="mc-input"
             value={type}
@@ -118,7 +119,7 @@ export function BookModal({
                 {t.label}
               </option>
             ))}
-          </select>
+          </SelectField>
           {fields.appointment_type && (
             <div className="mc-field-error">{fields.appointment_type[0]}</div>
           )}

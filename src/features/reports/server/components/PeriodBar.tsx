@@ -7,6 +7,7 @@ import { TabActions, useOnTabRow } from "@/shared/ui/TabActions";
 
 import type { ReportFilters } from "../types";
 import { rangeProblem } from "../words";
+import { SelectField } from "@/shared/ui/SelectField";
 
 export interface BranchOption {
   id: string;
@@ -85,7 +86,7 @@ export function PeriodBar({
           <label className="mc-label" htmlFor="rep-location">
             Branch
           </label>
-          <select
+          <SelectField
             id="rep-location"
             className="mc-input"
             value={draft.location}
@@ -97,7 +98,7 @@ export function PeriodBar({
                 {b.name}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
       ) : null}
       <button

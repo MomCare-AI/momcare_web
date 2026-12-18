@@ -19,6 +19,7 @@ import { Modal } from "@/shared/ui/Modal";
 import { TimeZoneSelect } from "@/shared/ui/TimeZoneSelect";
 import { useUpdateLocation } from "../hooks/useLocations";
 import type { Location, LocationUpdateInput } from "../types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 // Any hospital-side clinical role may be named location_manager — matches
 // the backend's own _MANAGER_ROLE_CODES in core/locations/api/serializers.py.
@@ -146,7 +147,7 @@ export function EditLocationModal({ open, onClose, location }: Props) {
             <label className="mc-label" htmlFor="edit-loc-manager">
               Location manager <span className="mc-req">*</span>
             </label>
-            <select
+            <SelectField
               id="edit-loc-manager"
               className="mc-input"
               value={form.location_manager}
@@ -160,7 +161,7 @@ export function EditLocationModal({ open, onClose, location }: Props) {
                   {m.full_name || m.email} · {m.role_name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
           <div>
             <label className="mc-label" htmlFor="edit-loc-addr1">

@@ -22,6 +22,7 @@ import {
   statusLabel,
   type DischargeForm,
 } from "../words";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /**
  * End her care episode. This is the only way an episode ends: it stops her reminders and schedules,
@@ -115,7 +116,7 @@ export function DischargeModal({
               <label className="mc-label" htmlFor="dis-status">
                 How the pregnancy ended <span className="mc-req">*</span>
               </label>
-              <select
+              <SelectField
                 id="dis-status"
                 className="mc-input"
                 value={f.status}
@@ -129,13 +130,13 @@ export function DischargeModal({
                     {s.label}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </div>
             <div>
               <label className="mc-label" htmlFor="dis-reason">
                 Why her care is ending <span className="mc-req">*</span>
               </label>
-              <select
+              <SelectField
                 id="dis-reason"
                 className="mc-input"
                 value={f.reason}
@@ -149,7 +150,7 @@ export function DischargeModal({
                     {r.label}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </div>
             {!hasBirth && (
               <div>

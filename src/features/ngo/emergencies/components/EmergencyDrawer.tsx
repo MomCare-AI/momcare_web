@@ -21,6 +21,7 @@ import {
   useTrack,
 } from "../hooks";
 import type { CaseStatus, NgoCase } from "../types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const SEVERITY_TONE = { critical: "red", urgent: "amber" } as const;
 
@@ -458,7 +459,7 @@ function Steps({
         >
           <label className="block text-sm font-medium text-slate-700">
             Ambulance
-            <select
+            <SelectField
               value={ambulance}
               onChange={(e) => setAmbulance(e.target.value)}
               className={`${field} mt-1`}
@@ -471,7 +472,7 @@ function Steps({
                     {a.registration_number} ({a.vehicle_type_label})
                   </option>
                 ))}
-            </select>
+            </SelectField>
           </label>
           {ambulances.data &&
             !ambulances.data.some((a) => a.status === "available") && (

@@ -11,6 +11,7 @@ import {
   useMoveLocationPatients,
 } from "../hooks/useLocations";
 import type { Location } from "../types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 interface Props {
   open: boolean;
@@ -126,7 +127,7 @@ function MovePatientsControl({ locationId }: { locationId: string }) {
   return (
     <div style={{ marginBottom: 10 }}>
       <div style={{ display: "flex", gap: 8 }}>
-        <select
+        <SelectField
           className="mc-input"
           value={targetId}
           onChange={(e) => {
@@ -142,7 +143,7 @@ function MovePatientsControl({ locationId }: { locationId: string }) {
               {l.name}
             </option>
           ))}
-        </select>
+        </SelectField>
         <button
           type="button"
           className="mc-btn-ghost mc-btn-sm"

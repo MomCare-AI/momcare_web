@@ -24,6 +24,7 @@ import {
   type HandoverForm,
   type HandoverItemForm,
 } from "../words";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const PARTS: {
   key: "situation" | "background" | "assessment" | "recommendation";
@@ -146,7 +147,7 @@ export function HandoverEditorModal({
             <label className="mc-label" htmlFor="ho-location">
               Branch <span className="mc-req">*</span>
             </label>
-            <select
+            <SelectField
               id="ho-location"
               className="mc-input"
               value={f.locationId}
@@ -158,7 +159,7 @@ export function HandoverEditorModal({
                   {l.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
         ) : (
           <div>
@@ -170,7 +171,7 @@ export function HandoverEditorModal({
           <label className="mc-label" htmlFor="ho-to">
             Hand over to
           </label>
-          <select
+          <SelectField
             id="ho-to"
             className="mc-input"
             value={f.toStaff}
@@ -182,7 +183,7 @@ export function HandoverEditorModal({
                 {s.full_name} ({s.role_name})
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="mc-label" htmlFor="ho-start">

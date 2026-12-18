@@ -6,6 +6,7 @@ import { AlertCircle } from "lucide-react";
 import { Modal } from "@/shared/ui/Modal";
 import { CONDITION_FIELDS, DIETARY_OPTIONS } from "../carePlanLogic";
 import type { AllergiesAndConditions, AllergiesInput } from "../types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const NO_CHANGE = "";
 
@@ -90,7 +91,7 @@ export function AllergiesEditor({
             <label className="mc-label" htmlFor="cp-diet">
               Dietary preference
             </label>
-            <select
+            <SelectField
               id="cp-diet"
               className="mc-input"
               value={diet}
@@ -101,7 +102,7 @@ export function AllergiesEditor({
                   {o.label}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
         </div>
 
@@ -120,7 +121,7 @@ export function AllergiesEditor({
                   <span className="mc-hint"> · currently Yes</span>
                 )}
               </label>
-              <select
+              <SelectField
                 id={`cp-${field}`}
                 className="mc-input"
                 value={conditions[field] ?? NO_CHANGE}
@@ -135,7 +136,7 @@ export function AllergiesEditor({
                 <option value="yes">Yes</option>
                 <option value="no">No</option>
                 <option value="unknown">Unknown</option>
-              </select>
+              </SelectField>
             </div>
           ))}
         </div>

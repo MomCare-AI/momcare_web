@@ -15,6 +15,7 @@ import { FEATURE_OFF_TEXT, PRIORITIES, isFeatureOff } from "../words";
 import { TaskActionModal } from "./TaskActionModal";
 import { TaskFormModal } from "./TaskFormModal";
 import { TaskRow } from "./TaskRow";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const STATUSES: { value: TaskFilters["status"]; label: string }[] = [
   { value: "open", label: "Open" },
@@ -70,7 +71,7 @@ export function TasksPanel({
           <label className="mc-label" htmlFor="tasks-whose">
             Whose tasks
           </label>
-          <select
+          <SelectField
             id="tasks-whose"
             className="mc-input"
             value={filters.assigned}
@@ -80,13 +81,13 @@ export function TasksPanel({
           >
             {canAssignToMe && <option value="me">Assigned to me</option>}
             <option value="all">Everyone&apos;s</option>
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="mc-label" htmlFor="tasks-status">
             Status
           </label>
-          <select
+          <SelectField
             id="tasks-status"
             className="mc-input"
             value={filters.status}
@@ -99,13 +100,13 @@ export function TasksPanel({
                 {s.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="mc-label" htmlFor="tasks-priority">
             Priority
           </label>
-          <select
+          <SelectField
             id="tasks-priority"
             className="mc-input"
             value={filters.priority}
@@ -119,13 +120,13 @@ export function TasksPanel({
                 {p.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div>
           <label className="mc-label" htmlFor="tasks-due">
             Due
           </label>
-          <select
+          <SelectField
             id="tasks-due"
             className="mc-input"
             value={filters.due}
@@ -138,7 +139,7 @@ export function TasksPanel({
                 {d.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         <div style={{ marginLeft: "auto" }}>
           <button type="button" className="mc-btn" onClick={() => setForm({})}>

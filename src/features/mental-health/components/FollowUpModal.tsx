@@ -13,6 +13,7 @@ import {
   buildFollowUp,
   followUpProblem,
 } from "../words";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /** What was done about a positive screen. Append-only: a follow-up is never edited or removed. */
 export function FollowUpModal({
@@ -52,7 +53,7 @@ export function FollowUpModal({
       <label className="mc-label" htmlFor="fu-outcome">
         What was done <span className="mc-req">*</span>
       </label>
-      <select
+      <SelectField
         id="fu-outcome"
         className="mc-input"
         value={outcome}
@@ -64,7 +65,7 @@ export function FollowUpModal({
             {o.label}
           </option>
         ))}
-      </select>
+      </SelectField>
       <div style={{ marginTop: 12 }}>
         <label className="mc-label" htmlFor="fu-note">
           Note

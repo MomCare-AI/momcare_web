@@ -61,6 +61,7 @@ import {
 import { usePortal } from "../../portal";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { todayInput } from "@/shared/lib/inputDates";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /** LMP + 280 days — mirrors the backend so the nurse sees the due date as she
  *  types, rather than after saving. The server remains authoritative. */
@@ -746,7 +747,7 @@ export default function EnrolPatientPage() {
                       />
                     </Field>
                     <Field label="Blood group">
-                      <select
+                      <SelectField
                         className="mc-input"
                         value={form.blood_group}
                         onChange={(e) => set("blood_group", e.target.value)}
@@ -757,7 +758,7 @@ export default function EnrolPatientPage() {
                             {g}
                           </option>
                         ))}
-                      </select>
+                      </SelectField>
                     </Field>
                   </div>
 
@@ -976,7 +977,7 @@ export default function EnrolPatientPage() {
                         </Field>
                         {pregnancy.edd && (
                           <Field label="How was this date determined?">
-                            <select
+                            <SelectField
                               className="mc-input"
                               value={pregnancy.edd_source}
                               onChange={(e) =>
@@ -993,7 +994,7 @@ export default function EnrolPatientPage() {
                                 Clinical assessment
                               </option>
                               <option value="lmp">Last menstrual period</option>
-                            </select>
+                            </SelectField>
                           </Field>
                         )}
                         <Field
@@ -1093,7 +1094,7 @@ export default function EnrolPatientPage() {
                             label="When was the glucose taken?"
                             hint="Decides which glucose limits apply"
                           >
-                            <select
+                            <SelectField
                               className="mc-input"
                               value={labs.glucose_context}
                               onChange={(e) =>
@@ -1109,7 +1110,7 @@ export default function EnrolPatientPage() {
                                   {c.label}
                                 </option>
                               ))}
-                            </select>
+                            </SelectField>
                           </Field>
                         </div>
                       </div>
@@ -1214,7 +1215,7 @@ export default function EnrolPatientPage() {
                           <label className="mc-label" htmlFor="enrol-provider">
                             Provider
                           </label>
-                          <select
+                          <SelectField
                             id="enrol-provider"
                             className="mc-input"
                             value={provider}
@@ -1226,13 +1227,13 @@ export default function EnrolPatientPage() {
                                 {c.full_name}
                               </option>
                             ))}
-                          </select>
+                          </SelectField>
                         </div>
                         <div>
                           <label className="mc-label" htmlFor="enrol-nurse">
                             Nurse
                           </label>
-                          <select
+                          <SelectField
                             id="enrol-nurse"
                             className="mc-input"
                             value={nurse}
@@ -1244,7 +1245,7 @@ export default function EnrolPatientPage() {
                                 {c.full_name}
                               </option>
                             ))}
-                          </select>
+                          </SelectField>
                         </div>
                         <div>
                           <label
@@ -1253,7 +1254,7 @@ export default function EnrolPatientPage() {
                           >
                             Care manager
                           </label>
-                          <select
+                          <SelectField
                             id="enrol-care-manager"
                             className="mc-input"
                             value={careManager}
@@ -1265,7 +1266,7 @@ export default function EnrolPatientPage() {
                                 {c.full_name}
                               </option>
                             ))}
-                          </select>
+                          </SelectField>
                         </div>
                       </div>
                       <span className="mc-hint">

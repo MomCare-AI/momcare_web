@@ -18,6 +18,7 @@ import { HOSTING_ROLES, TYPES } from "../words";
 import { AppointmentList } from "./AppointmentList";
 import { BookModal } from "./BookModal";
 import { SlotsPanel } from "./SlotsPanel";
+import { SelectField } from "@/shared/ui/SelectField";
 
 type TabId = "today" | "calendar" | "availability";
 
@@ -193,7 +194,7 @@ export function AppointmentsBoard({
               <label className="mc-label" htmlFor="cal-status">
                 Status
               </label>
-              <select
+              <SelectField
                 id="cal-status"
                 className="mc-input"
                 value={status}
@@ -207,13 +208,13 @@ export function AppointmentsBoard({
                     {s.label}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </div>
             <div>
               <label className="mc-label" htmlFor="cal-type">
                 Kind
               </label>
-              <select
+              <SelectField
                 id="cal-type"
                 className="mc-input"
                 value={type}
@@ -228,7 +229,7 @@ export function AppointmentsBoard({
                     {t.label}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </div>
           </div>
           <AppointmentList

@@ -33,6 +33,7 @@ import type {
   ReferralStatus,
   Urgency,
 } from "../types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const TONE: Record<
   ReferralStatus,
@@ -149,7 +150,7 @@ export function NewReferral({
         <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
           <label className="text-sm font-medium text-slate-700 sm:col-span-2">
             Woman
-            <select
+            <SelectField
               required
               disabled={Boolean(prefill)}
               value={form.member}
@@ -165,7 +166,7 @@ export function NewReferral({
                     {m.area.village ? ` — ${m.area.village}` : ""}
                   </option>
                 ))}
-            </select>
+            </SelectField>
           </label>
           <label className="text-sm font-medium text-slate-700">
             Find a hospital
@@ -179,7 +180,7 @@ export function NewReferral({
           </label>
           <label className="text-sm font-medium text-slate-700">
             Hospital
-            <select
+            <SelectField
               required
               value={form.hospital}
               onChange={(e) =>
@@ -194,12 +195,12 @@ export function NewReferral({
                   {h.city ? ` (${h.city})` : ""}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </label>
           {hospital && hospital.locations.length > 0 && (
             <label className="text-sm font-medium text-slate-700">
               Branch (optional)
-              <select
+              <SelectField
                 value={form.location}
                 onChange={(e) => setForm({ ...form, location: e.target.value })}
                 className={`${field} mt-1`}
@@ -210,12 +211,12 @@ export function NewReferral({
                     {l.name}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </label>
           )}
           <label className="text-sm font-medium text-slate-700">
             How urgent
-            <select
+            <SelectField
               value={form.urgency}
               onChange={(e) =>
                 setForm({ ...form, urgency: e.target.value as Urgency })
@@ -227,7 +228,7 @@ export function NewReferral({
                   {URGENCY_LABEL[u]}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </label>
           <label className="text-sm font-medium text-slate-700 sm:col-span-2">
             Note for the hospital (optional)
@@ -240,7 +241,7 @@ export function NewReferral({
           </label>
           <label className="text-sm font-medium text-slate-700">
             How she agreed
-            <select
+            <SelectField
               value={form.method}
               onChange={(e) =>
                 setForm({
@@ -257,7 +258,7 @@ export function NewReferral({
                   </option>
                 )
               )}
-            </select>
+            </SelectField>
           </label>
           <label className="flex items-start gap-2 text-sm text-slate-700 sm:col-span-2">
             <input
@@ -306,7 +307,7 @@ export function ReferralsTab() {
     <>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-wrap gap-3">
-          <select
+          <SelectField
             aria-label="Filter by status"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
@@ -317,8 +318,8 @@ export function ReferralsTab() {
                 {l}
               </option>
             ))}
-          </select>
-          <select
+          </SelectField>
+          <SelectField
             aria-label="Filter by urgency"
             value={urgency}
             onChange={(e) => setUrgency(e.target.value)}
@@ -328,7 +329,7 @@ export function ReferralsTab() {
             <option value="emergency">Emergency</option>
             <option value="urgent">Urgent</option>
             <option value="routine">Routine</option>
-          </select>
+          </SelectField>
         </div>
         {!creating && (
           <button
@@ -430,7 +431,7 @@ export function ReferralsTab() {
                       >
                         <label className="text-xs font-medium text-slate-700">
                           Why cancel?
-                          <select
+                          <SelectField
                             value={reason}
                             onChange={(e) => setReason(e.target.value)}
                             className={`${field} mt-1 py-1.5 text-xs`}
@@ -440,7 +441,7 @@ export function ReferralsTab() {
                                 {l}
                               </option>
                             ))}
-                          </select>
+                          </SelectField>
                         </label>
                         <div className="flex gap-2">
                           <button

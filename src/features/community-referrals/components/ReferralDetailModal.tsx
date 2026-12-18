@@ -28,6 +28,7 @@ import {
   reasonLabel,
   screeningLines,
 } from "../words";
+import { SelectField } from "@/shared/ui/SelectField";
 
 function Section({
   title,
@@ -124,7 +125,7 @@ function Actions({
           <label className="mc-label" htmlFor="ref-outcome">
             Or tell the NGO what happened
           </label>
-          <select
+          <SelectField
             id="ref-outcome"
             className="mc-input"
             value={outcome}
@@ -139,14 +140,14 @@ function Actions({
                 {o.label}
               </option>
             ))}
-          </select>
+          </SelectField>
         </div>
         {outcome !== "" && needsReason(choices[outcome]) && (
           <div>
             <label className="mc-label" htmlFor="ref-reason">
               Reason <span className="mc-req">*</span>
             </label>
-            <select
+            <SelectField
               id="ref-reason"
               className="mc-input"
               value={reason}
@@ -158,7 +159,7 @@ function Actions({
                   {reasonLabel(c)}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
         )}
       </div>

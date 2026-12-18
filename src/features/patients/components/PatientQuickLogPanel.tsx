@@ -15,6 +15,7 @@ import type {
 } from "@/features/monitoring-notes/types";
 import { useNoteTemplates } from "@/features/note-templates/hooks/useNoteTemplates";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import { SelectField } from "@/shared/ui/SelectField";
 
 function pad(n: number): string {
   return String(n).padStart(2, "0");
@@ -254,7 +255,7 @@ export function PatientQuickLogPanel({
               <label className="mc-label" htmlFor="quicklog-template">
                 NOTE TEMPLATE
               </label>
-              <select
+              <SelectField
                 id="quicklog-template"
                 className="mc-input"
                 defaultValue=""
@@ -275,7 +276,7 @@ export function PatientQuickLogPanel({
                     {t.title}
                   </option>
                 ))}
-              </select>
+              </SelectField>
             </>
           )}
 
@@ -297,7 +298,7 @@ export function PatientQuickLogPanel({
             TAGS
           </label>
           <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-            <select
+            <SelectField
               id="quicklog-tag-select"
               className="mc-input"
               value=""
@@ -314,7 +315,7 @@ export function PatientQuickLogPanel({
                   {tag.name}
                 </option>
               ))}
-            </select>
+            </SelectField>
             <button
               type="button"
               className="mc-btn-ghost mc-btn-sm"

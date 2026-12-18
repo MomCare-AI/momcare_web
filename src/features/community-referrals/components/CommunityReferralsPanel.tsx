@@ -25,6 +25,7 @@ import {
   reasonLabel,
 } from "../words";
 import { ReferralDetailModal } from "./ReferralDetailModal";
+import { SelectField } from "@/shared/ui/SelectField";
 
 function Row({
   r,
@@ -116,7 +117,7 @@ export function CommunityReferralsPanel({
         <label className="mc-label" htmlFor="ref-status">
           Show
         </label>
-        <select
+        <SelectField
           id="ref-status"
           className="mc-input"
           value={status}
@@ -130,13 +131,13 @@ export function CommunityReferralsPanel({
               {o.label}
             </option>
           ))}
-        </select>
+        </SelectField>
       </div>
       <div>
         <label className="mc-label" htmlFor="ref-urgency">
           Urgency
         </label>
-        <select
+        <SelectField
           id="ref-urgency"
           className="mc-input"
           value={urgency}
@@ -150,7 +151,7 @@ export function CommunityReferralsPanel({
               {o.label}
             </option>
           ))}
-        </select>
+        </SelectField>
       </div>
     </div>
   );

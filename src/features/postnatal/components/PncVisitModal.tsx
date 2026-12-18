@@ -38,6 +38,7 @@ import {
   type PncForm,
 } from "../words";
 import { nowInput } from "@/shared/lib/inputDates";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /**
  * Record a postnatal contact, or correct one within 24 hours. The vitals become one reading, scored like
@@ -120,7 +121,7 @@ export function PncVisitModal({
       <label className="mc-label" htmlFor={id}>
         {text}
       </label>
-      <select
+      <SelectField
         id={id}
         className="mc-input"
         value={f[key] as string}
@@ -131,7 +132,7 @@ export function PncVisitModal({
             {o.label}
           </option>
         ))}
-      </select>
+      </SelectField>
     </div>
   );
 
@@ -170,7 +171,7 @@ export function PncVisitModal({
         <label className="mc-label" htmlFor="pnc-contact">
           Which contact
         </label>
-        <select
+        <SelectField
           id="pnc-contact"
           className="mc-input"
           value={f.contact}
@@ -184,7 +185,7 @@ export function PncVisitModal({
               Contact {n}
             </option>
           ))}
-        </select>
+        </SelectField>
       </div>
 
       {!correcting && <VitalsFieldset f={f} set={(k, v) => set(k, v)} />}
@@ -282,7 +283,7 @@ export function PncVisitModal({
                     <label className="mc-label" htmlFor={sid("feeding")}>
                       {who}: feeding
                     </label>
-                    <select
+                    <SelectField
                       id={sid("feeding")}
                       className="mc-input"
                       value={c.feeding}
@@ -297,13 +298,13 @@ export function PncVisitModal({
                           {o.label}
                         </option>
                       ))}
-                    </select>
+                    </SelectField>
                   </div>
                   <div>
                     <label className="mc-label" htmlFor={sid("cord")}>
                       {who}: cord
                     </label>
-                    <select
+                    <SelectField
                       id={sid("cord")}
                       className="mc-input"
                       value={c.cord}
@@ -318,13 +319,13 @@ export function PncVisitModal({
                           {o.label}
                         </option>
                       ))}
-                    </select>
+                    </SelectField>
                   </div>
                   <div>
                     <label className="mc-label" htmlFor={sid("jaundice")}>
                       {who}: jaundice
                     </label>
-                    <select
+                    <SelectField
                       id={sid("jaundice")}
                       className="mc-input"
                       value={c.jaundice}
@@ -339,7 +340,7 @@ export function PncVisitModal({
                           {o.label}
                         </option>
                       ))}
-                    </select>
+                    </SelectField>
                   </div>
                 </div>
                 <label className="mc-check" style={{ marginTop: 10 }}>

@@ -15,6 +15,7 @@ import {
   field,
   filterField,
 } from "@/features/ngo/components/ui";
+import { SelectField } from "@/shared/ui/SelectField";
 
 export default function NgoBandsPage() {
   const { data, isLoading } = useNgoBands();
@@ -61,7 +62,7 @@ export default function NgoBandsPage() {
           aria-label="Search bands"
           className={`${field} sm:w-72`}
         />
-        <select
+        <SelectField
           value={status}
           onChange={(e) => setStatus(e.target.value as BandStatus | "all")}
           aria-label="Filter by status"
@@ -73,7 +74,7 @@ export default function NgoBandsPage() {
               {BAND_STATUS[s].label}
             </option>
           ))}
-        </select>
+        </SelectField>
       </div>
 
       <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">

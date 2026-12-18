@@ -15,6 +15,7 @@ import {
 } from "../../components/ui";
 import { useInviteMember, useMemberAction, useNgoMembers } from "../hooks";
 import type { MemberInvite, MemberRole, NgoMember } from "../types";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const ROLE_LABEL: Record<string, string> = {
   ngo_admin: "Administrator",
@@ -129,7 +130,7 @@ export function TeamTab({ canManage }: { canManage: boolean }) {
               >
                 Role
               </label>
-              <select
+              <SelectField
                 id="invite-role"
                 value={form.role}
                 onChange={(e) =>
@@ -142,7 +143,7 @@ export function TeamTab({ canManage }: { canManage: boolean }) {
                 <option value="ngo_field_worker">
                   Field worker (app only)
                 </option>
-              </select>
+              </SelectField>
             </div>
             <div className="sm:col-span-2">
               <p className="text-xs text-slate-500">

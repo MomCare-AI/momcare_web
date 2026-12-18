@@ -11,6 +11,7 @@ import {
 import { SUBSIDY_LEVELS, type LendInput, type NgoBand } from "../types";
 import { BAND_STATUS } from "./bandStatus";
 import { todayInput } from "@/shared/lib/inputDates";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const EVENT_LABEL: Record<string, string> = {
   added: "Added to stock",
@@ -65,7 +66,7 @@ function LendForm({
       </label>
       <label className={label}>
         Hospital
-        <select
+        <SelectField
           required
           value={form.organization}
           onChange={(e) => setForm({ ...form, organization: e.target.value })}
@@ -78,11 +79,11 @@ function LendForm({
               {h.city ? ` (${h.city})` : ""}
             </option>
           ))}
-        </select>
+        </SelectField>
       </label>
       <label className={label}>
         Cost to the hospital
-        <select
+        <SelectField
           value={form.subsidy_level}
           onChange={(e) =>
             setForm({
@@ -97,7 +98,7 @@ function LendForm({
               {s.label}
             </option>
           ))}
-        </select>
+        </SelectField>
       </label>
       <label className={label}>
         Due back on (optional)

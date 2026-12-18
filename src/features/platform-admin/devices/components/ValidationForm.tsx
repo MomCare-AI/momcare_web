@@ -11,6 +11,7 @@ import {
   type VitalCode,
 } from "@/features/platform-admin/devices/types";
 import { Modal } from "@/shared/ui/Modal";
+import { SelectField } from "@/shared/ui/SelectField";
 
 const MIN_TEXT = 20;
 
@@ -104,7 +105,7 @@ export function ValidationForm({
           <label className="mc-label" htmlFor="dv-kind">
             Evidence
           </label>
-          <select
+          <SelectField
             id="dv-kind"
             className="mc-input"
             value={kind}
@@ -114,7 +115,7 @@ export function ValidationForm({
               Cuff calibration report from hospitals
             </option>
             <option value="published_study">Published study</option>
-          </select>
+          </SelectField>
         </div>
 
         {kind === "calibration_report" ? (

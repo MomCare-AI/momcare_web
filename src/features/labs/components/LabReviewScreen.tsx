@@ -31,6 +31,7 @@ import {
   toInput,
 } from "../words";
 import { todayInput } from "@/shared/lib/inputDates";
+import { SelectField } from "@/shared/ui/SelectField";
 
 /** While the report waits for a clinician: what the automatic name check found, when it needs a look. */
 export function nameNotice(
@@ -470,7 +471,7 @@ function Editor({
             <label className="mc-label" htmlFor="lab-add" style={{ margin: 0 }}>
               Add a result
             </label>
-            <select
+            <SelectField
               id="lab-add"
               className="mc-input"
               style={{ maxWidth: 240 }}
@@ -491,7 +492,7 @@ function Editor({
                   {a.label}
                 </option>
               ))}
-            </select>
+            </SelectField>
           </div>
         )}
 
