@@ -207,11 +207,13 @@
     0 26px 50px -18px rgba(7, 40, 120, 0.55);
 }
 .stage {
+  --dot-bg: #0e5fd8;
   --orb-hi: rgba(255, 255, 255, 0.5);
   --orb-a: #2f86f5;
   --orb-b: #0a4bc4;
 }
 .stage[data-theme="ngo"] {
+  --dot-bg: #0c8077;
   --orb-a: #16b3a3;
   --orb-b: #0b6e66;
 }
@@ -270,45 +272,6 @@
   }
   50% {
     transform: translate(-6px, 14px);
-  }
-}
-
-/* Glass icon chips drifting around the panel. */
-.chip {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 14px;
-  color: #fff;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.35);
-}
-.chipA {
-  left: 9%;
-  top: 11%;
-  animation: chipFloat 7s ease-in-out infinite;
-}
-.chipB {
-  right: 9%;
-  top: 46%;
-  animation: chipFloat 8.5s ease-in-out -3s infinite;
-}
-.chipC {
-  right: 28%;
-  bottom: 7%;
-  animation: chipFloat 9.5s ease-in-out -5s infinite;
-}
-@keyframes chipFloat {
-  0%,
-  100% {
-    transform: translateY(0) rotate(-3deg);
-  }
-  50% {
-    transform: translateY(-12px) rotate(4deg);
   }
 }
 
@@ -631,9 +594,6 @@
     right: 18%;
     top: 14%;
   }
-  .chip {
-    display: none;
-  }
   .ecg {
     bottom: 3%;
   }
@@ -761,41 +721,46 @@
   border-radius: 14px;
 }
 
-/* The step list on the brand panel. */
+/* The step list on the brand panel: a zig-zag heartbeat the steps sit on. */
 .steps {
+  position: relative;
   list-style: none;
-  margin: 10px 0 0;
+  margin: 14px 0 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
+}
+.stepsLine {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.stepsLine path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.stepsBase {
+  stroke: rgba(255, 255, 255, 0.26);
+  stroke-width: 2px;
+  stroke-dasharray: 2 7;
+}
+.stepsDone {
+  stroke: #fff;
+  stroke-width: 2.6px;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.65));
 }
 .step {
   position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
+  height: 56px;
   gap: 14px;
-  padding: 9px 0;
   font-size: 14px;
   font-weight: 500;
   color: rgba(255, 255, 255, 0.66);
-  transition:
-    color 0.4s ease,
-    transform 0.5s var(--ease);
-}
-/* The connector between one dot and the one before it. */
-.step:not(:first-child)::before {
-  content: "";
-  position: absolute;
-  left: 15px;
-  top: -9px;
-  height: 18px;
-  width: 2px;
-  background: rgba(255, 255, 255, 0.22);
-  transition: background-color 0.5s ease;
-}
-.stepDone::before,
-.stepActive::before {
-  background: #fff;
+  transition: color 0.4s ease;
 }
 .stepDot {
   position: relative;
@@ -805,8 +770,8 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  background: var(--dot-bg);
   font-size: 13px;
   font-weight: 700;
   transition:
@@ -818,20 +783,19 @@
 .stepActive {
   color: #fff;
   font-weight: 700;
-  transform: translateX(6px);
 }
 .stepActive .stepDot {
   background: #fff;
   border-color: #fff;
   color: var(--accent-dark);
-  transform: scale(1.1);
+  transform: scale(1.12);
   animation: dotPulse 2.2s ease-out infinite;
 }
 .stepDone {
   color: rgba(255, 255, 255, 0.92);
 }
 .stepDone .stepDot {
-  background: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.28);
   border-color: #fff;
   color: #fff;
 }
@@ -872,8 +836,6 @@
 }
 
 /* The taller sign-up panel is already full of text. */
-.stage[data-tall] .chipA,
-.stage[data-tall] .chipC,
 .stage[data-tall] .cornerOrb {
   display: none;
 }

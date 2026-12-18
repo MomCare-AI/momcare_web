@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Activity, HeartPulse, ShieldCheck } from "lucide-react";
 import {
   AnimatePresence,
   motion,
@@ -128,16 +127,6 @@ export function AuthStage({
             >
               <span />
             </motion.div>
-
-            <span className={`${styles.chip} ${styles.chipA}`}>
-              <HeartPulse size={18} strokeWidth={2} />
-            </span>
-            <span className={`${styles.chip} ${styles.chipB}`}>
-              <Activity size={18} strokeWidth={2} />
-            </span>
-            <span className={`${styles.chip} ${styles.chipC}`}>
-              <ShieldCheck size={18} strokeWidth={2} />
-            </span>
           </div>
 
           {/* A heartbeat that draws itself, forever. */}

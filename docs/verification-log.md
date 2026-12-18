@@ -1478,3 +1478,5 @@ Earlier demo records (the NGO itself, its administrator account, the demo patien
 - SEEN (local browser): login blue and NGO teal, forgot-password, hospital and NGO register at 1366 px; register at 390 px (scrollWidth 390, no sideways scroll); a real doctor sign-in through the new screen reached the dashboard.
 - TESTED: typecheck, eslint (0 errors), auth + onboarding + NGO + stylesheet tests pass.
 - NOT DONE: reduce-motion setting toggled by hand (CSS guard present); sign-up steps 2-4 and the success screen looked at by eye; forgot/reset NGO and reset-password screens by eye.
+
+- Follow-up (user feedback, same branch): removed the glass icon squares from the brand panel; the sign-up step list is now a zig-zag heartbeat line the steps sit on, filling in as the application moves along it. SEEN: hospital sign-up step 2 (step 1 ticked, line filled to step 2) and NGO step 1 at 1366 px.

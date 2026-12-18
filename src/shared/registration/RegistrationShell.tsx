@@ -28,6 +28,73 @@ interface Props {
   children: React.ReactNode;
 }
 
+const ROW = 56;
+const SWING = 60;
+const DOT = 32;
+
+/** The steps, each on its own bend of a zig-zag line that fills in as the
+ *  application moves along it (a heartbeat trace, the thing MomCare watches). */
+function StepPath({
+  steps,
+  step,
+  isDone,
+  reduce,
+}: {
+  steps: RegistrationStep[];
+  step: number;
+  isDone: boolean;
+  reduce: boolean;
+}) {
+  const xs = steps.map((_, i) => DOT / 2 + (i % 2) * SWING);
+  const points = steps.map((_, i) => `${xs[i]} ${ROW / 2 + i * ROW}`);
+  const d = `M${points.join(" L")}`;
+  const progress =
+    steps.length < 2 ? 1 : isDone ? 1 : Math.min(1, step / (steps.length - 1));
+
+  return (
+    <ol
+      className={stage.steps}
+      aria-label="Application steps"
+      style={{ height: steps.length * ROW }}
+    >
+      <svg
+        className={stage.stepsLine}
+        width={DOT + SWING + 4}
+        height={steps.length * ROW}
+        aria-hidden
+      >
+        <path className={stage.stepsBase} d={d} />
+        <motion.path
+          className={stage.stepsDone}
+          d={d}
+          pathLength={1}
+          strokeDasharray={1}
+          initial={false}
+          animate={{ strokeDashoffset: 1 - progress }}
+          transition={{ duration: reduce ? 0 : 0.7, ease: [0.16, 1, 0.3, 1] }}
+        />
+      </svg>
+      {steps.map((s, i) => {
+        const done = isDone || i < step;
+        const active = !isDone && i === step;
+        return (
+          <li
+            key={s.id}
+            className={`${stage.step} ${done ? stage.stepDone : ""} ${active ? stage.stepActive : ""}`}
+            style={{ paddingLeft: xs[i] - DOT / 2 }}
+            aria-current={active ? "step" : undefined}
+          >
+            <span className={stage.stepDot}>
+              {done ? <Check size={15} strokeWidth={3} aria-hidden /> : s.id}
+            </span>
+            {s.label}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 /**
  * Shared chrome for MomCare's multi-step registration flows (hospital, NGO),
  * on the same animated stage as sign-in: the steps are listed on the brand
@@ -85,28 +152,12 @@ export function RegistrationShell({
             : "Apply in a few short steps. The MomCare team reviews every application before an account opens."
         }
         aside={
-          <ol className={stage.steps} aria-label="Application steps">
-            {steps.map((s, i) => {
-              const done = isDone || i < step;
-              const active = !isDone && i === step;
-              return (
-                <li
-                  key={s.id}
-                  className={`${stage.step} ${done ? stage.stepDone : ""} ${active ? stage.stepActive : ""}`}
-                  aria-current={active ? "step" : undefined}
-                >
-                  <span className={stage.stepDot}>
-                    {done ? (
-                      <Check size={15} strokeWidth={3} aria-hidden />
-                    ) : (
-                      s.id
-                    )}
-                  </span>
-                  {s.label}
-                </li>
-              );
-            })}
-          </ol>
+          <StepPath
+            steps={steps}
+            step={step}
+            isDone={isDone}
+            reduce={!!reduce}
+          />
         }
       >
         <div className={stage.wizardBody}>
