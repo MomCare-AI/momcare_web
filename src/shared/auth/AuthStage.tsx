@@ -72,9 +72,10 @@ export function AuthStage({
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (reduce) return;
-    const box = e.currentTarget.getBoundingClientRect();
-    px.set(((e.clientX - box.left) / box.width - 0.5) * 2);
-    py.set(((e.clientY - box.top) / box.height - 0.5) * 2);
+    // The stage fills the window, so the window size is the box: no layout
+    // read on every move.
+    px.set((e.clientX / window.innerWidth - 0.5) * 2);
+    py.set((e.clientY / window.innerHeight - 0.5) * 2);
   };
 
   return (
@@ -162,16 +163,10 @@ export function AuthStage({
               <motion.div
                 key={theme}
                 className={styles.copy}
-                initial={
-                  reduce ? false : { opacity: 0, y: 18, filter: "blur(6px)" }
-                }
-                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                exit={
-                  reduce
-                    ? undefined
-                    : { opacity: 0, y: -12, filter: "blur(4px)" }
-                }
-                transition={{ duration: 0.45, ease: EASE }}
+                initial={reduce ? false : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduce ? undefined : { opacity: 0, y: -8 }}
+                transition={{ duration: 0.28, ease: EASE }}
               >
                 <span className={styles.eyebrow}>{eyebrow}</span>
                 <h2 className={styles.headline}>{headline}</h2>

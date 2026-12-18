@@ -49,10 +49,12 @@
 .aurora span {
   position: absolute;
   border-radius: 50%;
-  filter: blur(70px);
   opacity: 0.55;
-  background: var(--accent);
-  transition: background-color 0.8s ease;
+  /* A soft-edged disc drawn once, then only moved: no blur filter to
+     re-run every frame. */
+  background: radial-gradient(closest-side, var(--accent) 0%, transparent 100%);
+  will-change: transform;
+  contain: strict;
 }
 .blobA {
   width: 46vmax;
@@ -66,12 +68,12 @@
   height: 38vmax;
   right: -14vmax;
   bottom: -16vmax;
-  background: #38bdf8 !important;
+  --accent: #38bdf8;
   opacity: 0.4 !important;
   animation: drift2 26s ease-in-out infinite alternate;
 }
 .stage[data-theme="ngo"] .blobB {
-  background: #34d399 !important;
+  --accent: #34d399;
 }
 .blobC {
   width: 24vmax;
@@ -135,10 +137,10 @@
 }
 .layer {
   position: absolute;
-  inset: 0;
-  background-size: 220% 220%;
-  animation: gradientShift 14s ease-in-out infinite alternate;
-  transition: opacity 0.8s ease;
+  inset: -40%;
+  will-change: transform, opacity;
+  animation: gradientShift 16s ease-in-out infinite alternate;
+  transition: opacity 0.45s ease;
 }
 .layerHospital {
   background-image: linear-gradient(
@@ -163,8 +165,11 @@
   opacity: 1;
 }
 @keyframes gradientShift {
+  from {
+    transform: translate3d(-6%, -6%, 0) rotate(0deg);
+  }
   to {
-    background-position: 100% 100%;
+    transform: translate3d(6%, 6%, 0) rotate(8deg);
   }
 }
 .grain {
@@ -197,6 +202,7 @@
 .orbMid span,
 .orbSmall span,
 .cornerOrb span {
+  will-change: transform;
   display: block;
   width: 100%;
   height: 100%;
@@ -227,6 +233,7 @@
   bottom: 7%;
 }
 .orbBig span {
+  will-change: transform;
   animation: floatA 9s ease-in-out infinite;
 }
 .orbMid {
@@ -236,6 +243,7 @@
   top: 12%;
 }
 .orbMid span {
+  will-change: transform;
   animation: floatB 7s ease-in-out infinite;
 }
 .orbSmall {
@@ -245,6 +253,7 @@
   bottom: 9%;
 }
 .orbSmall span {
+  will-change: transform;
   animation: floatA 6s ease-in-out -2s infinite;
 }
 /* The one poking out of the card's own corner. */
@@ -256,6 +265,7 @@
   z-index: 0;
 }
 .cornerOrb span {
+  will-change: transform;
   animation: floatA 10s ease-in-out -4s infinite;
 }
 @keyframes floatA {
@@ -304,7 +314,6 @@
   stroke-width: 2.4px;
   stroke-dasharray: 0.18 1;
   stroke-dashoffset: 0.18;
-  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.7));
   animation: ecgRun 3.2s linear infinite;
 }
 @keyframes ecgRun {
