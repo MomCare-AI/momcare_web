@@ -1469,3 +1469,12 @@ Earlier demo records (the NGO itself, its administrator account, the demo patien
 - SEEN (local browser, doctor account): sidebar highlight gliding between items (measured top moving 109 → 140 → 332 px over ~1 s), page opacity 0 → 1 on navigation, KPI value counting 0 → 1, final screen correct.
 - TESTED: typecheck clean; stylesheet test and the changed areas' tests pass; new `CountUpNumbers.test.tsx` (animation skipped under jsdom, so the real figure is shown).
 - NOT DONE: the full vitest run (the commit hook runs it); a check on a phone-size screen; checked with "reduce motion" turned on (the CSS guard is in place but I did not toggle the setting).
+
+## 86. Animated sign-in, recovery and sign-up screens (branch `auth-redesign`, not pushed)
+
+- Brief: restyle sign-in/sign-up like the user's reference image (blue curved brand panel, glass-less solid spheres half on the panel and half on the white side, one poking out of the card's corner), fully animated.
+- Built: `shared/auth/AuthStage` (+ `authStage.module.css`): floating card on a breathing background, brand panel with a drifting gradient, solid spheres that float and lean toward the pointer, glass icon chips, a self-drawing heartbeat line, headline/pillars that blur in. Used by sign-in (blue/teal switches with the Healthcare/NGO toggle, sliding thumb, focus-reactive fields, sweeping button), the four account-recovery screens (`AuthSplitLayout`) and the hospital/NGO sign-up wizard (`RegistrationShell`: vertical step list with pulsing current step and ticks, shimmering progress bar, steps slide in from the direction of travel).
+- Copy: only wording already on the old screens, plus two true NGO lines (bands, emergencies, referrals) and two true sign-up lines (applications are reviewed by the MomCare team).
+- SEEN (local browser): login blue and NGO teal, forgot-password, hospital and NGO register at 1366 px; register at 390 px (scrollWidth 390, no sideways scroll); a real doctor sign-in through the new screen reached the dashboard.
+- TESTED: typecheck, eslint (0 errors), auth + onboarding + NGO + stylesheet tests pass.
+- NOT DONE: reduce-motion setting toggled by hand (CSS guard present); sign-up steps 2-4 and the success screen looked at by eye; forgot/reset NGO and reset-password screens by eye.

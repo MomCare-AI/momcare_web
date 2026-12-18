@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { clearAccessToken, logout, setAccessToken } from "@/core/api/authFetch";
@@ -25,6 +25,8 @@ import {
   Stethoscope,
 } from "lucide-react";
 import { NgoLoginForm } from "@/features/ngo/components/NgoLoginForm";
+import { AuthStage } from "@/shared/auth/AuthStage";
+import stage from "@/shared/auth/authStage.module.css";
 
 const REMEMBERED_EMAIL_KEY = "momcare_remembered_email";
 
@@ -212,102 +214,86 @@ export function LoginPageClient() {
   };
 
   return (
-    <div className="fixed inset-0 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
-      {/* ── Left: brand panel — full-bleed photo, heavy overlay ────────── */}
-      <section className="relative w-full md:w-[40%] min-h-[320px] md:h-full flex-shrink-0 flex flex-col justify-center p-8 md:p-12 overflow-hidden">
-        <Image
-          src="/images/hero-prenatal-checkup.jpg"
-          alt=""
-          fill
-          priority
-          sizes="(max-width: 900px) 100vw, 40vw"
-          className="object-cover"
-        />
-        <div className="absolute inset-0 bg-blue-900/85" />
-
-        {/* Logo up top, headline + pillars below — stacked in normal flow
-            so nothing overlaps, the whole block centered as a group. */}
-        <div className="relative z-10 flex flex-col items-center text-center gap-10">
-          <Image
-            src="/avatars/logo.png"
-            alt="MomCare"
-            width={256}
-            height={171}
-            className="w-40 md:w-48 h-auto"
-            priority
-          />
-
-          <div className="flex flex-col items-center gap-8">
-            <div className="flex flex-col items-center">
-              <h2 className="max-w-[15ch] text-4xl md:text-5xl font-bold tracking-tight text-white mb-4 text-balance">
-                Every reading, <span className="text-blue-200">watched</span>.
-              </h2>
-              <p className="max-w-[36ch] text-sm leading-relaxed text-blue-100">
-                Continuous vitals, graded risk, and an escalation ladder that
-                keeps climbing until someone answers.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-3 gap-4 border-t border-white/15 pt-6">
-              {[
-                { k: "Continuous", v: "Vitals from wearables" },
-                { k: "Graded", v: "Risk on every reading" },
-                { k: "Escalating", v: "Until someone answers" },
-              ].map((item) => (
-                <div key={item.k} className="flex flex-col gap-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wide text-white">
-                    {item.k}
-                  </span>
-                  <span className="text-[10.5px] leading-tight text-blue-100">
-                    {item.v}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
+    <AuthStage
+      theme={ngoSide ? "ngo" : "hospital"}
+      eyebrow="Welcome"
+      headline={
+        ngoSide ? (
+          <>
+            Every mother, <span>reached</span>.
+          </>
+        ) : (
+          <>
+            Every reading, <span>watched</span>.
+          </>
+        )
+      }
+      body={
+        ngoSide
+          ? "Run your band programme, answer emergency requests and follow referrals from one place."
+          : "Continuous vitals, graded risk, and an escalation ladder that keeps climbing until someone answers."
+      }
+      pillars={
+        ngoSide
+          ? [
+              { k: "Bands", v: "Loaned and tracked" },
+              { k: "Emergencies", v: "Accept and dispatch" },
+              { k: "Referrals", v: "To partner hospitals" },
+            ]
+          : [
+              { k: "Continuous", v: "Vitals from wearables" },
+              { k: "Graded", v: "Risk on every reading" },
+              { k: "Escalating", v: "Until someone answers" },
+            ]
+      }
+    >
       {/* ── Right: authentication form ───────────────────────────────── */}
-      <section className="flex-1 flex items-center justify-center px-6 py-10 sm:p-8 lg:p-16 md:min-h-screen bg-white">
-        <div className="w-full max-w-md">
+      <div className="mx-auto w-full max-w-md">
+        <div className="w-full">
           {/* Portal switch: stays put while the card below flips. */}
           <div
             role="group"
             aria-label="Choose your portal"
-            // Explicit radii: the theme defines --radius-lg as 26px, so `rounded-lg`
-            // would make pills. Inner radius = outer radius minus the 4px padding.
-            className="mb-8 grid grid-cols-2 gap-1 rounded-[14px] bg-slate-100 p-1"
+            className="relative mb-8 grid grid-cols-2 gap-1 rounded-[14px] bg-slate-100 p-1"
           >
             {[
               {
                 ngo: false,
                 label: "Healthcare",
                 Icon: Stethoscope,
-                active: "bg-blue-600 text-white shadow-sm",
-                ring: "focus-visible:ring-blue-600",
+                thumb: "bg-blue-600",
               },
               {
                 ngo: true,
                 label: "NGO",
                 Icon: HeartHandshake,
-                active: "bg-teal-600 text-white shadow-sm",
-                ring: "focus-visible:ring-teal-600",
+                thumb: "bg-teal-600",
               },
-            ].map(({ ngo, label, Icon, active, ring }) => (
+            ].map(({ ngo, label, Icon, thumb }) => (
               <button
                 key={label}
                 type="button"
                 aria-pressed={ngoSide === ngo}
                 onClick={() => selectPortal(ngo)}
-                className={`flex items-center justify-center gap-2 rounded-[10px] px-4 py-2.5 text-sm font-semibold transition-[background-color,color,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-100 ${ring} ${
-                  ngoSide === ngo
-                    ? active
-                    : "text-slate-600 hover:text-slate-900"
-                }`}
+                className={`relative flex items-center justify-center gap-2 rounded-[10px] px-4 py-2.5 text-sm font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-100 ${
+                  ngo
+                    ? "focus-visible:ring-teal-600"
+                    : "focus-visible:ring-blue-600"
+                } ${ngoSide === ngo ? "text-white" : "text-slate-600 hover:text-slate-900"}`}
               >
-                <Icon size={16} aria-hidden />
-                {label}
+                {/* One thumb that slides to the chosen side. */}
+                {ngoSide === ngo && (
+                  <motion.span
+                    layoutId="portal-thumb"
+                    className={`absolute inset-0 rounded-[10px] shadow-md ${thumb}`}
+                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                    aria-hidden
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-2">
+                  <Icon size={16} aria-hidden />
+                  {label}
+                </span>
               </button>
             ))}
           </div>
@@ -363,11 +349,11 @@ export function LoginPageClient() {
                       >
                         Email address
                       </label>
-                      <div className="relative">
+                      <div className={`relative ${stage.fieldWrap}`}>
                         <Mail
                           size={17}
                           strokeWidth={2}
-                          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                          className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 ${stage.fieldIcon}`}
                           aria-hidden
                         />
                         <input
@@ -390,11 +376,11 @@ export function LoginPageClient() {
                       >
                         Password
                       </label>
-                      <div className="relative">
+                      <div className={`relative ${stage.fieldWrap}`}>
                         <Lock
                           size={17}
                           strokeWidth={2}
-                          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                          className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 ${stage.fieldIcon}`}
                           aria-hidden
                         />
                         <input
@@ -456,7 +442,7 @@ export function LoginPageClient() {
                       <button
                         type="submit"
                         disabled={loading}
-                        className="w-full rounded-xl bg-blue-600 py-3.5 font-semibold text-white shadow-sm transition-[background-color,box-shadow,transform] duration-150 hover:bg-blue-700 hover:shadow-md active:translate-y-px active:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:bg-slate-300 disabled:text-slate-700 disabled:shadow-none disabled:cursor-progress motion-reduce:transition-none motion-reduce:active:translate-y-0"
+                        className={stage.cta}
                       >
                         {loading ? "Signing in…" : "Sign in"}
                       </button>
@@ -493,7 +479,7 @@ export function LoginPageClient() {
             </div>
           </div>
         </div>
-      </section>
-    </div>
+      </div>
+    </AuthStage>
   );
 }

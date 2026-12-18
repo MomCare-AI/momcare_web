@@ -7,6 +7,7 @@ import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 
 import { MfaError, type MfaChallenge, type MfaInput } from "@/core/api/mfa";
 import { MfaStep, type MfaStepTheme } from "@/shared/auth/MfaStep";
+import stage from "@/shared/auth/authStage.module.css";
 
 import { NgoAuthError, completeNgoMfa, signInNgo } from "../services/ngoAuth";
 
@@ -133,11 +134,11 @@ export function NgoLoginForm() {
         >
           Business email
         </label>
-        <div className="relative">
+        <div className={`relative ${stage.fieldWrap}`}>
           <Mail
             size={17}
             strokeWidth={2}
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+            className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 ${stage.fieldIcon}`}
             aria-hidden
           />
           <input
@@ -160,11 +161,11 @@ export function NgoLoginForm() {
         >
           Password
         </label>
-        <div className="relative">
+        <div className={`relative ${stage.fieldWrap}`}>
           <Lock
             size={17}
             strokeWidth={2}
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+            className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 ${stage.fieldIcon}`}
             aria-hidden
           />
           <input
@@ -218,11 +219,7 @@ export function NgoLoginForm() {
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={loading}
-        className="w-full rounded-xl bg-teal-600 py-3.5 font-medium text-white shadow-sm transition-all duration-200 hover:bg-teal-700 hover:shadow disabled:bg-slate-300 disabled:cursor-progress"
-      >
+      <button type="submit" disabled={loading} className={stage.cta}>
         {loading ? "Signing in…" : "Sign in"}
       </button>
     </form>
