@@ -177,7 +177,7 @@ export function RegistrationShell({
               <motion.div
                 className={stage.progressFill}
                 initial={false}
-                animate={{ width: `${percent}%` }}
+                animate={{ scaleX: percent / 100 }}
                 transition={{
                   duration: reduce ? 0 : 0.6,
                   ease: [0.16, 1, 0.3, 1],
