@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Check, ChevronDown } from "lucide-react";
+
+import { usePopMotion } from "./popMotion";
 
 export interface SelectOption {
   value: string;
@@ -39,6 +42,7 @@ export function Select({
 }: Props) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const pop = usePopMotion("top center");
 
   useEffect(() => {
     if (!open) return;
@@ -95,73 +99,83 @@ export function Select({
           aria-hidden
           style={{
             flexShrink: 0,
-            transition: "transform 0.15s ease",
+            transition: "transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)",
             transform: open ? "rotate(180deg)" : undefined,
             color: "var(--c-faint)",
           }}
         />
       </button>
 
-      {open && (
-        <ul
-          role="listbox"
-          className="mc-select-list"
-          style={{
-            position: "absolute",
-            top: "calc(100% + 4px)",
-            left: 0,
-            right: 0,
-            zIndex: 70,
-            maxHeight: 220,
-            overflowY: "auto",
-            background: "var(--c-card)",
-            border: "1px solid var(--c-border)",
-            borderRadius: "var(--r-control)",
-            boxShadow: "var(--shadow-pop)",
-            padding: 4,
-            margin: 0,
-            listStyle: "none",
-          }}
-        >
-          {options.map((o) => (
-            <li key={o.value} role="option" aria-selected={o.value === value}>
-              <button
-                type="button"
-                className="mc-select-option"
-                onClick={() => {
-                  onChange(o.value);
-                  setOpen(false);
-                }}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  width: "100%",
-                  textAlign: "left",
-                  padding: "8px 10px",
-                  border: "none",
-                  background:
-                    o.value === value ? "var(--c-teal-wash)" : "transparent",
-                  color: "var(--c-ink)",
-                  borderRadius: "calc(var(--r-control) - 3px)",
-                  cursor: "pointer",
-                  fontSize: 13.5,
-                }}
+      <AnimatePresence>
+        {open && (
+          <motion.ul
+            key="list"
+            role="listbox"
+            className="mc-select-list"
+            {...pop.panel}
+            style={{
+              ...pop.panel.style,
+              position: "absolute",
+              top: "calc(100% + 4px)",
+              left: 0,
+              right: 0,
+              zIndex: 70,
+              maxHeight: 220,
+              overflowY: "auto",
+              background: "var(--c-card)",
+              border: "1px solid var(--c-border)",
+              borderRadius: "var(--r-control)",
+              boxShadow: "var(--shadow-pop)",
+              padding: 4,
+              margin: 0,
+              listStyle: "none",
+            }}
+          >
+            {options.map((o, i) => (
+              <motion.li
+                key={o.value}
+                role="option"
+                aria-selected={o.value === value}
+                {...pop.item(i)}
               >
-                {o.label}
-                {o.value === value && (
-                  <Check
-                    size={14}
-                    strokeWidth={2.4}
-                    aria-hidden
-                    style={{ color: "var(--c-teal)", flexShrink: 0 }}
-                  />
-                )}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+                <button
+                  type="button"
+                  className="mc-select-option"
+                  onClick={() => {
+                    onChange(o.value);
+                    setOpen(false);
+                  }}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    width: "100%",
+                    textAlign: "left",
+                    padding: "8px 10px",
+                    border: "none",
+                    background:
+                      o.value === value ? "var(--c-teal-wash)" : "transparent",
+                    color: "var(--c-ink)",
+                    borderRadius: "calc(var(--r-control) - 3px)",
+                    cursor: "pointer",
+                    fontSize: 13.5,
+                  }}
+                >
+                  {o.label}
+                  {o.value === value && (
+                    <Check
+                      size={14}
+                      strokeWidth={2.4}
+                      aria-hidden
+                      style={{ color: "var(--c-teal)", flexShrink: 0 }}
+                    />
+                  )}
+                </button>
+              </motion.li>
+            ))}
+          </motion.ul>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

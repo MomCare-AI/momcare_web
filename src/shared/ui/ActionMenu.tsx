@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "motion/react";
 import { MoreVertical } from "lucide-react";
+
+import { usePopMotion } from "./popMotion";
 
 interface Props {
   label: string;
@@ -30,6 +33,7 @@ export function ActionMenu({
 }: Props) {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const pop = usePopMotion("top right");
   const btnRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -93,32 +97,38 @@ export function ActionMenu({
         {trigger ?? <MoreVertical size={15} strokeWidth={2} aria-hidden />}
       </button>
 
-      {open &&
-        pos &&
+      {pos &&
         typeof document !== "undefined" &&
         createPortal(
-          <div
-            ref={menuRef}
-            role="menu"
-            onClick={(e) => {
-              e.stopPropagation();
-              setOpen(false);
-            }}
-            style={{
-              position: "fixed",
-              top: pos.top,
-              left: pos.left,
-              zIndex: 200,
-              minWidth: 160,
-              background: "var(--c-card)",
-              border: "1px solid var(--c-border)",
-              borderRadius: "var(--r-control)",
-              boxShadow: "var(--shadow-pop)",
-              padding: 4,
-            }}
-          >
-            {children}
-          </div>,
+          <AnimatePresence>
+            {open && (
+              <motion.div
+                key="menu"
+                {...pop.panel}
+                ref={menuRef}
+                role="menu"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpen(false);
+                }}
+                style={{
+                  ...pop.panel.style,
+                  position: "fixed",
+                  top: pos.top,
+                  left: pos.left,
+                  zIndex: 200,
+                  minWidth: 160,
+                  background: "var(--c-card)",
+                  border: "1px solid var(--c-border)",
+                  borderRadius: "var(--r-control)",
+                  boxShadow: "var(--shadow-pop)",
+                  padding: 4,
+                }}
+              >
+                {children}
+              </motion.div>
+            )}
+          </AnimatePresence>,
           // Every `--c-*`/`--r-*`/`--shadow-*` token is declared on
           // `.mc-portal`, not `:root` — a portal straight to `document.body`
           // sits outside that subtree, so the tokens above resolve to

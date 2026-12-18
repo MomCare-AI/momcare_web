@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "motion/react";
 import { Check, ChevronDown, MapPin, Search } from "lucide-react";
 
 import { useLocations } from "../hooks/useLocations";
 import { useLocationScope } from "../LocationScopeContext";
+import { usePopMotion } from "@/shared/ui/popMotion";
 
 interface Props {
   /** Icon-only, matching the sidebar's own collapsed nav items — no room
@@ -37,6 +39,7 @@ export function LocationSwitcher({ collapsed }: Props) {
     left: number;
     width: number;
   } | null>(null);
+  const pop = usePopMotion("top left");
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
@@ -116,99 +119,113 @@ export function LocationSwitcher({ collapsed }: Props) {
             marginLeft: "auto",
             flex: "none",
             transform: open ? "rotate(180deg)" : undefined,
+            transition: "transform 0.28s cubic-bezier(0.16, 1, 0.3, 1)",
           }}
         />
       </button>
 
-      {open &&
-        pos &&
+      {pos &&
         typeof document !== "undefined" &&
         createPortal(
-          <div
-            ref={panelRef}
-            role="listbox"
-            aria-label="Choose a location"
-            className="mc-locationswitch-panel"
-            style={{
-              position: "fixed",
-              top: pos.top,
-              left: pos.left,
-              width: Math.max(pos.width, 240),
-              zIndex: 200,
-            }}
-          >
-            <div className="mc-locationswitch-search">
-              <Search size={13} strokeWidth={2} aria-hidden />
-              <input
-                maxLength={100}
-                autoFocus
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search location…"
-                aria-label="Search locations"
-              />
-            </div>
-
-            <ul className="mc-locationswitch-list">
-              <li role="option" aria-selected={selectedLocationId === null}>
-                <button
-                  type="button"
-                  className="mc-locationswitch-option"
-                  onClick={() => choose(null)}
-                >
-                  <span
-                    className="mc-locationswitch-dot"
-                    data-active={selectedLocationId === null}
-                    aria-hidden
+          <AnimatePresence>
+            {open && (
+              <motion.div
+                key="panel"
+                {...pop.panel}
+                ref={panelRef}
+                role="listbox"
+                aria-label="Choose a location"
+                className="mc-locationswitch-panel"
+                style={{
+                  ...pop.panel.style,
+                  position: "fixed",
+                  top: pos.top,
+                  left: pos.left,
+                  width: Math.max(pos.width, 240),
+                  zIndex: 200,
+                }}
+              >
+                <div className="mc-locationswitch-search">
+                  <Search size={13} strokeWidth={2} aria-hidden />
+                  <input
+                    maxLength={100}
+                    autoFocus
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search location…"
+                    aria-label="Search locations"
                   />
-                  All Locations
-                  {selectedLocationId === null && (
-                    <Check
-                      size={13}
-                      strokeWidth={2.4}
-                      aria-hidden
-                      style={{ marginLeft: "auto" }}
-                    />
-                  )}
-                </button>
-              </li>
+                </div>
 
-              {locationsQuery.isPending && (
-                <li className="mc-locationswitch-empty">Loading…</li>
-              )}
-              {locationsQuery.isSuccess && filtered.length === 0 && (
-                <li className="mc-locationswitch-empty">No locations match</li>
-              )}
-              {filtered.map((loc) => (
-                <li
-                  key={loc.id}
-                  role="option"
-                  aria-selected={selectedLocationId === loc.id}
-                >
-                  <button
-                    type="button"
-                    className="mc-locationswitch-option"
-                    onClick={() => choose(loc.id)}
+                <ul className="mc-locationswitch-list">
+                  <motion.li
+                    role="option"
+                    aria-selected={selectedLocationId === null}
+                    {...pop.item(0)}
                   >
-                    <span
-                      className="mc-locationswitch-dot"
-                      data-active={selectedLocationId === loc.id}
-                      aria-hidden
-                    />
-                    {loc.name}
-                    {selectedLocationId === loc.id && (
-                      <Check
-                        size={13}
-                        strokeWidth={2.4}
+                    <button
+                      type="button"
+                      className="mc-locationswitch-option"
+                      onClick={() => choose(null)}
+                    >
+                      <span
+                        className="mc-locationswitch-dot"
+                        data-active={selectedLocationId === null}
                         aria-hidden
-                        style={{ marginLeft: "auto" }}
                       />
-                    )}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>,
+                      All Locations
+                      {selectedLocationId === null && (
+                        <Check
+                          size={13}
+                          strokeWidth={2.4}
+                          aria-hidden
+                          style={{ marginLeft: "auto" }}
+                        />
+                      )}
+                    </button>
+                  </motion.li>
+
+                  {locationsQuery.isPending && (
+                    <li className="mc-locationswitch-empty">Loading…</li>
+                  )}
+                  {locationsQuery.isSuccess && filtered.length === 0 && (
+                    <li className="mc-locationswitch-empty">
+                      No locations match
+                    </li>
+                  )}
+                  {filtered.map((loc, i) => (
+                    <motion.li
+                      key={loc.id}
+                      role="option"
+                      aria-selected={selectedLocationId === loc.id}
+                      {...pop.item(i + 1)}
+                    >
+                      <button
+                        type="button"
+                        className="mc-locationswitch-option"
+                        onClick={() => choose(loc.id)}
+                      >
+                        <span
+                          className="mc-locationswitch-dot"
+                          data-active={selectedLocationId === loc.id}
+                          aria-hidden
+                        />
+                        {loc.name}
+                        {selectedLocationId === loc.id && (
+                          <Check
+                            size={13}
+                            strokeWidth={2.4}
+                            aria-hidden
+                            style={{ marginLeft: "auto" }}
+                          />
+                        )}
+                      </button>
+                    </motion.li>
+                  ))}
+                </ul>
+              </motion.div>
+            )}
+          </AnimatePresence>,
           document.querySelector(".mc-portal") ?? document.body
         )}
     </div>
