@@ -73,14 +73,16 @@ export function StatusDonut({
                   style={{ background: s.color }}
                   aria-hidden
                 />
-                {s.label}
+                <span className="mc-riskbar-name" title={s.label}>
+                  {s.label}
+                </span>
               </span>
               <div className="mc-riskbar-track">
                 <motion.div
                   className="mc-riskbar-fill"
                   style={{ background: s.color }}
-                  initial={{ width: 0 }}
-                  animate={{ width: `${pct}%` }}
+                  initial={{ scaleX: 0 }}
+                  animate={{ scaleX: pct / 100 }}
                   transition={{
                     duration: 0.5,
                     delay: 0.1 + index * 0.08,

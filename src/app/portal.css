@@ -3090,10 +3090,6 @@ select.mc-input {
   .mc-donut-wrap {
     justify-content: center;
   }
-  .mc-riskbar-row {
-    grid-template-columns: 80px 1fr 26px;
-  }
-
   /* ── Empty states ── */
   .mc-empty {
     padding: 24px 16px;
@@ -4144,20 +4140,23 @@ a.mc-kpi:hover,
   line-height: 1.3;
   max-width: 12ch;
 }
+/* One grid for every row, so the label column is as wide as the longest
+   name ("Hospital administrator") and every bar starts at the same place. A
+   name past 220px is cut with an ellipsis rather than running under its bar. */
 .mc-riskbars {
   flex: 1;
   min-width: 200px;
   display: grid;
-  gap: 10px;
+  grid-template-columns: fit-content(220px) minmax(48px, 1fr) auto;
+  align-items: center;
+  gap: 10px 12px;
 }
 .mc-riskbar-row {
-  display: grid;
-  grid-template-columns: 124px 1fr 26px;
-  align-items: center;
-  gap: 10px;
+  display: contents;
 }
 .mc-riskbar-tag {
   display: flex;
+  min-width: 0;
   white-space: nowrap;
   align-items: center;
   gap: 7px;
@@ -4177,10 +4176,16 @@ a.mc-kpi:hover,
   background: var(--c-border-soft);
   overflow: hidden;
 }
+.mc-riskbar-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .mc-riskbar-fill {
+  width: 100%;
   height: 100%;
   border-radius: 999px;
-  transition: width 0.4s ease;
+  transform-origin: left center;
 }
 .mc-riskbar-count {
   font-size: 13px;
