@@ -14,7 +14,7 @@ interface Props {
  * Nothing left here on desktop/tablet — account access already lives in
  * the sidebar's own identity block, search was a duplicate of the
  * Patients list's own (more capable) search box, and the alert bell now
- * lives next to Active/Inactive Patients on the Overview page. This is
+ * lives next to the Inactive patients link on the Overview page. This is
  * only rendered at all (see `.mc-appheader`'s own CSS) so the mobile menu
  * trigger has somewhere to live — desktop/tablet gets no header bar.
  */

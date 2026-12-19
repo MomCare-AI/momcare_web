@@ -98,7 +98,7 @@ export default function OverviewPage() {
   // was showing before this navigation (client-side nav to the same route
   // doesn't remount the page, so `listTab`'s own initial value wouldn't
   // otherwise change).
-  // `?status=inactive` (the Inactive Patients tile): the deactivated patients
+  // `?status=inactive` (the Inactive patients link): the deactivated patients
   // instead of the roster. Every other list is the roster -- active patients
   // only -- except a workflow/care-activity list, which shows exactly the
   // patients its tile counted.
@@ -183,14 +183,13 @@ export default function OverviewPage() {
         activeTab={listTab}
         onSelect={setListTab}
         // The roster: active patients, which is what "All Patients" lists.
-        // Deactivated ones are behind the Inactive Patients tile.
+        // Deactivated ones are behind the Inactive patients link.
         rosterPatients={dashboardKpis.data?.active_patients}
         requestsCount={
           dashboardKpis.data?.pending_join_requests ??
           joinRequests.data?.count ??
           0
         }
-        activePatients={dashboardKpis.data?.active_patients}
         inactivePatients={dashboardKpis.data?.inactive_patients}
         workflow={dashboardKpis.data?.workflow}
         careActivities={dashboardKpis.data?.care_activities}
@@ -246,7 +245,7 @@ export default function OverviewPage() {
                     showingInactive
                       ? "A patient you deactivate is listed here. Nothing about her is deleted, and she can be reactivated from her record."
                       : rosterEmptyButSomeInactive
-                        ? "Every patient here is deactivated. The Inactive Patients tile lists them."
+                        ? "Every patient here is deactivated. The Inactive patients link lists them."
                         : activeFilterLabel
                           ? "This is a real, current result — nobody in the roster matches this filter right now, not a loading or error state."
                           : scopedToLocation

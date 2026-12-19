@@ -37,9 +37,8 @@ interface Props {
   /** From GET /api/patients/dashboard-kpis/ — undefined while loading or on
    *  error, in which case every tile below shows "—" rather than a
    *  fabricated 0. `rosterPatients` is what "All Patients" lists: the active
-   *  patients (deactivated ones are behind the Inactive Patients tile). */
+   *  patients (deactivated ones are behind the Inactive patients link). */
   rosterPatients?: number;
-  activePatients?: number;
   inactivePatients?: number;
   workflow?: DashboardKpis["workflow"];
   careActivities?: DashboardKpis["care_activities"];
@@ -244,7 +243,6 @@ export function WorkflowActivityBanner({
   onSelect,
   requestsCount,
   rosterPatients,
-  activePatients,
   inactivePatients,
   workflow,
   careActivities,
@@ -292,29 +290,21 @@ export function WorkflowActivityBanner({
       {/* ── Patient roster split, on the same row as the hub's tabs ── */}
       <HubAside>
         <div className="mc-kpi-roster-row">
-          <div className="mc-kpi-roster-group">
-            <div className="mc-kpi-tile" style={{ cursor: "default" }}>
-              <TileContent
-                label="Active Patients"
-                value={activePatients}
-                icon={<Users size={16} strokeWidth={1.9} aria-hidden />}
-                selected={false}
-              />
-            </div>
-            {/* Deactivated patients are off the roster; this tile lists them. */}
-            <Link
-              href="/dashboard?status=inactive"
-              onClick={() => onSelect("patients")}
-              className={tileClassName(inactiveSelected)}
-            >
-              <TileContent
-                label="Inactive Patients"
-                value={inactivePatients}
-                icon={<UserMinus size={16} strokeWidth={1.9} aria-hidden />}
-                selected={inactiveSelected}
-              />
-            </Link>
-          </div>
+          {/* Deactivated patients are off the roster; this link lists them.
+              The active count is the All Patients tile below, so it is not
+              repeated here. */}
+          <Link
+            href="/dashboard?status=inactive"
+            onClick={() => onSelect("patients")}
+            className={`mc-roster-link${inactiveSelected ? " mc-roster-link-selected" : ""}`}
+            aria-current={inactiveSelected ? "page" : undefined}
+          >
+            <UserMinus size={15} strokeWidth={1.9} aria-hidden />
+            Inactive patients
+            <span className="mc-roster-link-count">
+              {inactivePatients ?? "–"}
+            </span>
+          </Link>
           <AlertBell />
         </div>
       </HubAside>
