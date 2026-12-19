@@ -103,6 +103,21 @@ describe("NGO settings page", () => {
     expect(screen.queryByRole("button", { name: "Deactivate" })).toBeNull();
   });
 
+  it("puts Invite a member on the same row as the tab names", async () => {
+    stubNgoApi({
+      "GET /api/ngo/settings/": { body: settings(true) },
+      "GET /api/ngo/members/": { body: page([MEMBER]) },
+    });
+    renderWithClient(<NgoSettingsPage />);
+    await screen.findByText("REG-1");
+    fireEvent.click(screen.getByRole("tab", { name: "Team" }));
+    const invite = await screen.findByRole("button", {
+      name: "Invite a member",
+    });
+    const tabRow = screen.getByRole("tablist").parentElement!;
+    expect(tabRow.contains(invite)).toBe(true);
+  });
+
   it("invites a member and says whether the email left", async () => {
     const { calls } = stubNgoApi({
       "GET /api/ngo/settings/": { body: settings(true) },

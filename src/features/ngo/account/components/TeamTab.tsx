@@ -15,6 +15,7 @@ import {
 } from "../../components/ui";
 import { useInviteMember, useMemberAction, useNgoMembers } from "../hooks";
 import type { MemberInvite, MemberRole, NgoMember } from "../types";
+import { HubAside } from "@/shared/ui/HubAside";
 
 const ROLE_LABEL: Record<string, string> = {
   ngo_admin: "Administrator",
@@ -80,18 +81,16 @@ export function TeamTab({ canManage }: { canManage: boolean }) {
 
   return (
     <div className="mt-6 space-y-4">
-      {canManage && (
-        <div className="flex justify-end">
-          {!open && (
-            <button
-              type="button"
-              className={btnPrimary}
-              onClick={() => setOpen(true)}
-            >
-              Invite a member
-            </button>
-          )}
-        </div>
+      {canManage && !open && (
+        <HubAside>
+          <button
+            type="button"
+            className={btnPrimary}
+            onClick={() => setOpen(true)}
+          >
+            Invite a member
+          </button>
+        </HubAside>
       )}
 
       {canManage && open && (
