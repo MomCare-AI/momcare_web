@@ -84,7 +84,7 @@ function Node({
           transition={{ duration: 0.5, delay }}
           whileHover={{
             y: -2,
-            boxShadow: "0 8px 20px rgba(96, 40, 104, 0.18)",
+            boxShadow: "0 8px 20px rgba(70, 98, 232, 0.2)",
           }}
           className="inline-flex items-center gap-2.5 bg-white rounded-xl shadow-md px-5 py-3 whitespace-nowrap cursor-default"
         >
@@ -239,7 +239,7 @@ export function IntegrationHub() {
           >
             <motion.path
               d="M 20 27 C 35 27, 35 46, 50 46"
-              stroke="#eadfe5"
+              stroke="#dde5e9"
               strokeWidth="0.6"
               variants={drawLine}
               initial="hidden"
@@ -248,7 +248,7 @@ export function IntegrationHub() {
             />
             <motion.path
               d="M 20 65 C 35 65, 35 50, 50 50"
-              stroke="#eadfe5"
+              stroke="#dde5e9"
               strokeWidth="0.6"
               variants={drawLine}
               initial="hidden"
@@ -258,7 +258,7 @@ export function IntegrationHub() {
             />
             <motion.path
               d="M 80 27 C 65 27, 65 46, 50 46"
-              stroke="#eadfe5"
+              stroke="#dde5e9"
               strokeWidth="0.6"
               variants={drawLine}
               initial="hidden"
@@ -268,7 +268,7 @@ export function IntegrationHub() {
             />
             <motion.path
               d="M 80 65 C 65 65, 65 50, 50 50"
-              stroke="#eadfe5"
+              stroke="#dde5e9"
               strokeWidth="0.6"
               variants={drawLine}
               initial="hidden"
@@ -347,7 +347,7 @@ export function IntegrationHub() {
         >
           <motion.path
             d="M 50 0 L 50 40 L 16.6 40 L 16.6 100 M 50 40 L 83.3 40 L 83.3 100 M 50 40 L 50 100"
-            stroke="#eadfe5"
+            stroke="#dde5e9"
             strokeWidth="0.6"
             variants={drawLine}
             initial="hidden"

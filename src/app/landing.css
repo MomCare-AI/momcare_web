@@ -8,21 +8,24 @@
    ───────────────────────────────────────────────────────────── */
 
 .landing {
-  --bg: #fbf9f8;
+  --bg: #f7f9fb;
   --surface: #ffffff;
-  --tint: #f5f0f2;
-  --line: #ebe4e8;
-  --blush: #f5f0f2;
-  --primary: #602868;
-  --primary-dark: #4a1d51;
-  --primary-soft: rgba(96, 40, 104, 0.07);
-  --rose: #d94f72;
-  --coral: #d94f72;
-  --mint: #602868;
+  --tint: #eff3f4;
+  --line: #e2e9ec;
+  --blush: #eef1ff;
+  --primary: #4662e8; /* hospital portal blue */
+  --primary-dark: #3b56d4;
+  --primary-soft: rgba(70, 98, 232, 0.08);
+  --ngo: #15803d; /* NGO portal green */
+  --ngo-soft: #effaf2;
+  --ink: #111418; /* platform admin black */
+  --rose: #d65f58;
+  --coral: #d65f58;
+  --mint: #15803d;
 
-  --text: #1f1423;
-  --text-muted: #6b5f70;
-  --text-light: #a69ba9;
+  --text: #111418;
+  --text-muted: #4d5f6b;
+  --text-light: #8a9aa5;
 
   --radius: 16px;
   --radius-sm: 12px;
@@ -37,26 +40,26 @@
   --muted: var(--tint);
 
   /* Neutral ramp the section components use for copy, borders and tints */
-  --color-slate-50: #faf7f8;
-  --color-slate-100: #f5f0f2;
-  --color-slate-200: #ebe4e8;
-  --color-slate-300: #d9d0d5;
-  --color-slate-400: #a69ba9;
-  --color-slate-500: #85798a;
-  --color-slate-600: #6b5f70;
-  --color-slate-700: #4f4455;
-  --color-slate-800: #342a3a;
-  --color-slate-900: #1f1423;
-  --color-zinc-50: #faf7f8;
-  --color-zinc-100: #f5f0f2;
-  --color-zinc-200: #ebe4e8;
-  --color-zinc-300: #d9d0d5;
-  --color-zinc-400: #a69ba9;
-  --color-zinc-500: #85798a;
-  --color-zinc-600: #6b5f70;
-  --color-zinc-700: #4f4455;
-  --color-zinc-800: #342a3a;
-  --color-zinc-900: #1f1423;
+  --color-slate-50: #f7f9fb;
+  --color-slate-100: #eff3f4;
+  --color-slate-200: #e2e9ec;
+  --color-slate-300: #c5d2d8;
+  --color-slate-400: #8a9aa5;
+  --color-slate-500: #677783;
+  --color-slate-600: #4d5f6b;
+  --color-slate-700: #34444f;
+  --color-slate-800: #1e2a33;
+  --color-slate-900: #111418;
+  --color-zinc-50: #f7f9fb;
+  --color-zinc-100: #eff3f4;
+  --color-zinc-200: #e2e9ec;
+  --color-zinc-300: #c5d2d8;
+  --color-zinc-400: #8a9aa5;
+  --color-zinc-500: #677783;
+  --color-zinc-600: #4d5f6b;
+  --color-zinc-700: #34444f;
+  --color-zinc-800: #1e2a33;
+  --color-zinc-900: #111418;
 }
 
 .landing ::selection {
@@ -199,6 +202,16 @@
 }
 .landing .hero-accent {
   color: var(--primary);
+  /* Hospital blue into NGO green: the two portals the product serves. */
+  background-image: linear-gradient(
+    95deg,
+    var(--primary) 0%,
+    var(--primary) 35%,
+    var(--ngo) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 .landing .hero-video-sub {
   color: var(--text-muted);
@@ -469,7 +482,7 @@
     background 0.2s;
 }
 .landing .lp-standard:hover {
-  border-color: rgba(96, 40, 104, 0.35);
+  border-color: rgba(70, 98, 232, 0.35);
   background: var(--primary-soft);
 }
 .landing .lp-standard:focus-visible {
@@ -511,6 +524,12 @@
   max-width: 1180px;
   margin: 0 auto;
   background: var(--primary);
+  background-image: linear-gradient(
+    120deg,
+    var(--primary) 0%,
+    var(--primary-dark) 60%,
+    var(--ngo) 135%
+  );
   color: #fff;
   border-radius: var(--radius-lg);
   padding: clamp(32px, 6vw, 64px);
@@ -803,8 +822,8 @@
 /* Floating menus (Platform, Resources, Register). */
 .landing .lp-popover {
   box-shadow:
-    0 12px 32px rgba(31, 20, 35, 0.1),
-    0 2px 6px rgba(31, 20, 35, 0.05) !important;
+    0 12px 32px rgba(17, 20, 24, 0.1),
+    0 2px 6px rgba(17, 20, 24, 0.05) !important;
 }
 
 /* Was --text-light (#a69ba9, 2.6:1 on white) at 11.5px: below AA. */

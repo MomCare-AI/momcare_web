@@ -153,7 +153,7 @@ export function AboutFlip() {
               <ol className="relative flex flex-col gap-4 md:gap-8">
                 <div
                   className="absolute left-[15px] md:left-[19px] top-2 bottom-2 border-l-2 border-dashed"
-                  style={{ borderColor: "#eadfe5" }}
+                  style={{ borderColor: "#dde5e9" }}
                   aria-hidden
                 />
                 {ROADMAP.map((step) => (

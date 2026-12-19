@@ -62,7 +62,7 @@ export function EngineShowcase() {
           viewport={{ once: true, margin: "-80px" }}
           transition={{ duration: 0.7, delay: 0.15 }}
           className="engine-video relative rounded-3xl overflow-hidden shadow-xl mb-10"
-          style={{ boxShadow: "var(--neu-md)", background: "#241230" }}
+          style={{ boxShadow: "var(--neu-md)", background: "#111418" }}
         >
           <video
             ref={videoRef}

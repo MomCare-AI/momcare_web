@@ -107,7 +107,7 @@ export function RegisterMenu() {
                   href={href}
                   role="menuitem"
                   onClick={() => setOpen(false)}
-                  className="group block rounded-xl px-4 py-3 text-left no-underline transition-colors duration-200 hover:bg-[var(--primary-soft,rgba(96,40,104,0.07))] focus-visible:bg-[var(--primary-soft,rgba(96,40,104,0.07))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary)]"
+                  className="group block rounded-xl px-4 py-3 text-left no-underline transition-colors duration-200 hover:bg-[var(--primary-soft,rgba(70,98,232,0.08))] focus-visible:bg-[var(--primary-soft,rgba(70,98,232,0.08))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary)]"
                 >
                   <span className="block text-sm font-semibold text-slate-900 transition-colors duration-200 group-hover:text-[var(--primary)] group-focus-visible:text-[var(--primary)]">
                     {title}

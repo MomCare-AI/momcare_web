@@ -38,7 +38,7 @@ function Connector({ flip }: { flip?: boolean }) {
     >
       <path
         d="M8 4 C 8 30, 20 36, 32 52"
-        stroke="#d6c8d0"
+        stroke="#c5d2d8"
         strokeWidth="1.5"
         strokeDasharray="4 5"
         strokeLinecap="round"
