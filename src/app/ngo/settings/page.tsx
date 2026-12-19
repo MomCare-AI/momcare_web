@@ -30,27 +30,30 @@ export default function NgoSettingsPage() {
         title="Settings"
         subtitle="Your organisation, team, service areas and notices."
       />
-      <Tabs tabs={TABS} active={tab} onChange={setTab} />
-      <ErrorNote error={error} />
-      {isLoading && <p className="mt-6 text-sm text-slate-500">Loading…</p>}
-      {data && tab === "profile" && (
-        <ProfileTab profile={data.profile} editable={data.profile_editable} />
-      )}
-      {data && tab === "team" && (
-        <TeamTab canManage={data.members.can_manage} />
-      )}
-      {data && tab === "areas" && (
-        <ServiceAreasTab
-          canManage={data.members.can_manage}
-          country={data.profile.country_code}
-        />
-      )}
-      {data && tab === "notifications" && (
-        <NotificationsTab prefs={data.notification_preferences} />
-      )}
-      {data && tab === "security" && (
-        <SecurityTab canManage={data.members.can_manage} />
-      )}
+      {/* The tab content goes inside Tabs so a tab can put its own button
+          (Team's "Invite a member") on the same row as the tab names. */}
+      <Tabs tabs={TABS} active={tab} onChange={setTab}>
+        <ErrorNote error={error} />
+        {isLoading && <p className="mt-6 text-sm text-slate-500">Loading…</p>}
+        {data && tab === "profile" && (
+          <ProfileTab profile={data.profile} editable={data.profile_editable} />
+        )}
+        {data && tab === "team" && (
+          <TeamTab canManage={data.members.can_manage} />
+        )}
+        {data && tab === "areas" && (
+          <ServiceAreasTab
+            canManage={data.members.can_manage}
+            country={data.profile.country_code}
+          />
+        )}
+        {data && tab === "notifications" && (
+          <NotificationsTab prefs={data.notification_preferences} />
+        )}
+        {data && tab === "security" && (
+          <SecurityTab canManage={data.members.can_manage} />
+        )}
+      </Tabs>
     </>
   );
 }
