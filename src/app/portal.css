@@ -4892,12 +4892,17 @@ a.mc-kpi:hover,
   }
 }
 .mc-page-enter {
-  animation: mcPageIn 0.42s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  /* `backwards`, never `both`: `forwards` would keep the last keyframe applied,
+     and even `transform: none` held that way is enough to make this box the
+     containing block of every position:fixed dialog inside it (a modal then
+     centred in the whole tall page and ran off the bottom of the window). */
+  animation: mcPageIn 0.42s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1))
+    backwards;
 }
 .mc-page-enter .mc-card,
 .mc-page-enter .mc-kpi,
 .mc-page-enter .mc-kpi-tile {
-  animation: mcRise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: mcRise 0.55s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 .mc-page-enter :is(.mc-card, .mc-kpi, .mc-kpi-tile):nth-child(2) {
   animation-delay: 0.05s;
@@ -4916,7 +4921,7 @@ a.mc-kpi:hover,
 }
 /* Rows: the first dozen cascade, the rest simply arrive with the last. */
 .mc-page-enter :is(.mc-dtable tbody tr, .mc-rows > *, .mc-alertrow) {
-  animation: mcRowIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: mcRowIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 .mc-page-enter
   :is(.mc-dtable tbody tr, .mc-rows > *, .mc-alertrow):nth-child(2) {
