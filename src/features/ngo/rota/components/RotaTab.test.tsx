@@ -146,17 +146,18 @@ describe("Rota tab", () => {
 
   it("asks for the day chosen and stops claiming who is on duty for another day", async () => {
     const { calls } = stubNgoApi(ROUTES);
+    // Yesterday, not a fixed date: a fixed one fails on the day it names.
+    const otherDay = dayString(new Date(), 1);
     renderWithClient(<RotaTab />);
     await screen.findByText("ISB-101");
     fireEvent.change(screen.getByLabelText("Day"), {
-      target: { value: "2026-12-20" },
+      target: { value: otherDay },
     });
     await waitFor(() =>
       expect(
         calls.some(
           (c) =>
-            c.pathname === "/api/ngo/rota/" &&
-            c.search.get("date") === "2026-12-20"
+            c.pathname === "/api/ngo/rota/" && c.search.get("date") === otherDay
         )
       ).toBe(true)
     );

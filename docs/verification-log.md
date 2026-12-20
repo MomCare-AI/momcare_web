@@ -43,6 +43,26 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 87. Next.js 16.3.0 -> 16.5.3 and `npm audit` cleared (branch `chore/next-16.5.3-security`, not pushed), 20 Dec
+
+- Why: `npm audit` listed 20 vulnerable packages (3 critical, 7 high, 10 moderate). `next` 16.3.0 alone had 5 critical
+  advisories, one of them about AVIF images, which `next.config.ts` turns on. READ from the audit output only; whether the
+  live site could be attacked through any of them was not tested.
+- Changed: `next` and `eslint-config-next` to 16.5.3 in `package.json`; every other fix is in `package-lock.json` only,
+  inside the ranges already allowed (zod, vite, vitest, undici, cross-spawn, typescript-eslint and others). npm also dropped
+  `three`, `ajv` and what they pulled in: optional peers of `animejs` and `@hookform/resolvers` that `src` never imports.
+- Tooling: `npm audit fix` and `npm update vite` crash in npm 11.0.0 ("Cannot read properties of null (reading
+  'edgesOut')"). The vite/vitest step was run once with npm 11.21.3 through `npx`.
+- Fixed a test that failed only today: `RotaTab.test.tsx` used the fixed date 2026-12-20 as "another day". It failed on
+  16.3.0 as well (2620 of 2621 passed), so the upgrade did not cause it. It now uses yesterday. With `isToday` forced to
+  true in `RotaTab.tsx` the test fails; restored, it passes.
+- TESTED: `npm audit` 0 vulnerabilities; `next build` passes with its type check, 107 pages, same route list as 16.3.0;
+  eslint 0 errors (the same 5 warnings); full suite 232 files / 2621 tests passed; `npm ci --dry-run` accepts the lockfile.
+- SEEN (local production build, HTTP responses only): `/`, `/login`, `/register`, `/ngo/dashboard` and
+  `/who-8-contact-anc-schedule` answer 200, an unknown address 404, and the logo is served as AVIF and as WebP.
+- NOT DONE: no page looked at in a browser; no sign-in or anything else that needs the API; not pushed or
+  deployed, so the live site is unchanged.
+
 ### 84. UI polish pass (branch ui-polish), 18 Dec
 
 - What: one design-system pass (button states, field focus/error halos, card and table polish, tab and sidebar states,
