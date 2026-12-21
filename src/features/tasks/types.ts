@@ -3,7 +3,7 @@
 export type TaskPriority = "routine" | "soon" | "urgent";
 export type TaskStatus = "open" | "done" | "cancelled";
 export type TaskSource =
-  "manual" | "reminder" | "handover" | "referral" | "alert";
+  "manual" | "reminder" | "handover" | "referral" | "alert" | "message";
 
 export interface PersonRef {
   id: string;

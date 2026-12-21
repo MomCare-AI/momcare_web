@@ -17,6 +17,7 @@ import { pregnancyTone, type Pregnancy } from "@/features/patients/types";
 import { SecondaryProviderEditor } from "@/features/patients/components/SecondaryProviderEditor";
 import { formatDate } from "@/shared/lib/formatDateTime";
 import { PatientAppointmentsPanel } from "@/features/appointments/components/PatientAppointmentsPanel";
+import { MessageThread } from "@/features/care-messages/components/MessageThread";
 import { AdherencePanel } from "@/features/adherence/components/AdherencePanel";
 import { InstructionsPanel } from "@/features/instructions/components/InstructionsPanel";
 import { RemindersPanel } from "@/features/reminders/components/RemindersPanel";
@@ -619,6 +620,10 @@ function PatientProfile({ id }: { id: string }) {
           myStaffId={user.staff_id ?? undefined}
           canBook={isClinician || isHospitalAdmin}
         />
+      )}
+
+      {tab === "messages" && (
+        <MessageThread patientId={patient.id} zone={org.timezone || null} />
       )}
 
       {tab === "history" && (

@@ -12,6 +12,8 @@ import {
   ClipboardX,
   Eye,
   Gauge,
+  MessageSquareWarning,
+  MessagesSquare,
   Timer,
   UserCheck,
   UserMinus,
@@ -49,6 +51,10 @@ interface Props {
   activeCareActivityFilter?: string | null;
   /** The list is showing deactivated patients (`?status=inactive`). */
   showingInactive?: boolean;
+  /** Care messages waiting for an answer and those past the 24-hour target (dashboard-kpis
+   *  `care_messages_open`/`_overdue`). Null when the switch is off: no tiles. */
+  careMessagesOpen?: number | null;
+  careMessagesOverdue?: number | null;
 }
 
 function tileClassName(selected: boolean): string {
@@ -249,6 +255,8 @@ export function WorkflowActivityBanner({
   activeWorkflowFilter,
   activeCareActivityFilter,
   showingInactive = false,
+  careMessagesOpen,
+  careMessagesOverdue,
 }: Props) {
   const showingDefault =
     activeTab === "patients" &&
@@ -433,6 +441,42 @@ export function WorkflowActivityBanner({
                   />
                 </Link>
               ))}
+              {/* Care messages open their own inbox, not a patient-list filter. Only while the switch is on
+                  (a number); hidden when it is off (null) or the backend predates it. */}
+              {typeof careMessagesOpen === "number" && (
+                <Link
+                  href="/dashboard/messages"
+                  className={tileClassName(false)}
+                >
+                  <TileContent
+                    label="Messages waiting"
+                    value={careMessagesOpen}
+                    icon={
+                      <MessagesSquare size={16} strokeWidth={1.9} aria-hidden />
+                    }
+                    selected={false}
+                  />
+                </Link>
+              )}
+              {typeof careMessagesOverdue === "number" && (
+                <Link
+                  href="/dashboard/messages?status=overdue"
+                  className={tileClassName(false)}
+                >
+                  <TileContent
+                    label="Overdue"
+                    value={careMessagesOverdue}
+                    icon={
+                      <MessageSquareWarning
+                        size={16}
+                        strokeWidth={1.9}
+                        aria-hidden
+                      />
+                    }
+                    selected={false}
+                  />
+                </Link>
+              )}
             </div>
           </div>
         </div>

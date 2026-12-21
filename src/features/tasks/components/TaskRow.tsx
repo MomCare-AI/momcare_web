@@ -82,7 +82,15 @@ export function TaskRow({
           {task.location ? ` · ${task.location.name}` : ""}
         </div>
         <div className="mc-meta">
-          {SOURCE_LABEL[task.source]}
+          {SOURCE_LABEL[task.source] ?? task.source}
+          {task.source === "message" && task.patient?.on_this_record && (
+            <>
+              {" · "}
+              <Link href={`/dashboard/messages/${task.patient.id}`}>
+                Open her messages
+              </Link>
+            </>
+          )}
           {task.created_by ? ` · written by ${task.created_by.name}` : ""}
         </div>
         {task.status === "done" && (

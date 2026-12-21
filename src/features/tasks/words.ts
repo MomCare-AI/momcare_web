@@ -62,6 +62,7 @@ export const SOURCE_LABEL: Record<TaskSource, string> = {
   handover: "From a shift handover",
   referral: "From a community referral",
   alert: "From an alert",
+  message: "From her message (reply in Messages)",
 };
 
 export const HANDOVER_STATUS_LABEL: Record<HandoverStatus, string> = {
