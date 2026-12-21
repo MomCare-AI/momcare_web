@@ -42,36 +42,39 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(86vw, 62vw + 70px, 190vh);
+  --wide: min(86vw, 62vw + 70px, 190vh);
+  /* One unit of the logo's drawing, 782 across. Every distance below is in
+     these, measured from the drawing's top left corner. */
+  --u: calc(var(--wide) / 782);
+  width: var(--wide);
   aspect-ratio: 782 / 175;
   translate: -50% -50%;
 }
-.letters,
-.flow {
+.word div,
+.word svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  overflow: visible;
 }
 /* Clipped at the line the letters stand on, so they come up from
    behind it and go down behind it. The other sides stay open: the heads drop
    in from above, and the mother and child lean. */
-.letters {
-  overflow: visible;
+.word .letters {
   clip-path: inset(-200% -10% 0 -10%);
 }
 .rise {
   animation: rise 800ms cubic-bezier(0.16, 1, 0.3, 1) var(--at) backwards;
 }
 .drip {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
   animation: drip 620ms linear var(--at) backwards;
 }
 
 /* Green water runs through the letters until the page is ready. */
-.flow {
-  overflow: visible;
+.water {
+  -webkit-mask: var(--letters) 0 0 / 100% 100% no-repeat;
+  mask: var(--letters) 0 0 / 100% 100% no-repeat;
 }
 .swell,
 .swellBack,
@@ -82,27 +85,37 @@
   animation-delay: 1030ms;
 }
 .bead {
-  transform-box: fill-box;
-  transform-origin: center;
+  position: absolute;
+  left: calc((var(--x) - var(--r)) * var(--u));
+  top: calc((var(--y) + 75 - var(--r)) * var(--u));
+  width: calc(2 * var(--r) * var(--u));
+  height: calc(2 * var(--r) * var(--u));
+  border-radius: 50%;
+  background: #84f75e;
   animation: bead 1500ms ease-out calc(1150ms + var(--bead) * 1500ms - 300ms)
     infinite backwards;
 }
 
 /* The act. The mother leans in, the child hops and bumps the o, the o sails to
    the middle of the screen, and the others sink out of its way. */
-.child,
+/* Bodies turn about their feet, heads about their chins, the o about its
+   middle. */
+.child {
+  transform-origin: calc(107.9 * var(--u)) calc(175 * var(--u));
+}
 .mother {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
+  transform-origin: calc(43.25 * var(--u)) calc(175 * var(--u));
 }
 .o {
-  transform-box: fill-box;
-  transform-origin: center;
+  transform-origin: calc(203.5 * var(--u)) calc(125 * var(--u));
 }
 .childHead,
-.motherHead {
-  transform-box: fill-box;
-  transform-origin: 50% 100%;
+.childHeadFoot {
+  transform-origin: calc(101.75 * var(--u)) calc(70.5 * var(--u));
+}
+.motherHead,
+.motherHeadFoot {
+  transform-origin: calc(43.25 * var(--u)) calc(36.5 * var(--u));
 }
 .root:is([data-state="act"], [data-state="open"]) {
   .child {
@@ -141,7 +154,7 @@
 
 /* The flight. The first section's own entrance starts here too: its
    stylesheet holds it still until the state is "open". */
-.root[data-state="open"] .letters {
+.root[data-state="open"] .word .letters {
   clip-path: none;
 }
 
@@ -150,16 +163,16 @@
     transform: scale(1.12, 0.78);
   }
   33% {
-    transform: translateY(-26px) scale(0.93, 1.1);
+    transform: translateY(calc(-26 * var(--u))) scale(0.93, 1.1);
   }
   46% {
-    transform: translateX(8px) rotate(11deg) scale(1.03, 0.97);
+    transform: translateX(calc(8 * var(--u))) rotate(11deg) scale(1.03, 0.97);
   }
   60% {
     transform: rotate(-2deg) scale(1.08, 0.9);
   }
   76% {
-    transform: translateY(-22px) scale(0.95, 1.08);
+    transform: translateY(calc(-22 * var(--u))) scale(0.95, 1.08);
   }
   90% {
     transform: scale(1.05, 0.94);
@@ -167,22 +180,23 @@
 }
 @keyframes bob {
   16% {
-    transform: translateY(5px);
+    transform: translateY(calc(5 * var(--u)));
   }
   36% {
-    transform: translateY(-13px);
+    transform: translateY(calc(-13 * var(--u)));
   }
   48% {
-    transform: translate(5px, 2px) scale(1.06, 0.94);
+    transform: translate(calc(5 * var(--u)), calc(2 * var(--u)))
+      scale(1.06, 0.94);
   }
   60% {
-    transform: translateY(3px);
+    transform: translateY(calc(3 * var(--u)));
   }
   79% {
-    transform: translateY(-15px);
+    transform: translateY(calc(-15 * var(--u)));
   }
   92% {
-    transform: translateY(2px) scale(1.08, 0.9);
+    transform: translateY(calc(2 * var(--u))) scale(1.08, 0.9);
   }
 }
 @keyframes lean {
@@ -198,24 +212,24 @@
 }
 @keyframes nod {
   20% {
-    transform: translate(-2px, -3px);
+    transform: translate(calc(-2 * var(--u)), calc(-3 * var(--u)));
   }
   50% {
-    transform: translate(6px, 5px);
+    transform: translate(calc(6 * var(--u)), calc(5 * var(--u)));
   }
   76% {
-    transform: translateY(-7px);
+    transform: translateY(calc(-7 * var(--u)));
   }
 }
 @keyframes sink {
   to {
-    transform: translateY(190px);
+    transform: translateY(calc(190 * var(--u)));
     visibility: hidden;
   }
 }
 @keyframes across {
   to {
-    transform: translateX(var(--dx));
+    transform: translateX(calc(var(--dx) * var(--u)));
   }
 }
 @keyframes arc {
@@ -224,31 +238,31 @@
     animation-timing-function: ease-out;
   }
   9% {
-    transform: translateY(-4px) scale(0.84, 1.1);
+    transform: translateY(calc(-4 * var(--u))) scale(0.84, 1.1);
     animation-timing-function: cubic-bezier(0.1, 0.75, 0.5, 1);
   }
   46% {
-    transform: translateY(-124px) scale(1.12);
+    transform: translateY(calc(-124 * var(--u))) scale(1.12);
     animation-timing-function: cubic-bezier(0.5, 0, 0.6, 1);
   }
   82% {
-    transform: translateY(calc(var(--dy) + 9px))
+    transform: translateY(calc((var(--dy) + 9) * var(--u)))
       scale(calc(var(--lands) + 0.06));
     animation-timing-function: ease-in-out;
   }
   100% {
-    transform: translateY(var(--dy)) scale(var(--lands));
+    transform: translateY(calc(var(--dy) * var(--u))) scale(var(--lands));
   }
 }
 @keyframes rise {
   from {
-    transform: translateY(190px);
+    transform: translateY(calc(190 * var(--u)));
   }
 }
 @keyframes drip {
   0% {
     opacity: 0;
-    transform: translateY(-150px) scale(0.7, 1.25);
+    transform: translateY(calc(-150 * var(--u))) scale(0.7, 1.25);
     animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
   }
   12% {
@@ -262,7 +276,7 @@
     transform: translateY(0) scale(1.24, 0.74);
   }
   78% {
-    transform: translateY(-6px) scale(0.95, 1.06);
+    transform: translateY(calc(-6 * var(--u))) scale(0.95, 1.06);
   }
   100% {
     transform: none;
@@ -270,24 +284,24 @@
 }
 @keyframes flow {
   from {
-    transform: translateX(-850px);
+    transform: translateX(calc(-850 * var(--u)));
   }
   to {
-    transform: translateX(800px);
+    transform: translateX(calc(800 * var(--u)));
   }
 }
 @keyframes bead {
   0% {
     opacity: 1;
-    transform: translateY(34px) scale(0);
+    transform: translateY(calc(34 * var(--u))) scale(0);
   }
   18% {
     opacity: 1;
-    transform: translateY(-22px) scale(1);
+    transform: translateY(calc(-22 * var(--u))) scale(1);
   }
   36%,
   100% {
     opacity: 0;
-    transform: translateY(26px) scale(0.4);
+    transform: translateY(calc(26 * var(--u))) scale(0.4);
   }
 }

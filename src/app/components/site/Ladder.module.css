@@ -152,6 +152,7 @@
   position: absolute;
   inset: 0;
   background: var(--mc-blue);
+  transform: scaleY(0);
   transform-origin: 50% 0;
 }
 .rung {

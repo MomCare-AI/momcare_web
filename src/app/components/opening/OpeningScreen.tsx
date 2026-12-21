@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  isValidElement,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import {
   BRAND,
   GLYPHS,
@@ -69,10 +76,31 @@ const SWELL =
 const vars = (values: Record<string, string | number>) =>
   values as CSSProperties;
 
-/** From the o's place in the name to the middle of the name. */
-const O_PATH = vars({
-  "--dx": `${WORDMARK.x + WORDMARK.width / 2 - WORDMARK_O.cx}px`,
-  "--dy": `${WORDMARK.y + WORDMARK.height / 2 - WORDMARK_O.cy}px`,
+/** A drawn shape as SVG text. */
+const markup = (node: ReactNode): string => {
+  if (Array.isArray(node)) return node.map(markup).join("");
+  if (!isValidElement<{ children?: ReactNode }>(node)) return "";
+  const { children, ...attributes } = node.props;
+  if (typeof node.type !== "string") return markup(children);
+  const written = Object.entries(attributes)
+    .map(([name, value]) => {
+      const attribute = name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+      return ` ${attribute}="${value}"`;
+    })
+    .join("");
+  return `<${node.type}${written}/>`;
+};
+
+/** The name as a picture: the water shows only where its letters are. */
+const LETTERS = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${WORDMARK_VIEWBOX}" color="#fff">${GLYPHS.map(({ shape }) => markup(shape)).join("")}</svg>`
+)}")`;
+
+const WORD = vars({
+  "--letters": LETTERS,
+  // From the o's place in the name to the middle of the name.
+  "--dx": WORDMARK.x + WORDMARK.width / 2 - WORDMARK_O.cx,
+  "--dy": WORDMARK.y + WORDMARK.height / 2 - WORDMARK_O.cy,
   "--lands": O_LANDS,
 });
 
@@ -104,7 +132,10 @@ const untilClear = (sinceStart: number) => {
  * view flies through the o into the page.
  *
  * Everything up to the flight is plain CSS, so it starts with the first paint
- * and does not wait for the page's code.
+ * and does not wait for the page's code. Each letter is a box of its own with
+ * its shape inside, not a part of one drawing: browsers move boxes on the
+ * graphics chip, but redraw a moving part of an SVG on the thread that is busy
+ * loading the page. On a phone the name froze half-drawn until that was done.
  */
 export function OpeningScreen() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -217,70 +248,59 @@ export function OpeningScreen() {
         suppressHydrationWarning
       >
         <div ref={panelRef} className={styles.panel} />
-        <div ref={wordRef} className={styles.word} style={O_PATH}>
-          <svg viewBox={WORDMARK_VIEWBOX} className={styles.letters}>
-            {/* One kind of movement per layer. Chrome does not draw two that
-                run together on the same shape. */}
+        <div ref={wordRef} className={styles.word} style={WORD}>
+          <div className={styles.letters}>
+            {/* One kind of movement per box. Chrome does not draw two that
+                run together on the same one. */}
             {CAST.map(({ role, ids, sinks }) => (
-              <g
+              <div
                 key={role}
                 className={sinks ? styles.sinks : styles.across}
                 style={sinks ? vars({ "--sinks": sinks }) : undefined}
               >
-                <g className={styles[role]}>
+                <div className={styles[role]}>
                   {GLYPHS.filter(({ id }) => ids.includes(id)).map(
                     ({ id, part, shape }) => (
-                      <g
+                      <div
                         key={id}
                         className={id === role ? undefined : styles[id]}
                       >
-                        <g
-                          color={part === "child" ? BRAND.green : BRAND.white}
-                          className={styles[ENTER[id].kind]}
+                        <div
+                          className={`${styles[ENTER[id].kind]} ${styles[`${id}Foot`] ?? ""}`}
                           style={vars({ "--at": `${ENTER[id].at}ms` })}
                         >
-                          {shape}
-                        </g>
-                      </g>
+                          <svg
+                            viewBox={WORDMARK_VIEWBOX}
+                            color={part === "child" ? BRAND.green : BRAND.white}
+                          >
+                            {shape}
+                          </svg>
+                        </div>
+                      </div>
                     )
                   )}
-                </g>
-              </g>
+                </div>
+              </div>
             ))}
-          </svg>
-          <svg viewBox={WORDMARK_VIEWBOX} className={styles.flow}>
-            <defs>
-              <mask
-                id="opening-letters"
-                maskUnits="userSpaceOnUse"
-                x={0}
-                y={-75}
-                width={782}
-                height={175}
-              >
-                <g color="#fff">
-                  {GLYPHS.map(({ id, shape }) => (
-                    <g key={id}>{shape}</g>
-                  ))}
-                </g>
-              </mask>
-            </defs>
-            <g mask="url(#opening-letters)">
-              <path className={styles.swellBack} d={SWELL} fill="#bcf74f" />
-              <path className={styles.swell} d={SWELL} fill={BRAND.green} />
-            </g>
+          </div>
+          <div className={styles.flow}>
+            <div className={styles.water}>
+              {[styles.swellBack, styles.swell].map((swell, i) => (
+                <div key={swell} className={swell}>
+                  <svg viewBox={WORDMARK_VIEWBOX}>
+                    <path d={SWELL} fill={i ? BRAND.green : "#bcf74f"} />
+                  </svg>
+                </div>
+              ))}
+            </div>
             {BEADS.map(({ x, y, r, at }) => (
-              <circle
+              <span
                 key={x}
                 className={styles.bead}
-                cx={x}
-                cy={y}
-                r={r}
-                fill={BRAND.green}
-                style={vars({ "--bead": at })}
+                style={vars({ "--bead": at, "--x": x, "--y": y, "--r": r })}
               />
             ))}
-          </svg>
+          </div>
         </div>
       </div>
       <InlineScript html={OPENING_SCRIPT} />

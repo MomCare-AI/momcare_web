@@ -136,7 +136,8 @@ export function Hero() {
               alt="A pregnant mother resting her hands on her belly, a health band on her wrist. One half shows her in a navy shirt and jeans; the other half shows the muscles under her skin and her baby curled head-down in the womb."
               width={MOTHER.width}
               height={MOTHER.height}
-              priority
+              preload
+              fetchPriority="high"
               unoptimized
               className={styles.mother}
             />

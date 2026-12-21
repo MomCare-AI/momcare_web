@@ -212,6 +212,10 @@
   .panel {
     grid-template-columns: 1fr;
   }
+  /* Stacked, the text needs the space it had beside the heading. */
+  .head > :nth-child(2) {
+    margin-top: 16px;
+  }
   .visual {
     padding: 0 18px 24px 0;
   }

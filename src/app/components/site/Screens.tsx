@@ -25,7 +25,7 @@ import {
   Watch,
 } from "lucide-react";
 import { LogoIcon } from "@/core/brand/Logo";
-import { EASE, VIEW } from "./motion";
+import { arrive, EASE, VIEW } from "./motion";
 import m from "./Screens.module.css";
 
 /*
@@ -39,8 +39,12 @@ const list: Variants = {
   show: { transition: { staggerChildren: 0.07, delayChildren: 0.25 } },
 };
 const row: Variants = {
-  hidden: { opacity: 0, y: 14 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: EASE } },
+  hidden: { opacity: 0, transform: "translateY(14px)" },
+  show: {
+    opacity: 1,
+    ...arrive("translateY(0px)"),
+    transition: { duration: 0.6, ease: EASE },
+  },
 };
 
 type Level = "Low" | "Medium" | "High";
@@ -156,7 +160,12 @@ export function HospitalScreen() {
                 <span>Risk</span>
               </div>
               {PATIENTS.map((p) => (
-                <motion.div key={p.name} className={m.tr} variants={row}>
+                <motion.div
+                  key={p.name}
+                  className={m.tr}
+                  data-rise=""
+                  variants={row}
+                >
                   <span className={m.who}>
                     <i>
                       {p.name
@@ -181,8 +190,9 @@ export function HospitalScreen() {
         </div>
         <motion.div
           className={m.toast}
-          initial={{ opacity: 0, y: 30, scale: 0.94 }}
-          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          data-rise=""
+          initial={{ opacity: 0, transform: "translateY(30px) scale(0.94)" }}
+          whileInView={{ opacity: 1, ...arrive("translateY(0px) scale(1)") }}
           viewport={VIEW}
           transition={{ duration: 0.8, ease: EASE, delay: 0.9 }}
         >
@@ -277,6 +287,7 @@ export function NgoScreen() {
                 {STEPS.map((step, i) => (
                   <motion.li
                     key={step}
+                    data-rise=""
                     variants={row}
                     data-state={i < NOW ? "done" : i === NOW ? "now" : "later"}
                   >
@@ -328,8 +339,9 @@ export function AppScreens() {
     >
       <motion.div
         className={`${m.phone} ${m.phoneBack}`}
-        initial={{ opacity: 0, y: 60, rotate: -2 }}
-        whileInView={{ opacity: 1, y: 0, rotate: -6 }}
+        data-rise=""
+        initial={{ opacity: 0, transform: "translateY(60px) rotate(-2deg)" }}
+        whileInView={{ opacity: 1, transform: "translateY(0px) rotate(-6deg)" }}
         viewport={VIEW}
         transition={{ duration: 1, ease: EASE, delay: 0.15 }}
       >
@@ -354,8 +366,9 @@ export function AppScreens() {
       </motion.div>
       <motion.div
         className={`${m.phone} ${m.phoneFront}`}
-        initial={{ opacity: 0, y: 80, rotate: 2 }}
-        whileInView={{ opacity: 1, y: 0, rotate: 4 }}
+        data-rise=""
+        initial={{ opacity: 0, transform: "translateY(80px) rotate(2deg)" }}
+        whileInView={{ opacity: 1, transform: "translateY(0px) rotate(4deg)" }}
         viewport={VIEW}
         transition={{ duration: 1, ease: EASE, delay: 0.3 }}
       >

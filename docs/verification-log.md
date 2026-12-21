@@ -43,6 +43,37 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 95. Live site: menu stuck on Platform, slowness, the opening screen on phones, 21 Dec
+
+Entries 93 and 94 went to `main` as commit 616cdb4 at the owner's word; SEEN on momcare.solutions the same afternoon.
+The owner then reported three things from the live site.
+
+- **Menu stayed on Platform after scrolling back to the top.** The menu heard about a part only when it crossed the
+  window; a fast scroll skips that, so parts already passed were never taken off the list. Now everything above the line
+  counts as in view, so a skipped part is reported too. TESTED: `SiteNav.test.tsx` (fails on the old code, passes on the
+  new). SEEN in Chrome: bottom, then top, marks Contact, then Home; the live version said About both times.
+- **"A bit slower".** Measured: the server answers in about 0.3 s and the API in about 0.5 s once connected; that
+  afternoon this computer's own connection was slow (Google took 10 s once). In the page itself, main-thread time per
+  second with nobody touching it: first screen 305 ms, now 30 (a bell icon in the statement was an animated SVG, redrawn
+  every frame); ladder 500 to 740, now 34 to 124 (its clock rewrote its text 60 times a second, now 10, and the rail
+  moves on the graphics chip). Two of the four fonts are no longer preloaded on every page.
+  Scrolling on a desktop is about the same as before (55 and 56 fps): the first scroll of a visit has some slow
+  graphics jobs while effects are prepared, a second one has none.
+- **Phones** (Chrome, 390x844, real touch drags, processor slowed 4x): entrances now move by `transform`, so the
+  browser plays them off the main thread. Frames over 50 ms in the same scroll: 83, now 55; 22 to 23 fps, now 26. Still
+  not smooth on a slow phone. Four headings had no space above their text when stacked: fixed, all are equal now.
+- **The opening screen** froze on phones: every letter was a moving part of one SVG, redrawn on the thread that was busy
+  loading the page. Each letter is now its own box. Longest freeze on the slowed phone: 883 ms, now 150; frames shown
+  192, now 329. It now plays on every visit and reload of the homepage (the owner's choice), not once per tab. Still
+  skipped for people who ask for less motion and for links to a section. On a very slow phone and connection (6x,
+  150 KB/s) the 8-second limit ends it without the flight.
+- Found on the way, in the live version too: the mother vanished for about 0.15 s when the light finished passing over
+  her. She dropped behind her own outline. Fixed (`position: relative`), checked frame by frame on phone and desktop.
+- A first attempt at that (decoding the picture early) changed nothing and was taken out. An early phone measurement in
+  this session was invalid because the page never scrolled; it is not used here.
+- TESTED: full suite, 2653 of 2653 in 236 files; `next build`, types and lint clean.
+- NOT DONE: real phones, Safari, Firefox; the live site after these changes.
+
 ### 94. Learn pages: empty space removed, text motion that plays in view (branch `redesign/marketing-page`, not committed), 21 Dec
 
 - Owner's review: "extra spaces" (the empty left half of "Keep reading" marked on a screenshot) and "not proper

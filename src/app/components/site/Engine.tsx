@@ -23,7 +23,7 @@ import {
   Watch,
 } from "lucide-react";
 import { LogoIcon } from "@/core/brand/Logo";
-import { EASE, Heading, Reveal } from "./motion";
+import { arrive, EASE, Heading, Reveal } from "./motion";
 import ui from "./site.module.css";
 import s from "./Engine.module.css";
 
@@ -279,8 +279,9 @@ function Orbit() {
         }}
         className={`${s.node} ${out ? s.out : s.in}`}
         data-on={lit[k] || undefined}
-        initial={{ opacity: 0, x: out ? 40 : -40 }}
-        whileInView={{ opacity: 1, x: 0 }}
+        data-rise=""
+        initial={{ opacity: 0, transform: `translateX(${out ? 40 : -40}px)` }}
+        whileInView={{ opacity: 1, ...arrive("translateX(0px)") }}
         viewport={{ once: true, margin: "0px 0px -15% 0px" }}
         transition={{
           duration: 0.8,
@@ -319,8 +320,9 @@ function Orbit() {
 
       <motion.div
         className={s.core}
-        initial={{ opacity: 0, scale: 0.85 }}
-        whileInView={{ opacity: 1, scale: 1 }}
+        data-rise=""
+        initial={{ opacity: 0, transform: "scale(0.85)" }}
+        whileInView={{ opacity: 1, ...arrive("scale(1)") }}
         viewport={{ once: true, margin: "0px 0px -15% 0px" }}
         transition={{ duration: 0.8, ease: EASE }}
       >

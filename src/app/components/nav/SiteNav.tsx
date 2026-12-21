@@ -58,6 +58,10 @@ export function scrollToSection(id: string) {
  *
  * The browser reports when a part's top crosses the line a little over a
  * third of the way down, so nothing is measured while the page scrolls.
+ * Everything above that line counts as in view, however far up it is. If only
+ * the window counted, a part skipped between two frames (a fast wheel, the
+ * Home key, the scrollbar) would go from above the window to below it without
+ * a report, and the menu would keep marking it at the top of the page.
  * Measuring every section on each scroll made the browser lay the whole page
  * out again mid-frame, and that is what made scrolling stall and then jump.
  */
@@ -74,18 +78,17 @@ function useActiveItem(enabled: boolean) {
       // page is always Contact.
       setActive(atEnd ? "contact" : item);
     };
-    // The root is the top 36% of the window. A part has passed the line once
-    // its top is above that box's bottom edge.
+    // The root is the top 36% of the window and all of the page above it, so
+    // a part is inside it from the moment its top passes the line.
     const line = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
-          const bottom = e.rootBounds?.bottom ?? window.innerHeight * 0.36;
-          if (e.boundingClientRect.top <= bottom) passed.add(e.target.id);
+          if (e.isIntersecting) passed.add(e.target.id);
           else passed.delete(e.target.id);
         }
         pick();
       },
-      { rootMargin: "0px 0px -64% 0px" }
+      { rootMargin: "100000px 0px -64% 0px" }
     );
     for (const [id] of SPY) {
       const el = document.getElementById(id);

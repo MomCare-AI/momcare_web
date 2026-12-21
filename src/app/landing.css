@@ -55,3 +55,11 @@
 .landing [data-idle] *::after {
   animation-play-state: paused !important;
 }
+
+/* For people who ask for less motion, entrances only fade. --rest is where
+   an element belongs when that is not its plain position. */
+@media (prefers-reduced-motion: reduce) {
+  .landing [data-rise] {
+    transform: var(--rest, none) !important;
+  }
+}

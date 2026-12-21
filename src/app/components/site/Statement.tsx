@@ -125,7 +125,11 @@ function Pill({
         aria-hidden
       >
         {kind === "bell" ? (
-          <BellRing className={s.ring} />
+          // The box swings, not the icon: browsers redraw an animated SVG on
+          // every frame, and that alone kept a third of the page's time busy.
+          <span className={s.ring}>
+            <BellRing />
+          </span>
         ) : (
           // A decorative thumbnail; the sentence carries the meaning.
           // eslint-disable-next-line @next/next/no-img-element

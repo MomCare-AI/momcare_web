@@ -14,9 +14,12 @@ const outfit = Outfit({
   subsets: ["latin"],
 });
 
+// A preloaded font downloads on every page of the site, used or not, ahead of
+// the pictures. These two are on few pages, so they load where they are used.
 const fraunces = Fraunces({
   variable: "--font-fraunces",
   subsets: ["latin"],
+  preload: false,
 });
 
 // Landing-page headlines only — see the `.landing`-scoped override in
@@ -27,6 +30,7 @@ const fraunces = Fraunces({
 const familjenGrotesk = Familjen_Grotesk({
   variable: "--font-familjen",
   subsets: ["latin"],
+  preload: false,
 });
 
 export const metadata: Metadata = {

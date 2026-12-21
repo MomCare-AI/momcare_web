@@ -92,6 +92,10 @@
   .head {
     grid-template-columns: 1fr;
   }
+  /* Stacked, the text needs the space it had beside the heading. */
+  .head > :nth-child(2) {
+    margin-top: 16px;
+  }
 }
 @media (max-width: 599px) {
   .grid {

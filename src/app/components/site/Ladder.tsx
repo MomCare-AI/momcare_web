@@ -1,16 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import {
-  animate,
-  motion,
-  useInView,
-  useMotionValue,
-  useMotionValueEvent,
-  useReducedMotion,
-  useTransform,
-} from "motion/react";
+import { useInView, useReducedMotion } from "motion/react";
 import {
   ArrowUpRight,
   BellRing,
@@ -39,6 +31,12 @@ const RUNGS = [
   },
 ] as const;
 
+/** Fifteen minutes on the ladder take this long on screen. */
+const RUN_MS = 8000;
+/** How often the clock's text changes. On every frame, the browser laid the
+ *  page out sixty times a second, which took over half its time. */
+const TICK_MS = 100;
+
 const clock = (minutes: number) => {
   const whole = Math.floor(minutes);
   const sec = Math.floor((minutes - whole) * 60);
@@ -53,34 +51,41 @@ function Climb() {
   const boardRef = useRef<HTMLDivElement>(null);
   const seen = useInView(boardRef, { once: true, amount: 0.45 });
   const still = useReducedMotion();
-  const minutes = useMotionValue(0);
-  const fill = useTransform(minutes, [0, 15], [0, 1]);
-  const time = useTransform(minutes, clock);
+  const railRef = useRef<HTMLSpanElement>(null);
+  const clockRef = useRef<HTMLSpanElement>(null);
+  const [turn, setTurn] = useState(0);
   const [reached, setReached] = useState(0);
   const [done, setDone] = useState(false);
-  useMotionValueEvent(minutes, "change", (m) => {
-    const n = m >= 15 ? 2 : m >= 5 ? 1 : 0;
-    if (n !== reached) setReached(n);
-  });
 
-  const run = useCallback(() => {
-    minutes.set(0);
-    return animate(minutes, 15, {
-      duration: still ? 0 : 8,
-      ease: "linear",
-      onComplete: () => setDone(true),
-    });
-  }, [minutes, still]);
-
+  // The rail's own animation keeps the time and the clock reads it, so the
+  // two always agree. The browser moves the rail without redoing the page.
   useEffect(() => {
-    if (!seen) return;
-    const playing = run();
-    return () => playing.stop();
-  }, [seen, run]);
+    const rail = railRef.current;
+    if (!seen || !rail) return;
+    const climb = rail.animate(
+      [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }],
+      { duration: still ? 0 : RUN_MS, fill: "forwards" }
+    );
+    const tick = () => {
+      const over = climb.playState === "finished";
+      const m = over ? 15 : (Number(climb.currentTime) / RUN_MS) * 15;
+      if (clockRef.current) clockRef.current.textContent = clock(m);
+      setReached(m >= 15 ? 2 : m >= 5 ? 1 : 0);
+      if (over) {
+        window.clearInterval(timer);
+        setDone(true);
+      }
+    };
+    const timer = window.setInterval(tick, TICK_MS);
+    return () => {
+      window.clearInterval(timer);
+      climb.cancel();
+    };
+  }, [seen, still, turn]);
 
   const again = () => {
     setDone(false);
-    run();
+    setTurn((n) => n + 1);
   };
 
   return (
@@ -149,12 +154,14 @@ function Climb() {
                 Unanswered · {RUNGS[reached].say}
               </p>
             </div>
-            <motion.span className={s.clock}>{time}</motion.span>
+            <span ref={clockRef} className={s.clock}>
+              00:00
+            </span>
           </div>
 
           <ol className={s.rungs}>
             <span className={s.rail} aria-hidden>
-              <motion.span style={{ scaleY: fill }} />
+              <span ref={railRef} />
             </span>
             {RUNGS.map(({ at, icon: Icon, who }, i) => (
               <li

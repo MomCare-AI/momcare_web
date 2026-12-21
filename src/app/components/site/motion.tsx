@@ -10,6 +10,20 @@ export const EASE = [0.16, 1, 0.3, 1] as const;
 /** Starts a little before the element is fully on screen; plays once. */
 export const VIEW = { once: true, margin: "0px 0px -12% 0px" } as const;
 
+/**
+ * Where an entrance ends. Entrances move by `transform` itself, which the
+ * browser plays on the graphics chip. With `x`, `y` or `scale`, Motion sets
+ * the style by script on every frame, and on a phone that is busy scrolling
+ * the words stutter. Once it has arrived, the element is left untransformed.
+ *
+ * Motion's reduced-motion setting does not cover `transform`, so each element
+ * also carries `data-rise`, which landing.css holds still.
+ */
+export const arrive = (transform: string) => ({
+  transform,
+  transitionEnd: { transform: "none" },
+});
+
 const TAGS = {
   div: motion.div,
   li: motion.li,
@@ -39,8 +53,9 @@ export function Reveal({
     <Tag
       className={className}
       style={style}
-      initial={{ opacity: 0, y }}
-      whileInView={{ opacity: 1, y: 0 }}
+      data-rise=""
+      initial={{ opacity: 0, transform: `translateY(${y}px)` }}
+      whileInView={{ opacity: 1, ...arrive("translateY(0px)") }}
       viewport={VIEW}
       transition={{ duration: 0.95, ease: EASE, delay }}
     >
@@ -54,8 +69,12 @@ const list: Variants = {
   show: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } },
 };
 const item: Variants = {
-  hidden: { opacity: 0, y: 26 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: EASE } },
+  hidden: { opacity: 0, transform: "translateY(26px)" },
+  show: {
+    opacity: 1,
+    ...arrive("translateY(0px)"),
+    transition: { duration: 0.8, ease: EASE },
+  },
 };
 
 /** A list whose items arrive one after another. */
@@ -95,7 +114,7 @@ export function StaggerItem({
 }) {
   const Tag = as === "li" ? motion.li : motion.div;
   return (
-    <Tag className={className} variants={item} style={style}>
+    <Tag className={className} data-rise="" variants={item} style={style}>
       {children}
     </Tag>
   );
@@ -106,8 +125,11 @@ const words: Variants = {
   show: { transition: { staggerChildren: 0.06, delayChildren: 0.05 } },
 };
 const word: Variants = {
-  hidden: { y: "112%", rotate: 6 },
-  show: { y: 0, rotate: 0, transition: { duration: 1, ease: EASE } },
+  hidden: { transform: "translateY(112%) rotate(6deg)" },
+  show: {
+    ...arrive("translateY(0%) rotate(0deg)"),
+    transition: { duration: 1, ease: EASE },
+  },
 };
 /** Headings wait until they are well inside the window, so the rise is seen. */
 const HEADING_VIEW = { once: true, margin: "0px 0px -20% 0px" } as const;
@@ -152,6 +174,7 @@ export function Heading({
               <span className={ui.word}>
                 <motion.span
                   className={`${ui.wordIn}${accent ? ` ${ui.accent}` : ""}`}
+                  data-rise=""
                   variants={word}
                 >
                   {w}

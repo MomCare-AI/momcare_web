@@ -1,7 +1,7 @@
 import { act, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OpeningScreen } from "./OpeningScreen";
-import { OPENING_ID, OPENING_SCRIPT, OPENING_SEEN_KEY } from "./openingScript";
+import { OPENING_ID, OPENING_SCRIPT } from "./openingScript";
 
 const screenEl = () => document.getElementById(OPENING_ID);
 
@@ -22,7 +22,6 @@ function decide(url: string) {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  sessionStorage.clear();
   stubMotion(false);
 });
 
@@ -34,10 +33,13 @@ afterEach(() => {
 });
 
 describe("deciding whether the opening screen plays", () => {
-  it("plays once, then stays out of the way for the rest of the visit", () => {
+  it("plays every time the homepage is opened, in the same tab too", () => {
     expect(decide("/")).toBe("play");
-    expect(sessionStorage.getItem(OPENING_SEEN_KEY)).toBe("1");
-    expect(decide("/")).toBe("skip");
+    expect(decide("/")).toBe("play");
+  });
+
+  it("plays for someone who arrives from a search", () => {
+    expect(decide("/?utm_source=google")).toBe("play");
   });
 
   it("does not stand between someone and the section they linked to", () => {
@@ -50,7 +52,7 @@ describe("deciding whether the opening screen plays", () => {
   });
 
   it("can always be replayed with ?opening=1", () => {
-    sessionStorage.setItem(OPENING_SEEN_KEY, "1");
+    stubMotion(true);
     expect(decide("/?opening=1")).toBe("play");
   });
 

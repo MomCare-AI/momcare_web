@@ -177,7 +177,10 @@
   width: var(--wide);
   margin-left: calc(var(--wide) / -2);
 }
+/* Positioned, to stay over her outline once the light has passed: without it
+   she drops behind the outline for a moment and seems to vanish. */
 .mother {
+  position: relative;
   display: block;
   width: 100%;
   height: auto;

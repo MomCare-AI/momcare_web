@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { CalendarClock, Check, HeartPulse, Minus } from "lucide-react";
 import { motion } from "motion/react";
-import { EASE, Heading, Reveal, VIEW } from "./motion";
+import { arrive, EASE, Heading, Reveal, VIEW } from "./motion";
 import ui from "./site.module.css";
 import s from "./Compare.module.css";
 
@@ -67,8 +67,9 @@ export function Compare() {
             />
             <motion.span
               className={`${s.pin} ${s.pinOld}`}
-              initial={{ opacity: 0, y: 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              data-rise=""
+              initial={{ opacity: 0, transform: "translateY(14px)" }}
+              whileInView={{ opacity: 1, ...arrive("translateY(0px)") }}
               viewport={VIEW}
               transition={{ duration: 0.6, ease: EASE, delay: 0.4 }}
             >
@@ -124,11 +125,12 @@ export function Compare() {
               <motion.span
                 role="cell"
                 className={s.was}
+                data-rise=""
                 variants={{
-                  hidden: { opacity: 0, x: -24 },
+                  hidden: { opacity: 0, transform: "translateX(-24px)" },
                   show: {
                     opacity: 1,
-                    x: 0,
+                    ...arrive("translateX(0px)"),
                     transition: { duration: 0.8, ease: EASE, delay: i * 0.03 },
                   },
                 }}
@@ -139,11 +141,12 @@ export function Compare() {
               <motion.span
                 role="cell"
                 className={s.now}
+                data-rise=""
                 variants={{
-                  hidden: { opacity: 0, x: 24 },
+                  hidden: { opacity: 0, transform: "translateX(24px)" },
                   show: {
                     opacity: 1,
-                    x: 0,
+                    ...arrive("translateX(0px)"),
                     transition: {
                       duration: 0.8,
                       ease: EASE,
