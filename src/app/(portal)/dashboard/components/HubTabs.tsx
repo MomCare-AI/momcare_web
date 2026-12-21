@@ -46,6 +46,14 @@ export function HubTabs({
                 {tab.badge > 99 ? "99+" : tab.badge}
               </span>
             ) : null}
+            {tab.urgentBadge ? (
+              <span
+                className="mc-tab-count mc-tab-count-urgent"
+                aria-label={`${tab.urgentBadge} urgent`}
+              >
+                {tab.urgentBadge > 99 ? "99+" : tab.urgentBadge}
+              </span>
+            ) : null}
           </Link>
         );
       })}

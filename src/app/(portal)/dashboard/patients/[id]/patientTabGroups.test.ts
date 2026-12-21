@@ -15,7 +15,7 @@ import {
 describe("the patient record's tab groups", () => {
   it("puts every page in exactly one group", () => {
     const all = PATIENT_TAB_GROUPS.flatMap((g) => g.pages.map((p) => p.id));
-    expect(all).toHaveLength(22);
+    expect(all).toHaveLength(23);
     expect(new Set(all).size).toBe(all.length);
     for (const id of ALL_PATIENT_TABS) {
       expect(
@@ -45,6 +45,7 @@ describe("the patient record's tab groups", () => {
     expect(groupOf("labs").id).toBe("records");
     expect(groupOf("medicines").id).toBe("pregnancy-care");
     expect(groupOf("overview").id).toBe("overview");
+    expect(groupOf("messages").id).toBe("coordination");
     expect(isPatientTab("careplan")).toBe(true);
     expect(isPatientTab("nope")).toBe(false);
     expect(isPatientTab(null)).toBe(false);

@@ -196,6 +196,8 @@ export default function OverviewPage() {
         activeWorkflowFilter={workflowFilter}
         activeCareActivityFilter={careActivityFilter}
         showingInactive={showingInactive}
+        careMessagesOpen={dashboardKpis.data?.care_messages_open}
+        careMessagesOverdue={dashboardKpis.data?.care_messages_overdue}
       />
 
       {isClinician && <PopulationInsightCard />}

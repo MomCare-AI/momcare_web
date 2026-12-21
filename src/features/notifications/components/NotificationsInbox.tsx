@@ -160,7 +160,7 @@ export function NotificationsInbox() {
         ) : (
           <div className="mc-rows">
             {data.results.map((n) => {
-              const href = targetHref(n.target);
+              const href = targetHref(n.target, n.notification_type);
               return (
                 <div
                   key={n.id}
@@ -191,7 +191,9 @@ export function NotificationsInbox() {
                           if (!n.is_read) markRead.mutate(n.id);
                         }}
                       >
-                        {TARGET_WORDS[n.target.kind] ?? "Open"}
+                        {n.notification_type.startsWith("care_message")
+                          ? "Open her messages"
+                          : (TARGET_WORDS[n.target.kind] ?? "Open")}
                         <ArrowRight size={13} strokeWidth={2} aria-hidden />
                       </Link>
                     )}

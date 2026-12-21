@@ -27,7 +27,7 @@ import { pathIsUnder } from "./components/pathIsUnder";
 import type { NavItem } from "./components/SidebarNavItem";
 
 /** A live count shown beside a tab (and added up on its hub's sidebar entry). */
-export type BadgeKey = "unread" | "referrals";
+export type BadgeKey = "unread" | "referrals" | "messages" | "messagesUrgent";
 
 export interface HubTab {
   href: string;
@@ -36,10 +36,14 @@ export interface HubTab {
   adminOnly?: boolean;
   locationManagerToo?: boolean;
   badge?: BadgeKey;
+  /** A second count, shown in red beside the first: the urgent part of it. */
+  urgentBadge?: BadgeKey;
   /** What that count is counting, said to screen readers ("waiting" if unset). */
   badgeNoun?: string;
   /** Other routes that belong under this tab (its detail pages), by prefix. */
   owns?: string[];
+  /** A hospital feature switch: the tab is hidden once the server says the switch is off. */
+  feature?: "care_messages";
 }
 
 export interface Hub {
@@ -55,6 +59,8 @@ export interface HubContext {
   isAdmin: boolean;
   /** Manages at least one active branch (opens the branch reports). */
   managesBranch: boolean;
+  /** Feature switches the server reported as off (unknown = shown). */
+  featuresOff?: HubTab["feature"][];
 }
 
 export type HubCounts = Record<BadgeKey, number>;
@@ -126,6 +132,14 @@ export const HUBS: Hub[] = [
         badge: "unread",
         badgeNoun: "unread",
       },
+      {
+        href: "/dashboard/messages",
+        label: "Messages",
+        badge: "messages",
+        badgeNoun: "waiting",
+        urgentBadge: "messagesUrgent",
+        feature: "care_messages",
+      },
       { href: "/dashboard/support", label: "Support" },
     ],
   },
@@ -171,6 +185,7 @@ export const HUBS: Hub[] = [
 /** Hidden rather than disabled: a greyed-out link tells somebody only that
  *  they are not trusted with it, without saying why. */
 export function isTabVisible(tab: HubTab, ctx: HubContext): boolean {
+  if (tab.feature && ctx.featuresOff?.includes(tab.feature)) return false;
   if (!tab.adminOnly) return true;
   return ctx.isAdmin || (Boolean(tab.locationManagerToo) && ctx.managesBranch);
 }
@@ -204,6 +219,10 @@ export function hubNavItems(ctx: HubContext, counts: HubCounts): NavItem[] {
       (sum, tab) => sum + (tab.badge ? counts[tab.badge] : 0),
       0
     );
+    const urgent = tabs.reduce(
+      (sum, tab) => sum + (tab.urgentBadge ? counts[tab.urgentBadge] : 0),
+      0
+    );
     items.push({
       href: tabs[0].href,
       label: hub.label,
@@ -211,6 +230,7 @@ export function hubNavItems(ctx: HubContext, counts: HubCounts): NavItem[] {
       matches: hubMatches(hub, ctx),
       badge: badge > 0 ? badge : undefined,
       badgeNoun: hub.badgeNoun,
+      urgentBadge: urgent > 0 ? urgent : undefined,
     });
   }
   return items;
@@ -224,6 +244,7 @@ export interface HubTabRow {
     label: string;
     badge?: number;
     badgeNoun?: string;
+    urgentBadge?: number;
   }[];
 }
 
@@ -251,6 +272,10 @@ export function hubTabRowFor(
         badge:
           tab.badge && counts[tab.badge] > 0 ? counts[tab.badge] : undefined,
         badgeNoun: tab.badgeNoun,
+        urgentBadge:
+          tab.urgentBadge && counts[tab.urgentBadge] > 0
+            ? counts[tab.urgentBadge]
+            : undefined,
       })),
     };
   }

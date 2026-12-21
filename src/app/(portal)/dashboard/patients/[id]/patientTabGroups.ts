@@ -1,5 +1,5 @@
 /**
- * The patient record's pages, grouped. There are 22 pages; in one row they ran
+ * The patient record's pages, grouped. There are 23 pages; in one row they ran
  * off the screen, so the record shows six groups and, under the open group,
  * only its own pages. This file is the one place the grouping lives: each page
  * keeps its own `?tab=` value, so links, notifications and bookmarks still land
@@ -28,6 +28,7 @@ export type PatientTab =
   | "nutrition"
   | "companion"
   | "instructions"
+  | "messages"
   | "history";
 
 export interface PatientTabPage {
@@ -96,6 +97,7 @@ export const PATIENT_TAB_GROUPS: PatientTabGroup[] = [
     label: "Coordination",
     pages: [
       { id: "appointments", label: "Appointments" },
+      { id: "messages", label: "Messages" },
       { id: "consents", label: "Consents & contacts" },
       { id: "history", label: "History" },
     ],

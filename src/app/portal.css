@@ -2527,6 +2527,20 @@ select.mc-input {
   position: relative;
   z-index: 1;
 }
+/* The urgent part of a count (care messages), red beside the total, also on the open tab. */
+.mc-tab-count.mc-tab-count-urgent,
+.mc-hubnav-link[aria-current="page"] .mc-tab-count-urgent {
+  margin-left: 4px;
+  background: var(--c-critical);
+  color: #fff;
+}
+/* In the sidebar the total steps back beside a red urgent count. */
+.mc-sidebar-badge.mc-sidebar-badge-quiet {
+  background: var(--c-teal);
+}
+.mc-sidebar-badge + .mc-sidebar-badge-urgent {
+  margin-left: 4px;
+}
 .mc-hubnav-link[aria-current="page"] .mc-tab-count {
   background: #fff;
   color: var(--c-teal);

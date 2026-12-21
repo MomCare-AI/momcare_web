@@ -99,6 +99,13 @@ describe("where a notification leads", () => {
     expect(targetHref({ kind: "document_extraction", id: "x1" })).toBeNull();
     expect(targetHref({ kind: "care_plan", id: "c1" })).toBeNull();
     expect(targetHref(null)).toBeNull();
+    // A care message notice opens her conversation; any other patient notice her record.
+    expect(
+      targetHref({ kind: "patient", id: "p1" }, "care_message_urgent")
+    ).toBe("/dashboard/messages/p1");
+    expect(targetHref({ kind: "patient", id: "p1" }, "alert_raised")).toBe(
+      "/dashboard/patients/p1"
+    );
   });
 });
 
