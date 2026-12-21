@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { breadcrumbJsonLd } from "@/core/config/jsonLd";
 import { FAQ_PAGES } from "../_content/faqs";
+import { ArrowUpRight } from "lucide-react";
+import { LearnCta } from "../_components/LearnArticle";
+import { LearnHero } from "../_components/LearnHero";
+import { OrbitVisual } from "../_components/LearnVisuals";
 import styles from "../learn.module.css";
 
 const title = "MomCare Questions and Answers";
@@ -25,33 +29,50 @@ export const metadata: Metadata = {
 };
 
 export default function FaqHub() {
+  const trail = [
+    { name: "Home", path: "/" },
+    { name: "FAQ", path: "/faq" },
+  ];
   return (
-    <div className={styles.article}>
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(
-            breadcrumbJsonLd([
-              { name: "Home", path: "/" },
-              { name: "FAQ", path: "/faq" },
-            ])
-          ),
+          __html: JSON.stringify(breadcrumbJsonLd(trail)),
         }}
       />
-      <h1 className={styles.h1}>Questions and answers</h1>
-      <p className={styles.hubIntro}>
-        Each question has its own page with the full answer.
-      </p>
-      <ul className={styles.cards}>
-        {FAQ_PAGES.map((f) => (
-          <li key={f.slug}>
-            <Link href={`/faq/${f.slug}`}>
+      <LearnHero
+        trail={trail}
+        eyebrow="Resources"
+        title="Questions and answers"
+        accent="and answers"
+        summary="Each question has its own page with the full answer: how data stays separate, how readings are scored, who is told when, and what MomCare does not do yet."
+        secondary={{ href: "/glossary", label: "Maternal health glossary" }}
+        visual={
+          <OrbitVisual
+            center="?"
+            links={FAQ_PAGES.slice(0, 3).map((f) => ({
+              path: `/faq/${f.slug}`,
+              anchor: f.question,
+            }))}
+          />
+        }
+      />
+      <ol className={styles.hubGrid}>
+        {FAQ_PAGES.map((f, i) => (
+          <li key={f.slug} className={styles.reveal}>
+            <Link href={`/faq/${f.slug}`} className={styles.hubCard}>
+              <span className={styles.hubTop}>
+                {String(i + 1).padStart(2, "0")}
+                <ArrowUpRight size={20} aria-hidden />
+              </span>
               <strong>{f.question}</strong>
               <span>{f.description}</span>
             </Link>
           </li>
         ))}
-      </ul>
-    </div>
+      </ol>
+      <LearnCta />
+    </>
   );
 }

@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import sitemap from "../sitemap";
 import { PLATFORM_MENU, RESOURCES_MENU } from "../components/navMenus";
-import { STANDARDS } from "../components/StandardsStrip";
+import { STANDARDS } from "../components/site/standards";
 import { linkTargets } from "./_components/RichText";
 import { FAQ_PAGES } from "./_content/faqs";
 import { GLOSSARY } from "./_content/glossary";

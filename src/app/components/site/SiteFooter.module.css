@@ -1,0 +1,109 @@
+/* The footer under the homepage and every learn page. */
+.footer {
+  padding: clamp(40px, 4vw, 72px) var(--mc-edge) clamp(20px, 2vw, 32px);
+  background: #fff;
+  color: var(--mc-ink);
+  font-family: var(--font-outfit), system-ui, sans-serif;
+}
+.cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) repeat(3, minmax(0, 1fr));
+  gap: clamp(28px, 3vw, 64px);
+  padding-bottom: clamp(32px, 3vw, 56px);
+  border-bottom: 1px solid var(--mc-line);
+}
+.logo {
+  width: auto;
+  height: 36px;
+}
+.brand p {
+  max-width: 30em;
+  margin: 16px 0 0;
+  color: var(--mc-muted);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+.brand strong {
+  color: var(--mc-ink);
+  font-weight: 600;
+}
+.col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 11px;
+}
+.col h3 {
+  margin: 0 0 6px;
+  color: var(--mc-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.col a {
+  color: var(--mc-ink);
+  font-size: clamp(15px, 1vw, 17px);
+  text-decoration: none;
+  transition: color 0.2s ease;
+  overflow-wrap: anywhere;
+}
+.col a:hover {
+  color: var(--mc-blue);
+}
+/* The name, as wide as the page, under everything. */
+.big {
+  padding: clamp(28px, 3vw, 56px) 0 clamp(16px, 2vw, 28px);
+}
+.bigLogo {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 28px;
+  color: var(--mc-muted);
+  font-size: 14px;
+}
+.bottom p {
+  margin: 0;
+}
+.top {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: var(--mc-ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+.top svg {
+  transform: rotate(-45deg);
+}
+.footer a:focus-visible {
+  outline: 3px solid var(--mc-blue);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+@media (max-width: 1023px) {
+  .cols {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .brand {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 599px) {
+  .cols {
+    grid-template-columns: 1fr 1fr;
+  }
+  /* The email address needs the whole width to stay on one line. */
+  .col:last-child {
+    grid-column: 1 / -1;
+  }
+  .top {
+    margin-left: 0;
+  }
+}

@@ -1,0 +1,251 @@
+.band {
+  /* The film's own near-black, with the teal glow it has under the band, so
+     the film has no visible edge: it melts into the section. */
+  background:
+    radial-gradient(70% 55% at 50% 62%, rgb(0 120 150 / 0.16), transparent 70%),
+    #060709;
+  color: #fff;
+  /* Rounded where it meets the white sections, so the dark stage reads as
+     one block sliding over the page rather than a hard stripe. */
+  border-radius: var(--mc-round);
+  margin: 0 clamp(8px, 1vw, 16px);
+}
+
+/* The small label gets its own row; the paragraph sits level with the
+   heading, so neither column leaves an empty corner. */
+.head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  column-gap: clamp(20px, 5vw, 120px);
+  margin-bottom: clamp(32px, 3.75vw, 64px);
+}
+.head > :first-child {
+  display: contents;
+}
+.head > :first-child > :first-child {
+  grid-column: 1 / -1;
+}
+.head :global(p) {
+  margin-top: 0;
+}
+
+/* As wide as the window's height allows, so the film and its chapters fit
+   on one screen; the source film is 982 wide, so it is never blown up far. */
+.player {
+  max-width: min(100%, calc((100svh - 190px) * 982 / 552 * 1.12), 1720px);
+  margin-inline: auto;
+}
+.stage {
+  position: relative;
+  aspect-ratio: 982 / 552;
+  transform-origin: 50% 0;
+  will-change: transform;
+}
+.video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Feathered on all four sides. */
+  -webkit-mask-image:
+    linear-gradient(90deg, transparent, #000 11%, #000 89%, transparent),
+    linear-gradient(180deg, transparent, #000 9%, #000 88%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, transparent, #000 11%, #000 89%, transparent),
+    linear-gradient(180deg, transparent, #000 9%, #000 88%, transparent);
+  mask-composite: intersect;
+}
+
+.controls {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  bottom: clamp(12px, 1.6vw, 28px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+}
+.control {
+  display: grid;
+  place-items: center;
+  width: clamp(44px, 3vw, 56px);
+  height: clamp(44px, 3vw, 56px);
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 0.2s ease;
+}
+.control:hover {
+  background: rgb(255 255 255 / 0.28);
+}
+.control:last-child {
+  margin-left: auto;
+}
+.now {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 16px 9px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.14);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  font-size: clamp(13px, 0.9vw, 16px);
+  font-weight: 500;
+}
+.nowNum {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mc-lime);
+  color: var(--mc-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Chapters: a line per chapter that fills as it plays. */
+.rail {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(6px, 0.8vw, 14px);
+  margin: clamp(18px, 2vw, 32px) 0 0;
+  padding: 0;
+  list-style: none;
+  --run: 0;
+}
+.chapter {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 0 0 6px;
+  border: 0;
+  background: none;
+  color: rgb(255 255 255 / 0.5);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.25s ease;
+}
+.chapter:hover,
+.chapter[data-state="now"] {
+  color: #fff;
+}
+.bar {
+  position: relative;
+  display: block;
+  height: 3px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.16);
+  overflow: hidden;
+}
+.bar span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--mc-lime);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+.chapter[data-state="done"] .bar span {
+  transform: scaleX(1);
+  background: rgb(255 255 255 / 0.45);
+}
+.chapter[data-state="now"] .bar span {
+  transform: scaleX(var(--run));
+}
+.chapterNum {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.chapterTitle {
+  font-size: clamp(13px, 0.95vw, 17px);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.note {
+  max-width: 62em;
+  margin: clamp(26px, 2.6vw, 44px) 0 clamp(36px, 4vw, 72px);
+  color: rgb(255 255 255 / 0.55);
+  font-size: clamp(13.5px, 0.9vw, 16px);
+  line-height: 1.55;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(10px, 1vw, 18px);
+  margin: 0 0 clamp(28px, 3vw, 48px);
+  padding: 0;
+  list-style: none;
+}
+.fact {
+  padding: clamp(20px, 2vw, 36px);
+  border-radius: clamp(22px, 2vw, 36px);
+  background: rgb(255 255 255 / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+.fact strong {
+  display: block;
+  color: var(--mc-lime);
+  font-size: clamp(30px, 3vw, 58px);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.fact p {
+  margin: clamp(14px, 1.4vw, 24px) 0 0;
+  color: rgb(255 255 255 / 0.72);
+  font-size: clamp(14.5px, 1vw, 18px);
+  line-height: 1.5;
+}
+
+@media (max-width: 1023px) {
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rail {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+}
+@media (max-width: 767px) {
+  .head {
+    grid-template-columns: 1fr;
+  }
+  .player {
+    max-width: none;
+  }
+  /* One line of chapters that scrolls sideways on a phone. */
+  .rail {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: calc(var(--mc-edge) * -1);
+    padding-inline: var(--mc-edge);
+    /* Snap to the padding, not to the screen's edge. */
+    scroll-padding-inline: var(--mc-edge);
+    scroll-snap-type: x mandatory;
+  }
+  .rail li {
+    flex: 0 0 38%;
+    scroll-snap-align: start;
+  }
+  .now {
+    display: none;
+  }
+}
+@media (max-width: 479px) {
+  .facts {
+    grid-template-columns: 1fr;
+  }
+}

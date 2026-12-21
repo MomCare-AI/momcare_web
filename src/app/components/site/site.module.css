@@ -1,0 +1,268 @@
+/* Pieces every section shares: its frame, the small label above a heading,
+   the heading, the lead paragraph and the buttons. Colours and spacing come
+   from the --mc-* variables on .landing (landing.css). */
+
+.section {
+  position: relative;
+  padding: clamp(64px, 5.5vw, 104px) var(--mc-edge);
+  color: var(--mc-ink);
+  font-family: var(--font-outfit), system-ui, sans-serif;
+  scroll-margin-top: 90px;
+}
+.white {
+  background: #fff;
+}
+.grey {
+  background: var(--mc-grey);
+}
+/* Two sections of the same colour share one gap, so the space between any
+   two sections is the same as the space at their top and bottom. */
+.white + .white,
+.grey + .grey {
+  padding-top: 0;
+}
+
+.head {
+  max-width: 62rem;
+  margin: 0 0 clamp(32px, 3.75vw, 64px);
+}
+.headCenter {
+  max-width: 62rem;
+  margin: 0 auto clamp(32px, 3.75vw, 64px);
+  text-align: center;
+}
+.headCenter .lead {
+  margin-inline: auto;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 clamp(16px, 1.6vw, 28px);
+  padding: 7px 16px 7px 12px;
+  border-radius: 999px;
+  background: var(--mc-grey);
+  color: var(--mc-ink);
+  font-size: clamp(14px, 0.95vw, 18px);
+  font-weight: 500;
+}
+.eyebrow::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mc-blue);
+}
+.grey .eyebrow {
+  background: #fff;
+}
+.dark .eyebrow {
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+}
+.dark .eyebrow::before {
+  background: var(--mc-lime);
+}
+
+.h2 {
+  margin: 0;
+  font-size: clamp(36px, 4.2vw, 84px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.042em;
+  text-wrap: balance;
+}
+.h3 {
+  margin: 0;
+  font-size: clamp(22px, 1.75vw, 34px);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+.word {
+  display: inline-block;
+  overflow: clip;
+  overflow-clip-margin: 0.08em;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+  vertical-align: top;
+}
+.wordIn {
+  display: inline-block;
+  transform-origin: 0 100%;
+}
+.accent {
+  color: var(--mc-blue);
+}
+.dark .accent {
+  color: var(--mc-lime);
+}
+
+.lead {
+  max-width: 40em;
+  margin: clamp(16px, 1.6vw, 28px) 0 0;
+  color: var(--mc-body);
+  font-size: clamp(17px, 1.3vw, 24px);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.dark .lead {
+  color: rgb(255 255 255 / 0.72);
+}
+.small {
+  color: var(--mc-muted);
+  font-size: clamp(13.5px, 0.9vw, 16px);
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: clamp(24px, 2.4vw, 40px);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: clamp(50px, 3.4vw, 64px);
+  padding: 0 clamp(22px, 1.8vw, 36px);
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: clamp(15px, 1.05vw, 20px);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+.btn:active {
+  transform: scale(0.98);
+}
+.primary {
+  background: var(--mc-blue);
+  color: #fff;
+}
+.primary:hover {
+  background: var(--mc-ink);
+}
+.quiet {
+  background: var(--mc-grey);
+  color: var(--mc-ink);
+}
+.grey .quiet {
+  background: #fff;
+}
+.quiet:hover {
+  background: var(--mc-ink);
+  color: #fff;
+}
+.light {
+  background: #fff;
+  color: var(--mc-ink);
+}
+.light:hover {
+  background: var(--mc-lime);
+}
+.outlineLight {
+  background: transparent;
+  color: #fff;
+  box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.5);
+}
+.outlineLight:hover {
+  background: #fff;
+  color: var(--mc-ink);
+}
+
+/* A text link with an arrow that leans forward on hover. */
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 1.5px solid currentColor;
+  padding-bottom: 2px;
+}
+.link svg {
+  transition: transform 0.2s ease;
+}
+.link:hover svg {
+  transform: translate(3px, -3px);
+}
+
+/* Said on every made-up screen and reading. */
+.example {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgb(4 10 10 / 0.06);
+  color: var(--mc-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.section a:focus-visible,
+.section button:focus-visible {
+  outline: 3px solid var(--mc-blue);
+  outline-offset: 3px;
+}
+.dark a:focus-visible,
+.dark button:focus-visible {
+  outline-color: var(--mc-lime);
+}
+
+/* Text arrives as it scrolls into view: the eyebrow pops in with its dot,
+   the paragraph and the link rise after it. LandingPageClient marks each one
+   (data-in) once it is on screen, and sets data-motion on the page first, so
+   without script nothing is ever hidden. Transform and opacity only. */
+@media (prefers-reduced-motion: no-preference) {
+  :global(.landing[data-motion]) .eyebrow:not([data-in]),
+  :global(.landing[data-motion]) .lead:not([data-in]),
+  :global(.landing[data-motion]) .link:not([data-in]) {
+    opacity: 0;
+  }
+  .eyebrow[data-in] {
+    animation: eyebrowIn 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+    transform-origin: 0 50%;
+  }
+  .headCenter .eyebrow[data-in] {
+    transform-origin: 50% 50%;
+  }
+  .eyebrow[data-in]::before {
+    animation: dotIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.25s both;
+  }
+  .lead[data-in] {
+    animation: textIn 1s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+  }
+  .link[data-in] {
+    animation: textIn 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.35s both;
+  }
+}
+@keyframes eyebrowIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.88);
+  }
+}
+@keyframes dotIn {
+  from {
+    transform: scale(0);
+  }
+}
+@keyframes textIn {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}

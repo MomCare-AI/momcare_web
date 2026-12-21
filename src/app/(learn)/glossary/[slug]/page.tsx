@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LearnArticle } from "../../_components/LearnArticle";
+import { OrbitVisual } from "../../_components/LearnVisuals";
 import { learnMetadata } from "../../_components/learnMetadata";
 import { GLOSSARY, termBySlug } from "../../_content/glossary";
 
@@ -34,6 +35,9 @@ export default async function GlossaryTermPage({
         { name: term.term, path: `/glossary/${slug}` },
       ]}
       related={term.related}
+      eyebrow="Glossary"
+      visual={<OrbitVisual center={term.term.charAt(0)} links={term.related} />}
+      secondary={{ href: "/glossary", label: "All terms" }}
     />
   );
 }

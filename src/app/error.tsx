@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import Image from "next/image";
 import Link from "next/link";
+import { LogoWordmark } from "@/core/brand/Logo";
 
 export default function Error({
   error,
@@ -23,13 +23,7 @@ export default function Error({
         className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[520px] w-[min(720px,140vw)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(242,120,92,0.10),transparent)]"
       />
 
-      <Image
-        src="/avatars/logo.png"
-        alt="MomCare"
-        width={180}
-        height={44}
-        className="h-9 w-auto object-contain"
-      />
+      <LogoWordmark className="h-10 w-auto" />
 
       <div className="flex max-w-[480px] flex-col items-center">
         {/* Was the brand coral (#f2785c) as text: 2.6:1 on the ivory ground.

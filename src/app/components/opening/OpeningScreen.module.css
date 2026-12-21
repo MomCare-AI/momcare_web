@@ -1,0 +1,293 @@
+/* Hidden until the script beside it says "play", so nobody with scripts off,
+   and nobody arriving from another page of the site, ever meets it. */
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: none;
+  overflow: hidden;
+  /* One beat of the act. Every time below is counted in these. */
+  --beat: 1ms;
+  --ebb: 300ms;
+}
+.root[data-pace="quick"] {
+  --beat: 0.4ms;
+  --ebb: 0ms;
+}
+.root[data-state="play"],
+.root[data-state="act"],
+.root[data-state="open"] {
+  display: block;
+}
+.root[data-state="open"] {
+  pointer-events: none;
+}
+
+/* Blue everywhere except the hole, which opens from the middle of the o. */
+.panel {
+  --x: 50%;
+  --y: 50%;
+  --r: -1px;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--x) var(--y),
+    transparent var(--r),
+    #0358ff calc(var(--r) + 1px)
+  );
+}
+
+/* The name. It grows with the screen, and fits a short wide one. */
+.word {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(86vw, 62vw + 70px, 190vh);
+  aspect-ratio: 782 / 175;
+  translate: -50% -50%;
+}
+.letters,
+.flow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Clipped at the line the letters stand on, so they come up from
+   behind it and go down behind it. The other sides stay open: the heads drop
+   in from above, and the mother and child lean. */
+.letters {
+  overflow: visible;
+  clip-path: inset(-200% -10% 0 -10%);
+}
+.rise {
+  animation: rise 800ms cubic-bezier(0.16, 1, 0.3, 1) var(--at) backwards;
+}
+.drip {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: drip 620ms linear var(--at) backwards;
+}
+
+/* Green water runs through the letters until the page is ready. */
+.flow {
+  overflow: visible;
+}
+.swell,
+.swellBack,
+.bead {
+  animation: flow 1500ms linear 1150ms infinite backwards;
+}
+.swellBack {
+  animation-delay: 1030ms;
+}
+.bead {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bead 1500ms ease-out calc(1150ms + var(--bead) * 1500ms - 300ms)
+    infinite backwards;
+}
+
+/* The act. The mother leans in, the child hops and bumps the o, the o sails to
+   the middle of the screen, and the others sink out of its way. */
+.child,
+.mother {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.o {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.childHead,
+.motherHead {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.root:is([data-state="act"], [data-state="open"]) {
+  .child {
+    animation: hop calc(var(--beat) * 720) ease-in-out both;
+  }
+  .childHead {
+    animation: bob calc(var(--beat) * 720) ease-in-out both;
+  }
+  .mother {
+    animation: lean calc(var(--beat) * 760) ease-in-out both;
+  }
+  .motherHead {
+    animation: nod calc(var(--beat) * 760) ease-in-out both;
+  }
+  .sinks {
+    animation: sink calc(var(--beat) * 300) cubic-bezier(0.6, 0, 0.9, 0.5)
+      calc(var(--beat) * var(--sinks)) both;
+  }
+  .across {
+    animation: across calc(var(--beat) * 640) cubic-bezier(0.6, 0, 0.4, 1)
+      calc(var(--beat) * 330) both;
+  }
+  .o {
+    animation: arc calc(var(--beat) * 640) linear calc(var(--beat) * 330) both;
+  }
+  /* The water lets go first. Fully off once faded: enlarging a masked layer is
+     slow on a weak phone. */
+  .flow {
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 120ms linear var(--ebb),
+      visibility 0s calc(var(--ebb) + 120ms);
+  }
+}
+
+/* The flight. The first section's own entrance starts here too: its
+   stylesheet holds it still until the state is "open". */
+.root[data-state="open"] .letters {
+  clip-path: none;
+}
+
+@keyframes hop {
+  16% {
+    transform: scale(1.12, 0.78);
+  }
+  33% {
+    transform: translateY(-26px) scale(0.93, 1.1);
+  }
+  46% {
+    transform: translateX(8px) rotate(11deg) scale(1.03, 0.97);
+  }
+  60% {
+    transform: rotate(-2deg) scale(1.08, 0.9);
+  }
+  76% {
+    transform: translateY(-22px) scale(0.95, 1.08);
+  }
+  90% {
+    transform: scale(1.05, 0.94);
+  }
+}
+@keyframes bob {
+  16% {
+    transform: translateY(5px);
+  }
+  36% {
+    transform: translateY(-13px);
+  }
+  48% {
+    transform: translate(5px, 2px) scale(1.06, 0.94);
+  }
+  60% {
+    transform: translateY(3px);
+  }
+  79% {
+    transform: translateY(-15px);
+  }
+  92% {
+    transform: translateY(2px) scale(1.08, 0.9);
+  }
+}
+@keyframes lean {
+  18% {
+    transform: rotate(-5deg);
+  }
+  46% {
+    transform: rotate(10deg) scaleY(0.97);
+  }
+  74% {
+    transform: rotate(1deg) scaleY(1.02);
+  }
+}
+@keyframes nod {
+  20% {
+    transform: translate(-2px, -3px);
+  }
+  50% {
+    transform: translate(6px, 5px);
+  }
+  76% {
+    transform: translateY(-7px);
+  }
+}
+@keyframes sink {
+  to {
+    transform: translateY(190px);
+    visibility: hidden;
+  }
+}
+@keyframes across {
+  to {
+    transform: translateX(var(--dx));
+  }
+}
+@keyframes arc {
+  0% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  9% {
+    transform: translateY(-4px) scale(0.84, 1.1);
+    animation-timing-function: cubic-bezier(0.1, 0.75, 0.5, 1);
+  }
+  46% {
+    transform: translateY(-124px) scale(1.12);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.6, 1);
+  }
+  82% {
+    transform: translateY(calc(var(--dy) + 9px))
+      scale(calc(var(--lands) + 0.06));
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: translateY(var(--dy)) scale(var(--lands));
+  }
+}
+@keyframes rise {
+  from {
+    transform: translateY(190px);
+  }
+}
+@keyframes drip {
+  0% {
+    opacity: 0;
+    transform: translateY(-150px) scale(0.7, 1.25);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  12% {
+    opacity: 1;
+  }
+  48% {
+    transform: translateY(0) scale(0.9, 1.1);
+    animation-timing-function: ease-out;
+  }
+  60% {
+    transform: translateY(0) scale(1.24, 0.74);
+  }
+  78% {
+    transform: translateY(-6px) scale(0.95, 1.06);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes flow {
+  from {
+    transform: translateX(-850px);
+  }
+  to {
+    transform: translateX(800px);
+  }
+}
+@keyframes bead {
+  0% {
+    opacity: 1;
+    transform: translateY(34px) scale(0);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(-22px) scale(1);
+  }
+  36%,
+  100% {
+    opacity: 0;
+    transform: translateY(26px) scale(0.4);
+  }
+}

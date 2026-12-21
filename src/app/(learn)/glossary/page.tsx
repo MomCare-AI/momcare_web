@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { breadcrumbJsonLd } from "@/core/config/jsonLd";
 import { GLOSSARY } from "../_content/glossary";
+import { ArrowUpRight } from "lucide-react";
+import { LearnCta } from "../_components/LearnArticle";
+import { LearnHero } from "../_components/LearnHero";
+import { OrbitVisual } from "../_components/LearnVisuals";
 import styles from "../learn.module.css";
 
 const title = "Maternal Health Glossary";
@@ -26,33 +30,50 @@ export const metadata: Metadata = {
 
 export default function GlossaryHub() {
   const terms = [...GLOSSARY].sort((a, b) => a.term.localeCompare(b.term));
+  const trail = [
+    { name: "Home", path: "/" },
+    { name: "Glossary", path: "/glossary" },
+  ];
   return (
-    <div className={styles.article}>
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
-          __html: JSON.stringify(
-            breadcrumbJsonLd([
-              { name: "Home", path: "/" },
-              { name: "Glossary", path: "/glossary" },
-            ])
-          ),
+          __html: JSON.stringify(breadcrumbJsonLd(trail)),
         }}
       />
-      <h1 className={styles.h1}>Maternal health glossary</h1>
-      <p className={styles.hubIntro}>
-        Plain definitions, each with its source and what it means in MomCare.
-      </p>
-      <ul className={styles.cards}>
+      <LearnHero
+        trail={trail}
+        eyebrow="Resources"
+        title="Maternal health glossary"
+        accent="glossary"
+        summary="Plain definitions, each with its source and what it means in MomCare."
+        secondary={{ href: "/faq", label: "Questions and answers" }}
+        visual={
+          <OrbitVisual
+            center="A–Z"
+            links={terms.slice(0, 3).map((t) => ({
+              path: `/glossary/${t.slug}`,
+              anchor: t.term,
+            }))}
+          />
+        }
+      />
+      <ul className={styles.hubGrid}>
         {terms.map((t) => (
-          <li key={t.slug}>
-            <Link href={`/glossary/${t.slug}`}>
+          <li key={t.slug} className={styles.reveal}>
+            <Link href={`/glossary/${t.slug}`} className={styles.hubCard}>
+              <span className={styles.hubTop}>
+                <span className={styles.letter}>{t.term.charAt(0)}</span>
+                <ArrowUpRight size={20} aria-hidden />
+              </span>
               <strong>{t.term}</strong>
               <span>{t.description}</span>
             </Link>
           </li>
         ))}
       </ul>
-    </div>
+      <LearnCta />
+    </>
   );
 }

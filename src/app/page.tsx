@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LandingPageClient } from "./components/LandingPageClient";
+import { OpeningScreen } from "./components/opening/OpeningScreen";
 import { SITE_URL } from "@/core/config/siteUrl";
 import { faqJsonLd } from "@/core/config/jsonLd";
 import { FAQS } from "./components/faqData";
@@ -79,6 +80,7 @@ export default function Page() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(FAQS)) }}
       />
+      <OpeningScreen />
       <LandingPageClient />
     </>
   );

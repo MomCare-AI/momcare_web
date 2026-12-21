@@ -1,0 +1,170 @@
+.wrap {
+  padding-bottom: clamp(40px, 4vw, 72px);
+}
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr);
+  align-items: end;
+  gap: clamp(28px, 4vw, 80px);
+  padding: clamp(32px, 5vw, 110px);
+  border-radius: var(--mc-round);
+  background: var(--mc-blue);
+  color: #fff;
+  overflow: hidden;
+}
+.ring {
+  position: absolute;
+  right: -12%;
+  top: -40%;
+  width: 62%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1.5px solid rgb(255 255 255 / 0.18);
+  pointer-events: none;
+}
+.ring + .ring {
+  right: -2%;
+  top: -18%;
+  width: 40%;
+}
+.copy {
+  position: relative;
+}
+.kicker {
+  display: inline-flex;
+  margin: 0 0 clamp(16px, 1.6vw, 28px);
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.16);
+  font-size: clamp(14px, 0.95vw, 18px);
+  font-weight: 500;
+}
+.title {
+  margin: 0;
+  font-size: clamp(40px, 5.6vw, 116px);
+  font-weight: 500;
+  line-height: 0.98;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.title :global([class*="accent"]) {
+  color: var(--mc-lime);
+}
+.body {
+  max-width: 36em;
+  margin: clamp(18px, 1.8vw, 30px) 0 0;
+  color: rgb(255 255 255 / 0.8);
+  font-size: clamp(16px, 1.2vw, 22px);
+  line-height: 1.5;
+}
+.mail {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: clamp(20px, 2vw, 32px);
+  border-radius: clamp(22px, 2vw, 34px);
+  background: rgb(255 255 255 / 0.12);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.faces {
+  display: flex;
+}
+.face {
+  width: 52px;
+  height: 52px;
+  margin-right: -12px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 12%;
+  background: #fff;
+  box-shadow: 0 0 0 3px var(--mc-blue);
+}
+.mailText {
+  color: rgb(255 255 255 / 0.75);
+  font-size: 15px;
+}
+.mailLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  font-size: clamp(16px, 1.15vw, 21px);
+  font-weight: 500;
+  text-decoration: none;
+  word-break: break-all;
+}
+.mailLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.card a:focus-visible {
+  outline: 3px solid var(--mc-lime);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+@media (max-width: 1023px) {
+  .card {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+}
+
+/* ---- The right side: a photo with the three first steps on it ---- */
+.side {
+  position: relative;
+  display: grid;
+  gap: clamp(14px, 1.4vw, 22px);
+  align-self: stretch;
+  align-content: end;
+}
+.photo {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: clamp(22px, 2vw, 34px);
+  box-shadow: 0 40px 80px -40px rgb(4 10 10 / 0.6);
+}
+.photoImg {
+  object-fit: cover;
+  object-position: 50% 30%;
+  transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.photo:hover .photoImg {
+  transform: scale(1.04);
+}
+.steps {
+  position: absolute;
+  left: clamp(12px, 1.2vw, 20px);
+  bottom: clamp(12px, 1.2vw, 20px);
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 18px 14px 14px;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.95);
+  color: var(--mc-ink);
+  list-style: none;
+  font-size: clamp(13.5px, 0.9vw, 16px);
+  font-weight: 500;
+  box-shadow: 0 18px 40px -20px rgb(4 10 10 / 0.5);
+}
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.tick {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 50%;
+  color: var(--mc-ink);
+}

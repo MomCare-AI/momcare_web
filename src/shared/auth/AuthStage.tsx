@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import {
   AnimatePresence,
@@ -12,6 +11,7 @@ import {
 } from "motion/react";
 
 import styles from "./authStage.module.css";
+import { LogoWordmark } from "@/core/brand/Logo";
 
 export interface AuthPillar {
   k: string;
@@ -150,13 +150,7 @@ export function AuthStage({
 
           <div className={styles.brandContent}>
             <Link href="/" className={styles.logo} aria-label="MomCare home">
-              <Image
-                src="/avatars/logo.png"
-                alt="MomCare"
-                width={256}
-                height={171}
-                priority
-              />
+              <LogoWordmark tone="onBlue" labelled={false} />
             </Link>
 
             <AnimatePresence mode="wait" initial={false}>

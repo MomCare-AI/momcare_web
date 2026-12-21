@@ -43,6 +43,199 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 94. Learn pages: empty space removed, text motion that plays in view (branch `redesign/marketing-page`, not committed), 21 Dec
+
+- Owner's review: "extra spaces" (the empty left half of "Keep reading" marked on a screenshot) and "not proper
+  animations". Measured first, section by section at 1900x869 (scratchpad `fps/audit.mjs`): 208 px between every two
+  sections, photos fixed at 600 px beside about 430 px of text, one-column holes in "Who sees what", "Keep reading"
+  and "Sources".
+- Spacing now: section padding 76 px instead of 104 (48 on phones); a picture is as tall as the text beside it, never
+  under its own floor; a section's points sit under its text, beside its picture, not in a row below; "Keep reading"
+  is a full row (the next page on a photo, a card per term or related page with the first sentence that page opens
+  with, links to all questions and all terms); "Sources" is one slim row; the hero is 797 px instead of 901, so the
+  key numbers show on the first screen. The escalation page went from 8023 to about 7100 px with the same text.
+- Hero pictures: the cards now fill their panel. Two bugs fixed: the ladder's icons touched the card's edge and its
+  last line was cut, and the two scoring rows had lost their padding.
+- Text motion: the scroll-tied entrances finished at the bottom edge of the screen, where nobody saw them. They now
+  play on time once well on screen (`_components/TextIn.tsx` marks them): labels pop in, headings rise word by word,
+  paragraphs flow in word by word, lime markers sweep, points and cards arrive in turn, pictures open out, key
+  numbers roll up. SEEN frame by frame at 0.15, 0.5, 0.9 and 1.7 s. Reduced motion, or no script: nothing is hidden.
+  Only the "In short" statement and the photo drift stay tied to the scroll.
+- Corrections to entry 93: "motion is CSS only" no longer holds (a small script marks what is on screen), and "a page
+  never shows one [photo] twice" was wrong: photo-smile and photo-mother-round are one photo in two crops, and long
+  pages ran out and repeated. Now TESTED on all seven topic pages: no photo twice (a page that runs out gets a plain
+  ink card); the inline pills may still echo a photo in a small crop.
+- SEEN whole at 1900x869: all seven topic pages, one FAQ answer, one term, both hubs; at 390x844: the
+  escalation page whole, the depression screening page's top. No page errors, no sideways scroll.
+- The dev server crashed once during this work in Turbopack itself (panic in turbo-tasks-backend, exit 3221226505),
+  not in our code; a restart fixed it.
+- TESTED: learn, stylesheet and site component tests 44 of 44, typecheck and lint clean. Scrolling end to end in a real
+  window on the dev server: 46 fps (escalation), 52 fps (monitoring), a few slow frames (8 and 5 over 50 ms).
+- TESTED: the full suite, 2649 of 2649 in 235 files (before main commit 471e4ee came in; the commit hook runs it again
+  with it); `next build` succeeds. Scrolling on that production build, same real window: homepage 45 fps (27 frames over
+  50 ms, worst 117), escalation 51 fps, monitoring 54 fps. So the build is no smoother than the dev server, and the
+  homepage still drops frames: the slow scrolling is reduced, not gone.
+- NOT DONE: Safari, Firefox and real phones; tablet widths by eye; the owner's review.
+
+### 93. Smooth scrolling, the orbit engine, text motion, reload to top, learn pages redesigned (branch `redesign/marketing-page`, not committed), 21 Dec
+
+- Scrolling (owner: "the scroll gets stuck, then jumps"). TESTED in a real (non-headless) Chrome window with the GPU,
+  scrolling by Chrome's own wheel gesture (scratchpad `fps/scroll3.mjs`; a blank page scrolls at 60 fps with 0 slow
+  frames). Before: 42 fps, 63 slow frames (over 20 ms), worst 133 ms. Cause found by profiling: the menu read
+  `scrollY` and measured 11 sections on every scroll event, forcing a full page layout mid-frame (1.2 s of the run);
+  off-screen looping animations kept that layout dirty. Fixes: the menu's you-are-here and at-top state now use
+  IntersectionObserver (no measuring while scrolling); looping animations pause while their section is off screen
+  (`data-idle`, landing.css); the statement's box-shadow pulse became a transform pulse. After: 47 fps, 34 slow frames.
+  Tried and rejected: `content-visibility: auto` (31 fps, 250 ms stalls). NOT DONE: a run against the production build;
+  the dev server (React development mode) was measured.
+- Engine section: the owner picked "orbit core" from four options shown in chat, then asked for it bolder. Readings fly
+  from the source cards into the logo, rings turn, level and alert fly out to the result cards, which light up; three
+  labelled example readings (Low, Medium, High) follow the ACOG lines and the escalation waits. Runs only while on
+  screen; reduced motion shows one finished example. SEEN at 1900x869 and 390x844.
+- Text motion: eyebrows, lead paragraphs and text links animate in as they reach the screen (hidden only once script
+  has flagged the page); headings rise word by word with a slight turn, starting when well on screen.
+- Reload always starts at the top of the homepage (`scrollRestoration = "manual"` and a scroll to top on reload; the
+  menu no longer writes `#section` into the address). TESTED: scrolled to 5882, reloaded, scrollY 0; a fresh visit to
+  `/#about` still lands on About.
+- Menus: opening one dropdown closes the other at once. The footer is now one component (`site/SiteFooter.tsx`) used
+  by the homepage and every learn page.
+- Learn pages (Platform and Resources menus) kept, and redesigned to flow like the homepage at the owner's request
+  (a sidebar table of contents was built, then removed at the owner's word: no sidebars). Order: the homepage's
+  menu and footer; a hero whose H1 rises word by word, with a picture of the product per page; a dark band of key
+  numbers; "In short", the summary as one large statement like the homepage's (words turn from grey to ink in
+  reading order as it scrolls, two small photos inside the sentence wake into colour, a lime highlighter sweeps
+  under one phrase, linked terms in blue, two photos float beside it on wide screens); then one full-width
+  section per part, grey and white in turn, text beside a picture with the sides swapping (a photo; the page's
+  quoted line on its own photo; or, where a section states a figure, an ink card with that figure in lime);
+  "Limits" sections stand alone, heading left and text right; figures in running text ("5 minutes",
+  "140/90 mmHg", "13 or more") get a lime marker; bullets are cards; questions open and close; read next;
+  sources; a call to action. Copy, H1 text, JSON-LD and links unchanged (the words of the H1 and the summary are
+  only wrapped for motion). The highlighted phrase, key numbers and quoted line of each topic come from that
+  page's own copy (`_components/topicExtras.ts`); `topicExtras.test.ts` fails if a quoted line or a highlighted
+  phrase stops matching its page word for word. Photos are the homepage's Unsplash set; a page never shows one
+  twice. Motion is CSS only (scroll-driven where the browser supports it, off the main thread); without that
+  support nothing is hidden. SEEN at 1900x869: escalation, band, blood pressure and WHO topic pages top to bottom,
+  a FAQ answer, the FAQ and glossary hubs; at 390x844: the escalation page. No console errors, no sideways
+  scroll. TESTED: learn, stylesheet and site component tests, 44 of 44; typecheck and lint clean.
+- NOT DONE: Safari and Firefox (no scroll-driven animation in Firefox: the learn pages show without it), real phones,
+  a review of the new learn-page layout by the owner.
+
+### 92. Marketing page, second round from the owner's review (branch `redesign/marketing-page`, not committed), 21 Dec
+
+- Owner's notes acted on: the mother film removed (`hero-pregnancy.mp4` and its poster deleted); its sentence kept as a
+  section that lights up word by word, with photo pills and floating example cards beside it; About's drawings replaced by
+  photos with example reading cards; the band film blends into a background matched to its own edges; the alert ladder no
+  longer holds the page still (its clock runs by itself, with a replay button); the three team heads sit on one line;
+  the contact card has a photo and a three-step checklist; the comparison has a photo; section gaps evened out (same-colour
+  neighbours share one gap; two-column headers centred); risk levels shown as a dot and a word, not tinted pills.
+- Photos: Unsplash, free licence (no attribution needed; photos of people are not used to imply they endorse anything).
+  IDs: wearable 1725137801173-1698d4cca0cd, tablet 1758691463203-cce9d415b2b5, phone 1758691462848-31a39258dbd8,
+  garden 1688387910037-ea84752f2810, consult 1632053652571-a6a45052bbbd, nurse 1741707039536-113e200f9e0d,
+  smile 1710897537209-392c74a1c299, doctor's phone 1576091160399-112ba8d25d1d. Files: `public/images/site/`.
+- SAMPLE TESTIMONIALS, at the owner's request for the staging site: eight made-up quotes and names in
+  `site/voicesData.ts` (`SAMPLE = true`), shown with initials, not faces, and a line under them saying they are samples.
+  They must be replaced with real, permitted quotes before the page is used to sell. Unslop's rules forbid invented
+  proof; the owner's instruction was followed and this is the record of it.
+- Menu: opening one dropdown now shuts the other at once (they could overlap).
+- Unslop (polish mode, owner asked for it): tinted glow shadows made neutral, levels as status dots, the shaking alarm
+  tile replaced by a quiet outline icon. Kept against unslop at the owner's wish: floating cards, parallax, pop-in motion.
+- SEEN (headless Chrome): 1900x869 and 390x844 for every changed section; no sideways scroll, no console errors.
+- TESTED: typecheck clean; ESLint clean on `src/app/components`; nav, learn-links and stylesheet tests (18) passed.
+- NOT DONE: the full suite and a build after this round; the engine section waits for the owner's pick of four designs;
+  the learn pages are next (owner: redesign them to match, or remove them).
+
+### 91. The rest of the marketing page (branch `redesign/marketing-page`, not committed), 21 Dec
+
+- New sections in `src/app/components/site/`, in page order: About (sticky text, three illustrated cards), the band film,
+  the risk model (inputs, engine, outputs; the model and the safety net; a blood pressure scale), the escalation ladder (pinned
+  while a clock runs to 15 minutes), what changes, the platform (hospital, NGO and mother's app panels that stack, each with a
+  drawn screen marked "Example screen"), testimonials, sources, questions, team, contact and footer.
+- Moved, not lost: every line of the old sections is in a new one (old ThreePillars, AboutFlip, ValuePillars, IntegrationHub,
+  HowItsBuilt, MobileAppSection, StandardsStrip, OurTeam, FaqCarousel, LandingFooter). Those files, the unused skeletons,
+  RegisterMenu, NavDropdown and EngineShowcase are deleted. `STANDARDS` moved to `site/standards.ts`.
+- Owner's film: `Pulsara H1 Film.mp4` (112 s, 982x552, no sound, 23 MB, already set to stream) is copied unchanged to
+  `public/videos/pulsara-h1-film.mp4`; it replaces `iot-device.mp4`, deleted at the owner's word. Chapter times were read off
+  the film's own titles. It is not re-encoded: the encoder download was blocked here, so it is still 23 MB (it loads only
+  when scrolled to). The section says the film is a concept and that glucose and haemoglobin are not measured by the band.
+- Testimonials: no quotes exist, so the section says the places are kept for real people and asks pilots to write in.
+- Not only Pakistan (owner): the first screen's note reads "For hospitals and NGOs, in any country."; the footer's
+  emergency line now starts with the local emergency number and gives Pakistan's as an example.
+- Menu: the dark pill follows every part of the page (Home, About, Platform, Resources, Team, Contact). An item under the
+  pill stays white when hovered. New `nav/navSpy.test.ts` fails if a followed section is missing or out of order.
+- Stylesheets: `landing.css` rewritten to the shared colours (it kept old rules that overrode the new headings);
+  176 rules of the old marketing page removed from `globals.css` (only rules whose classes appear in no source file).
+- SEEN (headless Chrome, whole page): 1900x869, 1366x768, 820x1180, 390x844; no sideways scroll, no console errors.
+  Found and fixed that way: heading words ran together; the film was taller than the window; a stacked panel's button was
+  below a 768px screen; the engine circle squeezed on tablets; the footer email broke mid-word; one team photo too large.
+- TESTED (real clicks, preview pane): phone menu to Team; desktop highlight for every section; Platform dropdown opens,
+  Escape closes; film plays when shown, a chapter jumps to its time, pause holds after scrolling away; FAQ opens one at a
+  time. Sign-in, register and two learn pages photographed after the stylesheet cleanup: unchanged in look.
+- TESTED: typecheck; ESLint on `src/app/components`; learn links, stylesheets, page-enter, opening and the new menu test
+  (31 tests). Full suite: 234 files, 2634 tests passed. Production build (`next build`): succeeded.
+- NOT DONE: Safari, Firefox, real phones; the film re-encoded smaller; the system-wide loader from the brief.
+
+### 90. Menu and first screen of the website (branch `redesign/marketing-page`, not committed), 21 Dec
+
+- Menu (`src/app/components/nav/`): separate white pills, a dark pill for where the visitor is, Log in and a blue Register
+  menu (hospital, NGO) on the right; under 1024px one Menu button opens a full-screen list with every link.
+- First screen (`src/app/components/hero/`): "Every heartbeat, watched over.", one short line, two buttons, a one-line
+  source note and three linked step cards on the left; on the right a mother on a blue card, one half dressed, the other
+  half anatomy with her child head-down, an "Example reading" blood pressure card and six tags. The section is exactly one
+  screen tall; every size inside it is held by the window's height as well as its width.
+- Moved, not removed (owner asked for less text there): "Remote maternal health monitoring", the long description and the
+  full sources sentence are now above the film, which itself moved to its own section just under the first screen.
+- The picture: made in Canva by its image generator from the owner's reference (`Design References/Mother photo/`). The
+  owner chose one version; the anatomy half and her head are that version pixel for pixel. Her clothes are my own retouching
+  of a later version's left half (collar drawn, navy shirt and jeans coloured from the cloth's own shading), because Canva's
+  free credits ran out. AI-made: a clinician should check the anatomy before launch.
+- SEEN (photographs, headless Chrome, after the opening screen): 1900x869 (the owner's window), 1440x900, 1366x768,
+  1280x600, 390x844 phone. The first screen fits without scrolling at the four desktop sizes, no sideways scroll, no
+  console errors. TESTED: typecheck and ESLint on the changed folders, clean.
+- Owner asked about the gap between the title's two lines: line height 1.02 to 0.92. The lines' negative margins had been
+  merging (block margins collapse), which made the gap larger, not smaller; the title is now a column, so they add up.
+  MEASURED in the preview: lines 76px apart at an 82.5px font (0.92). SEEN at 1900x869 and 390x844: no letter clipped.
+- NOT DONE: unit tests, the full suite, a production build, the menus with real clicks and the keyboard since the pill
+  rebuild, Safari and Firefox, real phones. Unused files still to remove after checking: `RegisterMenu.tsx`,
+  `NavDropdown.tsx`, and the old menu and first-screen rules in `globals.css` and `landing.css`.
+
+### 89. New logo everywhere, and the opening screen (branch `redesign/marketing-page`, not committed), 21 Dec
+
+- Logo: one drawn component, `src/core/brand/Logo.tsx` (word and app icon), replaces the old pink logo image in nine files;
+  `icon.png`, `apple-icon.png`, `favicon.ico`, `og-image.png` and `avatars/logo.png` are redrawn from the same shapes.
+  The share image lost its tagline text; the link's own title and description still carry it.
+- Opening screen: `src/app/components/opening/`, on `/` only. Plays once per tab; skipped for reduced motion, for links to a
+  section and for people arriving from another page; any tap, key or scroll skips it; closes by itself after 8 s if the page's
+  code never loads; hidden with scripts off. `?opening=1` replays it.
+- Owner's change, same day: the website no longer opens from the left, where the o stands in the name. After the water has
+  passed, the mother leans in, the child hops and bumps the o, the o arcs to the middle of the screen, the other letters sink
+  away, and the page opens from the centre. The water in the letters stays; the owner asked for that too.
+- SEEN (photographs of it playing, headless Chrome, 1280x720 and 390x844): the whole sequence, the water crossing every letter.
+- Found that way and fixed: the o's sideways movement was not drawn until the end, although its measured path was right.
+  `translate` and `transform` animations on one SVG shape; each movement now has its own layer.
+- MEASURED (local preview): the o rests within 1 px of the screen's centre. A click skips it; the page is there 1.4 s later.
+  From `/login` to `/` by link it was never displayed; a second visit did not play it (both before the owner's change).
+- SEEN (new logo): home menu, app section, footer, `/login`, `/faq`, the 404 page.
+- TESTED: typecheck, eslint 0 errors, `OpeningScreen.test.tsx` (11 tests). Full suite (233 files, 2632 tests) passed before
+  the owner's change; not run again since.
+- MEASURED (headless Chrome, this computer, development server): about 4.3 s from first paint to the page. The o's journey and
+  the opening run at 60 frames a second at 1440x900, 390x844 and 812x375, 55 to 60 at 2560x1440. With the processor slowed four
+  times: 33 to 41. The built-in preview reads 30 or less when it is not in view, so its numbers are not used.
+- NOT DONE: a real phone; Safari and Firefox; the new logo inside the portal sidebar, the family presence page and the error
+  page by eye; a production build of this branch. The page under the opening screen is still the old design.
+
+### 88. Entry 87 is live (f8274e2 on main), 20 Dec
+
+- SEEN: f8274e2 pushed to `main` as a fast-forward; Vercel reported the production deployment of it as completed.
+- SEEN (live, responses): the live scripts contain Next.js 16.5.3 and call `https://api.momcare.solutions`; `/`, `/login`,
+  `/register`, `/dashboard`, `/ngo/dashboard`, `/forgot-password` and `/who-8-contact-anc-schedule` answer 200, an unknown
+  address 404; the logo is served as AVIF and as WebP; the API allows requests from the live site (CORS preflight 200).
+- SEEN (live, Chrome, desktop width): home, hospital sign-in and hospital sign-up step 1 render. No console errors were
+  listed, but recording began after those pages had loaded. On sign-in the spheres cover part of the small panel text.
+- SEEN: the first home page screenshot, 3 s after opening, was blank; the next one was complete. From this machine the
+  page took 4.1 and 4.7 s to download with the first byte under 1 s. INFERRED: the connection here, not the upgrade; the
+  previous version was not timed for comparison.
+- NOT DONE: no sign-in, so nothing behind it was checked on the live site; no phone width.
+
 ### 87. Next.js 16.3.0 -> 16.5.3 and `npm audit` cleared (branch `chore/next-16.5.3-security`, not pushed), 20 Dec
 
 - Why: `npm audit` listed 20 vulnerable packages (3 critical, 7 high, 10 moderate). `next` 16.3.0 alone had 5 critical

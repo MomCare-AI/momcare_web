@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LearnArticle } from "../../_components/LearnArticle";
+import { OrbitVisual } from "../../_components/LearnVisuals";
 import { learnMetadata } from "../../_components/learnMetadata";
 import { FAQ_PAGES, faqBySlug } from "../../_content/faqs";
 
@@ -35,6 +36,9 @@ export default async function FaqQuestionPage({
       ]}
       related={page.related}
       faqPageSchema={{ question: page.question, answer: page.summary }}
+      eyebrow="Question"
+      visual={<OrbitVisual links={page.related} />}
+      secondary={{ href: "/faq", label: "All questions" }}
     />
   );
 }

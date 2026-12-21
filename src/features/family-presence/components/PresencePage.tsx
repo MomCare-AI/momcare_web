@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Image from "next/image";
 import { CheckCircle2, Loader2 } from "lucide-react";
 
 import { confirmPresence, lookAtLink } from "../api";
@@ -15,6 +14,7 @@ import {
   hospitalLine,
   recordedAtText,
 } from "../words";
+import { LogoWordmark } from "@/core/brand/Logo";
 
 type View =
   | { step: "looking" }
@@ -74,14 +74,7 @@ export function PresencePage({ token }: { token: string }) {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-gradient-to-b from-slate-50 to-slate-100 px-4 py-10 antialiased">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_12px_32px_-12px_rgba(15,23,42,0.16)] sm:p-8">
-        <Image
-          src="/avatars/logo.png"
-          alt="MomCare"
-          width={256}
-          height={171}
-          className="mx-auto mb-6 h-auto w-28"
-          priority
-        />
+        <LogoWordmark className="mx-auto mb-7 h-11 w-auto" />
         <Body view={view} onConfirm={confirm} onRetry={look} />
       </div>
     </main>

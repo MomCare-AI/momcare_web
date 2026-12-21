@@ -1,0 +1,684 @@
+/* Two halves on a white page: the promise and the next step on the left, the
+   mother on a blue card on the right. Her head rises above the card, and her
+   dress runs off its bottom edge, so there is never a gap under her. */
+.hero {
+  --blue: #0358ff;
+  --ink: #040a0a;
+  --lime: #bcf74f;
+  --green: #84f75e;
+  --grey: #f3f5f8;
+  --edge: var(--page-edge, clamp(16px, 2.8vw, 56px));
+  --menu: clamp(80px, 10.5svh, 104px);
+  --round: clamp(28px, 2.8vw, 56px);
+  position: relative;
+  /* Lets sizes inside use its real width (cqw): vw would count the scroll bar. */
+  container-type: inline-size;
+  background: #fff;
+  color: var(--ink);
+  font-family: var(--font-outfit), system-ui, sans-serif;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  /* The spare height goes three parts above the words, one part below. */
+  grid-template-rows: minmax(0, 3fr) auto minmax(0, 1fr) auto;
+  column-gap: clamp(24px, 3.2vw, 72px);
+  row-gap: 0;
+  /* Exactly one screen. Every size below is held by the height as well as
+     the width, so nothing is pushed below the fold on a wide, low window. */
+  height: max(100svh, 600px);
+  padding: var(--menu) var(--edge) clamp(14px, 2.6svh, 32px);
+}
+
+/* ── The promise ── */
+.words {
+  grid-area: 2 / 1 / 3 / 2;
+}
+.title {
+  /* A column, so the lines' negative margins add up instead of merging. */
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 clamp(12px, 2.4svh, 28px);
+  font-size: min(7cqw, 13.5svh);
+  font-weight: 500;
+  /* Tight, as display type should be: at 1 or more the two lines drift apart. */
+  line-height: 0.92;
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+.line {
+  display: block;
+  overflow: clip;
+  overflow-clip-margin: 0.04em;
+  /* The clip box reaches past the tight line so tall letters and the y's
+     tail are not cut off. */
+  padding: 0.14em 0 0.16em;
+  margin: -0.14em 0 -0.16em;
+}
+.line > span {
+  display: inline-block;
+  animation: up 1s cubic-bezier(0.16, 1, 0.3, 1) var(--after, 60ms) backwards;
+}
+.line:last-child {
+  --after: 150ms;
+}
+.lead {
+  margin: 0;
+  color: #3c4848;
+  font-size: max(18px, min(1.7cqw, 3.3svh));
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: clamp(16px, 3.2svh, 34px) 0 clamp(12px, 2.2svh, 22px);
+}
+.primary,
+.secondary {
+  display: grid;
+  place-items: center;
+  min-height: max(48px, min(3.7cqw, 7.4svh));
+  padding: 0 max(22px, min(1.9cqw, 3.8svh));
+  border-radius: 999px;
+  font-size: max(15px, min(1.15cqw, 2.3svh));
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+.primary {
+  background: var(--blue);
+  color: #fff;
+}
+.secondary {
+  background: var(--grey);
+  color: var(--ink);
+}
+.primary:hover,
+.secondary:hover {
+  background: var(--ink);
+  color: #fff;
+}
+.trust {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  color: #566262;
+  font-size: max(13.5px, min(1cqw, 2svh));
+  line-height: 1.5;
+}
+/* Two lines on wide screens; they wrap naturally on narrow ones. */
+.trust > span > span {
+  display: block;
+}
+.trust svg {
+  flex: none;
+  margin-top: 0.15em;
+  color: var(--blue);
+}
+.words > p,
+.actions {
+  animation: settle 0.9s cubic-bezier(0.16, 1, 0.3, 1) 320ms backwards;
+}
+
+/* ── The mother ── */
+.stage {
+  position: relative;
+  grid-area: 1 / 2 / 5 / 3;
+  container-type: size;
+  min-height: 0;
+}
+.card {
+  position: absolute;
+  inset: 11% 0 0;
+  overflow: hidden;
+  border-radius: var(--round);
+  background:
+    radial-gradient(90% 60% at 50% 100%, #7db0ff, transparent),
+    linear-gradient(#0358ff, #3d82ff);
+  animation: card 1.1s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+/* Rings going out from her child, one after the other. */
+.ripple {
+  position: absolute;
+  left: 58%;
+  top: 72%;
+  width: 46cqw;
+  aspect-ratio: 1;
+  margin: -23cqw 0 0 -23cqw;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  opacity: 0;
+  animation: ripple 6s linear infinite;
+}
+.ripple + .ripple {
+  animation-delay: -2s;
+}
+.ripple + .ripple + .ripple {
+  animation-delay: -4s;
+}
+.figureClip {
+  position: absolute;
+  inset: -20% 0 0;
+  overflow: hidden;
+  border-radius: 0 0 var(--round) var(--round);
+  pointer-events: none;
+}
+.figure {
+  --wide: min(100cqh * var(--ratio), 92cqw);
+  --ratio: 0.625;
+  position: absolute;
+  left: 53%;
+  bottom: 0;
+  width: var(--wide);
+  margin-left: calc(var(--wide) / -2);
+}
+.mother {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+.outline {
+  position: absolute;
+  inset: 0;
+  background: #a9cbff;
+  mask: url("/images/mother-navy.webp") 0 0 / 100% 100% no-repeat;
+  animation: gone 0.1s linear 2.1s forwards;
+}
+.mother {
+  animation: scan 1.35s cubic-bezier(0.6, 0, 0.2, 1) 0.7s backwards;
+}
+.light {
+  position: absolute;
+  inset: -3% auto 0 0;
+  width: 3px;
+  border-radius: 3px;
+  background: linear-gradient(transparent, #fff 20% 80%, transparent);
+  box-shadow: 0 0 26px 8px rgb(188 247 79 / 0.85);
+  opacity: 0;
+  animation: light 1.35s cubic-bezier(0.6, 0, 0.2, 1) 0.7s;
+}
+/* Two beats and a rest, like a heart. */
+.pulse {
+  position: absolute;
+  left: 65%;
+  top: 75.8%;
+  width: 46%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 226 205 / 0.75),
+    transparent
+  );
+  mix-blend-mode: soft-light;
+  animation: beat 1.9s ease-in-out infinite;
+}
+
+/* ── One reading, as staff see it ── */
+.reading {
+  position: absolute;
+  left: max(-6.5cqw, -72px);
+  top: 20%;
+  width: clamp(168px, 30cqw, 250px);
+  padding: clamp(14px, 2.4cqw, 20px);
+  border-radius: clamp(22px, 3.4cqw, 30px);
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(4 10 10 / 0.05),
+    0 26px 50px -24px rgb(4 10 10 / 0.45);
+  color: var(--ink);
+  text-decoration: none;
+  animation: settle 0.9s cubic-bezier(0.16, 1, 0.3, 1) 1.5s backwards;
+  transition: transform 0.25s ease;
+}
+.reading:hover {
+  transform: translateY(-4px);
+}
+.readingTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 500;
+}
+.readingValue {
+  display: block;
+  margin: 4px 0 10px;
+  font-size: clamp(28px, 5.4cqw, 42px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+.readingValue small {
+  color: #566262;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 46px;
+}
+.bars i {
+  flex: 1;
+  border-radius: 4px;
+  background: var(--blue);
+  transform-origin: 50% 100%;
+  animation: grow 0.7s cubic-bezier(0.16, 1, 0.3, 1)
+    calc(1.75s + var(--i) * 35ms) backwards;
+}
+.bars i:nth-child(odd) {
+  background: #a9cbff;
+}
+.readingFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 12px;
+  color: #566262;
+  font-size: 13px;
+}
+.readingFoot b {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ── What else it covers: pills that fell and settled on the edge. They keep
+   clear of her child. ── */
+.covers {
+  position: absolute;
+  inset: auto 0 0;
+  height: 30%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.covers li {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: clamp(6px, 1.5cqw, 12px) clamp(11px, 2.3cqw, 19px);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 14px 26px -16px rgb(4 10 10 / 0.55);
+  color: var(--ink);
+  font-size: clamp(12.5px, 2.3cqw, 17px);
+  font-weight: 500;
+  white-space: nowrap;
+  rotate: var(--turn);
+  animation: fall 0.95s cubic-bezier(0.3, 0, 0.4, 1)
+    calc(1.5s + var(--i) * 110ms) backwards;
+}
+.covers svg {
+  flex: none;
+  color: var(--blue);
+}
+.covers li:nth-child(1) {
+  left: 3%;
+  bottom: 6%;
+  --turn: 0deg;
+}
+.covers li:nth-child(2) {
+  right: 3%;
+  bottom: 6%;
+  --turn: 0deg;
+}
+.covers li:nth-child(3) {
+  left: 2%;
+  bottom: 28%;
+  --turn: -8deg;
+}
+.covers li:nth-child(4) {
+  right: 4%;
+  bottom: 28%;
+  --turn: 11deg;
+}
+/* Her jeans stay in view: nothing sits over the middle of the edge. */
+.covers li:nth-child(5) {
+  right: 3%;
+  bottom: 52%;
+  --turn: -7deg;
+}
+.covers li:nth-child(6) {
+  left: 3%;
+  bottom: 52%;
+  --turn: 6deg;
+}
+.covers li:nth-child(4) {
+  background: var(--lime);
+}
+.covers li:nth-child(3) {
+  background: var(--ink);
+  color: #fff;
+}
+.covers li:nth-child(3) svg {
+  color: var(--green);
+}
+.covers li:nth-child(4) svg {
+  color: var(--ink);
+}
+
+/* ── What happens next ── */
+.steps {
+  grid-area: 4 / 1 / 5 / 2;
+  margin-top: clamp(14px, 2.4svh, 28px);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 0.8vw, 16px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  animation: settle 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--after) backwards;
+}
+.steps li:nth-child(1) {
+  --after: 480ms;
+}
+.steps li:nth-child(2) {
+  --after: 570ms;
+}
+.steps li:nth-child(3) {
+  --after: 660ms;
+}
+.steps a {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: max(13px, min(1.3cqw, 2.6svh));
+  border-radius: clamp(22px, 1.9vw, 36px);
+  background: var(--grey);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 0.25s ease;
+}
+.steps a:hover {
+  transform: translateY(-4px);
+}
+.steps li:nth-child(2) a {
+  background: var(--lime);
+}
+.steps li:nth-child(3) a {
+  background: var(--ink);
+  color: #fff;
+}
+.stepTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: clamp(8px, 2svh, 24px);
+}
+.stepIcon {
+  display: grid;
+  place-items: center;
+  width: max(36px, min(2.9cqw, 5.4svh));
+  height: max(36px, min(2.9cqw, 5.4svh));
+  border-radius: 50%;
+  background: #fff;
+  color: var(--ink);
+}
+.steps li:nth-child(1) .stepIcon {
+  background: var(--blue);
+  color: #fff;
+}
+.arrow {
+  transition: transform 0.2s ease;
+}
+.steps a:hover .arrow {
+  transform: translate(3px, -3px);
+}
+.stepTitle {
+  font-size: max(16px, min(1.3cqw, 2.6svh));
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.stepBody {
+  margin-top: 5px;
+  font-size: max(13.5px, min(1cqw, 2svh));
+  line-height: 1.4;
+  color: #3c4848;
+}
+.steps li:nth-child(3) .stepBody {
+  color: #d5dcdc;
+}
+
+.hero a:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+/* ── Phones and tablets ── */
+@media (max-width: 899px), (max-aspect-ratio: 11/10) {
+  .hero {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    height: auto;
+  }
+  .words {
+    align-self: auto;
+  }
+  .trust > span > span {
+    display: inline;
+  }
+  .title {
+    /* The first line fills the width. */
+    font-size: calc((100cqw - var(--edge) * 2) / 6.9);
+    margin-bottom: 14px;
+  }
+  .lead {
+    font-size: clamp(18px, 3.4vw, 26px);
+  }
+  .primary,
+  .secondary {
+    min-height: clamp(50px, 6.4vw, 60px);
+    font-size: clamp(15px, 2.2vw, 18px);
+  }
+  .stage {
+    height: min(132cqw, 1000px);
+  }
+  .card {
+    inset: 8% 0 0;
+  }
+  .figure {
+    left: 50%;
+  }
+  .reading {
+    left: 10px;
+    top: 12%;
+  }
+}
+/* Little room beside her face: the reading shrinks to what matters. */
+@media (max-width: 639px) {
+  .reading {
+    width: auto;
+    padding: 11px 13px;
+    border-radius: 20px;
+  }
+  .readingTop {
+    font-size: 13px;
+  }
+  .readingTop svg,
+  .bars {
+    display: none;
+  }
+  .readingValue {
+    margin: 1px 0 6px;
+    font-size: 23px;
+  }
+  .readingValue small {
+    font-size: 12px;
+  }
+  .readingFoot {
+    flex-direction: column;
+    align-items: flex-start;
+    margin: 0;
+    font-size: 11.5px;
+  }
+  .covers svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+@media (max-width: 479px) {
+  .actions {
+    gap: 8px;
+  }
+  .primary,
+  .secondary {
+    flex: 1 1 auto;
+    min-height: 50px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+}
+@media (max-width: 639px) {
+  .steps {
+    grid-template-columns: 1fr;
+  }
+  .steps a {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 14px;
+  }
+  .stepTop {
+    grid-row: span 2;
+    margin: 0;
+  }
+  .arrow {
+    display: none;
+  }
+}
+
+/* ── Entrances wait until the opening screen lets the visitor in ── */
+:global(#opening):is([data-state="play"], [data-state="act"])
+  ~ :global(.landing)
+  .hero
+  * {
+  animation-play-state: paused;
+}
+
+@keyframes up {
+  from {
+    transform: translateY(112%);
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+@keyframes card {
+  from {
+    transform: translateY(8%) scale(0.94);
+  }
+}
+@keyframes ripple {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  15% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+@keyframes gone {
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes scan {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes light {
+  0% {
+    left: 0;
+    opacity: 1;
+  }
+  92% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes fall {
+  0% {
+    opacity: 0;
+    transform: translateY(-420px) rotate(24deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  62% {
+    transform: none;
+  }
+  78% {
+    transform: translateY(-16px) rotate(-4deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes beat {
+  0%,
+  46%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.94);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  22% {
+    opacity: 0.5;
+    transform: scale(0.99);
+  }
+  32% {
+    opacity: 0.9;
+    transform: scale(1.04);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero * {
+    animation: none !important;
+  }
+  .outline,
+  .light,
+  .ripple {
+    display: none;
+  }
+}

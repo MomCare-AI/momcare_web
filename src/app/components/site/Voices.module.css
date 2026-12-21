@@ -1,0 +1,246 @@
+.voices {
+  overflow: hidden;
+}
+
+/* Words on the left, the circle in the middle, words on the right. */
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(640px, 40vw)) minmax(
+      0,
+      1fr
+    );
+  align-items: stretch;
+  gap: clamp(16px, 2vw, 40px);
+}
+.side {
+  position: relative;
+  min-height: 100%;
+}
+.slot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  translate: 0 -50%;
+}
+
+.circle {
+  position: relative;
+  aspect-ratio: 1;
+}
+/* Faint orbits behind the balls. */
+.circle::before,
+.circle::after {
+  content: "";
+  position: absolute;
+  inset: 4%;
+  border-radius: 50%;
+  border: 1.5px dashed #dfe5ee;
+}
+.circle::after {
+  inset: 22%;
+  border-style: solid;
+  border-color: #eef2f7;
+}
+.center {
+  position: absolute;
+  inset: 29%;
+}
+.photo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 6px solid #fff;
+  background: var(--mc-blue);
+  box-shadow: 0 30px 60px -32px rgb(4 10 10 / 0.4);
+}
+.photo img {
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+.pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--mc-lime);
+  animation: mc-pulse 3.2s ease-out infinite;
+}
+.pulse + .pulse {
+  animation-delay: 1.6s;
+}
+@keyframes mc-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+/* The balls. Each floats a little on its own beat. */
+.ball {
+  position: absolute;
+  z-index: 1;
+  width: calc(clamp(58px, 5.4vw, 104px) * var(--s, 1));
+  aspect-ratio: 1;
+  margin: calc(clamp(58px, 5.4vw, 104px) * var(--s, 1) / -2) 0 0
+    calc(clamp(58px, 5.4vw, 104px) * var(--s, 1) / -2);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.ballIn {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  font-size: calc(clamp(17px, 1.4vw, 26px) * var(--s, 1));
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  box-shadow: 0 18px 36px -18px rgb(4 10 10 / 0.5);
+  animation: mc-float 6s ease-in-out infinite;
+  animation-delay: var(--d, 0s);
+  transition:
+    box-shadow 0.3s ease,
+    outline-color 0.3s ease;
+  outline: 4px solid transparent;
+  outline-offset: 5px;
+}
+.ball[data-open] .ballIn {
+  outline-color: var(--mc-blue);
+  box-shadow: 0 18px 36px -18px rgb(4 10 10 / 0.5);
+}
+.ball:focus-visible {
+  outline: none;
+}
+.ball:focus-visible .ballIn {
+  outline-color: var(--mc-ink);
+}
+@keyframes mc-float {
+  50% {
+    translate: 0 -10px;
+  }
+}
+.tBlue .ballIn {
+  background: var(--mc-blue);
+  color: #fff;
+}
+.tLime .ballIn,
+.mini.tLime {
+  background: var(--mc-lime);
+  color: var(--mc-ink);
+}
+.tGreen .ballIn,
+.mini.tGreen {
+  background: var(--mc-green);
+  color: var(--mc-ink);
+}
+.tInk .ballIn,
+.mini.tInk {
+  background: var(--mc-ink);
+  color: #fff;
+}
+.mini.tBlue {
+  background: var(--mc-blue);
+  color: #fff;
+}
+
+/* The message boxes. */
+.box {
+  position: relative;
+  margin: 0;
+  padding: clamp(22px, 2vw, 36px);
+  border-radius: clamp(22px, 2vw, 32px);
+  background: var(--mc-grey);
+}
+.left::after,
+.right::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  background: inherit;
+  border-radius: 4px;
+  rotate: 45deg;
+}
+.left::after {
+  right: -8px;
+}
+.right::after {
+  left: -8px;
+}
+.mark {
+  color: var(--mc-blue);
+}
+.quote {
+  margin: 12px 0 0;
+  color: var(--mc-ink);
+  font-size: clamp(17px, 1.25vw, 24px);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.015em;
+}
+.by {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: clamp(16px, 1.6vw, 26px);
+}
+.by strong {
+  display: block;
+  font-size: clamp(15px, 1vw, 18px);
+  font-weight: 600;
+}
+.by small {
+  color: var(--mc-muted);
+  font-size: clamp(13.5px, 0.9vw, 16px);
+}
+.mini {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 50%;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px 28px;
+  margin-top: clamp(28px, 3vw, 56px);
+  color: var(--mc-muted);
+  font-size: 14px;
+}
+
+@media (max-width: 899px) {
+  .stage {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+  .circle {
+    width: min(100%, 460px);
+  }
+  .under {
+    width: min(100%, 560px);
+    min-height: 15em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse,
+  .ballIn {
+    animation: none;
+  }
+}
