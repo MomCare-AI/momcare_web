@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarClock, Plus } from "lucide-react";
+import { CalendarClock, CalendarRange, Plus } from "lucide-react";
 
 import { Pager } from "@/features/platform-admin/components/Pager";
 import { addDays, formatClock, formatZoned, todayIn } from "@/shared/lib/zoned";
@@ -15,6 +15,7 @@ import type { Slot } from "../types";
 import { FEATURE_OFF_TEXT, isFeatureOff, zoneFor } from "../words";
 import { SlotModal, type LocationChoice, type StaffChoice } from "./SlotModal";
 import { SelectField } from "@/shared/ui/SelectField";
+import { WeeklyScheduleModal } from "./WeeklyScheduleModal";
 
 /** Every slot in a date range, for adding, changing and withdrawing availability. */
 export function SlotsPanel({
@@ -39,6 +40,8 @@ export function SlotsPanel({
   const [editing, setEditing] = useState<Slot | "new" | null>(null);
   const [withdrawing, setWithdrawing] = useState<Slot | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [weekly, setWeekly] = useState(false);
+  const [opened, setOpened] = useState<string | null>(null);
   const withdraw = useWithdrawSlot();
   const {
     data,
@@ -123,16 +126,34 @@ export function SlotsPanel({
           <span>Only free slots</span>
         </label>
         {canWrite && (
-          <button
-            type="button"
-            className="mc-btn"
-            onClick={() => setEditing("new")}
-          >
-            <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
-            Add availability
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="mc-btn-ghost"
+              onClick={() => {
+                setOpened(null);
+                setWeekly(true);
+              }}
+            >
+              <CalendarRange size={15} strokeWidth={2.2} aria-hidden="true" />
+              Open a weekly schedule
+            </button>
+            <button
+              type="button"
+              className="mc-btn"
+              onClick={() => setEditing("new")}
+            >
+              <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
+              Add availability
+            </button>
+          </div>
         )}
       </div>
+      {opened && (
+        <div className="mc-alert mc-alert-success" role="status">
+          {opened}
+        </div>
+      )}
       {error && (
         <div className="mc-alert mc-alert-error" role="alert">
           {error}
@@ -240,6 +261,24 @@ export function SlotsPanel({
           askWho={askWho}
           hospitalZone={hospitalZone}
           onClose={() => setEditing(null)}
+        />
+      )}
+      {weekly && (
+        <WeeklyScheduleModal
+          locations={locations}
+          staff={staff}
+          askWho={askWho}
+          hospitalZone={hospitalZone}
+          onClose={() => setWeekly(false)}
+          onOpened={(r) => {
+            setWeekly(false);
+            setOpened(
+              `Opened ${r.created} ${r.created === 1 ? "time" : "times"}.` +
+                (r.skipped_existing
+                  ? ` ${r.skipped_existing} already open were left as they were.`
+                  : "")
+            );
+          }}
         />
       )}
       <ConfirmDialog
