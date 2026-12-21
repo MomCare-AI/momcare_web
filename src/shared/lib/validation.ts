@@ -273,25 +273,35 @@ export function checkNumberInRange(
   label: string,
   min: number,
   max: number,
-  { required = false }: { required?: boolean } = {}
+  {
+    required = false,
+    recordable = false,
+  }: { required?: boolean; recordable?: boolean } = {}
 ): Rule {
   const v = value.trim();
   if (!v) return required ? `${label} is required.` : null;
   if (!/^\d+(\.\d+)?$/.test(v)) return `${label} must be a number.`;
   const n = Number(v);
-  if (n < min || n > max) return `${label} must be between ${min} and ${max}.`;
+  // `recordable`: the limits are the widest value that can be recorded, not
+  // the normal range, and the message says so.
+  if (n < min || n > max)
+    return `${label} must be between ${min} and ${max}${recordable ? " to be recorded" : ""}.`;
   return null;
 }
 
 /** Booking-visit hemoglobin (g/dL). Plausibility range = backend VITAL_LIMITS. */
 export function checkHemoglobin(value: string): Rule {
-  return checkNumberInRange(value, "Hemoglobin", 2, 25, { required: true });
+  return checkNumberInRange(value, "Hemoglobin", 2, 25, {
+    required: true,
+    recordable: true,
+  });
 }
 
 /** Booking-visit blood glucose (mg/dL). Plausibility range = backend VITAL_LIMITS. */
 export function checkBloodGlucose(value: string): Rule {
   return checkNumberInRange(value, "Blood glucose", 20, 800, {
     required: true,
+    recordable: true,
   });
 }
 

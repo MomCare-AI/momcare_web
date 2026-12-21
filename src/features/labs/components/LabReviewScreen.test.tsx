@@ -343,7 +343,8 @@ describe("reviewing a report", () => {
       [VERIFY]: {
         status: 400,
         body: {
-          "results[0].value": "Hemoglobin must be between 2 and 25 g/dL.",
+          "results[0].value":
+            "Hemoglobin must be between 2 and 25 g/dL to be recorded.",
           collected_on: "The collection date cannot be in the future.",
         },
       },
@@ -355,7 +356,9 @@ describe("reviewing a report", () => {
       })
     );
     expect(
-      await screen.findByText("Hemoglobin must be between 2 and 25 g/dL.")
+      await screen.findByText(
+        "Hemoglobin must be between 2 and 25 g/dL to be recorded."
+      )
     ).toBeTruthy();
     expect(
       screen.getByText("The collection date cannot be in the future.")

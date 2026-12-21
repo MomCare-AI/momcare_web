@@ -26,6 +26,7 @@ interface BandMeta {
 }
 
 const BLUE = "#6b9ef0";
+const LIGHT_BLUE = "#8ec5e8";
 const GREEN = "#4cc38a";
 const OLIVE = "#a9b84a";
 const ORANGE = "#f5b04c";
@@ -37,8 +38,13 @@ const BANDS: Record<string, Record<string, BandMeta>> = {
   bp_category: {
     Hypotensive: {
       label: "Hypotensive",
-      rule: "SBP < 90 and DBP < 80",
+      rule: "SBP < 90",
       color: BLUE,
+    },
+    Low: {
+      label: "Low",
+      rule: "SBP 90–99 or DBP ≤ 56",
+      color: LIGHT_BLUE,
     },
     Normal: {
       label: "Normal",
@@ -82,14 +88,20 @@ const BANDS: Record<string, Record<string, BandMeta>> = {
     },
     Fever: { label: "Fever", rule: "≥ 100.4 °F", color: RED },
   },
+  // The upper limit depends on when the sample was taken (fasting 91, 1 h after
+  // a meal 139, 2 h after 119, random or unknown 139), as the risk rules use.
   glucose_category: {
-    Normal: { label: "Normal", rule: "< 100 mg/dL", color: GREEN },
-    Prediabetes: {
-      label: "Prediabetes",
-      rule: "100–125 mg/dL",
-      color: ORANGE,
+    Low: { label: "Low", rule: "< 70 mg/dL", color: BLUE },
+    Normal: {
+      label: "Normal",
+      rule: "70 to the limit for its timing",
+      color: GREEN,
     },
-    Diabetes: { label: "Diabetes", rule: "≥ 126 mg/dL", color: RED },
+    High: {
+      label: "High",
+      rule: "Above 91 fasting, 139 after a meal or random",
+      color: RED,
+    },
   },
   hemoglobin_category: {
     "Severe Anemia": {
@@ -99,15 +111,20 @@ const BANDS: Record<string, Record<string, BandMeta>> = {
     },
     "Moderate Anemia": {
       label: "Moderate Anemia",
-      rule: "7–9.9 g/dL",
+      rule: "7–9.9 g/dL (weeks 14–27: 7–9.4)",
       color: RED,
     },
     "Mild Anemia": {
       label: "Mild Anemia",
-      rule: "10–10.9 g/dL",
+      rule: "10–10.9 g/dL (weeks 14–27: 9.5–10.4)",
       color: ORANGE,
     },
-    Normal: { label: "Normal", rule: "≥ 11 g/dL", color: GREEN },
+    Normal: {
+      label: "Normal",
+      rule: "11–16 g/dL (weeks 14–27: from 10.5)",
+      color: GREEN,
+    },
+    High: { label: "High", rule: "> 16 g/dL", color: OLIVE },
   },
 };
 

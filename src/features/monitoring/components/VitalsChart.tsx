@@ -110,6 +110,12 @@ const THRESHOLDS: Partial<Record<VitalMetric, Threshold[]>> = {
       tone: CHART_COLOURS.moderate,
       direction: "below",
     },
+    {
+      value: 16,
+      label: "16 g/dL high",
+      tone: CHART_COLOURS.moderate,
+      direction: "above",
+    },
   ],
 };
 

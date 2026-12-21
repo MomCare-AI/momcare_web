@@ -441,6 +441,24 @@ export interface RiskAssessment {
   safety_net_reasons?: SafetyNetReason[];
   completeness?: "complete" | "partial" | "none" | "";
   missing_metrics?: string[];
+  /** What the scoring used. `model_out_of_range` (backend, 21 Dec 2026) names
+   *  the inputs outside what the model was trained on: there its confidence
+   *  means nothing, so the assessment is flagged for review. */
+  inputs_used?: { model_out_of_range?: string[] };
+}
+
+/**
+ * The inputs the model never saw values like, by their display label.
+ * Empty when none, or on rows scored before the backend reported it.
+ */
+export function outOfRangeInputs(
+  assessment: Pick<RiskAssessment, "inputs_used">
+): string[] {
+  return (assessment.inputs_used?.model_out_of_range ?? []).map(
+    (field) =>
+      VITAL_FIELDS.find((f) => f.field === field)?.label ??
+      field.replace(/_/g, " ")
+  );
 }
 
 /** One measurement outside its normal range, with the rule that flagged it. */

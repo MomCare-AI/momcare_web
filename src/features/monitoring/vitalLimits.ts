@@ -4,6 +4,9 @@ import { VITAL_FIELDS, type NumericVital } from "./types";
 /**
  * The widest values a human being can physically have and still be measured.
  *
+ * The refusal says "to be recorded", because "must be between 2 and 25" was
+ * once read as haemoglobin's normal range (21 Dec 2026).
+ *
  * These are not "normal" ranges and not clinical alarm levels — a blood
  * pressure of 200 is dangerous but possible, and must be recordable so the
  * model can score it. They only stop an impossible entry (a typo such as a
@@ -46,7 +49,7 @@ export function checkVitalValues(
     const n = Number(raw);
     const { min, max } = VITAL_LIMITS[field];
     if (n < min || n > max) {
-      return `${label(field)} must be between ${min} and ${max}.`;
+      return `${label(field)} must be between ${min} and ${max} to be recorded.`;
     }
   }
 
@@ -80,7 +83,7 @@ export function vitalFieldProblem(
     const n = Number(raw);
     const { min, max } = VITAL_LIMITS[field];
     if (n < min || n > max) {
-      return `${label(field)} must be between ${min} and ${max}.`;
+      return `${label(field)} must be between ${min} and ${max} to be recorded.`;
     }
   }
 

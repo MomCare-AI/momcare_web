@@ -19,6 +19,7 @@ import {
 import {
   assessmentCategories,
   assessmentSource,
+  outOfRangeInputs,
   populationAdjusted,
   riskLabel,
   VITAL_METRICS,
@@ -167,21 +168,35 @@ export function RiskPanel({ pregnancyId, canVerify = true }: Props) {
                 </p>
               )}
 
-            {current.flagged_for_review && (
-              <p className="mc-alert mc-alert-notice">
-                <AlertTriangle size={14} strokeWidth={2} aria-hidden />
-                {/* The threshold is a separate fetch by design — the risk
+            {current.flagged_for_review &&
+              outOfRangeInputs(current).length > 0 && (
+                <p className="mc-alert mc-alert-notice">
+                  <AlertTriangle size={14} strokeWidth={2} aria-hidden />
+                  {outOfRangeInputs(current).join(", ")}{" "}
+                  {outOfRangeInputs(current).length === 1 ? "is" : "are"}{" "}
+                  outside the values the model was trained on, so its confidence
+                  does not apply here. The result stands, but a clinician should
+                  look again.
+                </p>
+              )}
+
+            {current.flagged_for_review &&
+              outOfRangeInputs(current).length === 0 && (
+                <p className="mc-alert mc-alert-notice">
+                  <AlertTriangle size={14} strokeWidth={2} aria-hidden />
+                  {/* The threshold is a separate fetch by design — the risk
                       endpoint deliberately does not carry it. Naming both
                       numbers turns "flagged" from a verdict into something a
                       clinician can actually judge. */}
-                The model was{" "}
-                {current.confidence
-                  ? `${Math.round(Number(current.confidence) * 100)}% sure`
-                  : "not sure enough"}
-                {threshold !== null && `, below this hospital's ${threshold}%`}.
-                The result stands, but a clinician should look again.
-              </p>
-            )}
+                  The model was{" "}
+                  {current.confidence
+                    ? `${Math.round(Number(current.confidence) * 100)}% sure`
+                    : "not sure enough"}
+                  {threshold !== null &&
+                    `, below this hospital's ${threshold}%`}
+                  . The result stands, but a clinician should look again.
+                </p>
+              )}
 
             {reassess.data?.detail && !reassess.data.changed && (
               <p className="mc-note-line">{reassess.data.detail}</p>

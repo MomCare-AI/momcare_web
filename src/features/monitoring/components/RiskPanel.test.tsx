@@ -224,6 +224,25 @@ describe("RiskPanel", () => {
     screen.getByText(/below this hospital's 70%/);
   });
 
+  it("says a value outside the model's training is why it was flagged, not its confidence", () => {
+    stubMutations();
+    history({
+      current: assessment({
+        flagged_for_review: true,
+        confidence: "1.000",
+        inputs_used: { model_out_of_range: ["hemoglobin"] },
+      }),
+    });
+
+    render(<RiskPanel pregnancyId="preg1" />);
+    // Hb 25 came back "low" at 100%: "the model was 100% sure, below 70%"
+    // would contradict itself, and hide the real reason.
+    screen.getByText(
+      /Hemoglobin is outside the values the model was trained on/
+    );
+    expect(screen.queryByText(/100% sure/)).toBeNull();
+  });
+
   it("shows the transition when the level actually changed", () => {
     stubMutations();
     history({
