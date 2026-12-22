@@ -43,6 +43,28 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 100. Pushed to main (8f4d2c2) with the team's care messages and weekly schedule merged in; live and local checked
+
+- TESTED: commit 2998241 (the redesign) and merge 8f4d2c2 (origin/main bb951d0: care messages, appointments weekly
+  schedule). Seven files clashed (sidebar item, dashboard layout, patient record page, appointments slots, notifications
+  inbox, workflow tiles, task row); each keeps the team's addition inside the redesigned screen. The pre-commit hook ran
+  the full suite on both: 281 files 2895 tests, then 285 files 2944 tests, tsc clean. The first attempt failed on 12
+  test files that never started (worker start timeouts while the computer was busy); run alone they passed (74 tests).
+  Pushed with GitHub's address given directly: this computer's DNS could not look up github.com at the time.
+- SEEN live (22 Dec, about 10:40): momcare.solutions/login is the new blue sign-in page (part of this push, so the
+  deploy is live); /, /register and /ops/login answer 200; no page errors. api.momcare.solutions/health/: database,
+  redis, worker, escalation ok, AI provider configured with its last call ok. /api/care-messages/inbox/ answers 401
+  (it exists). /learn is 404 because no page lives at that address (only pages under it); that is not new.
+- SEEN locally (private copy): sign-in as the hospital admin, the overview, a patient record, the Appointments
+  Availability view with "Open a weekly schedule" beside "Add availability", and its window opening (closed unsaved).
+  The local Messages page gets 404 from /api/care-messages/inbox/ because the private backend runs branch
+  fix/risk-engine-gaps, which does not have care messages; the live backend does.
+- Due date chip made as tall as the tab links (owner: "too big"): 44px, ring 36px, smaller words and arrow; measured
+  44px beside 51px tab links, icon centred. DueDateChip and stylesheet tests pass (12). Not committed.
+- NOT DONE: Vercel's own build page was not opened (GitHub and Vercel pages would not load from this computer); the
+  live portal was not signed in to (the owner signs in on live). Governance tab wrap, billing figures and the Account
+  insights name were dropped at the owner's word.
+
 ### 99. Owner's afternoon review: committed designs back where asked, flat 2D faces by age, columns that stay in view, a colour rule for every page (not committed), 22 Dec
 
 The owner reviewed the portal in their own browser against the private copy (entry 97) and asked for the following.

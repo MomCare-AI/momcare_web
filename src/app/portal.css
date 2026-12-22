@@ -6927,15 +6927,15 @@ a.mc-kpi:hover,
 .mc-duechip {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 4px 6px 4px 4px;
+  gap: 8px;
+  /* As tall as the tab links beside it, and no taller: 44px is the touch target. */
+  min-height: 44px;
+  padding: 4px 5px 4px 4px;
   border-radius: 999px;
   background: var(--c-teal);
   color: #ffffff;
   white-space: nowrap;
   text-decoration: none;
-  box-shadow: 0 6px 18px -10px rgba(3, 88, 255, 0.55);
   transition: transform 0.18s ease;
   animation: mcDueIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -6963,8 +6963,8 @@ button.mc-duechip:focus-visible {
   position: relative;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 36px;
+  height: 36px;
   flex: none;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.12);
@@ -6973,6 +6973,8 @@ button.mc-duechip:focus-visible {
 .mc-duechip-ring > .mc-duechip-circle {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
   transform: rotate(-90deg);
 }
 .mc-duechip-track,
@@ -6987,25 +6989,29 @@ button.mc-duechip:focus-visible {
   stroke: var(--c-lime);
   stroke-linecap: round;
 }
+.mc-duechip-ring > svg:not(.mc-duechip-circle) {
+  width: 16px;
+  height: 16px;
+}
 .mc-duechip-text {
   display: grid;
-  gap: 1px;
+  gap: 0;
   line-height: 1.15;
 }
 .mc-duechip-text b {
-  font-size: 15.5px;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 600;
 }
 .mc-duechip-text small {
-  font-size: 12.5px;
+  font-size: 11.5px;
   color: rgba(255, 255, 255, 0.8);
 }
 .mc-duechip-go {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  margin-left: 4px;
+  width: 30px;
+  height: 30px;
+  margin-left: 2px;
   border-radius: 50%;
   background: var(--c-lime);
   color: var(--c-ink);
@@ -7016,15 +7022,15 @@ button.mc-duechip:focus-visible {
 }
 /* No date yet: quiet, so it does not look like a countdown. */
 .mc-duechip[data-empty="true"] {
-  padding-right: 18px;
+  padding-right: 14px;
   background: var(--c-card);
   color: var(--c-ink);
   border: 1px dashed var(--c-edge, #d3dbdb);
   box-shadow: none;
 }
 .mc-duechip[data-empty="true"] .mc-duechip-ring {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   background: var(--c-soft-card);
   color: var(--c-teal);
 }
