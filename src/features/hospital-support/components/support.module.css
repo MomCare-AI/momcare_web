@@ -142,7 +142,10 @@
   padding: 20px 22px 16px 24px;
   border-bottom: 1px solid var(--c-border-soft);
 }
-.back {
+/* The class is written twice on purpose: this element also carries a shared mc-* class that
+   sets the same property, and the production build loads that stylesheet in a different order
+   from the dev server. Two classes win whatever the order. */
+.back.back {
   display: none;
 }
 .threadTitle {
@@ -502,7 +505,7 @@
     border-radius: 0;
     animation: slideIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
-  .back {
+  .back.back {
     display: grid;
     width: 44px;
     height: 44px;

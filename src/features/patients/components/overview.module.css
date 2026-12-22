@@ -121,7 +121,10 @@
 }
 
 /* ── AI summary ── */
-.summary {
+/* The class is written twice on purpose: this element also carries a shared mc-* class that
+   sets the same property, and the production build loads that stylesheet in a different order
+   from the dev server. Two classes win whatever the order. */
+.summary.summary {
   background: var(--c-leaf-card);
 }
 .summaryIcon {
@@ -359,7 +362,7 @@
   }
 }
 @media (min-width: 860px) and (max-width: 1240px) {
-  .summary {
+  .summary.summary {
     grid-column: 1 / -1;
   }
 }

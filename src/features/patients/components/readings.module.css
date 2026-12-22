@@ -20,36 +20,39 @@
   font-size: 14px;
   color: var(--c-faint);
 }
-.toolbar {
+/* The class is written twice on purpose: this element also carries a shared mc-* class that
+   sets the same property, and the production build loads that stylesheet in a different order
+   from the dev server. Two classes win whatever the order. */
+.toolbar.toolbar {
   flex-wrap: wrap;
   gap: 8px;
 }
-.toolbar :global(.mc-select-trigger) {
+.toolbar.toolbar :global(.mc-select-trigger) {
   height: 44px;
   min-height: 44px;
   padding: 0 14px;
   font-size: 14px;
 }
-.toolbar :global(.mc-select-trigger) svg {
+.toolbar.toolbar :global(.mc-select-trigger) svg {
   width: 18px;
   height: 18px;
 }
-.toolbar :global(.mc-segmented) {
+.toolbar.toolbar :global(.mc-segmented) {
   height: 44px;
 }
-.toolbar :global(.mc-segment) {
+.toolbar.toolbar :global(.mc-segment) {
   display: grid;
   place-items: center;
   width: 48px;
   height: 100%;
   padding: 0;
 }
-.toolbar :global(.mc-iconbtn) {
+.toolbar.toolbar :global(.mc-iconbtn) {
   width: 44px;
   height: 44px;
   border-color: var(--c-border);
 }
-.toolbar :global(.mc-btn) {
+.toolbar.toolbar :global(.mc-btn) {
   height: 44px;
   padding: 0 18px;
   font-size: 14px;

@@ -11,7 +11,10 @@
   padding-top: 4px;
 }
 /* One notification: what it is about, what it says, where it leads. */
-.note {
+/* The class is written twice on purpose: this element also carries a shared mc-* class that
+   sets the same property, and the production build loads that stylesheet in a different order
+   from the dev server. Two classes win whatever the order. */
+.note.note {
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr) auto;
   align-items: start;
@@ -21,7 +24,7 @@
   border-bottom: none;
   transition: background-color 0.18s ease;
 }
-.note:hover {
+.note.note:hover {
   background: var(--c-ground);
 }
 .message {
@@ -30,7 +33,7 @@
   color: var(--c-body);
   overflow-wrap: anywhere;
 }
-.note[data-unread="true"] .message {
+.note.note[data-unread="true"] .message {
   font-weight: 600;
   color: var(--c-ink);
 }
@@ -97,7 +100,7 @@
   .day {
     padding-inline: 16px;
   }
-  .note {
+  .note.note {
     grid-template-columns: 42px minmax(0, 1fr);
     gap: 8px 13px;
     padding: 14px 16px;

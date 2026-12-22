@@ -121,12 +121,15 @@
 }
 /* Soft blue in every row: a column of solid blue buttons out-shouted the
    risk chips, which are what a clinician scans this list for. */
-.ack {
+/* The class is written twice on purpose: this element also carries a shared mc-* class that
+   sets the same property, and the production build loads that stylesheet in a different order
+   from the dev server. Two classes win whatever the order. */
+.ack.ack {
   border-color: var(--c-info-border);
   background: var(--c-teal-wash);
   color: var(--c-info-text);
 }
-.ack:hover:not(:disabled) {
+.ack.ack:hover:not(:disabled) {
   border-color: var(--c-teal);
   background: var(--c-teal);
   color: #ffffff;

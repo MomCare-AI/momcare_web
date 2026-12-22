@@ -43,6 +43,22 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 101. Live AI summary card white, not lime: stylesheet order differs between dev and production
+
+- SEEN (owner's screenshot of momcare.solutions, 22 Dec 12:02): the AI summary card on a patient's Overview is white;
+  on the dev server it is lime.
+- READ: the card has `mc-chart` (portal.css, white background) and `overview.module.css .summary` (lime). One class
+  each, so the stylesheet loaded last wins; the dev server and the production build load them in a different order.
+  A scan of every className that mixes a global mc-* class with a module class setting the same property found nine:
+  AISummaryPanel (.mc-chart + summary), AlertRow (.mc-btn + ack), AppointmentRows and TaskRow (.mc-btn + done),
+  Conversation (.mc-iconbtn + back), NotificationsInbox (.mc-row + note), ConsentsPanel (.mc-btn-ghost + record),
+  PatientReadingsPanel (.mc-actions + toolbar), SessionsPanel (.mc-check + ended). The scan reads only template-literal
+  classNames; other forms were not checked.
+- Fix: each of those module classes is written twice (`.summary.summary`), with a comment saying why, so it wins in
+  any order. TESTED: stylesheet test and the alerts, tasks, notifications and AI summary tests, 10 files 127 passed.
+  SEEN locally: with a white `.mc-chart` rule added last (the production order) the card stays #E9FBC6.
+- NOT DONE: not yet on the live site (not committed when written); a production build was not run locally.
+
 ### 100. Pushed to main (8f4d2c2) with the team's care messages and weekly schedule merged in; live and local checked
 
 - TESTED: commit 2998241 (the redesign) and merge 8f4d2c2 (origin/main bb951d0: care messages, appointments weekly

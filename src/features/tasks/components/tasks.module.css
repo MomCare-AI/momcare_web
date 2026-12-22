@@ -71,12 +71,15 @@
 }
 /* The one that finishes the work stands out in soft blue; the other two stay
    white. Lime is kept for "where you are" and today, not for a row action. */
-.done {
+/* The class is written twice on purpose: this element also carries a shared mc-* class that
+   sets the same property, and the production build loads that stylesheet in a different order
+   from the dev server. Two classes win whatever the order. */
+.done.done {
   border-color: var(--c-info-border);
   background: var(--c-teal-wash);
   color: var(--c-info-text);
 }
-.done:hover:not(:disabled) {
+.done.done:hover:not(:disabled) {
   border-color: var(--c-teal);
   background: var(--c-teal);
   color: #ffffff;
