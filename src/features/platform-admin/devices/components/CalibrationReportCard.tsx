@@ -5,11 +5,21 @@ import { useState } from "react";
 import { useCalibrationReport } from "@/features/platform-admin/devices/hooks";
 import type {
   AgreementStats,
+  CalibrationReport,
   ScreeningResult,
 } from "@/features/platform-admin/devices/types";
+import {
+  Facts,
+  Figures,
+  LoadError,
+  NoChart,
+  Panel,
+  Row,
+} from "@/features/platform-admin/ui/parts";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import { AxisBars, type AxisBar } from "@/shared/ui/charts";
+import { Loader } from "@/shared/ui/Loader";
 import { Pair } from "@/shared/ui/Pair";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 import { SelectField } from "@/shared/ui/SelectField";
 
 export const RESULT: Record<ScreeningResult, { label: string; badge: string }> =
@@ -85,6 +95,34 @@ export function Measure({
   );
 }
 
+const tenth = (v: number) => Math.round(v * 10) / 10;
+
+/** "Within 5, 10, 15" each count the ones before; here every pair is in one band only. */
+export function distanceBars(report: CalibrationReport): AxisBar[] {
+  return (
+    [
+      ["systolic", "Systolic", report.systolic],
+      ["diastolic", "Diastolic", report.diastolic],
+      ["heart_rate", "Heart rate", report.heart_rate],
+    ] as const
+  ).flatMap(([key, label, s]) => {
+    const [five, ten, fifteen] = ["5", "10", "15"].map((k) => s.within?.[k]);
+    if (five == null || ten == null || fifteen == null) return [];
+    return [
+      {
+        key,
+        label,
+        parts: [
+          { key: "5", value: tenth(five) },
+          { key: "10", value: tenth(ten - five) },
+          { key: "15", value: tenth(fifteen - ten) },
+          { key: "more", value: tenth(100 - fifteen) },
+        ],
+      },
+    ];
+  });
+}
+
 /**
  * How bands of one model agree with the reference cuffs hospitals recorded,
  * across every hospital. Counts and statistics only: no check, patient or
@@ -92,99 +130,141 @@ export function Measure({
  */
 export function CalibrationReportCard({ id }: { id: string }) {
   const [firmware, setFirmware] = useState("");
-  const { data, isPending, isError, error } = useCalibrationReport(
+  const { data, isPending, isError, error, refetch } = useCalibrationReport(
     id,
     firmware
   );
 
+  if (isPending)
+    return (
+      <Panel title="Cuff agreement">
+        <Loader kind="band" label="Comparing bands with cuffs" />
+      </Panel>
+    );
+  if (isError)
+    return (
+      <Panel title="Cuff agreement">
+        <LoadError
+          title="Could not load the report"
+          message={error?.message}
+          onRetry={() => void refetch()}
+        />
+      </Panel>
+    );
+
+  const { counts, standard, bp_gap_seconds: gap } = data;
+  const bars = distanceBars(data);
+
   return (
-    <Card style={{ marginBottom: 18 }}>
-      <CardHeader>
-        <div>
-          <h2 className="mc-card-title">Cuff agreement</h2>
-          <p className="mc-card-sub">
-            Band readings against the cuffs hospitals measured beside them,
-            across every hospital.
-          </p>
-        </div>
-        {data && data.firmware_seen.length > 0 && (
-          <div>
-            <label className="mc-label" htmlFor="cr-firmware">
-              Firmware
-            </label>
-            <SelectField
-              id="cr-firmware"
-              className="mc-input"
-              value={firmware}
-              onChange={(e) => setFirmware(e.target.value)}
-            >
-              <option value="">All versions together</option>
-              {data.firmware_seen.map((f) => (
-                <option key={f.firmware || "none"} value={f.firmware}>
-                  {f.firmware || "No version reported"} ({f.checks})
-                </option>
-              ))}
-            </SelectField>
-          </div>
-        )}
-      </CardHeader>
-      <CardBody>
-        {isPending ? (
-          <div className="mc-rows">
-            <RowSkeleton count={3} variant="plain" />
-          </div>
-        ) : isError ? (
-          <div className="mc-alert mc-alert-error" role="alert">
-            {error?.message ?? "The report could not be loaded."}
-          </div>
-        ) : (
-          <>
-            <div
-              style={{
-                display: "flex",
-                gap: 10,
-                alignItems: "center",
-                flexWrap: "wrap",
-              }}
-            >
-              <span className={RESULT[data.screening_result].badge}>
-                {RESULT[data.screening_result].label}
+    <>
+      <Row>
+        <Panel
+          title="Cuff agreement"
+          sub="Band readings against the cuffs hospitals measured beside them, across every hospital."
+          tools={
+            data.firmware_seen.length > 0 && (
+              <span className="flex items-center gap-2.5 text-sm">
+                <label htmlFor="cr-firmware">Firmware</label>
+                <SelectField
+                  id="cr-firmware"
+                  className="mc-input"
+                  value={firmware}
+                  onChange={(e) => setFirmware(e.target.value)}
+                >
+                  <option value="">All versions together</option>
+                  {data.firmware_seen.map((f) => (
+                    <option key={f.firmware || "none"} value={f.firmware}>
+                      {f.firmware || "No version reported"} ({f.checks})
+                    </option>
+                  ))}
+                </SelectField>
               </span>
-              {data.firmware_pooled && (
-                <span className="mc-hint">
-                  Every firmware version pooled. An approval is always for one
-                  version.
-                </span>
-              )}
-            </div>
-            <p style={{ margin: "10px 0", fontSize: 13.5, lineHeight: 1.5 }}>
-              {data.standard.statement}
-            </p>
-            <p className="mc-hint" style={{ marginTop: 0 }}>
-              {data.standard.name}. Differences are band minus cuff.{" "}
-              {data.counts.checks} checks from {data.counts.hospitals}{" "}
-              {data.counts.hospitals === 1 ? "hospital" : "hospitals"} (
-              {data.counts.matched} matched, {data.counts.unmatched} not yet
-              matched, {data.counts.voided} voided). {data.counts.bp_pairs}{" "}
-              blood pressure pairs from {data.counts.bp_subjects} women;{" "}
-              {data.counts.heart_rate_pairs} heart rate pairs.
-              {data.bp_gap_seconds.median !== null && (
-                <>
-                  {" "}
-                  Time between band and cuff: median{" "}
-                  {data.bp_gap_seconds.median} s, longest{" "}
-                  {data.bp_gap_seconds.max} s.
-                </>
-              )}
-            </p>
-            <div className="mc-grid-even" style={{ marginBottom: 0 }}>
-              <Measure title="Systolic" unit="mmHg" s={data.systolic} />
-              <Measure title="Diastolic" unit="mmHg" s={data.diastolic} />
-              <Measure title="Heart rate" unit="bpm" s={data.heart_rate} />
-            </div>
-          </>
-        )}
-      </CardBody>
-    </Card>
+            )
+          }
+        >
+          <div className="mc-chart-split">
+            <Figures
+              items={[
+                {
+                  label: counts.checks === 1 ? "check" : "checks",
+                  value: String(counts.checks),
+                },
+                { label: "matched", value: String(counts.matched) },
+                {
+                  label: counts.hospitals === 1 ? "hospital" : "hospitals",
+                  value: String(counts.hospitals),
+                },
+              ]}
+            />
+            {bars.length === 0 ? (
+              <NoChart>No band reading has been matched to a cuff yet.</NoChart>
+            ) : (
+              <AxisBars
+                label="How far bands are from the cuff"
+                yLabel="% of pairs, by how far the band is from the cuff"
+                xLabel="mmHg for blood pressure, bpm for heart rate"
+                height={210}
+                series={[
+                  { key: "5", label: "Within 5", tone: "main" },
+                  { key: "10", label: "5 to 10", tone: "soft" },
+                  { key: "15", label: "10 to 15", tone: "lime" },
+                  { key: "more", label: "Over 15", tone: "ink" },
+                ]}
+                bars={bars}
+              />
+            )}
+          </div>
+        </Panel>
+
+        <Panel
+          title="Screening"
+          tools={
+            <span className={RESULT[data.screening_result].badge}>
+              {RESULT[data.screening_result].label}
+            </span>
+          }
+        >
+          <p style={{ margin: "0 0 18px", lineHeight: 1.5 }}>
+            {standard.statement}
+          </p>
+          <Facts
+            columns={1}
+            items={[
+              { label: "Standard", value: standard.name },
+              {
+                label: "Blood pressure",
+                value: `${counts.bp_pairs} pairs from ${counts.bp_subjects} women`,
+              },
+              {
+                label: "Heart rate",
+                value: `${counts.heart_rate_pairs} pairs`,
+              },
+              {
+                label: "Not used",
+                value: `${counts.unmatched} not yet matched, ${counts.voided} voided`,
+              },
+              ...(gap.median !== null
+                ? [
+                    {
+                      label: "Time between band and cuff",
+                      value: `Median ${gap.median} s, longest ${gap.max} s`,
+                    },
+                  ]
+                : []),
+            ]}
+          />
+          <p className="mc-hint" style={{ margin: "16px 0 0" }}>
+            Differences are band minus cuff.
+            {data.firmware_pooled &&
+              " Every firmware version pooled. An approval is always for one version."}
+          </p>
+        </Panel>
+      </Row>
+      <Row split="three">
+        <Measure title="Systolic" unit="mmHg" s={data.systolic} />
+        <Measure title="Diastolic" unit="mmHg" s={data.diastolic} />
+        <Measure title="Heart rate" unit="bpm" s={data.heart_rate} />
+      </Row>
+    </>
   );
 }

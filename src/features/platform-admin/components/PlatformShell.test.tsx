@@ -29,38 +29,28 @@ function stubBadges(pending = 3, deactivations = 0) {
   });
 }
 
-function renderShell() {
+function renderShell(onSignOut = vi.fn()) {
   return renderWithClient(
     <PlatformShell
+      userId="u1"
       userLabel="Sam Admin · sam@momcare.example"
-      onSignOut={vi.fn()}
+      onSignOut={onSignOut}
     >
       <p>page body</p>
     </PlatformShell>
   );
 }
 
-/** Every console page the sidebar offers, in order. */
+/** The menu: one entry per group (hubs.ts), each opening its first page. */
 const LINKS = [
   "/platform",
   "/platform/applications",
-  "/platform/organizations",
-  "/platform/account-closures",
-  "/platform/deactivation-requests",
   "/platform/support",
   "/platform/users",
-  "/platform/activity",
   "/platform/security",
-  "/platform/compliance",
-  "/platform/features",
   "/platform/billing",
   "/platform/ai-usage",
-  "/platform/announcements",
-  "/platform/content",
-  "/platform/device-models",
-  "/platform/ai-templates",
-  "/platform/system",
-  "/platform/account",
+  "/platform/features",
 ];
 
 const toggle = () => screen.getByRole("button", { name: /sidebar/i });
@@ -81,18 +71,31 @@ describe("Platform Admin shell", () => {
     expect(screen.getByText("page body")).toBeTruthy();
   });
 
-  it("collapses to a rail, keeps labels for screen readers, and remembers it", () => {
+  it("shows the open group's pages as tabs, each at its own address", () => {
     stubBadges();
     renderShell();
-    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    const tabs = screen.getByRole("navigation", {
+      name: "Organizations sections",
+    });
+    expect(
+      Array.from(tabs.querySelectorAll("a")).map((a) => a.getAttribute("href"))
+    ).toEqual([
+      "/platform/applications",
+      "/platform/organizations",
+      "/platform/deactivation-requests",
+      "/platform/account-closures",
+    ]);
+    expect(
+      tabs.querySelector("a[aria-current='page']")?.getAttribute("href")
+    ).toBe("/platform/applications");
+  });
 
-    fireEvent.click(toggle());
+  it("starts as an icon menu, keeps labels for screen readers, and remembers being opened", () => {
+    stubBadges();
+    renderShell();
     expect(toggle().getAttribute("aria-expanded")).toBe("false");
     expect(toggle().getAttribute("aria-label")).toBe("Expand sidebar");
-    expect(localStorage.getItem("momcare_platform_sidebar_collapsed")).toBe(
-      "1"
-    );
-    // Collapsed items are still named, and get a tooltip.
+    // Closed items are still named, and get a tooltip.
     const nav = screen.getAllByRole("navigation", {
       name: "Platform admin",
     })[0];
@@ -100,9 +103,11 @@ describe("Platform Admin shell", () => {
     expect(nav.querySelectorAll("[role='tooltip']").length).toBe(LINKS.length);
 
     fireEvent.click(toggle());
-    expect(localStorage.getItem("momcare_platform_sidebar_collapsed")).toBe(
-      "0"
-    );
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    expect(localStorage.getItem("momcare_platform_menu_open")).toBe("1");
+
+    fireEvent.click(toggle());
+    expect(localStorage.getItem("momcare_platform_menu_open")).toBe("0");
   });
 
   it("shows what is waiting, from the counts the server reports", async () => {
@@ -111,50 +116,78 @@ describe("Platform Admin shell", () => {
     const nav = screen.getAllByRole("navigation", {
       name: "Platform admin",
     })[0];
-    expect(await screen.findAllByLabelText("3 pending")).toBeTruthy();
+    // The group's own count, in its name while the menu shows icons only.
+    await waitFor(() =>
+      expect(
+        nav.querySelector("a[aria-label='Organizations, 5 pending']")
+      ).toBeTruthy()
+    );
+    // Each page's own count, on its tab.
+    const tabs = screen.getByRole("navigation", {
+      name: "Organizations sections",
+    });
     expect(
-      nav
+      tabs
         .querySelector("a[href='/platform/applications']")
         ?.querySelector("[aria-label='3 pending']")
     ).toBeTruthy();
     expect(
-      nav
+      tabs
         .querySelector("a[href='/platform/deactivation-requests']")
         ?.querySelector("[aria-label='2 pending']")
     ).toBeTruthy();
     // No badge on the links that have nothing to wait for.
     expect(
-      nav.querySelector("a[href='/platform/users'] [aria-label$='pending']")
+      tabs.querySelector(
+        "a[href='/platform/organizations'] [aria-label$='pending']"
+      )
     ).toBeNull();
   });
 
-  it("hides a badge when nothing is waiting, and keeps the count in the collapsed label", async () => {
+  it("lists what is waiting under the bell, with a way to each", async () => {
+    stubBadges(3, 0);
+    renderShell();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Waiting for you: 3" })
+    );
+    const panel = screen.getByRole("dialog", { name: "Waiting for you" });
+    expect(panel.textContent).toContain("3 to review");
+    expect(panel.textContent).toContain("Nothing now");
+    expect(
+      panel.querySelector("a[href='/platform/applications?status=pending']")
+        ?.textContent
+    ).toContain("Applications");
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(
+      screen.queryByRole("dialog", { name: "Waiting for you" })
+    ).toBeNull();
+  });
+
+  it("hides a badge when nothing is waiting", async () => {
     stubBadges(0, 0);
     renderShell();
     await screen.findByText("page body");
     expect(screen.queryByLabelText("0 pending")).toBeNull();
-
-    fireEvent.click(toggle());
     const nav = screen.getAllByRole("navigation", {
       name: "Platform admin",
     })[0];
-    expect(nav.querySelector("a[aria-label='Applications']")).toBeTruthy();
+    expect(nav.querySelector("a[aria-label='Organizations']")).toBeTruthy();
   });
 
-  it("starts collapsed when that was the saved choice", () => {
-    localStorage.setItem("momcare_platform_sidebar_collapsed", "1");
+  it("starts open when that was the saved choice", () => {
+    localStorage.setItem("momcare_platform_menu_open", "1");
     stubBadges();
     renderShell();
-    expect(toggle().getAttribute("aria-expanded")).toBe("false");
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
   });
 
   it("toggles with Ctrl+B", () => {
     stubBadges();
     renderShell();
     fireEvent.keyDown(window, { key: "b", ctrlKey: true });
-    expect(toggle().getAttribute("aria-expanded")).toBe("false");
-    fireEvent.keyDown(window, { key: "b", ctrlKey: true });
     expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    fireEvent.keyDown(window, { key: "b", ctrlKey: true });
+    expect(toggle().getAttribute("aria-expanded")).toBe("false");
   });
 
   it("opens the mobile drawer, locks scroll, and closes on Escape", async () => {
@@ -177,23 +210,30 @@ describe("Platform Admin shell", () => {
     expect(document.body.style.overflow).not.toBe("hidden");
   });
 
-  it("shows the account under the menu, and the groups' headings", () => {
+  it("shows who is signed in at the top, linking to their own security page", () => {
     stubBadges();
     renderShell();
-    expect(screen.getByText("Sam Admin")).toBeTruthy();
-    expect(screen.getByText("sam@momcare.example")).toBeTruthy();
-    for (const heading of ["Review", "People and audit", "Platform", "You"]) {
-      expect(screen.getByText(heading)).toBeTruthy();
-    }
+    const person = screen.getByRole("link", { name: /^Sam Admin/ });
+    expect(person.textContent).toContain("sam@momcare.example");
+    expect(person.getAttribute("href")).toBe("/platform/account");
   });
 
-  it("draws no scrollbar on the menu, and has no Settings link of its own", () => {
+  it("draws no scrollbar on the menu, and its Settings are the admin's own security page", () => {
     stubBadges();
     const { container } = renderShell();
     expect(
       container.querySelector(".mc-sidebar")?.getAttribute("data-scrollbar")
     ).toBe("hidden");
-    // "My security" is in the menu; the shared footer's Settings link is off.
-    expect(screen.queryByRole("link", { name: "Settings" })).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Settings" }).getAttribute("href")
+    ).toBe("/platform/account");
+  });
+
+  it("signs out from the menu", () => {
+    stubBadges();
+    const signOut = vi.fn();
+    renderShell(signOut);
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(signOut).toHaveBeenCalledTimes(1);
   });
 });

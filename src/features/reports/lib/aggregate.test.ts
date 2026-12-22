@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { Alert } from "@/features/alerts/types";
 import type { Device } from "@/features/monitoring/types";
@@ -6,14 +6,11 @@ import type {
   PatientListItem,
   WorklistResponse,
 } from "@/features/patients/types";
-import type { StaffMember } from "@/features/staff/hooks/useStaff";
 import {
   aggregateAlertMetrics,
   aggregateDeviceStatus,
-  aggregateEnrollmentTrend,
   aggregatePregnancyStatus,
   aggregateRiskLevels,
-  aggregateStaffByRole,
   aggregateWorklistGaps,
 } from "./aggregate";
 
@@ -50,39 +47,6 @@ function patient(overrides: Partial<PatientListItem>): PatientListItem {
     ...overrides,
   };
 }
-
-describe("aggregateEnrollmentTrend", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-09-15T12:00:00Z"));
-  });
-  afterEach(() => vi.useRealTimers());
-
-  it("buckets patients by created_at month, oldest to newest", () => {
-    const trend = aggregateEnrollmentTrend(
-      [
-        patient({ created_at: "2026-09-01T00:00:00Z" }),
-        patient({ created_at: "2026-09-10T00:00:00Z" }),
-        patient({ created_at: "2026-08-01T00:00:00Z" }),
-      ],
-      3
-    );
-    expect(trend.map((t) => t.month)).toEqual([
-      "2026-07",
-      "2026-08",
-      "2026-09",
-    ]);
-    expect(trend.find((t) => t.month === "2026-09")?.count).toBe(2);
-    expect(trend.find((t) => t.month === "2026-08")?.count).toBe(1);
-    expect(trend.find((t) => t.month === "2026-07")?.count).toBe(0);
-  });
-
-  it("returns every requested month even with no patients at all", () => {
-    const trend = aggregateEnrollmentTrend([], 6);
-    expect(trend).toHaveLength(6);
-    expect(trend.every((t) => t.count === 0)).toBe(true);
-  });
-});
 
 describe("aggregateRiskLevels", () => {
   it("counts only active pregnancies, never a delivered or miscarried one", () => {
@@ -212,43 +176,6 @@ describe("aggregateDeviceStatus", () => {
     expect(slices.find((s) => s.key === "assigned")?.count).toBe(2);
     expect(slices.find((s) => s.key === "in_stock")?.count).toBe(1);
     expect(slices.find((s) => s.key === "faulty")).toBeUndefined();
-  });
-});
-
-function staffMember(role_code: string): StaffMember {
-  return {
-    id: "s1",
-    user_id: "u1",
-    employee_id: "E1",
-    full_name: "Staff Person",
-    email: "s@example.com",
-    role_name: role_code,
-    role_code,
-    phone: "",
-    is_user_active: true,
-    has_activated: true,
-    is_active: true,
-    photo: null,
-    qualifications: "",
-    specialty: "",
-    registration_number: "",
-    registration_authority: "",
-    practicing_since: null,
-    years_of_experience: null,
-    location_ids: [],
-    created_at: "2026-01-01T00:00:00Z",
-  };
-}
-
-describe("aggregateStaffByRole", () => {
-  it("counts staff by role_code", () => {
-    const slices = aggregateStaffByRole([
-      staffMember("provider"),
-      staffMember("nurse"),
-      staffMember("nurse"),
-    ]);
-    expect(slices.find((s) => s.key === "provider")?.count).toBe(1);
-    expect(slices.find((s) => s.key === "nurse")?.count).toBe(2);
   });
 });
 

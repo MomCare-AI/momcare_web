@@ -2,18 +2,36 @@
 // UTC midnight and shown in a zone west of UTC it became 30 Dec (review batch 46).
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
+/** en-GB writes September as "Sept"; every month here has three letters. */
+const short = (words: string) => words.replace("Sept", "Sep");
+
 export const fmtDate = (iso: string | null | undefined) =>
   iso
-    ? new Date(iso).toLocaleDateString(undefined, {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-        ...(DATE_ONLY.test(iso) ? { timeZone: "UTC" } : {}),
-      })
+    ? short(
+        new Date(iso).toLocaleDateString("en-GB", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          ...(DATE_ONLY.test(iso) ? { timeZone: "UTC" } : {}),
+        })
+      )
     : "—";
 
+/** "22 Dec 2026, 14:05", in the reader's own zone. */
 export const fmtDateTime = (iso: string | null | undefined) =>
-  iso ? new Date(iso).toLocaleString() : "—";
+  iso
+    ? short(
+        new Date(iso).toLocaleString("en-GB", {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      )
+    : "—";
+
+export const num = (n: number) => n.toLocaleString("en-US");
 
 /** 35202-1234567-1 -> 35202-*******-1, so a screenshot of the page does not carry the full number. */
 export const maskCnic = (cnic: string) =>

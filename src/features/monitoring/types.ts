@@ -439,6 +439,8 @@ export interface RiskAssessment {
   safety_net_level?: RiskLevel | "";
   final_source?: "model" | "safety_net" | "both" | "";
   safety_net_reasons?: SafetyNetReason[];
+  /** How the safety net judged each measurement, by the server's name for it. */
+  safety_net_metrics?: Record<string, { level: RiskLevel; value: number }>;
   completeness?: "complete" | "partial" | "none" | "";
   missing_metrics?: string[];
   /** What the scoring used. `model_out_of_range` (backend, 21 Dec 2026) names

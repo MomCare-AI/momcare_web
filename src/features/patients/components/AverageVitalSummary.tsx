@@ -2,11 +2,13 @@
 
 import { useReadingStatistics } from "@/features/monitoring/hooks/useMonitoring";
 import type { ReadingPeriod } from "@/features/monitoring/api";
+import { VITAL_COLOURS } from "@/features/monitoring/components/VitalsChart";
 import {
   READING_STATS_SOURCE,
   VITAL_METRICS,
   type VitalMetric,
 } from "@/features/monitoring/types";
+import s from "./categories.module.css";
 
 /**
  * The average of the selected vital over the chosen range, with the share of
@@ -25,13 +27,18 @@ interface BandMeta {
   color: string;
 }
 
-const BLUE = "#6b9ef0";
-const LIGHT_BLUE = "#8ec5e8";
-const GREEN = "#4cc38a";
-const OLIVE = "#a9b84a";
-const ORANGE = "#f5b04c";
-const RED = "#f07a7a";
-const DARK_RED = "#b85c5c";
+// Lively, clearly different colours, one per band, as the owner asked for
+// graphs: below normal in blues, normal in green, then yellow, orange, red and
+// crimson as the band gets more serious. Every band is also named beside its
+// share, so none relies on colour alone. The --chart-* tokens come from
+// portal.css; the values after the comma only cover a page without them.
+const BLUE = "var(--chart-blue, #0358ff)";
+const LIGHT_BLUE = "var(--chart-sky, #5aa0ff)";
+const GREEN = "var(--chart-green, #12b76a)";
+const OLIVE = "var(--chart-yellow, #f5b800)";
+const ORANGE = "var(--chart-orange, #ff8a00)";
+const RED = "var(--chart-red, #f2364a)";
+const DARK_RED = "var(--chart-crimson, #b0123a)";
 
 /** Keyed by the backend's band key, in the order the backend sends them. */
 const BANDS: Record<string, Record<string, BandMeta>> = {
@@ -79,7 +86,7 @@ const BANDS: Record<string, Record<string, BandMeta>> = {
   },
   temperature_category: {
     Hypothermia: { label: "Hypothermia", rule: "< 95 °F", color: BLUE },
-    Low: { label: "Low", rule: "95–96.9 °F", color: "#8ec5e8" },
+    Low: { label: "Low", rule: "95–96.9 °F", color: LIGHT_BLUE },
     Normal: { label: "Normal", rule: "97–98.9 °F", color: GREEN },
     "Low Grade Fever": {
       label: "Low Grade Fever",
@@ -134,6 +141,16 @@ interface Props {
   period: ReadingPeriod;
 }
 
+/** The colour of this vital's line on the graph above, so the row and the
+ *  line read as the same thing. */
+const KEY_COLOUR: Partial<Record<VitalMetric, string>> = {
+  blood_pressure: VITAL_COLOURS.systolic,
+  heart_rate: VITAL_COLOURS.heart_rate,
+  body_temp_f: VITAL_COLOURS.body_temp_f,
+  blood_glucose: VITAL_COLOURS.blood_glucose,
+  hemoglobin: VITAL_COLOURS.hemoglobin,
+};
+
 export function AverageVitalSummary({ pregnancyId, metric, period }: Props) {
   const source = READING_STATS_SOURCE[metric];
   const stats = useReadingStatistics(
@@ -143,11 +160,43 @@ export function AverageVitalSummary({ pregnancyId, metric, period }: Props) {
   );
   const spec = VITAL_METRICS.find((m) => m.metric === metric);
 
-  // Stress and activity scores have no clinical bands or average card.
+  // Stress and activity scores have no clinical bands or average.
   if (!source || !spec) return null;
-  if (!stats.data) return null;
+
+  const name = (
+    <div className={s.name}>
+      <span
+        className={s.key}
+        style={{ background: KEY_COLOUR[metric] ?? "var(--c-faint)" }}
+        aria-hidden
+      />
+      {spec.label}
+    </div>
+  );
+
+  // A failure says so: an empty space would read as "nothing to show".
+  if (stats.isError) {
+    return (
+      <div className={s.row}>
+        {name}
+        <p className={s.note}>
+          Could not load the categories for {spec.label.toLowerCase()}. Try
+          again in a moment.
+        </p>
+      </div>
+    );
+  }
+  if (!stats.data) {
+    return (
+      <div className={s.row} aria-busy="true">
+        {name}
+        <p className={s.note}>Working out the categories…</p>
+      </div>
+    );
+  }
 
   const average = stats.data.average[spec.field];
+  // No reading of this vital in the period: nothing to average.
   if (average === undefined) return null;
   const secondary = spec.secondaryField
     ? stats.data.average[spec.secondaryField]
@@ -155,146 +204,68 @@ export function AverageVitalSummary({ pregnancyId, metric, period }: Props) {
   const count = stats.data.readings_count[spec.field] ?? 0;
   const category = stats.data.categories[source.categoryKey];
   const meta = BANDS[source.categoryKey] ?? {};
+  const shown = category?.bands.filter((b) => b.percentage > 0) ?? [];
 
   return (
-    <div
-      style={{
-        borderTop: "1px solid var(--c-border-soft)",
-        padding: "14px 22px 16px",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          gap: 28,
-          alignItems: "flex-start",
-          flexWrap: "wrap",
-        }}
-      >
-        <div style={{ minWidth: 150 }}>
-          <div
-            style={{
-              fontSize: 11.5,
-              fontWeight: 700,
-              letterSpacing: "0.05em",
-              textTransform: "uppercase",
-              color: "var(--c-body)",
-            }}
-          >
-            Average {spec.label}
-          </div>
-          <div className="mc-card-sub">
-            Based on {count} reading{count === 1 ? "" : "s"}
-          </div>
-          <div
-            style={{
-              marginTop: 10,
-              fontSize: 24,
-              fontWeight: 700,
-              lineHeight: 1.1,
-              color: "var(--c-ink)",
-              fontVariantNumeric: "tabular-nums",
-            }}
-          >
-            {secondary !== undefined ? `${average}/${secondary}` : average}
-          </div>
-          <div style={{ fontSize: 12, color: "var(--c-faint)" }}>
-            {spec.unit}
-          </div>
+    <div className={s.row}>
+      <div>
+        {name}
+        <div className={s.average}>
+          {secondary !== undefined ? `${average}/${secondary}` : average}
+          <span className={s.unit}>{spec.unit}</span>
         </div>
-
-        {category && (
-          <div style={{ flex: "1 1 360px", minWidth: 0 }}>
-            <div className="mc-catbar-track">
-              {category.bands.map((band) => (
-                <div
-                  key={band.key}
-                  className="mc-catbar-segment"
-                  title={`${meta[band.key]?.label ?? band.key}: ${band.percentage}%`}
-                  style={{
-                    flex: `${Math.max(band.percentage, 0)} 0 0%`,
-                    background: meta[band.key]?.color ?? "var(--c-faint)",
-                  }}
-                />
-              ))}
-            </div>
-
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: `repeat(${category.bands.length}, minmax(0, 1fr))`,
-                gap: 10,
-                marginTop: 14,
-              }}
-            >
-              {category.bands.map((band) => {
-                const info = meta[band.key];
-                return (
-                  <div key={band.key} style={{ minWidth: 0 }}>
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "flex-start",
-                        gap: 5,
-                        fontSize: 11.5,
-                        fontWeight: 600,
-                        color: "var(--c-body)",
-                        lineHeight: 1.25,
-                      }}
-                    >
-                      <span
-                        className="mc-catbar-dot"
-                        style={{
-                          background: info?.color ?? "var(--c-faint)",
-                          marginTop: 3,
-                        }}
-                        aria-hidden
-                      />
-                      {info?.label ?? band.key}
-                    </div>
-                    <div
-                      style={{
-                        marginTop: 4,
-                        fontSize: 13,
-                        fontWeight: 700,
-                        color: info?.color ?? "var(--c-ink)",
-                        fontVariantNumeric: "tabular-nums",
-                      }}
-                    >
-                      {band.percentage}%
-                    </div>
-                    {info && (
-                      <div
-                        style={{
-                          marginTop: 2,
-                          fontSize: 10.5,
-                          color: "var(--c-faint)",
-                          lineHeight: 1.3,
-                        }}
-                      >
-                        {info.rule}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
+        <div className={s.count}>
+          Average of {count} reading{count === 1 ? "" : "s"}
+        </div>
       </div>
 
-      {category && (
-        <div
-          style={{
-            marginTop: 14,
-            paddingTop: 10,
-            borderTop: "1px dashed var(--c-border-soft)",
-            fontSize: 11,
-            color: "var(--c-faint)",
-          }}
-        >
-          Source: {category.guideline}
+      {category ? (
+        <div className={s.detail}>
+          <div
+            className={s.bar}
+            role="img"
+            aria-label={shown
+              .map((b) => `${meta[b.key]?.label ?? b.key} ${b.percentage}%`)
+              .join(", ")}
+          >
+            {shown.map((band) => (
+              <span
+                key={band.key}
+                className={s.segment}
+                title={`${meta[band.key]?.label ?? band.key}: ${band.percentage}%`}
+                style={{
+                  flexGrow: band.percentage,
+                  background: meta[band.key]?.color ?? "var(--c-faint)",
+                }}
+              />
+            ))}
+          </div>
+
+          <ul className={s.legend}>
+            {category.bands.map((band) => {
+              const info = meta[band.key];
+              return (
+                <li
+                  key={band.key}
+                  className={s.band}
+                  data-empty={band.percentage === 0 ? "" : undefined}
+                >
+                  <span
+                    className={s.dot}
+                    style={{ background: info?.color ?? "var(--c-faint)" }}
+                    aria-hidden
+                  />
+                  <span className={s.label}>{info?.label ?? band.key}</span>
+                  <span className={s.pct}>{band.percentage}%</span>
+                  {info && <span className={s.rule}>{info.rule}</span>}
+                </li>
+              );
+            })}
+          </ul>
+          <div className={s.source}>Source: {category.guideline}</div>
         </div>
+      ) : (
+        <p className={s.note}>No categories are defined for this vital.</p>
       )}
     </div>
   );

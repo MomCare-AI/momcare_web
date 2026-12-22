@@ -29,7 +29,7 @@ export function VitalTrendGrid({
               {spec.label}
               <span className="mc-trend-unit">{spec.unit}</span>
             </div>
-            <VitalsChart readings={readings} metric={metric} height={150} />
+            <VitalsChart readings={readings} metric={metric} height={200} />
           </div>
         );
       })}

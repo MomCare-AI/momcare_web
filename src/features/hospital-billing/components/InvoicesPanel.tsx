@@ -4,11 +4,13 @@ import { useState } from "react";
 
 import { Pager } from "@/features/platform-admin/components/Pager";
 import { SignedFileLink } from "@/features/platform-admin/components/SignedFileLink";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import { ReceiptText } from "lucide-react";
+
+import { Panel } from "@/features/reports/components/Panel";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { Modal } from "@/shared/ui/Modal";
 import { Pair } from "@/shared/ui/Pair";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { Loader } from "@/shared/ui/Loader";
 import { formatDay } from "@/shared/lib/zoned";
 
 import { hospitalBillingApi } from "../api";
@@ -23,6 +25,7 @@ import {
   monthLabel,
 } from "../words";
 import { SelectField } from "@/shared/ui/SelectField";
+import s from "./billing.module.css";
 
 /** `.mc-grid-even` asks for 330px columns, wider than a phone's card body; this lets a column shrink to fit instead of scrolling the page sideways. */
 const EVEN_GRID = {
@@ -54,11 +57,7 @@ function InvoiceModal({
       title={inv ? `Invoice ${inv.number ?? ""}`.trim() : "Invoice"}
       subtitle={inv ? monthLabel(inv.period) : undefined}
     >
-      {q.isPending && (
-        <div className="mc-rows">
-          <RowSkeleton count={3} variant="plain" />
-        </div>
-      )}
+      {q.isPending && <Loader size="sm" label="Loading the invoice" />}
       {q.isError && (
         <p className="mc-alert mc-alert-error" role="alert">
           {q.error instanceof Error
@@ -96,9 +95,7 @@ function Body({ inv, zone }: { inv: Invoice; zone: string | null }) {
           <Pair label="Why it was voided" value={inv.void_reason} />
         )}
       </div>
-      <h3 className="mc-card-title" style={{ marginTop: 16, marginBottom: 4 }}>
-        Charges
-      </h3>
+      <h3 className={s.charges}>Charges</h3>
       <div className="mc-rows" aria-label="Charges">
         {inv.lines.map((l) => (
           <div key={l.code} className="mc-row">
@@ -148,107 +145,98 @@ export function InvoicesPanel({ zone }: { zone: string | null }) {
 
   return (
     <>
-      <Card>
-        <CardHeader>
-          <div>
-            <h2 className="mc-card-title">Invoices</h2>
-            <p className="mc-card-sub">
-              One per month, once the month has ended. Payment is arranged with
-              the MomCare team.
-            </p>
-          </div>
-        </CardHeader>
-        <CardBody>
-          <div style={{ marginBottom: 16 }}>
-            <label className="mc-label" htmlFor="inv-status">
-              Show
-            </label>
-            <SelectField
-              id="inv-status"
-              className="mc-input"
-              style={{ maxWidth: 260 }}
-              value={filters.status}
-              onChange={(e) =>
-                setFilters({
-                  status: e.target.value as InvoiceFilters["status"],
-                  page: 1,
-                })
-              }
-            >
-              {STATUS_FILTERS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
+      <Panel
+        title="Invoices"
+        note="One per month, once the month has ended. Payment is arranged with the MomCare team."
+        flush
+        controls={
+          <SelectField
+            id="inv-status"
+            aria-label="Show"
+            className={`mc-input ${s.pick}`}
+            value={filters.status}
+            onChange={(e) =>
+              setFilters({
+                status: e.target.value as InvoiceFilters["status"],
+                page: 1,
+              })
+            }
+          >
+            {STATUS_FILTERS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </SelectField>
+        }
+      >
+        {q.isPending ? (
+          <Loader size="sm" label="Loading the invoices" />
+        ) : q.isError ? (
+          <p className="mc-alert mc-alert-error" role="alert">
+            {q.error instanceof Error
+              ? q.error.message
+              : "Could not load the invoices."}
+          </p>
+        ) : q.data.results.length === 0 ? (
+          <EmptyState
+            title="No invoices"
+            text="Nothing has been issued that matches."
+          />
+        ) : (
+          <>
+            <div>
+              {q.data.results.map((inv) => (
+                <article
+                  key={inv.id}
+                  className={s.invoice}
+                  aria-label={`Invoice ${inv.number}`}
+                >
+                  <span className="mc-dot" data-tone="soft" aria-hidden>
+                    <ReceiptText size={20} strokeWidth={1.9} />
+                  </span>
+                  <div>
+                    <b>
+                      {monthLabel(inv.period)}{" "}
+                      <span className={INVOICE_STATUS[inv.status].badge}>
+                        {INVOICE_STATUS[inv.status].label}
+                      </span>
+                    </b>
+                    <p>
+                      {inv.number} · {money(inv.subtotal, inv.currency)}
+                      {inv.due_on && inv.status === "issued"
+                        ? ` · due ${formatDay(inv.due_on)}`
+                        : ""}
+                      {inv.status === "paid" && inv.paid_at
+                        ? ` · paid ${dayOn(inv.paid_at, zone)}`
+                        : ""}
+                    </p>
+                  </div>
+                  <strong className={s.amount}>
+                    {money(inv.subtotal, inv.currency)}
+                  </strong>
+                  <div>
+                    <button
+                      type="button"
+                      className="mc-btn-ghost mc-btn-sm"
+                      aria-label={`Open ${inv.number}`}
+                      onClick={() => setOpened(inv.id)}
+                    >
+                      Open
+                    </button>
+                  </div>
+                </article>
               ))}
-            </SelectField>
-          </div>
-          {q.isPending ? (
-            <div className="mc-rows">
-              <RowSkeleton count={3} variant="plain" />
             </div>
-          ) : q.isError ? (
-            <p className="mc-alert mc-alert-error" role="alert">
-              {q.error instanceof Error
-                ? q.error.message
-                : "Could not load the invoices."}
-            </p>
-          ) : q.data.results.length === 0 ? (
-            <EmptyState
-              title="No invoices"
-              text="Nothing has been issued that matches."
+            <Pager
+              page={filters.page}
+              totalPages={q.data.total_pages}
+              count={q.data.count}
+              onPage={(page) => setFilters({ ...filters, page })}
             />
-          ) : (
-            <>
-              <div className="mc-rows">
-                {q.data.results.map((inv) => (
-                  <article
-                    key={inv.id}
-                    className="mc-row"
-                    aria-label={`Invoice ${inv.number}`}
-                  >
-                    <div className="mc-main">
-                      <div className="mc-title">
-                        {monthLabel(inv.period)}{" "}
-                        <span className={INVOICE_STATUS[inv.status].badge}>
-                          {INVOICE_STATUS[inv.status].label}
-                        </span>
-                      </div>
-                      <div
-                        className="mc-meta"
-                        style={{ fontVariantNumeric: "tabular-nums" }}
-                      >
-                        {inv.number} · {money(inv.subtotal, inv.currency)}
-                        {inv.due_on && inv.status === "issued"
-                          ? ` · due ${formatDay(inv.due_on)}`
-                          : ""}
-                        {inv.status === "paid" && inv.paid_at
-                          ? ` · paid ${dayOn(inv.paid_at, zone)}`
-                          : ""}
-                      </div>
-                    </div>
-                    <div className="mc-actions">
-                      <button
-                        type="button"
-                        className="mc-btn-ghost mc-btn-sm"
-                        aria-label={`Open ${inv.number}`}
-                        onClick={() => setOpened(inv.id)}
-                      >
-                        Open
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-              <Pager
-                page={filters.page}
-                totalPages={q.data.total_pages}
-                count={q.data.count}
-                onPage={(page) => setFilters({ ...filters, page })}
-              />
-            </>
-          )}
-        </CardBody>
-      </Card>
+          </>
+        )}
+      </Panel>
       {opened && (
         <InvoiceModal id={opened} zone={zone} onClose={() => setOpened(null)} />
       )}

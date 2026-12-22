@@ -80,7 +80,7 @@ export function EditProviderModal({ open, onClose, provider }: Props) {
     <Modal
       open={open}
       onClose={onClose}
-      title="Edit Provider"
+      title="Edit provider"
       subtitle="Update this provider's details"
       icon={<Contact size={17} strokeWidth={2} aria-hidden />}
       tinted
@@ -164,26 +164,15 @@ export function EditProviderModal({ open, onClose, provider }: Props) {
 
         {error && (
           <p className="mc-alert mc-alert-error" style={{ marginTop: 16 }}>
-            <AlertCircle size={15} strokeWidth={2} aria-hidden />
+            <AlertCircle size={16} strokeWidth={1.9} aria-hidden />
             {error}
           </p>
         )}
 
-        <div
-          style={{
-            background: "var(--c-teal-wash)",
-            margin: "20px -20px -20px",
-            padding: "14px 20px",
-            borderTop: "1px solid var(--c-border-soft)",
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-          }}
-        >
+        <div className="mc-modal-foot">
           <button
             type="button"
             className="mc-btn-ghost"
-            style={{ marginLeft: "auto" }}
             onClick={onClose}
             disabled={updateProvider.isPending}
           >
@@ -195,7 +184,7 @@ export function EditProviderModal({ open, onClose, provider }: Props) {
             disabled={updateProvider.isPending}
           >
             <Save size={15} strokeWidth={2} aria-hidden />
-            {updateProvider.isPending ? "Saving…" : "Save Changes"}
+            {updateProvider.isPending ? "Saving…" : "Save changes"}
           </button>
         </div>
       </form>

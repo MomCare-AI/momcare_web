@@ -35,7 +35,7 @@ export const clientWords = (s: AuthSession) =>
 
 export const when = (iso: string | null) =>
   iso
-    ? new Date(iso).toLocaleString(undefined, {
+    ? new Date(iso).toLocaleString("en-GB", {
         day: "numeric",
         month: "short",
         year: "numeric",

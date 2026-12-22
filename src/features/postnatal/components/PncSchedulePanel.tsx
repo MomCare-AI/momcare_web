@@ -1,69 +1,63 @@
 "use client";
 
+import { CalendarClock } from "lucide-react";
+
 import { formatZoned } from "@/shared/lib/zoned";
 
 import type { PncSchedule } from "../types";
-import { PNC_STATUS_BADGE, PNC_STATUS_LABEL, nextContactText } from "../words";
+import { PNC_STATUS_LABEL, nextContactText } from "../words";
+import s from "./postnatal.module.css";
 
 /** The four WHO postnatal contacts and where she stands against them. The status rule is ours and said so. */
 export function PncSchedulePanel({
-  schedule: s,
+  schedule: plan,
   zone,
 }: {
   schedule: PncSchedule;
   zone: string | null;
 }) {
-  const next = nextContactText(s);
+  const next = nextContactText(plan);
   return (
     <>
       {next && (
-        <p className="mc-note-line" style={{ margin: "0 0 8px" }}>
+        <p className={s.next}>
+          <CalendarClock size={16} strokeWidth={1.9} aria-hidden />
           {next}
         </p>
       )}
-      <div className="mc-rows [&>.mc-row]:px-0!">
-        {s.contacts.map((c) => (
-          <article
-            key={c.number}
-            className="mc-row"
-            aria-label={`Contact ${c.number}`}
-            style={{ alignItems: "flex-start" }}
-          >
-            <div className="mc-main">
-              <div className="mc-title">
-                Contact {c.number}: {c.label}{" "}
-                <span
-                  className={`mc-badge ${PNC_STATUS_BADGE[c.status]}`}
-                  style={{ marginLeft: 4, verticalAlign: "1px" }}
-                >
-                  {PNC_STATUS_LABEL[c.status]}
+      <ol className={s.contacts}>
+        {plan.contacts.map((c) => (
+          <li key={c.number}>
+            <article
+              className={s.contact}
+              data-state={c.status}
+              aria-label={`Contact ${c.number}`}
+            >
+              <div className={s.contactTop}>
+                <span className={s.num} aria-hidden>
+                  {c.number}
                 </span>
+                <span className={s.state}>{PNC_STATUS_LABEL[c.status]}</span>
               </div>
-              <div className="mc-meta tabular-nums">
+              <h3>{c.label}</h3>
+              <span className="tabular-nums">
                 Window {formatZoned(c.window.opens_at, zone)} to{" "}
                 {formatZoned(c.window.closes_at, zone)}
-              </div>
+              </span>
               {c.visits.length > 0 && (
-                <div className="mc-meta">
+                <span className={s.seen}>
                   Seen{" "}
                   {c.visits
                     .map((v) => formatZoned(v.visited_at, zone))
                     .join("; ")}
-                </div>
+                </span>
               )}
-            </div>
-          </article>
+            </article>
+          </li>
         ))}
-      </div>
-      <p
-        className="mc-hint"
-        style={{
-          marginTop: 8,
-          paddingTop: 10,
-          borderTop: "1px solid var(--c-border-soft)",
-        }}
-      >
-        {s.rule} {s.clinical_review}
+      </ol>
+      <p className={s.rule}>
+        {plan.rule} {plan.clinical_review}
       </p>
     </>
   );

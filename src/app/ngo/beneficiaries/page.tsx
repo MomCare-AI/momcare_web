@@ -1,32 +1,69 @@
 "use client";
 
 import { useState } from "react";
+import { HeartHandshake, UserPlus, Users, Watch } from "lucide-react";
 
 import { useNgoApplications } from "@/features/ngo/hooks/useNgoBands";
 import {
+  Card,
+  Choices,
+  EmptyRow,
+  Facts,
+  Figures,
+  FormCard,
+  Person,
+  TableCard,
+  When,
+  useSteps,
+} from "@/features/ngo/components/blocks";
+import { TableRowsSkeleton } from "@/features/ngo/components/NgoSkeletons";
+import { RANGE_AXIS, barsOverTime } from "@/features/ngo/components/overTime";
+import {
   ErrorNote,
   PageHeader,
-  Panel,
   Pill,
   btnGhost,
   btnPrimary,
   btnSmall,
   btnSmallDanger,
   field,
-  filterField,
+  label,
+  type PillTone,
 } from "@/features/ngo/components/ui";
+import { day, daysFromToday } from "@/features/ngo/components/when";
 import {
   useBeneficiaries,
   useBeneficiaryMutations,
   useProgrammes,
 } from "@/features/ngo/outreach/hooks";
+import type { Beneficiary } from "@/features/ngo/outreach/types";
+import { Loader } from "@/shared/ui/Loader";
 import { SelectField } from "@/shared/ui/SelectField";
+import { AxisBars, ShareRows, type ChartTone } from "@/shared/ui/charts";
 
-const ELIGIBILITY = [
-  { value: "eligible", label: "Eligible" },
-  { value: "under_review", label: "Under review" },
-  { value: "not_eligible", label: "Not eligible" },
+const ELIGIBILITY: {
+  value: string;
+  label: string;
+  tone: ChartTone;
+  pill: PillTone;
+}[] = [
+  { value: "eligible", label: "Eligible", tone: "main", pill: "green" },
+  { value: "under_review", label: "Under review", tone: "lime", pill: "amber" },
+  { value: "not_eligible", label: "Not eligible", tone: "none", pill: "slate" },
 ];
+const KEYS = ELIGIBILITY.map((e) => e.value);
+const SERIES = ELIGIBILITY.map((e) => ({
+  key: e.value,
+  label: e.label,
+  tone: e.tone,
+}));
+
+const BLANK = {
+  programme: "",
+  band_application: "",
+  eligibility: "eligible",
+  eligibility_notes: "",
+};
 
 export default function NgoBeneficiariesPage() {
   const [programme, setProgramme] = useState("");
@@ -36,14 +73,10 @@ export default function NgoBeneficiariesPage() {
   const applications = useNgoApplications();
   const { enrol, exit } = useBeneficiaryMutations();
   const [enrolling, setEnrolling] = useState(false);
-  const [form, setForm] = useState({
-    programme: "",
-    band_application: "",
-    eligibility: "eligible",
-    eligibility_notes: "",
-  });
+  const [form, setForm] = useState(BLANK);
   const [leaving, setLeaving] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const steps = useSteps(list.data);
 
   const activeProgrammes =
     programmes.data?.filter((p) => p.status === "active") ?? [];
@@ -56,21 +89,16 @@ export default function NgoBeneficiariesPage() {
     enrol.mutate(form, {
       onSuccess: () => {
         setEnrolling(false);
-        setForm({
-          programme: "",
-          band_application: "",
-          eligibility: "eligible",
-          eligibility_notes: "",
-        });
+        setForm(BLANK);
       },
     });
   };
 
   return (
-    <>
+    <div className="ngo-stack">
       <PageHeader
         title="Beneficiaries"
-        subtitle="Mothers enrolled in your programs. A name and area appear only while she agrees to share them with you. No health information is shown here."
+        subtitle="Mothers in your programs. Her name and area show only while she agrees to share them."
         action={
           !enrolling ? (
             <button
@@ -78,6 +106,7 @@ export default function NgoBeneficiariesPage() {
               className={btnPrimary}
               onClick={() => setEnrolling(true)}
             >
+              <UserPlus size={17} strokeWidth={1.9} aria-hidden />
               Enrol a mother
             </button>
           ) : undefined
@@ -85,180 +114,214 @@ export default function NgoBeneficiariesPage() {
       />
 
       {enrolling && (
-        <div className="mt-6">
-          <Panel title="Enrol a mother">
-            <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-              <label className="text-sm font-medium text-slate-700">
-                Program
+        <FormCard
+          icon={HeartHandshake}
+          title="Enrol a mother"
+          text="Choose her approved application and the program she joins. No health information is asked or shown here."
+          onSubmit={submit}
+        >
+          <label className={label}>
+            Program
+            <SelectField
+              required
+              value={form.programme}
+              onChange={(e) => setForm({ ...form, programme: e.target.value })}
+              className={field}
+            >
+              <option value="">Choose a program</option>
+              {activeProgrammes.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </SelectField>
+          </label>
+          <label className={label}>
+            Approved band application
+            <SelectField
+              required
+              value={form.band_application}
+              onChange={(e) =>
+                setForm({ ...form, band_application: e.target.value })
+              }
+              className={field}
+            >
+              <option value="">Choose an application</option>
+              {approved.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.applicantName}, {a.area}
+                </option>
+              ))}
+            </SelectField>
+          </label>
+          <label className={label}>
+            Eligibility
+            <SelectField
+              value={form.eligibility}
+              onChange={(e) =>
+                setForm({ ...form, eligibility: e.target.value })
+              }
+              className={field}
+            >
+              {ELIGIBILITY.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </SelectField>
+          </label>
+          <label className={label}>
+            Notes (optional)
+            <input
+              maxLength={500}
+              value={form.eligibility_notes}
+              onChange={(e) =>
+                setForm({ ...form, eligibility_notes: e.target.value })
+              }
+              className={field}
+            />
+          </label>
+          {!!enrol.error && (
+            <div className="ngo-wide">
+              <ErrorNote error={enrol.error} />
+            </div>
+          )}
+          <div className="ngo-actions ngo-wide">
+            <button
+              type="submit"
+              className={btnPrimary}
+              disabled={enrol.isPending}
+            >
+              {enrol.isPending ? "Enrolling…" : "Enrol"}
+            </button>
+            <button
+              type="button"
+              className={btnGhost}
+              onClick={() => setEnrolling(false)}
+            >
+              Cancel
+            </button>
+          </div>
+        </FormCard>
+      )}
+
+      <ErrorNote error={list.error ?? exit.error} />
+
+      {!list.error && list.data?.length !== 0 && <Overview rows={list.data} />}
+
+      {!list.error && (
+        <TableCard
+          title="Mothers"
+          count={list.data?.length}
+          more={steps.more}
+          tools={
+            <>
+              <label className="ngo-check">
+                <input
+                  type="checkbox"
+                  className="ngo-switch"
+                  checked={activeOnly}
+                  onChange={(e) => setActiveOnly(e.target.checked)}
+                />
+                Still enrolled only
+              </label>
+              <div className="ngo-select">
                 <SelectField
-                  required
-                  value={form.programme}
-                  onChange={(e) =>
-                    setForm({ ...form, programme: e.target.value })
-                  }
-                  className={`${field} mt-1`}
+                  aria-label="Filter by program"
+                  value={programme}
+                  onChange={(e) => setProgramme(e.target.value)}
+                  className={field}
                 >
-                  <option value="">Choose a program</option>
-                  {activeProgrammes.map((p) => (
+                  <option value="">All programs</option>
+                  {programmes.data?.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
                     </option>
                   ))}
                 </SelectField>
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Approved band application
-                <SelectField
-                  required
-                  value={form.band_application}
-                  onChange={(e) =>
-                    setForm({ ...form, band_application: e.target.value })
-                  }
-                  className={`${field} mt-1`}
-                >
-                  <option value="">Choose an application</option>
-                  {approved.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.applicantName} — {a.area}
-                    </option>
-                  ))}
-                </SelectField>
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Eligibility
-                <SelectField
-                  value={form.eligibility}
-                  onChange={(e) =>
-                    setForm({ ...form, eligibility: e.target.value })
-                  }
-                  className={`${field} mt-1`}
-                >
-                  {ELIGIBILITY.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </SelectField>
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Notes (optional)
-                <input
-                  maxLength={500}
-                  value={form.eligibility_notes}
-                  onChange={(e) =>
-                    setForm({ ...form, eligibility_notes: e.target.value })
-                  }
-                  className={`${field} mt-1`}
-                />
-              </label>
-              <div className="sm:col-span-2">
-                <ErrorNote error={enrol.error} />
-                <div className="mt-3 flex gap-2">
-                  <button
-                    type="submit"
-                    className={btnPrimary}
-                    disabled={enrol.isPending}
-                  >
-                    {enrol.isPending ? "Enrolling…" : "Enrol"}
-                  </button>
-                  <button
-                    type="button"
-                    className={btnGhost}
-                    onClick={() => setEnrolling(false)}
-                  >
-                    Cancel
-                  </button>
-                </div>
               </div>
-            </form>
-          </Panel>
-        </div>
-      )}
-
-      <div className="mt-6 flex flex-wrap items-center gap-4">
-        <SelectField
-          aria-label="Filter by program"
-          value={programme}
-          onChange={(e) => setProgramme(e.target.value)}
-          className={filterField}
+            </>
+          }
         >
-          <option value="">All programs</option>
-          {programmes.data?.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </SelectField>
-        <label className="flex items-center gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            checked={activeOnly}
-            onChange={(e) => setActiveOnly(e.target.checked)}
-            className="h-4 w-4 accent-teal-600"
-          />
-          Still enrolled only
-        </label>
-      </div>
-
-      <ErrorNote error={list.error ?? exit.error} />
-
-      <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+          <thead>
             <tr>
-              <th className="px-4 py-3">Mother</th>
-              <th className="px-4 py-3">Area</th>
-              <th className="px-4 py-3">Program</th>
-              <th className="px-4 py-3">Band</th>
-              <th className="px-4 py-3">Eligibility</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Actions</th>
+              <th>Mother</th>
+              <th>Area</th>
+              <th>Program</th>
+              <th>Band</th>
+              <th>Eligibility</th>
+              <th>Status</th>
+              <th>Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
-            {list.isLoading && (
-              <tr>
-                <td className="px-4 py-6 text-slate-500" colSpan={7}>
-                  Loading…
-                </td>
-              </tr>
-            )}
+          <tbody>
+            {list.isLoading && <TableRowsSkeleton cols={7} rows={5} />}
             {list.data?.length === 0 && (
-              <tr>
-                <td className="px-4 py-6 text-slate-500" colSpan={7}>
-                  No one is enrolled yet.
-                </td>
-              </tr>
+              <EmptyRow
+                cols={7}
+                icon={Users}
+                title="No one is enrolled yet."
+                text="Enrol a mother whose band application you approved."
+              />
             )}
-            {list.data?.map((b) => (
-              <tr key={b.id} className="align-top">
-                <td className="px-4 py-3 font-medium text-slate-900">
-                  {b.consent_active
-                    ? b.name
-                    : "Name withheld (consent withdrawn)"}
+            {steps.rows?.map((b) => (
+              <tr key={b.id}>
+                <td>
+                  <Person
+                    id={b.band_application_id}
+                    withheld={!b.consent_active}
+                    name={
+                      b.consent_active
+                        ? b.name
+                        : "Name withheld (consent withdrawn)"
+                    }
+                    sub={`Since ${day(b.enrolled_at)}`}
+                  />
                 </td>
-                <td className="px-4 py-3 text-slate-600">
-                  {b.area?.label ?? "—"}
+                <td>{b.area?.label ?? "—"}</td>
+                <td>{b.programme.name}</td>
+                <td>
+                  {b.band_serial ? (
+                    <span className="ngo-inline">
+                      <Watch size={16} strokeWidth={1.9} aria-hidden />
+                      {b.band_serial}
+                    </span>
+                  ) : (
+                    "—"
+                  )}
                 </td>
-                <td className="px-4 py-3 text-slate-600">{b.programme.name}</td>
-                <td className="px-4 py-3 text-slate-600">
-                  {b.band_serial ?? "—"}
+                <td>
+                  <Pill
+                    tone={
+                      ELIGIBILITY.find((e) => e.value === b.eligibility)
+                        ?.pill ?? "slate"
+                    }
+                  >
+                    {b.eligibility_label}
+                  </Pill>
+                  {b.eligibility_notes && (
+                    <span className="ngo-item-sub">{b.eligibility_notes}</span>
+                  )}
                 </td>
-                <td className="px-4 py-3 text-slate-600">
-                  {b.eligibility_label}
-                </td>
-                <td className="px-4 py-3">
+                <td>
                   {b.is_active ? (
                     <Pill tone="green">Enrolled</Pill>
                   ) : (
-                    <Pill tone="slate">Left</Pill>
+                    <>
+                      <Pill tone="slate">Left</Pill>
+                      {b.exited_at && (
+                        <span className="ngo-item-sub">
+                          <When iso={b.exited_at} />
+                        </span>
+                      )}
+                    </>
                   )}
                 </td>
-                <td className="px-4 py-3">
+                <td>
                   {b.is_active &&
                     (leaving === b.id ? (
                       <form
-                        className="flex flex-col gap-2"
+                        className="ngo-rowform"
                         onSubmit={(e) => {
                           e.preventDefault();
                           exit.mutate(
@@ -272,16 +335,16 @@ export default function NgoBeneficiariesPage() {
                           );
                         }}
                       >
-                        <label className="text-xs font-medium text-slate-700">
+                        <label className={label}>
                           Why is she leaving? (optional)
                           <input
                             maxLength={500}
                             value={reason}
                             onChange={(e) => setReason(e.target.value)}
-                            className={`${field} mt-1 py-1.5 text-xs`}
+                            className={field}
                           />
                         </label>
-                        <div className="flex gap-2">
+                        <div className="ngo-actions">
                           <button
                             type="submit"
                             className={btnSmallDanger}
@@ -311,16 +374,115 @@ export default function NgoBeneficiariesPage() {
                       </button>
                     ))}
                   {!b.is_active && b.exit_reason && (
-                    <span className="text-xs text-slate-500">
-                      {b.exit_reason}
-                    </span>
+                    <span className="ngo-hint">{b.exit_reason}</span>
                   )}
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
-    </>
+        </TableCard>
+      )}
+    </div>
+  );
+}
+
+/** The same mothers as in the table below, counted. */
+function Overview({ rows }: { rows: Beneficiary[] | undefined }) {
+  const [by, setBy] = useState<"program" | "month">("program");
+  if (!rows)
+    return (
+      <Card title="Mothers by program">
+        <Loader kind="report" size="sm" label="Loading" />
+      </Card>
+    );
+  const names = [...new Map(rows.map((b) => [b.programme.id, b.programme]))];
+  return (
+    <div className="ngo-split">
+      <Card
+        title={by === "program" ? "Mothers by program" : "New mothers by month"}
+        tools={
+          <Choices
+            size="sm"
+            label="Count the mothers by"
+            value={by}
+            onChange={setBy}
+            options={[
+              { value: "program", label: "Program" },
+              { value: "month", label: "Month" },
+            ]}
+          />
+        }
+      >
+        <div className="ngo-plot">
+          <Figures
+            items={[
+              { label: "mothers", value: rows.length },
+              {
+                label: "have a band",
+                value: rows.filter((b) => b.band_serial).length,
+              },
+              { label: "programs", value: names.length },
+            ]}
+          />
+          <AxisBars
+            label={by === "program" ? "Mothers by program" : "Mothers by month"}
+            yLabel="Mothers"
+            xLabel={by === "program" ? "Program" : RANGE_AXIS["12m"]}
+            height={222}
+            series={SERIES}
+            bars={
+              by === "month"
+                ? barsOverTime(
+                    rows,
+                    "12m",
+                    KEYS,
+                    (b) => b.enrolled_at,
+                    (b) => b.eligibility
+                  )
+                : names.map(([id, p]) => ({
+                    key: id,
+                    label: p.name,
+                    parts: KEYS.map((key) => ({
+                      key,
+                      value: rows.filter(
+                        (b) => b.programme.id === id && b.eligibility === key
+                      ).length,
+                    })),
+                  }))
+            }
+          />
+        </div>
+      </Card>
+      <Card title="Eligibility">
+        <p className="ngo-lead">
+          <b>{rows.filter((b) => b.eligibility === "eligible").length}</b> of{" "}
+          {rows.length} are eligible
+        </p>
+        <ShareRows
+          label="Mothers by eligibility"
+          slices={ELIGIBILITY.map((e) => ({
+            key: e.value,
+            label: e.label,
+            tone: e.tone,
+            value: rows.filter((b) => b.eligibility === e.value).length,
+          }))}
+        />
+        <div className="ngo-card-foot">
+          <Facts
+            items={[
+              {
+                label: "Still without a band",
+                value: rows.filter((b) => !b.band_serial).length,
+              },
+              {
+                label: "Joined in the last 30 days",
+                value: rows.filter((b) => daysFromToday(b.enrolled_at) > -30)
+                  .length,
+              },
+            ]}
+          />
+        </div>
+      </Card>
+    </div>
   );
 }

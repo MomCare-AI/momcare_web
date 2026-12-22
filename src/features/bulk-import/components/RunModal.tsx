@@ -43,7 +43,7 @@ export function RunModal({
           ))}
         </div>
       )}
-      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
+      <div className="mc-modal-foot">
         <button
           type="button"
           className="mc-btn-ghost"

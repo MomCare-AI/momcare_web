@@ -62,6 +62,7 @@ describe("platform admin layout", () => {
     useCurrentUser.mockReturnValue({
       isPending: false,
       data: {
+        id: "u1",
         role_code: "platform_admin",
         first_name: "Sam",
         last_name: "Admin",

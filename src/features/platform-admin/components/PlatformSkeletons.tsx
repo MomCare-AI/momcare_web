@@ -1,80 +1,93 @@
+import { LogoWordmark } from "@/core/brand/Logo";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardBody } from "@/shared/ui/Card";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { Loader, type LoaderKind } from "@/shared/ui/Loader";
 
-/** Heading, a row of stat tiles and a list: the shape of most Platform Admin pages. */
-export function PlatformPageSkeleton() {
+import s from "./skeletons.module.css";
+
+/** A whole console page that has not arrived yet, inside the shell. */
+export function PlatformPageSkeleton({
+  kind = "water",
+  label = "Loading",
+}: {
+  kind?: LoaderKind;
+  label?: string;
+}) {
   return (
-    <div role="status" aria-busy="true">
-      <span className="sr-only">Loading…</span>
-      <div aria-hidden>
-        <Skeleton className="h-[26px] w-64 max-w-full" />
-        <Skeleton className="mt-2 h-3.5 w-80 max-w-[80%]" />
-
-        <div className="mc-kpis" style={{ marginTop: 24 }}>
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="mc-kpi">
-              <Skeleton className="h-3 w-24" />
-              <Skeleton className="mt-2 h-7 w-12" />
-            </div>
-          ))}
-        </div>
-
-        <Card>
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={4} variant="plain" />
-            </div>
-          </CardBody>
-        </Card>
-      </div>
+    <div className={s.page}>
+      <Loader kind={kind} label={label} />
     </div>
   );
 }
 
+/** Rows of a table that is on its way: the header is already there. */
+export function TableSkeleton({
+  rows = 6,
+  cols,
+}: {
+  rows?: number;
+  cols: number;
+}) {
+  return (
+    <>
+      {Array.from({ length: rows }).map((_, r) => (
+        <tr key={r} aria-hidden>
+          {Array.from({ length: cols }).map((_, c) => (
+            <td key={c}>
+              {c === 0 ? (
+                <span className="mc-who">
+                  <Skeleton className={s.dot} />
+                  <Skeleton className={s.name} />
+                </span>
+              ) : (
+                <Skeleton
+                  className={s.cell}
+                  style={{ width: 52 + ((r * 3 + c * 5) % 6) * 9 }}
+                />
+              )}
+            </td>
+          ))}
+        </tr>
+      ))}
+    </>
+  );
+}
+
 /**
- * A silhouette of the real shell (dark sidebar + page) shown while the
- * signed-in role is being checked, so the screen never flashes blank.
+ * The real frame (top bar, black icon menu, page) with nothing in it, shown
+ * while the signed-in role is being checked, so the screen never flashes blank
+ * and nothing moves when the console swaps in.
  */
 export function PlatformShellSkeleton() {
   return (
-    <div className="flex min-h-screen w-full" role="status" aria-busy="true">
-      <span className="sr-only">Loading…</span>
-      {/* Same width and colour as the console's sidebar (.mc-sidebar, 208px,
-          near-black) and, like it, only from the tablet tier up. */}
-      <aside
+    <div className="mc-portal mc-frame">
+      <div className="mc-appheader" data-full="true" aria-hidden>
+        <span className="mc-appheader-logo">
+          <LogoWordmark />
+        </span>
+        <span className="mc-appheader-end">
+          <Skeleton className={s.bell} />
+          <Skeleton className={s.person} />
+        </span>
+      </div>
+      <div
+        className="mc-sidebar"
+        data-variant="desktop"
+        data-collapsed="true"
+        data-plain="true"
         aria-hidden
-        className="hidden h-screen shrink-0 flex-col gap-2 p-4 min-[860px]:flex"
-        style={{ width: 208, background: "#111418" }}
       >
-        <Skeleton className="mb-5 h-9 w-36 bg-white/15" />
-        {Array.from({ length: 7 }).map((_, i) => (
-          <Skeleton
-            key={i}
-            className="h-[34px] w-full bg-white/10"
-            style={{ borderRadius: 9 }}
-          />
-        ))}
-      </aside>
-      <div className="mc-shell" aria-hidden>
-        {/* The header bar exists on phones only (.mc-appheader). */}
-        <div
-          className="min-[860px]:hidden"
-          style={{ height: 56, borderBottom: "1px solid var(--c-border)" }}
-        />
-        <main className="pa-main min-w-0 flex-1">
-          <Skeleton className="h-[26px] w-64 max-w-full" />
-          <Skeleton className="mt-2 h-3.5 w-80 max-w-[80%]" />
-          <div className="mc-kpis" style={{ marginTop: 24 }}>
-            {Array.from({ length: 4 }).map((_, i) => (
-              <Skeleton
-                key={i}
-                style={{ height: 76, borderRadius: "var(--r-card)" }}
-              />
-            ))}
+        <div className={s.rail}>
+          {Array.from({ length: 8 }).map((_, i) => (
+            <span key={i} />
+          ))}
+        </div>
+      </div>
+      <div className="mc-shell">
+        <div className="mc-page">
+          <div className={s.page}>
+            <Loader label="Opening the console" />
           </div>
-          <Skeleton style={{ height: 280, borderRadius: "var(--r-card)" }} />
-        </main>
+        </div>
       </div>
     </div>
   );

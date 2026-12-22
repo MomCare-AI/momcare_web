@@ -7,6 +7,7 @@ import { DataBoundsEditor } from "@/features/data-bounds/components/DataBoundsEd
 import type { BoundScope } from "@/features/data-bounds/types";
 import { useLocations } from "@/features/locations/hooks/useLocations";
 import { SelectField } from "@/shared/ui/SelectField";
+import s from "./manage.module.css";
 
 /**
  * Hospital-wide normal ranges, or one branch's own (which override the
@@ -23,34 +24,30 @@ export function NormalRangesTab() {
   const list = locations?.results ?? [];
 
   return (
-    <>
-      <div className="mc-card-body" style={{ paddingBottom: 0 }}>
-        <label className="mc-label" htmlFor="ranges-scope">
-          Ranges for
-        </label>
-        <SelectField
-          id="ranges-scope"
-          className="mc-input"
-          style={{ maxWidth: 320 }}
-          value={locationId}
-          onChange={(e) => setLocationId(e.target.value)}
-        >
-          <option value="">The whole hospital</option>
-          {list.map((l) => (
-            <option key={l.id} value={l.id}>
-              {l.name}
-            </option>
-          ))}
-        </SelectField>
-      </div>
+    <div style={{ display: "grid", gap: 16 }}>
       {/* Remount per level so one level's unsaved edits never show on another. */}
       <DataBoundsEditor
         key={locationId || "hospital"}
         scope={scope}
         canEdit
         title={locationId ? "Branch normal ranges" : "Hospital normal ranges"}
+        controls={
+          <SelectField
+            aria-label="Ranges for"
+            className={`mc-input ${s.pick}`}
+            value={locationId}
+            onChange={(e) => setLocationId(e.target.value)}
+          >
+            <option value="">The whole hospital</option>
+            {list.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.name}
+              </option>
+            ))}
+          </SelectField>
+        }
       />
       <SafetyNetReference />
-    </>
+    </div>
   );
 }

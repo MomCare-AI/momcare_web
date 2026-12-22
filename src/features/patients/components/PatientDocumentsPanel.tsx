@@ -1,14 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Download, FileText } from "lucide-react";
+import { ClipboardList, Download, FileHeart } from "lucide-react";
 
 import { usePatientMonitoring } from "@/features/monitoring-notes/hooks/useMonitoringNotes";
 import { useReadings } from "@/features/monitoring/hooks/useMonitoring";
 import type { VitalReading } from "@/features/monitoring/types";
 import { downloadCsv } from "@/shared/lib/exportCsv";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import { AxisBars } from "@/shared/ui/charts";
+import { contactBars, readingBars } from "../recordCounts";
+import { EmptyState } from "@/shared/ui/EmptyState";
+import { Loader } from "@/shared/ui/Loader";
 import { Select } from "@/shared/ui/Select";
+import { Switch } from "@/shared/ui/Switch";
+import s from "./documents.module.css";
 
 type Range = "2d" | "1w" | "1m" | "3m" | "6m";
 
@@ -148,123 +153,185 @@ export function PatientDocumentsPanel({
     );
   };
 
-  return (
-    <>
-      <Card style={{ marginBottom: 18 }}>
-        <CardHeader style={{ flexWrap: "wrap", gap: 12 }}>
-          <div>
-            <div className="mc-card-title">
-              <FileText
-                size={15}
-                strokeWidth={1.9}
-                style={{ verticalAlign: -2, marginRight: 6 }}
-                aria-hidden
-              />
-              Medical Report
-            </div>
-            <div className="mc-card-sub">
-              All Reading Reports — select a range and get a report of all
-              readings recorded within that time frame
-            </div>
-          </div>
-          <div className="mc-actions mc-actions-compact">
-            <div style={{ width: 112, flex: "none" }}>
-              <Select
-                aria-label="Date range"
-                value={range}
-                onChange={(v) => setRange(v as Range)}
-                placeholder="Select date range"
-                options={RANGE_OPTIONS.map((r) => ({
-                  value: r.value,
-                  label: r.label,
-                }))}
-              />
-            </div>
-            <button
-              type="button"
-              className="mc-btn mc-btn-sm"
-              disabled={!pregnancyId || filteredReadings.length === 0}
-              onClick={() =>
-                downloadCsv(
-                  `${patientName.replace(/\s+/g, "_")}_readings_${range}.csv`,
-                  toReadingsCsv(filteredReadings)
-                )
-              }
-            >
-              <Download size={13} strokeWidth={2} aria-hidden />
-              Download
-            </button>
-          </div>
-        </CardHeader>
-        <CardBody>
-          {!pregnancyId ? (
-            <p className="mc-hint">
-              No active pregnancy — readings need one to attach to.
-            </p>
-          ) : (
-            <p className="mc-hint">
-              {filteredReadings.length} reading
-              {filteredReadings.length === 1 ? "" : "s"} in this range.
-            </p>
-          )}
-        </CardBody>
-      </Card>
+  const days = RANGE_OPTIONS.find((r) => r.value === range)!.days;
+  const sessions = entries.filter((e) => e.session).length;
 
-      <Card>
-        <CardHeader style={{ flexWrap: "wrap", gap: 12 }}>
+  return (
+    <div className={s.reports}>
+      <section className={s.report} aria-label="Medical report">
+        <header className={s.head}>
+          <span className={s.icon} aria-hidden>
+            <FileHeart size={22} strokeWidth={1.8} />
+          </span>
           <div>
-            <div className="mc-card-title">
-              <FileText
-                size={15}
-                strokeWidth={1.9}
-                style={{ verticalAlign: -2, marginRight: 6 }}
-                aria-hidden
-              />
-              Audit Report
-            </div>
-            <div className="mc-card-sub">
-              Monthly activity summary — select a month/year and receive a
-              monthly activity summary
-            </div>
+            <h2>Medical report</h2>
+            <p>Every reading in the range you pick, as a spreadsheet.</p>
           </div>
-          <div className="mc-actions mc-actions-compact">
-            <div style={{ width: 112, flex: "none" }}>
-              <Select
-                aria-label="Month"
-                value={month}
-                onChange={setMonth}
-                placeholder="Month"
-                options={MONTH_OPTIONS}
+        </header>
+
+        <div className={s.tools}>
+          <Switch
+            label="Date range"
+            options={RANGE_OPTIONS.map((r) => ({
+              value: r.value,
+              label: r.label,
+            }))}
+            value={range}
+            onChange={setRange}
+          />
+        </div>
+
+        {!pregnancyId ? (
+          <EmptyState
+            title="No active pregnancy"
+            text="Readings need one to attach to, so there is nothing to report."
+          />
+        ) : readingsQuery.isPending ? (
+          <Loader kind="report" label="Gathering her readings" />
+        ) : readingsQuery.isError ? (
+          <EmptyState
+            title="Readings could not be loaded"
+            text="This is a problem reaching the server, not an empty record. Refresh to try again."
+          />
+        ) : (
+          <>
+            <dl className={s.figures}>
+              <div data-main>
+                <dt>Readings in this range</dt>
+                <dd className="mc-kpi-number">{filteredReadings.length}</dd>
+              </div>
+              <div>
+                <dt>Days with a reading</dt>
+                <dd className="mc-kpi-number">
+                  {
+                    new Set(
+                      filteredReadings.map((r) =>
+                        new Date(r.recorded_at).toDateString()
+                      )
+                    ).size
+                  }
+                </dd>
+              </div>
+            </dl>
+            {filteredReadings.length > 0 ? (
+              <AxisBars
+                label={`Readings per ${days > 31 ? "week" : "day"}`}
+                bars={readingBars(filteredReadings, days, rangeCutoff(0))}
+                series={[{ key: "readings", label: "Readings", tone: "main" }]}
+                yLabel="Readings"
+                xLabel={days > 31 ? "Week starting" : "Day"}
+                legend={false}
+                height={200}
               />
-            </div>
-            <div style={{ width: 84, flex: "none" }}>
-              <Select
-                aria-label="Year"
-                value={year}
-                onChange={setYear}
-                placeholder="Year"
-                options={yearOptions()}
-              />
-            </div>
-            <button
-              type="button"
-              className="mc-btn mc-btn-sm"
-              disabled={entries.length === 0}
-              onClick={downloadAuditReport}
-            >
-              <Download size={13} strokeWidth={2} aria-hidden />
-              Download
-            </button>
+            ) : (
+              <p className={s.none}>No readings in this range.</p>
+            )}
+          </>
+        )}
+
+        <button
+          type="button"
+          className={`mc-btn ${s.download}`}
+          disabled={!pregnancyId || filteredReadings.length === 0}
+          onClick={() =>
+            downloadCsv(
+              `${patientName.replace(/\s+/g, "_")}_readings_${range}.csv`,
+              toReadingsCsv(filteredReadings)
+            )
+          }
+        >
+          <Download size={16} strokeWidth={2} aria-hidden />
+          Download
+        </button>
+      </section>
+
+      <section className={s.report} aria-label="Audit report">
+        <header className={s.head}>
+          <span className={s.icon} aria-hidden>
+            <ClipboardList size={22} strokeWidth={1.8} />
+          </span>
+          <div>
+            <h2>Audit report</h2>
+            <p>A month of calls, notes and time spent on her care.</p>
           </div>
-        </CardHeader>
-        <CardBody>
-          <p className="mc-hint">
-            {monitoringQuery.isPending
-              ? "Loading…"
-              : `${entries.length} entr${entries.length === 1 ? "y" : "ies"} logged — ${totalFormatted ?? "0m 0s"} total this month.`}
-          </p>
-        </CardBody>
-      </Card>
-    </>
+        </header>
+
+        <div className={s.tools}>
+          <div className={s.pick}>
+            <Select
+              aria-label="Month"
+              value={month}
+              onChange={setMonth}
+              placeholder="Month"
+              options={MONTH_OPTIONS}
+            />
+          </div>
+          <div className={s.pick} data-narrow>
+            <Select
+              aria-label="Year"
+              value={year}
+              onChange={setYear}
+              placeholder="Year"
+              options={yearOptions()}
+            />
+          </div>
+        </div>
+
+        {monitoringQuery.isPending ? (
+          <Loader kind="report" label="Counting the month" />
+        ) : monitoringQuery.isError ? (
+          <EmptyState
+            title="The month could not be loaded"
+            text="This is a problem reaching the server, not an empty month. Refresh to try again."
+          />
+        ) : (
+          <>
+            <dl className={s.figures}>
+              <div data-main>
+                <dt>Entries logged</dt>
+                <dd className="mc-kpi-number">{entries.length}</dd>
+              </div>
+              <div>
+                <dt>Time this month</dt>
+                <dd>{totalFormatted ?? "0m 0s"}</dd>
+              </div>
+            </dl>
+            {entries.length > 0 ? (
+              <AxisBars
+                label={`Entries in ${monthLabel} ${year}, by week`}
+                bars={contactBars(entries, Number(year), Number(month))}
+                series={[
+                  { key: "session", label: "With time logged", tone: "main" },
+                  { key: "note", label: "Note only", tone: "lime" },
+                ]}
+                yLabel="Entries"
+                xLabel={`Days of ${monthLabel}`}
+                height={200}
+              />
+            ) : (
+              <p className={s.none}>
+                Nothing logged in {monthLabel} {year}.
+              </p>
+            )}
+            {entries.length > 0 && (
+              <p className={s.note}>
+                {sessions} with time logged, {entries.length - sessions} note
+                {entries.length - sessions === 1 ? "" : "s"} only
+              </p>
+            )}
+          </>
+        )}
+
+        <button
+          type="button"
+          className={`mc-btn ${s.download}`}
+          disabled={entries.length === 0}
+          onClick={downloadAuditReport}
+        >
+          <Download size={16} strokeWidth={2} aria-hidden />
+          Download
+        </button>
+      </section>
+    </div>
   );
 }

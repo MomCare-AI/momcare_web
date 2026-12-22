@@ -112,7 +112,7 @@ export function CreateLocationModal({ open, onClose, managers }: Props) {
     <Modal
       open={open}
       onClose={onClose}
-      title="Create Location"
+      title="Add a location"
       subtitle="A location manager is required for every site"
     >
       <form onSubmit={submit}>
@@ -346,25 +346,15 @@ export function CreateLocationModal({ open, onClose, managers }: Props) {
 
         {error && (
           <p className="mc-alert mc-alert-error" style={{ marginTop: 12 }}>
-            <AlertCircle size={15} strokeWidth={2} aria-hidden />
+            <AlertCircle size={16} strokeWidth={1.9} aria-hidden />
             {error}
           </p>
         )}
 
-        <div
-          className="mc-card-foot"
-          style={{
-            padding: "12px 0 0",
-            marginTop: 12,
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-          }}
-        >
+        <div className="mc-modal-foot">
           <button
             type="button"
             className="mc-btn-ghost"
-            style={{ marginLeft: "auto" }}
             onClick={onClose}
             disabled={createLocation.isPending}
           >
@@ -375,8 +365,8 @@ export function CreateLocationModal({ open, onClose, managers }: Props) {
             className="mc-btn"
             disabled={createLocation.isPending}
           >
-            <Plus size={15} strokeWidth={2} aria-hidden />
-            {createLocation.isPending ? "Adding…" : "Add Location"}
+            <Plus size={16} strokeWidth={1.9} aria-hidden />
+            {createLocation.isPending ? "Adding…" : "Add location"}
           </button>
         </div>
       </form>

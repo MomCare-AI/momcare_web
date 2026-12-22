@@ -1,95 +1,77 @@
 "use client";
 
+import { useState } from "react";
+
 import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+  Figure,
+  Figures,
+  NoFigures,
+  Panel,
+} from "@/features/reports/components/Panel";
+import { formatDuration } from "@/shared/lib/duration";
+import { AxisBars } from "@/shared/ui/charts";
+import { Switch } from "@/shared/ui/Switch";
 
-import type { MonitoringTimeDistributionPoint } from "../types";
+import { bucketsFor, timeBars, type Bucket } from "../buckets";
+import type { StaffAuditReport } from "../types";
 
-// Hardcoded for the same reason EnrollmentTrendChart.tsx does — SVG fill/
-// stroke props don't resolve CSS custom properties.
-const LINE_COLOUR = "#4662e8";
-const GRID_COLOUR = "#e8eef0";
-const AXIS_COLOUR = "#607582";
+const NAMES: Record<Bucket, { option: string; axis: string }> = {
+  day: { option: "By day", axis: "Day" },
+  week: { option: "By week", axis: "Week, from its Monday" },
+  month: { option: "By month", axis: "Month" },
+};
 
-interface Props {
-  data: MonitoringTimeDistributionPoint[];
-  height?: number;
-}
-
-/**
- * `monitoring_time.distribution` from the audit-report response, real
- * day-granularity data straight off the backend — x is calendar date, y is
- * minutes recorded that day (the API returns seconds; converted here for a
- * readable axis). Not RPM's own chart, which buckets by minutes-captured
- * per patient — MomCare's endpoint doesn't return that shape, so this
- * charts what the real response actually contains instead of approximating
- * a different axis.
- */
-export function MonitoringTimeChart({ data, height = 240 }: Props) {
-  const points = data.map((p) => ({
-    date: new Date(p.date).toLocaleDateString(undefined, {
-      month: "short",
-      day: "numeric",
-    }),
-    minutes: Math.round((p.seconds / 60) * 10) / 10,
-  }));
+/** The time a member of staff spent monitoring, over the report's period. */
+export function MonitoringTimeChart({
+  report,
+  periodDays,
+}: {
+  report: StaffAuditReport;
+  /** The period's real length, for the daily average. */
+  periodDays: number;
+}) {
+  const { total_seconds: total, distribution } = report.monitoring_time;
+  const choices = bucketsFor(periodDays);
+  const [picked, setPicked] = useState<Bucket | null>(null);
+  const bucket = picked && choices.includes(picked) ? picked : choices[0];
+  const { bars, unit } = timeBars(distribution, report.period, bucket);
+  const worked = distribution.filter((p) => p.seconds > 0).length;
 
   return (
-    <ResponsiveContainer width="100%" height={height}>
-      <AreaChart
-        data={points}
-        margin={{ top: 8, right: 12, bottom: 4, left: -12 }}
-      >
-        <defs>
-          <linearGradient id="mtdFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={LINE_COLOUR} stopOpacity={0.25} />
-            <stop offset="100%" stopColor={LINE_COLOUR} stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        <CartesianGrid stroke={GRID_COLOUR} vertical={false} />
-        <XAxis
-          dataKey="date"
-          stroke={AXIS_COLOUR}
-          tick={{ fontSize: 11 }}
-          tickLine={false}
-          axisLine={{ stroke: GRID_COLOUR }}
-          minTickGap={16}
+    <Panel
+      title="Monitoring time"
+      controls={
+        choices.length > 1 && (
+          <Switch
+            label="Gather the days"
+            value={bucket}
+            options={choices.map((b) => ({ value: b, label: NAMES[b].option }))}
+            onChange={setPicked}
+          />
+        )
+      }
+    >
+      <Figures>
+        <Figure label="In this period" value={formatDuration(total)} />
+        <Figure
+          label="Avg daily monitoring"
+          value={formatDuration(total / periodDays)}
         />
-        <YAxis
-          stroke={AXIS_COLOUR}
-          tick={{ fontSize: 11 }}
-          tickLine={false}
-          axisLine={false}
-          allowDecimals={false}
+        <Figure label="Days with monitoring" value={worked} />
+      </Figures>
+      {distribution.length === 0 ? (
+        <NoFigures>No monitoring sessions logged in this period.</NoFigures>
+      ) : (
+        <AxisBars
+          key={bucket}
+          label={`Monitoring time, ${NAMES[bucket].option.toLowerCase()}`}
+          yLabel={unit}
+          xLabel={NAMES[bucket].axis}
+          bars={bars}
+          series={[{ key: "time", label: unit, tone: "main" }]}
+          height={236}
         />
-        <Tooltip
-          formatter={(value) => [`${value} min`, "Monitoring time"]}
-          cursor={{ stroke: GRID_COLOUR, strokeWidth: 1 }}
-          contentStyle={{
-            borderRadius: 9,
-            border: "1px solid var(--c-border)",
-            boxShadow: "var(--shadow-pop)",
-            fontSize: 12.5,
-            fontVariantNumeric: "tabular-nums",
-          }}
-        />
-        <Area
-          type="monotone"
-          dataKey="minutes"
-          stroke={LINE_COLOUR}
-          strokeWidth={2}
-          fill="url(#mtdFill)"
-          activeDot={{ r: 4, strokeWidth: 2, stroke: "#fff" }}
-          isAnimationActive={false}
-        />
-      </AreaChart>
-    </ResponsiveContainer>
+      )}
+    </Panel>
   );
 }

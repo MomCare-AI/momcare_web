@@ -1,0 +1,137 @@
+/* The committed care-plan layout, in the portal's current colours: soft blue
+   heads for food and exercise alike, brand blue for last week's recap (the one
+   lead). Lime is not a fill behind ordinary content. Risk colours appear only
+   beside the words of a risk level. */
+
+/* Tinted card heads. */
+.head:global(.mc-card-head) {
+  border-radius: var(--r-card) var(--r-card) 0 0;
+  padding-bottom: 16px;
+}
+/* The body under a tinted head starts a little lower than under a plain one. */
+.tintedBody:global(.mc-card-body) {
+  padding-top: 18px;
+}
+.headNutrition,
+.headExercise {
+  background: var(--c-soft-card);
+}
+.headRecap {
+  background: var(--c-teal);
+}
+.headRecap :global(.mc-card-title) {
+  color: #ffffff;
+}
+.headTitle {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.headIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.headNutrition .headIcon,
+.headExercise .headIcon {
+  background: var(--c-teal);
+  color: #ffffff;
+}
+.headRecap .headIcon {
+  background: #ffffff;
+  color: var(--c-teal);
+}
+
+/* Bulleted advice (Tailwind's reset removes list markers). */
+.bullets {
+  list-style: disc;
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 4px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--c-ink);
+}
+.bullets li::marker {
+  color: var(--c-teal);
+}
+
+/* "Right now": why it is shown, and when to call. */
+.nowWhy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: var(--c-body);
+}
+.level {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.level::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.level[data-level="high"] {
+  background: var(--c-high-soft);
+  color: var(--c-high-text);
+}
+.level[data-level="high"]::before {
+  background: var(--risk-high);
+}
+.level[data-level="medium"] {
+  background: var(--c-moderate-soft);
+  color: var(--c-moderate-text);
+}
+.level[data-level="medium"]::before {
+  background: var(--risk-medium);
+}
+.level[data-level="low"] {
+  background: var(--c-stable-soft);
+  color: var(--c-stable-text);
+}
+.level[data-level="low"]::before {
+  background: var(--risk-low);
+}
+.nowCall {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 12px 0 0;
+  padding: 12px 18px;
+  border-radius: var(--r-control);
+  background: var(--c-ink);
+  color: #ffffff;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.nowCall svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--c-lime);
+}
+
+/* Buttons stay finger-sized on touch screens. */
+@media (max-width: 859px), (pointer: coarse) {
+  .touch {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+}

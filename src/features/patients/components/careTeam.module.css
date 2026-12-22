@@ -1,0 +1,52 @@
+.panel {
+  margin-top: 16px;
+  padding: 22px 24px 24px;
+  border-radius: 28px;
+  background: var(--c-card);
+}
+.head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--c-ink);
+}
+.head p {
+  margin: 4px 0 0;
+  font-size: 14.5px;
+  color: var(--c-body);
+}
+.people {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+.person {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 18px;
+  border-radius: 24px;
+  background: var(--c-ground);
+}
+.person[data-lead] {
+  background: var(--c-soft-card);
+}
+.face,
+.empty {
+  margin-bottom: 10px;
+}
+.empty {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 2px dashed rgba(4, 10, 10, 0.25);
+  color: var(--c-faint);
+}
+.save {
+  margin-top: 16px;
+}

@@ -42,4 +42,26 @@ describe("sidebar unread badge", () => {
     rerender(<SidebarNavItem item={item} active={false} collapsed={false} />);
     expect(container.querySelector(".mc-sidebar-badge")).toBeNull();
   });
+  it("keeps the count in sight on the icon when the menu is closed", () => {
+    const { container } = render(
+      <SidebarNavItem item={{ ...item, badge: 7 }} active={false} collapsed />
+    );
+    expect(container.querySelector(".mc-sidebar-iconcount")?.textContent).toBe(
+      "7"
+    );
+    expect(container.querySelector("a")?.getAttribute("aria-label")).toBe(
+      "Notifications, 7 unread"
+    );
+  });
+
+  it("puts nothing on the icon when the menu is open", () => {
+    const { container } = render(
+      <SidebarNavItem
+        item={{ ...item, badge: 7 }}
+        active={false}
+        collapsed={false}
+      />
+    );
+    expect(container.querySelector(".mc-sidebar-iconcount")).toBeNull();
+  });
 });

@@ -123,3 +123,43 @@ export function savedText(s: Screening): string {
     ? `${base} Her answer to the question about harming herself raised a High alert.`
     : base;
 }
+
+/** One screening on the chart: its score against its own line, on its own scale. */
+export interface ScorePoint {
+  key: string;
+  at: string;
+  score: number;
+  max: number;
+  threshold: number;
+  above: boolean;
+}
+
+/** The questionnaires among these screenings, newest first, each once. */
+export function instrumentsIn(
+  list: Pick<Screening, "instrument" | "instrument_name" | "completed_at">[]
+): { code: string; name: string }[] {
+  const seen = new Map<string, string>();
+  for (const s of [...list].sort((a, b) =>
+    b.completed_at.localeCompare(a.completed_at)
+  ))
+    if (!seen.has(s.instrument)) seen.set(s.instrument, s.instrument_name);
+  return [...seen.entries()].map(([code, name]) => ({ code, name }));
+}
+
+/** One questionnaire's screenings, oldest first. A PHQ-9 and an EPDS are never drawn on one scale. */
+export function scorePoints(
+  list: Screening[],
+  instrument: string
+): ScorePoint[] {
+  return list
+    .filter((s) => s.instrument === instrument)
+    .sort((a, b) => a.completed_at.localeCompare(b.completed_at))
+    .map((s) => ({
+      key: s.id,
+      at: s.completed_at,
+      score: s.total_score,
+      max: s.max_score,
+      threshold: s.interpretation.threshold,
+      above: s.interpretation.above_threshold,
+    }));
+}

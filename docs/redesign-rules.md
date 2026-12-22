@@ -115,6 +115,28 @@ one look.
   text. The one exception is a lime to green fill inside a progress bar or chart, as in the reference.
 - No emoji as icons. One line icon set, one size, one stroke.
 
+**Where each colour goes, on every page** (added 22 Dec 2026, after the owner found pages such as System governance
+mixing blue, lime, green and ink fills so the eye could not tell what mattered)
+
+- **One lead:** at most one blue filled card per page, the thing that matters most (the hospital card on governance,
+  the day band on the Overview). Everything else is white on the grey page.
+- **Icon circles:** one style per page: soft blue circle with a blue icon. On the blue lead card: lime circle, ink icon.
+  No ink, green or lime circles on white cards.
+- **Small figures inside a card** (14 patients, 3 staff): light grey fill with an ink number and grey label. No blue or
+  lime fills for ordinary numbers; colour is kept for state.
+- **Lime only for:** where you are (the sidebar, the chosen filter tile), today or a countdown, and the circle on the
+  blue lead card. Never a large fill behind ordinary content.
+- **Selected:** a hub's page tabs and a record's sub-tabs in blue; a page's own tabs and toggles (Active / Inactive) in
+  ink, so they read as the second level. Counts are small blue bubbles, white on a selected tab.
+- **State chips** (Active, Done, Approved): quiet text chips: soft blue for normal and done, grey for inactive or not yet,
+  ink for missed. Risk colours only for clinical risk and errors, always with words.
+- **Charts** (changed 22 Dec 2026 after the owner called the calm chart colours "dull" three times): graphs use the
+  vivid `--chart-*` tokens in `portal.css`, never the calm `--risk-*` ones. One series: blue bars with rounded tops, no
+  empty grey tracks, one highlighted bar (lime) with a dark value tag. Several series: each its own lively colour (blue,
+  ink, red, orange, teal, pink, violet), checked with the dataviz validator. Risk levels in a graph use chart red, orange,
+  green and crimson, always with their words. Text badges and chips keep the calm `--risk-*` tokens. Small counts are
+  rows or tiles, not a chart (Patients enrolled is one row per month).
+
 **Readable (contrast measured; text needs 4.5)**
 
 - White on blue 5.5 and blue on the light grey 5.0: fine.

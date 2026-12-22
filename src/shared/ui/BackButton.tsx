@@ -23,24 +23,14 @@ export function BackButton({
   return (
     <button
       type="button"
-      className="mc-link"
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: 6,
-        background: "none",
-        border: "none",
-        padding: 0,
-        cursor: "pointer",
-        font: "inherit",
-      }}
+      className="mc-pagehead-back"
       onClick={() => {
         if (onBeforeBack && onBeforeBack() === false) return;
         router.back();
       }}
       aria-label={label}
     >
-      <ArrowLeft size={14} strokeWidth={2} aria-hidden />
+      <ArrowLeft size={17} strokeWidth={2} aria-hidden />
       {label}
     </button>
   );

@@ -89,11 +89,11 @@ describe("NGO support page", () => {
     renderWithClient(<NgoSupportPage />);
     const row = (
       await screen.findByText("Cannot invite a field worker")
-    ).closest("tr")!;
+    ).closest("li")!;
     expect(within(row).getByText("SUP-0001")).toBeTruthy();
     expect(within(row).getByText("Waiting on you")).toBeTruthy();
     expect(within(row).getByText("You")).toBeTruthy();
-    const other = screen.getByText("Report will not download").closest("tr")!;
+    const other = screen.getByText("Report will not download").closest("li")!;
     expect(within(other).getByText("Bilal Ahmed")).toBeTruthy();
     expect(within(other).getByText("Urgent")).toBeTruthy();
     expect(screen.getByText(NOTICE)).toBeTruthy();
@@ -170,8 +170,10 @@ describe("NGO support page", () => {
       body: "Our admin left.",
       confirm_no_patient_details: true,
     });
-    // The new request opens so its thread can be followed.
-    expect(await screen.findByRole("dialog")).toBeTruthy();
+    // The new request opens beside the list so its thread can be followed.
+    expect(
+      await screen.findByRole("region", { name: "Support request" })
+    ).toBeTruthy();
   });
 
   it("shows the server's refusal when it spots patient details", async () => {
@@ -211,7 +213,9 @@ describe("NGO support page", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Open SUP-0001" })
     );
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("region", {
+      name: "Support request",
+    });
     expect(
       await within(dialog).findByText("Which email address did you use?")
     ).toBeTruthy();
@@ -232,7 +236,9 @@ describe("NGO support page", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Open SUP-0001" })
     );
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("region", {
+      name: "Support request",
+    });
     const box = (await within(dialog).findByLabelText(
       "Add a message"
     )) as HTMLTextAreaElement;
@@ -262,7 +268,9 @@ describe("NGO support page", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Open SUP-0001" })
     );
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("region", {
+      name: "Support request",
+    });
     fireEvent.click(
       await within(dialog).findByRole("button", { name: "Close this request" })
     );
@@ -286,7 +294,9 @@ describe("NGO support page", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Open SUP-0001" })
     );
-    const dialog = await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("region", {
+      name: "Support request",
+    });
     expect(
       await within(dialog).findByText(/This request is closed/)
     ).toBeTruthy();

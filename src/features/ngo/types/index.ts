@@ -91,3 +91,26 @@ export interface LendInput {
   due_back_on: string;
   note: string;
 }
+
+/** Everything else the dashboard request answers, for its charts and lists.
+ *  `null` where the server did not send that part. */
+export interface NgoCounts {
+  bands: Partial<Record<BandStatus, number>>;
+  applications: {
+    pending: number;
+    awaitingBand: number;
+    bandGiven: number;
+    rejected: number;
+  };
+  lentToMothers: number;
+  lentToHospitals: number;
+  loansDueThisWeek: number;
+  tasksOverdue: number;
+  tasksUnassigned: number;
+  emergenciesIncoming: number;
+  emergenciesOpen: number;
+  ambulances: { available: number; busy: number; off: number } | null;
+  campsUpcoming: number | null;
+  programsActive: number | null;
+  beneficiariesActive: number | null;
+}

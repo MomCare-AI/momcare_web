@@ -22,17 +22,18 @@ const TABS: { id: Tab; label: string }[] = [
 export default function NgoCommunityPage() {
   const [tab, setTab] = useState<Tab>("members");
   return (
-    <>
+    <div className="ngo-stack">
       <PageHeader
         title="Community"
-        subtitle="Your own register of the women you serve, kept with her consent. It is separate from any hospital's records and shows no health history."
+        subtitle="Your own register of the women you serve, kept with her consent and separate from any hospital's records."
       />
-      <Tabs tabs={TABS} active={tab} onChange={setTab} />
-      {tab === "members" && <MembersTab />}
-      {tab === "visits" && <VisitsTab />}
-      {tab === "referrals" && <ReferralsTab />}
-      {tab === "checklists" && <ChecklistsTab />}
-      {tab === "surveys" && <SurveysTab />}
-    </>
+      <Tabs tabs={TABS} active={tab} onChange={setTab}>
+        {tab === "members" && <MembersTab />}
+        {tab === "visits" && <VisitsTab />}
+        {tab === "referrals" && <ReferralsTab />}
+        {tab === "checklists" && <ChecklistsTab />}
+        {tab === "surveys" && <SurveysTab />}
+      </Tabs>
+    </div>
   );
 }

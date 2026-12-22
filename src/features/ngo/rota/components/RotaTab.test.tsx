@@ -170,6 +170,26 @@ describe("Rota tab", () => {
     expect(await screen.findByText("No one on duty now")).toBeTruthy();
   });
 
+  it("opens while the server's day is still yesterday, and claims nobody is on duty", async () => {
+    stubNgoApi({
+      ...ROUTES,
+      "GET /api/ngo/rota/": {
+        body: {
+          ...ROTA,
+          ambulances: ROTA.ambulances.map((v) => ({
+            ...v,
+            on_duty_now: null,
+            uncovered_now: null,
+          })),
+        },
+      },
+    });
+    renderWithClient(<RotaTab />);
+    expect(await screen.findByText("ISB-101")).toBeTruthy();
+    expect(screen.queryByText(/^On duty: /)).toBeNull();
+    expect(screen.queryByText("No one on duty now")).toBeNull();
+  });
+
   it("offers editing only for a shift that has not ended", async () => {
     stubNgoApi(ROUTES);
     renderWithClient(<RotaTab />);

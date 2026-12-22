@@ -63,14 +63,14 @@ describe("sessions", () => {
     renderWithClient(<SessionsPanel />);
 
     const here = (await screen.findByText("Web browser")).closest(
-      ".mc-row"
+      "article"
     ) as HTMLElement;
     expect(within(here).getByText("This device")).toBeTruthy();
     expect(within(here).queryByRole("button")).toBeNull();
 
     const phone = screen
       .getByText("Amna's Pixel")
-      .closest(".mc-row") as HTMLElement;
+      .closest("article") as HTMLElement;
     expect(
       within(phone).getByText("Android phone · Mobile app · version 1.4.0")
     ).toBeTruthy();
@@ -93,7 +93,7 @@ describe("sessions", () => {
 
     fireEvent.click(screen.getByLabelText("Show ended sessions"));
     const ended = (await screen.findByText("Ended")).closest(
-      ".mc-row"
+      "article"
     ) as HTMLElement;
     expect(within(ended).getByText(/Password changed/)).toBeTruthy();
     expect(within(ended).queryByRole("button")).toBeNull();

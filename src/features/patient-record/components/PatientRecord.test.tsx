@@ -123,12 +123,12 @@ describe("her consents", () => {
       within(row).queryByText(/Recorded by|She answered in her app/)
     ).toBeNull();
     // Only the line saying what the consent lets happen: no empty line for who recorded it and when.
-    expect(row.querySelectorAll(".mc-meta")).toHaveLength(1);
+    expect(row.querySelectorAll("[data-line]")).toHaveLength(1);
     expect(
       within(await screen.findByRole("article", { name: "Family alerts" }))
         .getByText(/Recorded by/)
-        .closest(".mc-main")
-        ?.querySelectorAll(".mc-meta")
+        .closest("article")
+        ?.querySelectorAll("[data-line]")
     ).toHaveLength(2);
     expect(screen.getByText(/Never asked counts as no/)).toBeTruthy();
   });

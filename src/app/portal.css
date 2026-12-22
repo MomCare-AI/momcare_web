@@ -10,83 +10,107 @@
    ══════════════════════════════════════════════════════════════════════ */
 
 .mc-portal {
+  /* Risk fills, used only where a chart is about clinical risk; every other
+     chart is brand blue. Calm clinical tones from the project rules, each
+     shown with its word (High, Medium, Low) beside it. */
+  --risk-high: #d9685f;
+  --risk-medium: #d99a32;
+  --risk-low: #17866f;
+  --risk-none: #c9d1d1;
+  /* Chart fills: the same meanings, drawn vivid. Graphs only; badges, chips
+     and risk words keep the calm tokens above. Checked as sets with the
+     dataviz validator (light mode): the risk four pass with warnings, and are
+     always drawn beside their word; the series four pass every check. */
+  --chart-red: #f2364a; /* high, urgent */
+  --chart-orange: #ff8a00; /* medium, soon */
+  --chart-green: #12b76a; /* low, stable */
+  --chart-crimson: #c0142f; /* critical */
+  --chart-blue: #0358ff;
+  --chart-ink: #040a0a;
+  --chart-lime: #bcf74f;
+  --chart-teal: #0e9fd8;
+  --chart-pink: #e2338b;
+  --chart-violet: #7a4dff;
   /* Brand — locked values from the 2026 color-system spec. #4662e8 reads as
      the same strong blue as the old #4361ee (a few units per channel), so
      the sidebar's appearance is unchanged; this just makes the brand hex
      exact and gives buttons real hover/active states instead of the old
      stray dark-teal hover left over from before the brand moved to blue. */
-  --c-teal: #4662e8;
-  --c-teal-hover: #3b56d4;
-  --c-teal-active: #5b73ec;
-  --c-teal-soft: #4cc9f0;
-  --c-teal-wash: #eef1ff;
-  --c-coral: #f28c82;
+  --c-teal: #0358ff;
+  --c-teal-hover: #0249d6;
+  --c-teal-active: #013bb0;
+  --c-teal-soft: #9dbdff;
+  --c-teal-wash: #eaf1ff;
+  --c-coral: #bcf74f;
 
   /* Neutrals */
-  --c-ground: #f6f8f9;
+  --c-ground: #f4f6f6;
   --c-card: #ffffff;
-  --c-surface-subtle: #eff3f4;
-  --c-border: #e2e9ec;
-  --c-border-soft: #e8eef0;
+  --c-surface-subtle: #eff2f2;
+  --c-border: #e6ebeb;
+  --c-border-soft: #edf1f1;
   /* Buttons/inputs get a very slightly darker border than cards/dividers —
      the spec calls these out as two distinct values, not one reused twice. */
-  --c-border-control: #dce5e8;
-  --c-ink: #193b4d;
-  --c-body: #607582;
+  --c-border-control: #d8dfdf;
+  --c-ink: #040a0a;
+  --c-body: #445050;
   /* Spec's muted-text value is #8a9aa3 — kept here instead: that hex is
      ~2.9:1 against white/card, failing WCAG AA at any text size, and this
      project already discovered and fixed that exact failure earlier (it's
      the color for meta text, timestamps and header status, so it's read as
      body copy, not decoration). This holds ~4.6:1 while staying visibly a
      shade lighter than --c-body. See the color-system task's own §30. */
-  --c-faint: #677783;
+  --c-faint: #5d6969;
 
   /* Clinical state — meaning only, never decoration. Each has a soft
      background + border for badges/cards, and a separate "-text" variant:
      the raw primary is what a icon/left-border/chart-line needs, but isn't
      always dark enough for 12px badge text on its own soft background
      (moderate/amber especially) — see the per-tier comments below. */
-  --c-stable: #2f8a72;
-  --c-stable-soft: #eaf5f1;
-  --c-stable-border: #cbe8dd;
-  --c-stable-text: #1f6d59; /* --c-stable itself is ~3.8:1 on --c-stable-soft */
+  --c-stable: #1c8a55;
+  --c-stable-soft: #e6f7ec;
+  --c-stable-border: #bfe8cf;
+  --c-stable-text: #12633a; /* --c-stable itself is ~3.8:1 on --c-stable-soft */
 
-  --c-moderate: #c98a2e;
-  --c-moderate-soft: #fff5e3;
-  --c-moderate-border: #f1d9a8;
-  --c-moderate-text: #96631a; /* --c-moderate itself is ~2.7:1 on its soft bg */
+  --c-moderate: #d18700;
+  --c-moderate-soft: #fff3d9;
+  --c-moderate-border: #f2d698;
+  --c-moderate-text: #855300; /* --c-moderate itself is ~2.7:1 on its soft bg */
 
-  --c-high: #d65f58;
-  --c-high-soft: #fcedec;
-  --c-high-border: #f2c7c4;
-  --c-high-text: #a8433a; /* --c-high itself is ~3.3:1 on its soft bg */
+  --c-high: #e0453a;
+  --c-high-soft: #ffecea;
+  --c-high-border: #f9c8c3;
+  --c-high-text: #b0241b; /* --c-high itself is ~3.3:1 on its soft bg */
 
-  --c-critical: #b94343;
-  --c-critical-soft: #fbe5e5;
-  --c-critical-border: #ebc0c0;
-  --c-critical-text: #a23a3a; /* --c-critical itself is ~4.4:1, just short of 4.5 */
+  --c-critical: #b5121c;
+  --c-critical-soft: #ffe1e1;
+  --c-critical-border: #f2b4b6;
+  --c-critical-text: #950e17; /* --c-critical itself is ~4.4:1, just short of 4.5 */
 
-  --c-info: #3978b8;
+  --c-info: #0249d6;
+  --c-soft-card: #d9e6ff;
+  --c-leaf-card: #e9fbc6;
+  --c-info-text: #0240bd;
+  --c-info-border: #cbdcff;
+  --c-info-soft: #f6f9ff;
 
-  --r-card: 13px;
-  --r-control: 9px;
+  --r-card: 22px;
+  --r-control: 13px;
   --r-pill: 999px;
   /* Two-layer shadows: a tight contact shadow plus a soft ambient one reads
      as a crisp edge at rest without the muddy halo of one big blur. */
-  --shadow-card:
-    0 1px 2px rgba(25, 59, 77, 0.04), 0 2px 8px rgba(25, 59, 77, 0.03);
-  --shadow-hover:
-    0 1px 2px rgba(25, 59, 77, 0.05), 0 6px 16px rgba(25, 59, 77, 0.07);
+  --shadow-card: 0 1px 2px rgba(4, 10, 10, 0.03);
+  --shadow-hover: 0 10px 26px -14px rgba(4, 10, 10, 0.22);
   --shadow-pop:
-    0 2px 6px rgba(23, 59, 77, 0.06), 0 12px 32px rgba(23, 59, 77, 0.12);
-  --shadow-control: 0 1px 2px rgba(25, 59, 77, 0.05);
+    0 2px 6px rgba(4, 10, 10, 0.05), 0 18px 44px -10px rgba(4, 10, 10, 0.18);
+  --shadow-control: none;
   /* Darker than --c-border-control: what a field's border turns to when
      pointed at, before it is focused. */
-  --c-border-strong: #c5d2d8;
+  --c-border-strong: #b4bebe;
   /* The focus halo around fields (rgb of --c-teal; box-shadow alpha cannot
      read a hex custom property). */
-  --ring-focus: 0 0 0 3px rgba(70, 98, 232, 0.16);
-  --ring-error: 0 0 0 3px rgba(214, 95, 88, 0.16);
+  --ring-focus: 0 0 0 3px rgba(3, 88, 255, 0.16);
+  --ring-error: 0 0 0 3px rgba(224, 69, 58, 0.16);
 
   /* Motion: short and decelerating. Colour/shadow changes use --dur-fast;
      things that move or resize use --dur. Every one is stilled under
@@ -111,7 +135,7 @@
 /* Selected text in the brand wash, ink stays ink — the browser default
    (saturated blue, white text) is loud on a calm clinical page. */
 .mc-portal ::selection {
-  background: rgba(70, 98, 232, 0.18);
+  background: rgba(3, 88, 255, 0.18);
   color: var(--c-ink);
 }
 
@@ -132,7 +156,7 @@
 html,
 body {
   scrollbar-width: thin;
-  scrollbar-color: #e2e9ec transparent;
+  scrollbar-color: #dbe2e2 transparent;
 }
 html::-webkit-scrollbar,
 body::-webkit-scrollbar {
@@ -144,13 +168,13 @@ body::-webkit-scrollbar-track {
 }
 html::-webkit-scrollbar-thumb,
 body::-webkit-scrollbar-thumb {
-  background: #e2e9ec;
+  background: #dbe2e2;
   border-radius: 999px;
-  border: 2px solid #f6f8f9;
+  border: 2px solid #f4f6f6;
 }
 html::-webkit-scrollbar-thumb:hover,
 body::-webkit-scrollbar-thumb:hover {
-  background: #677783;
+  background: #5d6969;
 }
 /* Hides the little up/down/left/right arrow buttons Chromium's default
    scrollbar skin renders at each end of the track — unstyled here until
@@ -170,20 +194,20 @@ body::-webkit-scrollbar-thumb:hover {
    that sets its own (the sidebar's on-blue bar, a hidden bar) still wins. */
 :where(.mc-portal) * {
   scrollbar-width: thin;
-  scrollbar-color: #d5dfe3 transparent;
+  scrollbar-color: #cfd8d8 transparent;
 }
 :where(.mc-portal) *::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 :where(.mc-portal) *::-webkit-scrollbar-thumb {
-  background: #d5dfe3;
+  background: #cfd8d8;
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 :where(.mc-portal) *::-webkit-scrollbar-thumb:hover {
-  background-color: #a9b8bf;
+  background-color: #9aa6a6;
 }
 :where(.mc-portal) *::-webkit-scrollbar-track {
   background: transparent;
@@ -196,6 +220,9 @@ body::-webkit-scrollbar-thumb:hover {
 .mc-portal {
   display: flex;
   align-items: stretch;
+  --c-lime: #bcf74f;
+  --c-green: #84f75e;
+  --page-x: clamp(16px, 2vw, 34px);
 }
 
 .mc-shell {
@@ -207,43 +234,48 @@ body::-webkit-scrollbar-thumb:hover {
 
 /* ── Sidebar ─────────────────────────────────────────────────────────────
    One component, rendered twice: the permanent desktop column and the
-   mobile drawer's panel content. Both get the same blue surface and the
-   same on-blue text tokens, scoped locally so nothing outside this
-   subtree has to know the sidebar isn't using the app's usual light
-   surface. */
+   mobile drawer's panel content. A white card that floats on the page, with
+   the page you are on as a filled pill. The admin console's is black. */
 .mc-sidebar {
-  --sb-bg: var(--c-teal);
-  --sb-bg-active: rgba(255, 255, 255, 0.16);
-  --sb-bg-hover: rgba(255, 255, 255, 0.09);
-  --sb-text: rgba(255, 255, 255, 0.94);
-  --sb-text-muted: rgba(255, 255, 255, 0.64);
-  --sb-border: rgba(255, 255, 255, 0.16);
+  --sb-bg: var(--c-card);
+  --sb-bg-active: var(--c-teal);
+  --sb-on-active: #ffffff;
+  --sb-bg-hover: var(--c-surface-subtle);
+  --sb-text: var(--c-ink);
+  --sb-text-muted: var(--c-body);
+  --sb-border: var(--c-border);
+  --sb-gap: 14px;
 
   position: sticky;
-  top: 0;
+  top: var(--sb-gap);
   align-self: flex-start;
-  height: 100vh;
+  height: calc(100dvh - var(--sb-gap) * 2);
+  margin: var(--sb-gap) 0 var(--sb-gap) var(--sb-gap);
   flex: none;
-  width: 208px;
+  width: 252px;
   display: flex;
   flex-direction: column;
   background: var(--sb-bg);
   color: var(--sb-text);
+  border-radius: 26px;
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
   transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-  will-change: width;
 }
 /* The platform admin's sidebar is black (owner's choice, 9 Dec), so the
-   console never looks like a hospital's portal. Only the sidebar changes;
-   the white-on-colour text tokens above read the same on black. */
+   console never looks like a hospital's portal. */
 .mc-platform .mc-sidebar {
-  --sb-bg: #111418;
+  --sb-bg: #040a0a;
+  --sb-bg-active: rgba(255, 255, 255, 0.16);
+  --sb-bg-hover: rgba(255, 255, 255, 0.09);
+  --sb-text: rgba(255, 255, 255, 0.94);
+  --sb-text-muted: rgba(255, 255, 255, 0.7);
+  --sb-border: rgba(255, 255, 255, 0.16);
 }
 
 .mc-sidebar[data-collapsed="true"] {
-  width: 68px;
+  width: 76px;
 }
 
 /* Text that exists in both states and only fades. Unmounting it made labels
@@ -268,163 +300,164 @@ body::-webkit-scrollbar-thumb:hover {
 
 .mc-sidebar-brand {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 16px 16px 10px;
+  flex: none;
+  height: 74px;
   min-width: 0;
-  transition: padding-bottom 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: height 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .mc-sidebar[data-collapsed="true"] .mc-sidebar-brand {
-  padding-bottom: 38px;
+  height: 108px;
 }
+.mc-sidebar-wordmark {
+  position: absolute;
+  left: 24px;
+  top: 21px;
+  width: auto;
+  height: 32px;
+}
+/* The app icon stands in for the full name on the rail. */
 .mc-sidebar-mark {
-  position: relative;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  background: rgba(255, 255, 255, 0.12);
+  position: absolute;
+  left: 18px;
+  top: 18px;
+  width: 40px;
+  height: 40px;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.16s ease,
+    visibility 0s 0.16s;
 }
-.mc-sidebar-mark img {
+.mc-sidebar-mark svg {
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
 }
-.mc-sidebar-brandtext {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.25;
-}
-.mc-sidebar-brand-momcare {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--sb-text);
-  letter-spacing: -0.01em;
-}
-.mc-sidebar-brand-org {
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--sb-text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.mc-sidebar[data-collapsed="true"] .mc-sidebar-mark {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.16s ease 0.1s,
+    visibility 0s;
 }
 
-/* Sits at the end of the brand row, beside the MomCare mark — margin-left:
-   auto pushes it to the row's far edge regardless of how wide the org name
-   next to it is. */
 .mc-sidebar-collapse-btn {
+  position: absolute;
+  top: 22px;
+  right: 16px;
   display: grid;
   place-items: center;
-  flex: none;
-  width: 22px;
-  height: 22px;
-  position: absolute;
-  top: 19px;
-  right: 16px;
+  width: 30px;
+  height: 30px;
+  border: none;
   border-radius: 50%;
-  border: 1px solid var(--sb-border);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--sb-bg-hover);
   color: var(--sb-text-muted);
   cursor: pointer;
   transition:
     top 0.28s cubic-bezier(0.4, 0, 0.2, 1),
     right 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-    background 0.15s ease,
     color 0.15s ease;
+}
+.mc-sidebar-collapse-btn:hover {
+  color: var(--sb-text);
 }
 .mc-sidebar-collapse-btn svg {
   transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 }
-/* Collapsed rail: the mark fills the brand row, so the toggle sits centred
-   beneath it and its chevron turns to point the other way. */
+/* Collapsed rail: the toggle sits centred beneath the icon and its chevron
+   turns to point the other way. */
 .mc-sidebar[data-collapsed="true"] .mc-sidebar-collapse-btn {
-  top: 52px;
+  top: 68px;
   right: 23px;
 }
 .mc-sidebar[data-collapsed="true"] .mc-sidebar-collapse-btn svg {
   transform: rotate(180deg);
 }
-.mc-sidebar-collapse-btn:hover {
-  background: var(--sb-bg-hover);
-  color: var(--sb-text);
-}
-.mc-sidebar-divider {
-  height: 1px;
-  margin: 4px 16px 8px;
-  background: var(--sb-border);
+
+/* Whose portal this is, where there are no branches to choose from. */
+.mc-sidebar-org {
   flex: none;
+  margin: -6px 24px 14px;
+  font-size: 13.5px;
+  color: var(--sb-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ── Location switcher ───────────────────────────────────────────────────
-   The trigger sits inside .mc-sidebar (on-blue tokens); its dropdown panel
-   is portaled into .mc-portal with position: fixed (see the component's
-   own note on why), so it uses the ordinary light card tokens instead. */
+   The trigger names the hospital and the branch being looked at. Its panel is
+   portaled into .mc-portal with position: fixed (see the component's own note
+   on why), so it uses the ordinary light card tokens. */
 .mc-locationswitch-wrap {
+  flex: none;
   padding: 0 14px;
-  margin-bottom: 4px;
-  transition: padding 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.mc-sidebar[data-collapsed="true"] .mc-locationswitch-wrap {
-  padding: 0 10px;
-}
-.mc-sidebar[data-collapsed="true"] .mc-locationswitch {
-  padding-left: 15px;
-  padding-right: 15px;
+  margin-bottom: 14px;
 }
 .mc-locationswitch {
-  overflow: hidden;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 11px;
   width: 100%;
-  padding: 7px 10px;
-  border-radius: var(--r-control);
-  border: 1px solid var(--sb-border);
+  height: 58px;
+  padding: 0 15px;
+  overflow: hidden;
+  border: none;
+  border-radius: 18px;
   background: var(--sb-bg-hover);
   color: var(--sb-text);
   font: inherit;
-  font-size: 12.5px;
-  font-weight: 600;
+  text-align: left;
   cursor: pointer;
-}
-.mc-locationswitch {
   transition: background-color var(--dur-fast) ease;
 }
 .mc-locationswitch:hover {
-  background: var(--sb-bg-active);
+  background: var(--c-border);
 }
 .mc-locationswitch > svg {
   flex: none;
 }
-.mc-locationswitch-label {
+.mc-locationswitch-text {
+  flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.mc-locationswitch-org,
+.mc-locationswitch-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.mc-locationswitch-org {
+  font-size: 12.5px;
+  color: var(--sb-text-muted);
+}
+.mc-locationswitch-label {
+  font-size: 14px;
+  font-weight: 500;
+}
+.mc-sidebar[data-collapsed="true"] .mc-locationswitch {
+  height: 48px;
+}
 .mc-locationswitch-panel {
   background: var(--c-card);
-  border: 1px solid var(--c-border);
-  border-radius: var(--r-card);
+  border-radius: 20px;
   box-shadow: var(--shadow-pop);
   padding: 8px;
-  max-height: 320px;
+  max-height: 340px;
   display: flex;
   flex-direction: column;
 }
 .mc-locationswitch-search {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
-  border: 1px solid var(--c-border-control);
-  border-radius: var(--r-control);
+  gap: 9px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--c-surface-subtle);
   color: var(--c-faint);
   margin-bottom: 6px;
   flex-shrink: 0;
@@ -434,9 +467,12 @@ body::-webkit-scrollbar-thumb:hover {
   outline: none;
   background: none;
   font: inherit;
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--c-ink);
   width: 100%;
+}
+.mc-locationswitch-search:focus-within {
+  box-shadow: var(--ring-focus);
 }
 .mc-locationswitch-list {
   list-style: none;
@@ -447,14 +483,16 @@ body::-webkit-scrollbar-thumb:hover {
 .mc-locationswitch-option {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   width: 100%;
-  padding: 8px 10px;
+  min-height: 42px;
+  padding: 8px 12px;
   border: none;
   background: transparent;
-  border-radius: calc(var(--r-control) - 3px);
+  border-radius: 13px;
   cursor: pointer;
-  font-size: 13.5px;
+  font: inherit;
+  font-size: 14.5px;
   color: var(--c-ink);
   text-align: left;
 }
@@ -462,18 +500,18 @@ body::-webkit-scrollbar-thumb:hover {
   background: var(--c-surface-subtle);
 }
 .mc-locationswitch-dot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--c-border-control);
+  background: var(--c-border-strong);
   flex-shrink: 0;
 }
 .mc-locationswitch-dot[data-active="true"] {
   background: var(--c-teal);
 }
 .mc-locationswitch-empty {
-  padding: 10px;
-  font-size: 13px;
+  padding: 12px;
+  font-size: 14px;
   color: var(--c-faint);
 }
 
@@ -481,17 +519,16 @@ body::-webkit-scrollbar-thumb:hover {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  padding: 0 10px;
+  gap: 4px;
+  padding: 0 14px;
   min-height: 0;
   /* The list is long (admins see 20 or so pages) and the window may be short:
      the menu scrolls inside its own box. Without this the items that did not
-     fit spilled out of the box and were drawn over the footer (the name card,
-     Settings and Logout). */
+     fit spilled out of the box and were drawn over the footer. */
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.3) transparent;
+  scrollbar-color: var(--sb-border) transparent;
 }
 /* Items keep their height when the box is short, so they scroll instead of squashing. */
 .mc-sidebar-nav > * {
@@ -501,13 +538,9 @@ body::-webkit-scrollbar-thumb:hover {
 /* A heading above a group of menu items (the platform console groups its
    pages); on the icon rail it becomes a thin rule between the groups. */
 .mc-sidebar-section {
-  padding: 12px 10px 4px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  padding: 14px 16px 4px;
+  font-size: 13px;
   color: var(--sb-text-muted);
-  opacity: 0.75;
   white-space: nowrap;
 }
 .mc-sidebar-section-rule {
@@ -534,27 +567,29 @@ body::-webkit-scrollbar-thumb:hover {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border-radius: var(--r-control);
+  gap: 13px;
+  width: 100%;
+  height: 48px;
+  padding: 0 15px;
+  border-radius: 999px;
   border: none;
   background: none;
   color: var(--sb-text-muted);
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
+  text-align: left;
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition:
-    padding 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-    background 0.16s ease,
+    background-color 0.16s ease,
     color 0.16s ease;
 }
-/* Puts the icon on the 68px rail's centre line. */
-.mc-sidebar[data-collapsed="true"] .mc-sidebar-navitem {
-  padding-left: 15px;
-  padding-right: 15px;
+/* The admin console lists every page, so its rows sit closer together. */
+.mc-platform .mc-sidebar-navitem {
+  height: 40px;
+  font-size: 14.5px;
 }
 .mc-sidebar-navitem:hover {
   background: var(--sb-bg-hover);
@@ -562,12 +597,14 @@ body::-webkit-scrollbar-thumb:hover {
 }
 .mc-sidebar-navitem[data-active="true"] {
   background: transparent;
-  color: #ffffff;
-  font-weight: 600;
+  color: var(--sb-on-active);
 }
 /* The active surface is its own element (SidebarNavItem's motion pill),
    so it can glide between items; the icon, label and badge sit above it. */
-.mc-sidebar-navitem > :not(.mc-sidebar-navitem-pill):not(.mc-sidebar-tooltip) {
+.mc-sidebar-navitem
+  > :not(.mc-sidebar-navitem-pill):not(.mc-sidebar-tooltip):not(
+    .mc-sidebar-iconcount
+  ) {
   position: relative;
   z-index: 1;
 }
@@ -577,19 +614,6 @@ body::-webkit-scrollbar-thumb:hover {
   z-index: 0;
   border-radius: inherit;
   background: var(--sb-bg-active);
-  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.45);
-}
-/* An inset bar, not a filled pill — the surface change already says
-   "active"; this just makes it findable at a glance down the list. */
-.mc-sidebar-navitem-pill::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 8px;
-  bottom: 8px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: #ffffff;
 }
 .mc-sidebar-navitem-icon {
   display: grid;
@@ -602,66 +626,84 @@ body::-webkit-scrollbar-thumb:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.mc-sidebar-badge {
-  margin-left: auto;
+/* The count on the icon while the menu is closed. The rule that lifts every
+   span in an item above the lime circle leaves it out, so it stays here. */
+.mc-sidebar-navitem > .mc-sidebar-iconcount {
+  position: absolute;
+  z-index: 2;
+  top: 4px;
+  left: 28px;
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--c-critical);
-  color: #fff;
-  font-size: 10.5px;
-  font-weight: 700;
+  /* Counts are blue, so they never read as the lime of the open page. */
+  background: var(--c-teal);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
   line-height: 18px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px #040a0a;
+  pointer-events: none;
+}
+.mc-sidebar-badge {
+  margin-left: auto;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--c-teal);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 24px;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 .mc-sidebar-navitem-danger:hover {
-  background: rgba(217, 104, 95, 0.28);
+  background: var(--c-high-soft);
+  color: var(--c-high-text);
+}
+.mc-platform .mc-sidebar-navitem-danger:hover {
+  background: rgba(224, 69, 58, 0.3);
   color: #ffffff;
 }
-.mc-sidebar-navitem:active {
-  background: var(--sb-bg-active);
-}
-/* The icon follows the label's state, a touch brighter when active so the
-   current page is findable down a long list. */
-.mc-sidebar-navitem-icon {
-  opacity: 0.9;
-  transition: opacity var(--dur-fast) ease;
-}
-.mc-sidebar-navitem:hover .mc-sidebar-navitem-icon,
-.mc-sidebar-navitem[data-active="true"] .mc-sidebar-navitem-icon {
-  opacity: 1;
-}
-/* The portal's teal focus ring is invisible on the teal (or black) sidebar:
-   inside it the ring is white and drawn inside the item, so the nav box's
-   own overflow never clips it. */
 .mc-portal .mc-sidebar :focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 2px solid var(--c-teal);
   outline-offset: -2px;
 }
+.mc-portal .mc-sidebar-navitem[data-active="true"]:focus-visible {
+  outline-color: var(--sb-on-active);
+  outline-offset: -4px;
+}
+.mc-portal.mc-platform .mc-sidebar :focus-visible,
+.mc-platform .mc-sidebar :focus-visible {
+  outline-color: #ffffff;
+}
 
-/* Icon-only tooltip — collapsed desktop rail and the tablet tier. A plain
-   CSS reveal, not a portal: the content is a couple of words, and this
-   never needs to escape its own stacking context. */
+/* Icon-only tooltip: the collapsed desktop rail and the tablet tier. A plain
+   CSS reveal, not a portal: the content is a couple of words. */
 .mc-sidebar-tooltip {
   position: absolute;
-  left: calc(100% + 10px);
+  left: calc(100% + 14px);
   top: 50%;
   transform: translateY(-50%) translateX(-4px);
-  padding: 6px 10px;
-  border-radius: var(--r-control);
-  background: var(--c-ink);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #040a0a;
   color: #ffffff;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 500;
   white-space: nowrap;
-  box-shadow: var(--shadow-pop);
   opacity: 0;
+  visibility: hidden;
   pointer-events: none;
   transition:
     opacity 0.15s ease,
-    transform 0.15s ease;
+    transform 0.15s ease,
+    visibility 0s 0.15s;
   z-index: 50;
 }
 .mc-sidebar-navitem:hover .mc-sidebar-tooltip,
@@ -669,61 +711,354 @@ body::-webkit-scrollbar-thumb:hover {
 .mc-sidebar-mark:hover .mc-sidebar-tooltip,
 .mc-sidebar-mark:focus-visible .mc-sidebar-tooltip {
   opacity: 1;
+  visibility: visible;
   transform: translateY(-50%) translateX(0);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease,
+    visibility 0s;
+}
+/* The rail's own scroll box would cut the tips off. A hospital's eight entries
+   fit any window this tall, so there it needs no scroll box at all. */
+@media (min-height: 700px) {
+  .mc-portal:not(.mc-platform) .mc-sidebar[data-collapsed="true"],
+  .mc-portal:not(.mc-platform)
+    .mc-sidebar[data-collapsed="true"]
+    .mc-sidebar-nav {
+    overflow: visible;
+  }
+  .mc-portal:not(.mc-platform) .mc-sidebar[data-collapsed="true"] {
+    z-index: 42;
+  }
 }
 
 .mc-sidebar-footer {
   flex: none;
-  padding: 8px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 14px 16px;
 }
 .mc-sidebar-identity {
-  position: relative;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 10px 10px;
+  gap: 11px;
+  padding: 8px 4px 12px;
   min-width: 0;
-  transition: padding 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .mc-sidebar-identity-text {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  line-height: 1.25;
+  line-height: 1.3;
+}
+.mc-sidebar-identity-name,
+.mc-sidebar-identity-role {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .mc-sidebar-identity-name {
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: 14.5px;
+  font-weight: 500;
   color: var(--sb-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .mc-sidebar-identity-role {
-  font-size: 10.5px;
+  font-size: 13px;
   color: var(--sb-text-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-/* Sidebar-only now — the compact header's own avatar link was removed. */
 .mc-avatar {
-  width: 28px;
-  height: 28px;
+  width: 42px;
+  height: 42px;
   flex: none;
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: var(--c-teal-wash);
-  color: var(--c-teal);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  background: var(--c-lime);
+  color: #040a0a;
+  font-size: 14.5px;
+  font-weight: 500;
 }
-.mc-sidebar-identity .mc-avatar {
-  background: rgba(255, 255, 255, 0.18);
+
+/* ── The hospital and NGO portals' frame ─────────────────────────────────
+   Our name, the branch, the bell and the person run across the top; a black
+   icon menu floats down the left; the page takes the rest. */
+.mc-frame {
+  --bar-h: 82px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+}
+.mc-frame > .mc-shell {
+  grid-column: 2;
+}
+.mc-frame .mc-sidebar {
+  --sb-bg: #040a0a;
+  --sb-bg-active: var(--c-lime);
+  --sb-on-active: #040a0a;
+  --sb-bg-hover: rgba(255, 255, 255, 0.12);
+  --sb-text: #ffffff;
+  --sb-text-muted: rgba(255, 255, 255, 0.72);
+  --sb-border: rgba(255, 255, 255, 0.18);
+}
+.mc-frame > .mc-sidebar {
+  top: var(--bar-h);
+  height: calc(100dvh - var(--bar-h) - 16px);
+  margin: 0 0 16px 16px;
+  border-radius: 38px;
+  z-index: 42;
+}
+/* Open and close the menu: a small round button at the top of the bar
+   itself. Open: at the right edge, arrow pointing in. Closed: centred, arrow
+   pointing out. */
+.mc-sidebar-bartoggle {
+  flex: none;
+  align-self: flex-end;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 16px 18px 0 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--sb-bg-hover);
+  color: var(--sb-text);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.mc-sidebar-bartoggle:hover {
+  background: var(--c-lime);
+  color: #040a0a;
+}
+.mc-sidebar-bartoggle svg {
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.mc-sidebar[data-collapsed="true"] .mc-sidebar-bartoggle {
+  align-self: center;
+  margin: 16px 0 0;
+}
+.mc-sidebar[data-collapsed="true"] .mc-sidebar-bartoggle svg {
+  transform: rotate(180deg);
+}
+.mc-sidebar[data-plain="true"] .mc-sidebar-nav {
+  padding-top: 14px;
+}
+.mc-frame .mc-sidebar :focus-visible {
+  outline-color: #ffffff;
+}
+
+/* The page you are on, in the closed menu: its icon on a lime circle inside
+   the black bar. */
+.mc-frame > .mc-sidebar {
+  --dot: 54px;
+}
+.mc-frame > .mc-sidebar[data-collapsed="true"] .mc-sidebar-nav {
+  gap: 10px;
+  padding-top: 12px;
+}
+.mc-frame > .mc-sidebar[data-collapsed="true"] .mc-sidebar-navitem-pill {
+  inset: auto;
+  top: calc(50% - var(--dot) / 2);
+  left: calc(50% - var(--dot) / 2);
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+}
+.mc-frame
+  > .mc-sidebar[data-collapsed="true"]
+  .mc-sidebar-navitem[data-active="true"]
+  .mc-sidebar-navitem-icon {
+  transform: scale(1.12);
+}
+.mc-frame > .mc-sidebar .mc-sidebar-navitem-icon {
+  transition: transform 0.35s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+/* ── Top bar ── */
+.mc-appheader {
+  display: none;
+}
+.mc-burger {
+  display: none;
+}
+.mc-frame > .mc-appheader {
+  grid-column: 1 / -1;
+  position: sticky;
+  top: 0;
+  z-index: 44;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: var(--bar-h);
+  padding: 0 var(--page-x) 0 26px;
+  background: var(--c-ground);
+}
+.mc-appheader-logo {
+  display: block;
+  border-radius: 8px;
+}
+.mc-appheader-logo svg {
+  display: block;
+  width: auto;
+  height: 36px;
+}
+.mc-appheader-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-left: auto;
+}
+.mc-appheader .mc-iconbtn {
+  width: 50px;
+  height: 50px;
+  flex: none;
+}
+.mc-appheader .mc-locationswitch-wrap {
+  padding: 0;
+  margin: 0;
+}
+.mc-appheader .mc-locationswitch {
+  --sb-text: var(--c-ink);
+  --sb-text-muted: var(--c-faint);
+  width: auto;
+  max-width: 270px;
+  height: 50px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--c-card);
+}
+.mc-place {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 270px;
+  height: 50px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--c-card);
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 50px;
+}
+.mc-person {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: none;
+  height: 50px;
+  padding: 0 20px 0 4px;
+  border-radius: 999px;
+  background: var(--c-card);
+  color: var(--c-ink);
+  text-decoration: none;
+  transition: background-color var(--dur-fast) ease;
+}
+.mc-person:hover {
+  background: var(--c-border);
+}
+.mc-person-text {
+  display: flex;
+  flex-direction: column;
+  max-width: 220px;
+  line-height: 1.25;
+}
+.mc-person-name,
+.mc-person-role {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-person-name {
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.mc-person-role {
+  font-size: 12.5px;
+  color: var(--c-faint);
+}
+
+/* ── Title row ── */
+.mc-pagehead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  min-height: 52px;
+  margin-bottom: 20px;
+}
+.mc-pagehead-title {
+  min-width: 0;
+}
+/* A page that brings its own title takes the place of the shell's. */
+.mc-pagehead-spot:not(:empty) ~ * {
+  display: none;
+}
+/* A Back button and a title can share the spot: side by side, apart. */
+.mc-pagehead-spot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  min-width: 0;
+}
+.mc-pagehead .mc-h1 {
+  margin: 0;
+}
+.mc-pagehead > .mc-hubnav {
+  /* A line of its own under the title, the full width, its tabs sharing it
+     equally however many there are; on a narrow screen it scrolls. */
+  flex: 1 1 100%;
+  max-width: 100%;
+}
+.mc-pagehead > .mc-hubnav > .mc-hubnav-link {
+  flex: 1 1 0;
+  min-width: max-content;
+  min-height: 44px;
+  justify-content: center;
+}
+.mc-pagehead-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 46px;
+  padding: 0 20px 0 16px;
+  border-radius: 999px;
+  background: var(--c-card);
+  color: var(--c-ink);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+.mc-pagehead-back:hover {
+  background: var(--c-ink);
   color: #ffffff;
+}
+.mc-pagehead-back svg {
+  transition: transform var(--dur) var(--ease-out);
+}
+.mc-pagehead-back:hover svg {
+  transform: translateX(-3px);
+}
+
+/* Words that rise into place (shared/ui/RiseText). */
+@keyframes mcRiseWord {
+  from {
+    opacity: 0;
+    transform: translateY(0.55em) rotate(2.5deg);
+  }
+}
+.mc-rise {
+  display: inline-block;
+  transform-origin: 0 100%;
+  animation: mcRiseWord 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 /* ── Mobile drawer ───────────────────────────────────────────────────────
@@ -735,21 +1070,20 @@ body::-webkit-scrollbar-thumb:hover {
   position: fixed;
   inset: 0;
   z-index: 45;
-  background: rgba(15, 30, 40, 0.42);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
+  background: rgba(4, 10, 10, 0.5);
 }
 .mc-sidebar-drawer-panel {
   position: fixed;
   inset: 0 auto 0 0;
   z-index: 46;
-  width: min(84vw, 300px);
-  box-shadow: var(--shadow-pop);
+  width: min(86vw, 310px);
 }
 .mc-sidebar-drawer-panel .mc-sidebar {
   position: static;
   width: 100%;
   height: 100%;
+  margin: 0;
+  border-radius: 0 26px 26px 0;
 }
 
 /* ── Centered modal ──────────────────────────────────────────────────────
@@ -759,7 +1093,7 @@ body::-webkit-scrollbar-thumb:hover {
   position: fixed;
   inset: 0;
   z-index: 55;
-  background: rgba(15, 30, 40, 0.42);
+  background: rgba(4, 10, 10, 0.42);
   /* A slight blur separates the dialog from the page behind it without
      darkening it further. */
   -webkit-backdrop-filter: blur(2px);
@@ -784,8 +1118,8 @@ body::-webkit-scrollbar-thumb:hover {
   border: 1px solid var(--c-border);
   border-radius: calc(var(--r-card) + 1px);
   box-shadow:
-    0 4px 12px rgba(15, 30, 40, 0.08),
-    0 24px 56px -8px rgba(15, 30, 40, 0.24);
+    0 4px 12px rgba(4, 10, 10, 0.08),
+    0 24px 56px -8px rgba(4, 10, 10, 0.24);
   overflow: hidden;
   /* text-align is inherited, so a modal opened from inside a
      text-align: right cell (e.g. a table's trailing Action column)
@@ -793,6 +1127,9 @@ body::-webkit-scrollbar-thumb:hover {
      reset it regardless of where in the DOM this panel happens to be
      mounted. */
   text-align: left;
+}
+.mc-modal-panel[data-size="lg"] {
+  width: min(1040px, 100%);
 }
 .mc-modal-head {
   display: flex;
@@ -842,26 +1179,15 @@ body::-webkit-scrollbar-thumb:hover {
   outline-offset: -2px;
 }
 
-/* ── Application header ──────────────────────────────────────────────────
-   Search, the alert bell and account access all moved out (search was a
-   duplicate of the Patients list's own box; account access already lives
-   in the sidebar; the bell moved next to the Inactive patients link) —
-   nothing left to show on desktop/tablet, so no bar reserves the space.
-   Only the mobile tier re-enables it, as the mobile menu trigger's home
-   (see the breakpoint below). */
-.mc-appheader {
-  display: none;
-}
-
 .mc-iconbtn {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--r-control);
-  border: 1px solid var(--c-border);
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid transparent;
   background: var(--c-card);
-  color: var(--c-body);
+  color: var(--c-ink);
   cursor: pointer;
   box-shadow: var(--shadow-control);
   transition:
@@ -871,7 +1197,7 @@ body::-webkit-scrollbar-thumb:hover {
 }
 .mc-iconbtn:hover {
   color: var(--c-teal);
-  border-color: var(--c-teal-soft);
+  border-color: transparent;
   background: var(--c-teal-wash);
 }
 .mc-iconbtn:disabled {
@@ -898,14 +1224,12 @@ body::-webkit-scrollbar-thumb:hover {
 }
 /* The list is wider than its small trigger so names stay on one line, and
    tall enough to show every option without scrolling. */
-.mc-actions-compact .mc-select-list {
-  right: auto !important;
-  min-width: 100% !important;
+.mc-select-list.mc-select-list-compact {
   width: max-content !important;
   max-height: 320px !important;
   padding: 3px !important;
 }
-.mc-actions-compact .mc-select-option {
+.mc-select-list-compact .mc-select-option {
   padding: 5px 9px !important;
   font-size: 12px !important;
   white-space: nowrap;
@@ -925,10 +1249,6 @@ body::-webkit-scrollbar-thumb:hover {
   white-space: nowrap;
 }
 
-.mc-burger {
-  display: none;
-}
-
 /* ── Page frame ──────────────────────────────────────────────────────── *
  * Fills .mc-shell edge to edge (minus this padding) rather than capping at
  * a fixed pixel width — a sidebar'd workspace (Linear, Notion, Vercel) uses
@@ -937,7 +1257,7 @@ body::-webkit-scrollbar-thumb:hover {
  * this are all `auto-fit`/100%-width already, so they stretch cleanly with
  * it: more columns and wider cards on a big screen, never empty space. */
 .mc-page {
-  padding: 24px 18px 64px;
+  padding: 6px var(--page-x) 64px;
   width: 100%;
 }
 
@@ -954,7 +1274,7 @@ body::-webkit-scrollbar-thumb:hover {
 }
 .mc-org-name {
   font-size: 19px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--c-ink);
   letter-spacing: -0.015em;
 }
@@ -1020,18 +1340,18 @@ body::-webkit-scrollbar-thumb:hover {
   margin-bottom: 22px;
 }
 .mc-h1 {
-  font-size: 25px;
-  font-weight: 700;
+  font-size: clamp(28px, 2.35vw, 44px);
+  font-weight: 600;
   color: var(--c-ink);
-  letter-spacing: -0.02em;
-  line-height: 1.25;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
   text-wrap: balance;
 }
 .mc-sub {
-  font-size: 14px;
+  font-size: 14.5px;
   color: var(--c-body);
-  margin-top: 4px;
-  max-width: 64ch;
+  margin-top: 6px;
+  max-width: 88ch;
   text-wrap: pretty;
 }
 /* The actions at the right end of a page header (shared/ui/PageHeader):
@@ -1046,7 +1366,7 @@ body::-webkit-scrollbar-thumb:hover {
 }
 /* A heading between sections of a page, outside any card. */
 .mc-section-title {
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
   color: var(--c-ink);
   letter-spacing: -0.005em;
@@ -1131,7 +1451,7 @@ body::-webkit-scrollbar-thumb:hover {
   color: var(--c-ink);
 }
 .mc-wizard-step-sub {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--c-faint);
   margin-top: 1px;
 }
@@ -1144,10 +1464,8 @@ body::-webkit-scrollbar-thumb:hover {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--c-faint);
   margin-bottom: 8px;
 }
@@ -1180,15 +1498,15 @@ body::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .mc-preview-name {
   font-size: 14.5px;
-  font-weight: 700;
+  font-weight: 600;
   color: #ffffff;
 }
 .mc-preview-sub {
-  font-size: 11.5px;
+  font-size: 12px;
   color: rgba(255, 255, 255, 0.64);
   text-transform: capitalize;
   margin-top: 1px;
@@ -1200,10 +1518,8 @@ body::-webkit-scrollbar-thumb:hover {
   padding: 16px 18px 18px;
 }
 .mc-preview-section-title {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--c-faint);
   margin: 18px 0 10px;
 }
@@ -1216,10 +1532,8 @@ body::-webkit-scrollbar-thumb:hover {
   gap: 10px 14px;
 }
 .mc-preview-field-label {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--c-faint);
 }
 .mc-preview-field-value {
@@ -1237,18 +1551,18 @@ body::-webkit-scrollbar-thumb:hover {
 /* ── Cards ───────────────────────────────────────────────────────────── */
 .mc-card {
   background: var(--c-card);
-  border: 1px solid var(--c-border);
+  border: 1px solid transparent;
   border-radius: var(--r-card);
   box-shadow: var(--shadow-card);
 }
 .mc-card-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 14px;
   flex-wrap: wrap;
-  padding: 17px 20px;
-  border-bottom: 1px solid var(--c-border-soft);
+  padding: 20px 24px 14px;
+  border-bottom: none;
 }
 /* Tinted headers for the weekly care-plan cards. */
 .mc-card-head-nutrition,
@@ -1257,46 +1571,43 @@ body::-webkit-scrollbar-thumb:hover {
   border-radius: var(--r-card) var(--r-card) 0 0;
 }
 .mc-card-head-nutrition {
-  background: linear-gradient(120deg, var(--c-stable-soft) 0%, #d3eee2 100%);
-  border-bottom-color: var(--c-stable-border);
+  background: var(--c-stable-soft);
 }
 .mc-card-head-nutrition .mc-card-title,
 .mc-card-head-nutrition .mc-card-sub {
   color: var(--c-stable-text);
 }
 .mc-card-head-exercise {
-  background: linear-gradient(120deg, var(--c-teal-wash) 0%, #d2e9fb 100%);
-  border-bottom-color: #cdd8f7;
+  background: var(--c-teal-wash);
 }
 .mc-card-head-exercise .mc-card-title,
 .mc-card-head-exercise .mc-card-sub {
-  color: #2f48b5;
+  color: var(--c-info-text);
 }
 .mc-card-head-recap {
-  background: linear-gradient(120deg, var(--c-moderate-soft) 0%, #fde6d0 100%);
-  border-bottom-color: var(--c-moderate-border);
+  background: var(--c-moderate-soft);
 }
 .mc-card-head-recap .mc-card-title,
 .mc-card-head-recap .mc-card-sub {
   color: var(--c-moderate-text);
 }
 .mc-card-title {
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
   color: var(--c-ink);
-  letter-spacing: -0.005em;
-  line-height: 1.4;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
 }
 .mc-card-sub {
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--c-faint);
-  margin-top: 2px;
+  margin-top: 3px;
 }
 .mc-card-body {
-  padding: 18px 20px;
+  padding: 10px 24px 24px;
 }
 .mc-card-foot {
-  padding: 13px 20px;
+  padding: 14px 24px;
   border-top: 1px solid var(--c-border-soft);
 }
 
@@ -1332,18 +1643,17 @@ body::-webkit-scrollbar-thumb:hover {
    change, not a rewrite of every card's markup. */
 .mc-kpi {
   background: var(--c-card);
-  border: 1px solid var(--c-border);
+  border: 1px solid transparent;
   /* A left-edge accent gutter, colored only for cards carrying a real
      severity signal (see .mc-kpi-fill-attn/-alert below) — the same
      convention .mc-alertrow uses, so a card reads as "this number means
      something is wrong" without needing to fill the whole tile. */
-  border-left: 3px solid var(--c-border);
   border-radius: var(--r-card);
   box-shadow: var(--shadow-card);
-  padding: 14px 18px;
+  padding: 20px 22px;
   display: grid;
   grid-template-columns: auto 1fr;
-  column-gap: 14px;
+  column-gap: 16px;
   row-gap: 1px;
   align-items: center;
   text-decoration: none;
@@ -1362,35 +1672,29 @@ a.mc-kpi:hover {
 }
 .mc-kpi-label {
   grid-column: 2;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--c-faint);
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--c-body);
 }
 .mc-kpi-icon {
   grid-column: 1;
   grid-row: 1 / span 3;
-  color: var(--c-faint);
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-control);
   display: grid;
   place-items: center;
   flex-shrink: 0;
 }
 .mc-kpi-value {
   grid-column: 2;
-  font-size: 26px;
-  font-weight: 700;
+  font-size: 28px;
+  font-weight: 600;
   color: var(--c-ink);
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
 }
 .mc-kpi-foot {
   grid-column: 2;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--c-faint);
   display: flex;
   align-items: center;
@@ -1406,21 +1710,21 @@ a.mc-kpi:hover {
   margin-bottom: 16px;
 }
 .mc-kpis-compact .mc-kpi {
-  padding: 10px 14px;
-  column-gap: 10px;
+  padding: 16px 18px;
+  column-gap: 13px;
 }
 .mc-kpis-compact .mc-kpi-icon {
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
 }
 .mc-kpis-compact .mc-kpi-label {
-  font-size: 10.5px;
+  font-size: 13px;
 }
 .mc-kpis-compact .mc-kpi-value {
-  font-size: 20px;
+  font-size: 23px;
 }
 .mc-kpis-compact .mc-kpi-foot {
-  font-size: 11px;
+  font-size: 12.5px;
 }
 
 /* ── Clinical state badges ───────────────────────────────────────────── */
@@ -1429,9 +1733,9 @@ a.mc-kpi:hover {
   align-items: center;
   gap: 6px;
   border-radius: 999px;
-  padding: 4px 11px;
-  font-size: 12px;
-  font-weight: 600;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 1.35;
   border: 1px solid transparent;
   white-space: nowrap;
@@ -1453,26 +1757,26 @@ a.mc-kpi:hover {
 /* The two risk badges stacked in each patient-list row: compact, so the
    column stays narrow and the rows short. */
 .mc-dtable .mc-risk-cell .mc-badge {
-  gap: 3px;
-  padding: 1px 7px;
-  font-size: 10.5px;
+  gap: 5px;
+  padding: 3px 10px;
+  font-size: 12.5px;
   line-height: 1.5;
 }
 .mc-dtable .mc-risk-cell .mc-badge svg {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
 }
 /* Smaller inside the dense table — matches the tightened row/font density
    already applied to .mc-dtable elsewhere, so a Status pill doesn't dwarf
    the 12.5px row text next to it. */
 .mc-dtable .mc-badge {
-  padding: 3px 9px;
-  font-size: 11px;
-  gap: 4px;
+  padding: 4px 11px;
+  font-size: 12.5px;
+  gap: 5px;
 }
 .mc-dtable .mc-badge svg {
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
 }
 .mc-badge-stable,
 .mc-badge-low {
@@ -1500,9 +1804,9 @@ a.mc-kpi:hover {
   border-color: var(--c-critical-border);
 }
 .mc-badge-info {
-  color: #2b5f94;
-  background: #eef4fa;
-  border-color: #d3e2f0;
+  color: var(--c-info-text);
+  background: var(--c-teal-wash);
+  border-color: var(--c-info-border);
 }
 .mc-badge-neutral {
   color: var(--c-body);
@@ -1593,10 +1897,10 @@ a.mc-kpi:hover {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 9px 16px;
-  border-radius: var(--r-control);
+  padding: 10px 20px;
+  border-radius: 999px;
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
@@ -1607,6 +1911,9 @@ a.mc-kpi:hover {
     border-color var(--dur-fast) ease,
     color var(--dur-fast) ease,
     box-shadow var(--dur-fast) ease;
+  justify-content: center;
+  line-height: 1.45;
+  white-space: nowrap;
 }
 .mc-btn svg,
 .mc-btn-dark svg,
@@ -1629,9 +1936,6 @@ a.mc-kpi:hover {
   border: 1px solid var(--c-teal);
   background: var(--c-teal);
   color: #fff;
-  box-shadow:
-    var(--shadow-control),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 /* Was #066b61 — a dark teal-green hover left over from before the brand
    moved to blue; every other blue on this page already updated, this one
@@ -1639,9 +1943,6 @@ a.mc-kpi:hover {
 .mc-btn:hover:not(:disabled) {
   background: var(--c-teal-hover);
   border-color: var(--c-teal-hover);
-  box-shadow:
-    0 2px 6px rgba(70, 98, 232, 0.22),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 .mc-btn:active:not(:disabled) {
   background: var(--c-teal-active);
@@ -1658,27 +1959,25 @@ a.mc-kpi:hover {
   border: 1px solid var(--c-ink);
   background: var(--c-ink);
   color: #fff;
-  box-shadow: var(--shadow-control);
 }
 .mc-btn-dark:hover:not(:disabled) {
-  background: #0f2733;
-  border-color: #0f2733;
-  box-shadow: 0 2px 6px rgba(15, 39, 51, 0.22);
+  background: #1c2626;
+  border-color: #1c2626;
 }
 .mc-btn-dark:active:not(:disabled) {
-  background: #0b1f29;
+  background: #000000;
   box-shadow: none;
 }
 
 .mc-btn-ghost {
-  padding: 9px 15px;
+  padding: 10px 18px;
   border: 1px solid var(--c-border-control);
   background: var(--c-card);
   color: var(--c-ink);
   box-shadow: var(--shadow-control);
 }
 .mc-btn-ghost:hover:not(:disabled) {
-  background: var(--c-ground);
+  background: var(--c-surface-subtle);
   border-color: var(--c-border-strong);
 }
 .mc-btn-ghost:active:not(:disabled) {
@@ -1699,15 +1998,14 @@ a.mc-kpi:hover {
 .mc-btn-danger:hover:not(:disabled) {
   background: var(--c-critical-text);
   border-color: var(--c-critical-text);
-  box-shadow: 0 2px 6px rgba(185, 67, 67, 0.24);
 }
 .mc-btn-danger:active:not(:disabled) {
   box-shadow: none;
 }
 
 .mc-btn-sm {
-  padding: 6px 12px;
-  font-size: 12.5px;
+  padding: 8px 16px;
+  font-size: 13.5px;
 }
 
 /* Beside `.mc-btn-ghost` it stays the quiet button and only turns red when
@@ -1768,7 +2066,7 @@ a.mc-kpi:hover {
   align-items: center;
   gap: 14px;
   flex-wrap: wrap;
-  padding: 13px 20px;
+  padding: 16px 24px;
   border-bottom: 1px solid var(--c-border-soft);
 }
 .mc-row:last-child {
@@ -1779,12 +2077,12 @@ a.mc-kpi:hover {
   min-width: 170px;
 }
 .mc-row-title {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--c-ink);
 }
 .mc-row-meta {
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--c-faint);
   margin-top: 2px;
   font-variant-numeric: tabular-nums;
@@ -1803,12 +2101,12 @@ a.mc-kpi:hover {
   min-width: 170px;
 }
 .mc-title {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--c-ink);
 }
 .mc-meta {
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--c-faint);
   margin-top: 2px;
 }
@@ -1825,18 +2123,17 @@ a.mc-kpi:hover {
   gap: 16px 26px;
 }
 .mc-pair-label {
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 400;
   color: var(--c-faint);
   margin-bottom: 3px;
 }
 .mc-pair-value {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--c-ink);
   word-break: break-word;
   font-variant-numeric: tabular-nums;
+  font-weight: 500;
 }
 
 /* ── Forms ───────────────────────────────────────────────────────────── */
@@ -1848,22 +2145,22 @@ a.mc-kpi:hover {
 }
 .mc-label {
   display: block;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 500;
   color: var(--c-ink);
-  margin-bottom: 6px;
+  margin-bottom: 7px;
 }
 .mc-req {
   color: var(--c-high);
 }
 .mc-input {
   width: 100%;
-  padding: 9px 12px;
+  padding: 11px 15px;
   border: 1px solid var(--c-border-control);
   border-radius: var(--r-control);
   background: var(--c-card);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--c-ink);
   outline: none;
   box-shadow: var(--shadow-control);
@@ -1871,6 +2168,7 @@ a.mc-kpi:hover {
     border-color var(--dur-fast) ease,
     box-shadow var(--dur-fast) ease,
     background-color var(--dur-fast) ease;
+  min-height: 46px;
 }
 .mc-input:hover:not(:focus):not(:disabled):not([aria-invalid="true"]) {
   border-color: var(--c-border-strong);
@@ -1890,8 +2188,9 @@ textarea.mc-input {
 }
 /* A compact field, for a number sitting inside a table cell or a small panel. */
 .mc-input.mc-input-sm {
-  padding: 6px 10px;
-  font-size: 13px;
+  padding: 8px 13px;
+  font-size: 14px;
+  min-height: 38px;
 }
 .mc-input::placeholder {
   color: var(--c-faint);
@@ -1923,11 +2222,12 @@ select.mc-input {
   display: flex;
   align-items: flex-start;
   gap: 9px;
-  border-radius: var(--r-control);
-  padding: 11px 14px;
-  font-size: 13.5px;
+  border-radius: 16px;
+  padding: 14px 18px;
+  font-size: 14.5px;
   margin-bottom: 15px;
   border: 1px solid transparent;
+  border-color: transparent;
 }
 .mc-alert svg {
   flex: none;
@@ -1951,30 +2251,30 @@ select.mc-input {
   align-items: center;
   text-align: center;
   gap: 9px;
-  padding: 34px 22px;
+  padding: 46px 24px;
 }
 .mc-empty-icon {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
   /* Neutral, not brand-tinted — "nothing to show" isn't a product moment,
      and a blue icon here would read as a false positive next to a real
      empty state. */
   background: var(--c-surface-subtle);
-  color: var(--c-body);
+  color: var(--c-ink);
   margin-bottom: 4px;
-  box-shadow: 0 0 0 6px rgba(239, 243, 244, 0.55);
+  box-shadow: none;
 }
 .mc-empty-title {
-  font-size: 14.5px;
+  font-size: 17px;
   font-weight: 600;
   color: var(--c-ink);
   text-wrap: balance;
 }
 .mc-empty-text {
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--c-body);
   max-width: 42ch;
   line-height: 1.5;
@@ -2017,8 +2317,8 @@ select.mc-input {
 
 /* ── Gestational age — the number a clinician looks for first ────────── */
 .mc-ga {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 13.5px;
+  font-weight: 500;
   color: var(--c-teal);
   background: var(--c-teal-wash);
   border-radius: 999px;
@@ -2060,7 +2360,7 @@ select.mc-input {
   gap: 12px;
 }
 .mc-pager-label {
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--c-faint);
   font-variant-numeric: tabular-nums;
 }
@@ -2076,7 +2376,7 @@ select.mc-input {
   /* Desktop has no top bar (the permanent sidebar replaces it), so the
      header sticks flush to the top of the window. It used to stick 70px
      down, leaving the record visibly scrolling above it. */
-  top: 0;
+  top: var(--bar-h, 0px);
   z-index: 30;
   /* Cancels the inner padding below, so the banner does not move at rest. */
   margin-top: -10px;
@@ -2095,9 +2395,6 @@ select.mc-input {
 /* Below 860px the sidebar becomes a drawer and a 56px top bar appears (see
    .mc-appheader), so the header sticks just beneath it instead. */
 @media (max-width: 859px) {
-  .mc-patient-sticky-head {
-    top: 56px;
-  }
 }
 
 /* The care plan's month card and tabs stick under the patient header (its
@@ -2105,7 +2402,7 @@ select.mc-input {
    fixed-height-wrapper trick as above so collapsing never moves the plan. */
 .mc-careplan-sticky {
   position: sticky;
-  top: 0;
+  top: var(--bar-h, 0px);
   z-index: 20;
   pointer-events: none;
 }
@@ -2174,7 +2471,7 @@ select.mc-input {
   border: none;
   background: none;
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--c-body);
   cursor: pointer;
@@ -2225,13 +2522,19 @@ select.mc-input {
   display: none;
 }
 .mc-pagetab {
-  flex: none;
-  padding: 6px 14px;
+  /* The pages of a group share the full width equally, whether there are
+     three of them or six; on a narrow screen each keeps its words whole and
+     the row scrolls. */
+  flex: 1 1 0;
+  min-width: max-content;
+  min-height: 44px;
+  text-align: center;
+  padding: 9px 17px;
   border-radius: 999px;
   border: 1px solid var(--c-border);
   background: var(--c-card);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--c-body);
   cursor: pointer;
@@ -2240,6 +2543,7 @@ select.mc-input {
     background 0.18s ease,
     color 0.18s ease,
     border-color 0.18s ease;
+  border-color: transparent;
 }
 .mc-pagetab:hover {
   color: var(--c-ink);
@@ -2287,8 +2591,8 @@ select.mc-input {
 /* ── Tabs ────────────────────────────────────────────────────────────── */
 .mc-tabs {
   display: flex;
-  gap: 2px;
-  border-bottom: 1px solid var(--c-border);
+  gap: 4px;
+  border-bottom: none;
   margin-bottom: 20px;
   overflow-x: auto;
   /* The active tab's underline sits 1px below the row, which made the row
@@ -2307,7 +2611,7 @@ select.mc-input {
   flex-wrap: wrap;
   align-items: center;
   column-gap: 12px;
-  border-bottom: 1px solid var(--c-border);
+  border-bottom: none;
   margin-bottom: 20px;
 }
 .mc-tabs-bar > .mc-tabs {
@@ -2351,7 +2655,7 @@ select.mc-input {
   background: var(--c-card);
   border: 1px solid var(--c-border);
   border-radius: 12px;
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 12px 32px rgba(4, 10, 10, 0.14);
 }
 .mc-tabs-actions .mc-input {
   width: auto;
@@ -2359,21 +2663,25 @@ select.mc-input {
 }
 .mc-tab {
   position: relative;
-  padding: 10px 15px;
+  padding: 10px 18px;
   border: none;
   background: none;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--c-body);
   cursor: pointer;
   white-space: nowrap;
 }
 .mc-tab {
-  transition: color var(--dur-fast) ease;
+  transition:
+    color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
+  border-radius: 999px;
 }
 .mc-tab:hover {
   color: var(--c-ink);
+  background: var(--c-border);
 }
 /* The tab row scrolls sideways, which clips anything drawn outside it:
    the ring sits inside the tab instead. */
@@ -2381,31 +2689,12 @@ select.mc-input {
   outline-offset: -2px;
   border-radius: var(--r-control);
 }
-/* A quiet underline on hover previews where the active bar will sit. */
-.mc-tab:not([aria-current="page"]):hover::after {
-  content: "";
-  position: absolute;
-  left: 15px;
-  right: 15px;
-  bottom: -1px;
-  height: 2px;
-  background: var(--c-border-strong);
-}
 /* A tablist tab (role="tab") marks itself with aria-selected, a nav tab with aria-current. */
 .mc-tab[aria-current="page"],
 .mc-tab[aria-selected="true"] {
-  color: var(--c-teal);
-  font-weight: 600;
-}
-.mc-tab[aria-current="page"]::after,
-.mc-tab[aria-selected="true"]::after {
-  content: "";
-  position: absolute;
-  left: 15px;
-  right: 15px;
-  bottom: -1px;
-  height: 2px;
-  background: var(--c-teal);
+  color: #ffffff;
+  font-weight: 500;
+  background: var(--c-ink);
 }
 
 /* A hub's pages (Care work, Transfers & referrals ...): round tabs above the
@@ -2413,16 +2702,15 @@ select.mc-input {
    (Governance, Quick lookup) read as the second level beneath it. */
 .mc-hubnav {
   display: flex;
-  gap: 8px;
-  margin-bottom: 18px;
+  gap: 2px;
   overflow-x: auto;
   /* 4px of room on every side (taken back by the negative margin) so a
      focused pill's ring is not clipped by the row's own scroll box. */
-  padding: 4px;
-  margin-left: -4px;
-  margin-right: -4px;
-  margin-top: -4px;
+  padding: 5px;
   scrollbar-width: none;
+  margin: 0;
+  background: var(--c-card);
+  border-radius: 999px;
 }
 .mc-hubnav::-webkit-scrollbar {
   display: none;
@@ -2435,7 +2723,7 @@ select.mc-input {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px 16px;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 .mc-hubrow > .mc-hubnav {
   flex: 0 1 auto;
@@ -2462,10 +2750,10 @@ select.mc-input {
   cursor: crosshair;
 }
 .mc-map-pin {
-  background: var(--c-danger, #b42318);
+  background: var(--c-danger, var(--c-high-text));
   border: 3px solid #fff;
   border-radius: 50%;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 1px 4px rgba(4, 10, 10, 0.35);
 }
 .mc-hubrow-aside .mc-kpi-roster-row {
   margin-bottom: 0;
@@ -2478,11 +2766,11 @@ select.mc-input {
 .mc-hubnav-link {
   display: inline-flex;
   align-items: center;
-  padding: 8px 15px;
+  padding: 9px 18px;
   border-radius: 999px;
-  border: 1px solid var(--c-border);
-  background: var(--c-card);
-  font-size: 13.5px;
+  border: none;
+  background: none;
+  font-size: 14.5px;
   font-weight: 500;
   color: var(--c-body);
   text-decoration: none;
@@ -2494,33 +2782,30 @@ select.mc-input {
 }
 .mc-hubnav-link:hover {
   color: var(--c-ink);
-  border-color: var(--c-teal);
 }
 .mc-hubnav-link:not([aria-current="page"]):active {
   background: var(--c-teal-wash);
 }
 .mc-hubnav-link:focus-visible {
   outline: 2px solid var(--c-teal);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 .mc-hubnav-link {
   position: relative;
 }
 .mc-hubnav-link[aria-current="page"] {
   background: transparent;
-  border-color: var(--c-teal);
   color: #fff;
-  font-weight: 600;
+  font-weight: 500;
 }
 /* The selected tab's fill glides to the tab you open (HubTabs' motion
    pill); the label and count sit above it. */
 .mc-hubnav-pill {
   position: absolute;
-  inset: -1px;
+  inset: 0;
   z-index: 0;
   border-radius: 999px;
   background: var(--c-teal);
-  box-shadow: 0 6px 14px -8px rgba(15, 118, 110, 0.7);
 }
 .mc-hubnav-text,
 .mc-hubnav-link .mc-tab-count {
@@ -2539,6 +2824,18 @@ select.mc-input {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
+/* On a phone the three pills keep their words whole and scroll sideways. */
+@media (max-width: 640px) {
+  .mc-subtabs {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .mc-subtabs .mc-subtab {
+    flex: none;
+    min-height: 44px;
+  }
+}
 .mc-subtab {
   display: inline-flex;
   align-items: center;
@@ -2549,7 +2846,7 @@ select.mc-input {
   border: 1px solid var(--c-border);
   background: var(--c-card);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 500;
   color: var(--c-body);
   cursor: pointer;
@@ -2558,6 +2855,7 @@ select.mc-input {
     background 0.18s ease,
     color 0.18s ease,
     border-color 0.18s ease;
+  border-color: transparent;
 }
 .mc-subtab:hover {
   color: var(--c-ink);
@@ -2580,7 +2878,7 @@ select.mc-input {
 /* ── Field hints ─────────────────────────────────────────────────────── */
 .mc-hint {
   display: block;
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--c-faint);
   margin-top: 5px;
 }
@@ -2608,15 +2906,15 @@ select.mc-input {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--c-ink);
   cursor: pointer;
 }
 .mc-check input,
 .mc-consent input {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   accent-color: var(--c-teal);
   cursor: pointer;
   flex: none;
@@ -2742,15 +3040,13 @@ select.mc-input {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--c-faint);
 }
 .mc-vital-value {
   font-size: 21px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--c-ink);
   font-variant-numeric: tabular-nums;
   line-height: 1.15;
@@ -2759,7 +3055,7 @@ select.mc-input {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--c-faint);
 }
 /* Stale readings are called out: a panel that looks calm because data stopped
@@ -2771,33 +3067,29 @@ select.mc-input {
 
 /* Simulated data must never be mistaken for a measurement. */
 .mc-sim-tag {
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #2b5f94;
-  background: #eef4fa;
-  border: 1px solid #d3e2f0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--c-info-text);
+  background: var(--c-teal-wash);
+  border: 1px solid var(--c-info-border);
   border-radius: 3px;
   padding: 1px 4px;
 }
 
 /* ── AI insight — decision support, not science fiction ──────────────── */
 .mc-ai {
-  border: 1px solid #d3e2f0;
+  border: 1px solid var(--c-info-border);
   border-radius: var(--r-card);
-  background: #f7fafd;
+  background: var(--c-info-soft);
   padding: 15px 17px;
 }
 .mc-ai-tag {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #2b5f94;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--c-info-text);
   margin-bottom: 7px;
 }
 .mc-ai-note {
@@ -2853,7 +3145,7 @@ select.mc-input {
    state. */
 @media (min-width: 860px) and (max-width: 1023px) {
   .mc-sidebar {
-    width: 68px;
+    width: 76px;
   }
 }
 
@@ -2869,22 +3161,44 @@ select.mc-input {
 .mc-table-toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
   flex-wrap: wrap;
-  padding: 14px 20px 0;
+  padding: 20px 24px 0;
 }
 
 .mc-table-toolbar-search {
   position: relative;
-  max-width: 340px;
-  /* Was `1 1 260px` — the `1` grow factor let this box stretch to fill
-     whatever space was left, which is what pushed `.mc-actions` onto its
-     own line well before the toolbar was actually out of room. `0 1 260px`
-     keeps it at a fixed, modest width (still free to shrink on a narrow
-     screen) so the actions group stays on the same row at normal desktop
-     widths. */
-  flex: 0 1 260px;
+  flex: 0 1 340px;
+  margin-left: auto;
+}
+.mc-toolbar-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--c-ink);
+}
+.mc-toolbar-title span {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--c-faint);
+  font-variant-numeric: tabular-nums;
+}
+/* What was picked on a chart; press to undo. */
+.mc-picked {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: var(--c-lime);
+  color: #040a0a;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
 }
 
 /* `.mc-actions`' own `margin-bottom: 22px` is meant for its other use as a
@@ -2893,6 +3207,19 @@ select.mc-input {
    adding unused vertical space below the actions group. */
 .mc-table-toolbar .mc-actions {
   margin-bottom: 0;
+}
+/* The search box and the buttons beside it: one height, one corner. */
+.mc-table-toolbar-search .mc-input,
+.mc-table-toolbar .mc-actions :is(.mc-btn, .mc-btn-ghost) {
+  box-sizing: border-box;
+  height: 46px;
+  border-radius: var(--r-control);
+}
+.mc-table-toolbar .mc-actions :is(.mc-btn, .mc-btn-ghost) {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 18px;
+  font-size: 14px;
 }
 
 /* Mobile tier: no permanent sidebar at all — the drawer takes over
@@ -2908,42 +3235,37 @@ select.mc-input {
     position: sticky;
     top: 0;
     z-index: 40;
-    padding: 0 16px;
-    gap: 10px;
-    height: 56px;
+    padding: 0 14px;
+    gap: 12px;
+    height: 64px;
     /* Frosted, so content scrolling under the sticky bar stays faintly
        visible instead of being cut off by a hard white slab. */
-    background: rgba(255, 255, 255, 0.9);
-    -webkit-backdrop-filter: saturate(1.4) blur(8px);
-    backdrop-filter: saturate(1.4) blur(8px);
-    border-bottom: 1px solid var(--c-border);
+    background: var(--c-ground);
   }
   .mc-burger {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: var(--r-control);
-    border: 1px solid var(--c-border);
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    border: none;
     background: var(--c-card);
     color: var(--c-ink);
     cursor: pointer;
     flex: none;
-    box-shadow: var(--shadow-control);
     transition:
       background-color var(--dur-fast) ease,
       border-color var(--dur-fast) ease;
   }
   .mc-burger:hover {
-    background: var(--c-ground);
-    border-color: var(--c-border-strong);
+    background: var(--c-surface-subtle);
   }
   .mc-page {
-    padding: 20px 16px 48px;
+    padding: 8px 14px 56px;
   }
   /* ── Headings ── */
   .mc-h1 {
-    font-size: 20px;
+    font-size: 30px;
   }
   .mc-head {
     gap: 12px;
@@ -3099,15 +3421,43 @@ select.mc-input {
   .mc-queue-row {
     gap: 10px;
   }
+  .mc-frame {
+    --bar-h: 66px;
+  }
+  .mc-frame > .mc-appheader {
+    padding: 0 14px;
+    gap: 12px;
+  }
+  .mc-appheader-logo svg {
+    height: 28px;
+  }
+  .mc-appheader .mc-locationswitch-wrap,
+  .mc-place,
+  .mc-person-text {
+    display: none;
+  }
+  .mc-appheader .mc-iconbtn,
+  .mc-person {
+    width: 46px;
+    height: 46px;
+    padding: 0;
+  }
+  .mc-person {
+    background: none;
+  }
+  .mc-pagehead {
+    margin-bottom: 16px;
+    min-height: 0;
+  }
+  .mc-pagehead > .mc-hubnav {
+    width: 100%;
+  }
 }
 
 /* ── Small mobile tier: tighter spacing for ≤480px screens ──────────── */
 @media (max-width: 480px) {
   .mc-page {
-    padding: 16px 12px 40px;
-  }
-  .mc-appheader {
-    padding: 0 12px;
+    padding: 8px 12px 48px;
   }
   .mc-kpis {
     grid-template-columns: 1fr;
@@ -3351,8 +3701,8 @@ select.mc-input {
   border-radius: 999px;
   background: var(--c-critical);
   color: #fff;
-  font-size: 10.5px;
-  font-weight: 700;
+  font-size: 11.5px;
+  font-weight: 600;
   line-height: 16px;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -3390,7 +3740,7 @@ select.mc-input {
   background: var(--c-card);
 }
 .mc-bell-head-count {
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--c-faint);
   font-variant-numeric: tabular-nums;
@@ -3448,7 +3798,7 @@ select.mc-input {
   min-width: 0;
 }
 .mc-bell-when {
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--c-faint);
   font-variant-numeric: tabular-nums;
 }
@@ -3468,7 +3818,7 @@ select.mc-input {
   gap: 12px;
   flex-wrap: wrap;
   margin-top: 6px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--c-faint);
 }
 .mc-bell-unassigned {
@@ -3490,7 +3840,7 @@ select.mc-input {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--c-faint);
   font-variant-numeric: tabular-nums;
 }
@@ -3541,9 +3891,10 @@ select.mc-input {
   margin-left: 8px;
   padding: 0 6px;
   border-radius: 10px;
-  background: var(--c-ground);
-  color: var(--c-body);
-  font-size: 11.5px;
+  /* A small blue count, so it reads as a count and not a loose number. */
+  background: var(--c-soft-card);
+  color: var(--c-teal);
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   vertical-align: middle;
@@ -3826,14 +4177,8 @@ select.mc-input {
   border-radius: var(--r-card);
   padding: 26px 28px;
   margin-bottom: 22px;
-  background:
-    radial-gradient(
-      560px 200px at 88% -20%,
-      rgba(70, 98, 232, 0.09),
-      transparent 70%
-    ),
-    linear-gradient(180deg, var(--c-teal-wash) 0%, var(--c-card) 130%);
-  border: 1px solid var(--c-border-soft);
+  background: var(--c-card);
+  border: 1px solid transparent;
 }
 .mc-hero .mc-head {
   margin-bottom: 0;
@@ -3854,7 +4199,6 @@ select.mc-input {
   height: 6px;
   border-radius: 50%;
   background: var(--c-teal);
-  box-shadow: 0 0 0 3px rgba(70, 98, 232, 0.16);
 }
 
 /* Cards worth noticing get a little lift, not just a border tint — kept off
@@ -3880,11 +4224,11 @@ a.mc-kpi:hover,
    & Staff) since neither is a severity reading; "Needing attention" is the
    one real clinical signal here and stays on the moderate/high scale. */
 .mc-kpi-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background: var(--c-border-soft);
-  color: var(--c-body);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--c-surface-subtle);
+  color: var(--c-ink);
 }
 /* Was .mc-kpi-icon-teal — a name left over from when the brand color was
    literally teal. It's been blue for a while now; the class name finally
@@ -3906,215 +4250,12 @@ a.mc-kpi:hover,
   color: var(--c-high);
 }
 .mc-kpi-icon-info {
-  background: #eef4fa;
+  background: var(--c-teal-wash);
   color: var(--c-info);
 }
 .mc-kpi-icon-neutral {
   background: var(--c-border-soft);
   color: var(--c-faint);
-}
-
-/* Workflow/Care Activity KPI tiles (WorkflowActivityBanner) — a plain
-   border alone made it hard to tell a tile was clickable, or which one was
-   currently selected, without close inspection. Hover and the selected
-   state both get the same tint so a selected tile reads as "held down"
-   even without the pointer over it. */
-.mc-kpi-tile {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--c-card);
-  border: 1px solid var(--c-border-soft);
-  border-radius: var(--r-control);
-  padding: 9px 14px;
-  min-width: 120px;
-  /* Never shrinks below its own min-width inside a scrolling row — the
-     row scrolls instead of squeezing tiles thinner than their content. */
-  flex-shrink: 0;
-  text-align: left;
-  cursor: pointer;
-  transition:
-    background 0.15s ease,
-    border-color 0.15s ease;
-}
-.mc-kpi-tile:hover {
-  background: var(--c-teal-wash);
-}
-.mc-kpi-tile {
-  position: relative;
-  isolation: isolate;
-}
-/* The selected look is painted by .mc-kpi-pill, a shared element that
-   slides between tiles; the tile itself just goes transparent. */
-.mc-kpi-tile-selected,
-.mc-kpi-tile-selected:hover {
-  background: transparent;
-  border-color: transparent;
-}
-.mc-kpi-pill {
-  position: absolute;
-  inset: -1px;
-  z-index: -1;
-  border-radius: var(--r-control);
-  background: var(--c-teal);
-}
-.mc-kpi-tile-selected .mc-kpi-icon {
-  background: rgba(255, 255, 255, 0.18);
-  color: #ffffff;
-}
-.mc-kpi-row {
-  scroll-behavior: smooth;
-}
-
-.mc-kpi-roster-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 14px;
-}
-/* Active + Inactive stay grouped together on the left; the bell sits on
-   its own at the far right via the row's own justify-content. */
-.mc-kpi-roster-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-/* "Inactive patients (n)": a small link beside the bell, not a tile. */
-.mc-roster-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 12px;
-  border-radius: 999px;
-  border: 1px solid var(--c-border);
-  background: var(--c-card);
-  color: var(--c-body);
-  font-size: 13px;
-  font-weight: 500;
-  text-decoration: none;
-  white-space: nowrap;
-  transition:
-    border-color 0.15s ease,
-    color 0.15s ease,
-    background-color 0.15s ease;
-}
-.mc-roster-link:hover {
-  border-color: var(--c-border-strong);
-  color: var(--c-ink);
-}
-.mc-roster-link-count {
-  min-width: 20px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--c-surface-subtle);
-  color: var(--c-ink);
-  font-size: 12px;
-  font-weight: 600;
-  text-align: center;
-}
-.mc-roster-link-selected {
-  border-color: var(--c-teal);
-  background: var(--c-teal-wash);
-  color: var(--c-teal);
-}
-.mc-roster-link-selected .mc-roster-link-count {
-  background: var(--c-teal);
-  color: #fff;
-}
-/* The Workflow/Care Activity pair, side by side above the tablet
-   breakpoint. Each column keeps a 280px floor so its own tile row still
-   has genuine room before it ever needs to scroll — narrower than that
-   and every tile row would need scrolling even on a wide screen, just to
-   fit two columns rather than because there's really not enough width. */
-.mc-kpi-columns {
-  display: flex;
-  gap: 24px;
-  flex-wrap: wrap;
-}
-.mc-kpi-column {
-  flex: 1 1 280px;
-  min-width: 0;
-}
-/* Active/Inactive stack full width below the tablet breakpoint (matches
-   the layout shell's own tier in dashboard/layout.tsx) — two short tiles
-   have no real content-driven reason to wrap on their own, so this one is
-   still an explicit break rather than left to flex-wrap.
-   The Workflow/Care Activity pair is NOT force-stacked here — `.mc-kpi-
-   column`'s own `flex: 1 1 280px` already wraps it once the container
-   truly can't fit both (~620px combined). An earlier version of this rule
-   forced them to stack as low as 860px regardless, which stacked them
-   even when there was clearly enough room for one row — narrower than
-   the reference platform ever needs to. */
-@media (max-width: 860px) {
-  .mc-kpi-roster-row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .mc-kpi-roster-group {
-    flex-direction: column;
-  }
-  .mc-kpi-roster-row .mc-kpi-tile {
-    width: 100%;
-  }
-  /* `align-items: stretch` above would stretch the bell's wrapper across the
-     whole row. The badge and the dropdown both anchor to that wrapper's
-     right edge, so the badge floated away from the bell. Let the wrapper
-     shrink to the bell and keep it at the far right, as on a wide screen. */
-  .mc-kpi-roster-row .mc-bell-wrap {
-    align-self: flex-end;
-  }
-}
-
-/* A tile row that doesn't fit its container scrolls horizontally instead
-   of wrapping a tile onto its own line — the scrollbar itself is hidden,
-   since the arrow buttons next to the section label are the intended way
-   to move it (a trackpad/touch swipe still works, just invisibly). */
-.mc-kpi-row {
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  flex-wrap: nowrap;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.mc-kpi-row::-webkit-scrollbar {
-  display: none;
-}
-.mc-kpi-scroll-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
-  border: 1px solid var(--c-border-soft);
-  background: var(--c-card);
-  color: var(--c-faint);
-  cursor: pointer;
-  flex-shrink: 0;
-}
-.mc-kpi-scroll-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.mc-kpi-scroll-btn:hover:not(:disabled) {
-  background: var(--c-teal-wash);
-  color: var(--c-teal);
-  border-color: var(--c-teal);
-}
-
-/* Severity gets the accent, not decoration — "Needing attention" is a real
-   clinical urgency signal, so it keeps a colored left edge (amber, or red
-   once something is actually outstanding). The icon chip's own color
-   (.mc-kpi-icon-* above) already carries this everywhere else; this just
-   repeats it at a glance before a reader's eye even reaches the icon. */
-.mc-kpi-fill-attn {
-  border-left-color: var(--c-moderate);
-}
-.mc-kpi-fill-alert {
-  border-left-color: var(--c-high);
 }
 
 /* A section card reads as bare without something to anchor the title —
@@ -4170,14 +4311,14 @@ a.mc-kpi:hover,
 }
 .mc-donut-value {
   font-size: 25px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--c-ink);
   line-height: 1;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
 }
 .mc-donut-label {
-  font-size: 10px;
+  font-size: 11.5px;
   color: var(--c-faint);
   line-height: 1.3;
   max-width: 12ch;
@@ -4302,25 +4443,23 @@ a.mc-kpi:hover,
      row fits without scrolling on anything wider than a small laptop;
      `.mc-dtable-wrap`'s own `overflow-x: auto` is still there as a
      fallback for genuinely narrow viewports, not the default experience. */
-  font-size: 12.5px;
+  font-size: 14px;
   min-width: max-content;
 }
 .mc-dtable th {
   text-align: left;
-  padding: 8px 10px;
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  padding: 12px 12px;
+  font-size: 13px;
+  font-weight: 500;
   /* Matches the sidebar's own brand-color fill — the same convention the
      reference platform uses (its black sidebar color repeated on every
      table header), just with this app's blue instead. --sb-bg/--sb-text
      are scoped inside .mc-sidebar only (see its own comment), so this
      references the underlying --c-teal token directly rather than a
      variable that resolves to nothing out here. */
-  color: rgba(255, 255, 255, 0.94);
-  background: var(--c-teal);
-  border-bottom: 1px solid var(--c-teal);
+  color: var(--c-faint);
+  background: var(--c-ground);
+  border-bottom: none;
   white-space: nowrap;
 }
 .mc-dtable-sort {
@@ -4338,7 +4477,7 @@ a.mc-kpi:hover,
   cursor: pointer;
 }
 .mc-dtable-sort:hover {
-  color: #ffffff;
+  color: var(--c-ink);
 }
 .mc-dtable-sort svg {
   opacity: 0.6;
@@ -4347,10 +4486,10 @@ a.mc-kpi:hover,
 .mc-dtable-sort[aria-sort="ascending"] svg,
 .mc-dtable-sort[aria-sort="descending"] svg {
   opacity: 1;
-  color: #ffffff;
+  color: var(--c-teal);
 }
 .mc-dtable td {
-  padding: 8px 10px;
+  padding: 14px 12px;
   border-bottom: 1px solid var(--c-border-soft);
   color: var(--c-body);
   vertical-align: middle;
@@ -4360,11 +4499,11 @@ a.mc-kpi:hover,
    columns do not sit on the card's border. */
 .mc-dtable th:first-child,
 .mc-dtable td:first-child {
-  padding-left: 16px;
+  padding-left: 24px;
 }
 .mc-dtable th:last-child,
 .mc-dtable td:last-child {
-  padding-right: 16px;
+  padding-right: 24px;
 }
 .mc-dtable tbody tr:last-child td {
   border-bottom: none;
@@ -4383,7 +4522,7 @@ a.mc-kpi:hover,
   background: var(--c-ground);
 }
 .mc-dtable-primary {
-  font-size: 13px;
+  font-size: 14.5px;
   font-weight: 600;
   color: var(--c-ink);
 }
@@ -4395,7 +4534,7 @@ a.mc-kpi:hover,
   margin-bottom: 0;
 }
 .mc-dtable-sub {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--c-faint);
   margin-top: 2px;
 }
@@ -4459,8 +4598,9 @@ a.mc-kpi:hover,
 /* One small chart per vital. */
 .mc-trend-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 14px;
+  /* Two to a row on a laptop, so each line has room to be read. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: 16px;
 }
 .mc-trend-cell {
   min-width: 0;
@@ -4478,7 +4618,7 @@ a.mc-kpi:hover,
   color: var(--c-ink);
 }
 .mc-trend-unit {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--c-faint);
 }
@@ -4487,12 +4627,12 @@ a.mc-kpi:hover,
 .mc-field-error {
   display: block;
   margin-top: 5px;
-  font-size: 11.5px;
+  font-size: 12.5px;
   font-weight: 500;
-  color: var(--c-high, #b94343);
+  color: var(--c-high-text);
 }
 .mc-input[aria-invalid="true"] {
-  border-color: var(--c-high, #b94343);
+  border-color: var(--c-high, var(--c-high-text));
 }
 .mc-input[aria-invalid="true"]:focus {
   box-shadow: var(--ring-error);
@@ -4511,10 +4651,8 @@ a.mc-kpi:hover,
 }
 .mc-risk-heading {
   margin: 0 0 14px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   color: var(--c-faint);
 }
 .mc-risk-callout {
@@ -4624,7 +4762,7 @@ a.mc-kpi:hover,
   border: 1px solid var(--c-border);
   border-radius: 10px;
   background: var(--c-card);
-  box-shadow: 0 10px 24px rgba(70, 98, 232, 0.12);
+  box-shadow: 0 10px 24px rgba(3, 88, 255, 0.12);
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -4649,8 +4787,8 @@ a.mc-kpi:hover,
   height: 26px;
   background: linear-gradient(
     180deg,
-    rgba(76, 201, 240, 0) 0%,
-    rgba(76, 201, 240, 0.35) 70%,
+    rgba(3, 88, 255, 0) 0%,
+    rgba(3, 88, 255, 0.35) 70%,
     var(--c-teal-soft) 100%
   );
   border-bottom: 2px solid var(--c-teal);
@@ -4978,7 +5116,7 @@ a.mc-kpi:hover,
 .mc-portal a.mc-kpi:hover,
 .mc-portal button.mc-kpi:hover {
   transform: translateY(-3px);
-  box-shadow: var(--shadow-hover, 0 12px 28px -12px rgba(15, 23, 42, 0.25));
+  box-shadow: var(--shadow-hover, 0 12px 28px -12px rgba(4, 10, 10, 0.25));
 }
 /* A count appears with a small pop, so a new unread number is noticed. */
 .mc-sidebar-badge,
@@ -4993,8 +5131,1968 @@ a.mc-kpi:hover,
     animation: none !important;
   }
 }
-/* The overview tiles' figure (counted up by CountUpNumbers): fixed-width
-   digits so the tile does not shiver while it counts. */
-.mc-kpi-number {
+/* Big figures use the font's normal digits: Outfit's fixed-width "1" has a
+   foot and looks like another typeface at this size. */
+.mc-kpi-number,
+.mc-portal .mc-kpi-value,
+.mc-portal .mc-donut-value {
+  font-variant-numeric: normal;
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   COLOUR CARDS
+   Add one of these to any .mc-card, .mc-kpi or plain box and everything the
+   portal draws inside it (titles, text, borders, charts) turns readable on
+   that colour. Each portal's own colours come through: "main" is blue for a
+   hospital and deep green for an NGO.
+
+   How much: one "main" and one "ink" on a page at most, lime wherever a page
+   needs a lift, "soft" and "leaf" for quiet areas. White does the rest.
+   ══════════════════════════════════════════════════════════════════════ */
+.mc-portal .mc-tone-main,
+.mc-portal .mc-tone-ink {
+  --c-ink: #ffffff;
+  --c-body: rgba(255, 255, 255, 0.86);
+  --c-faint: rgba(255, 255, 255, 0.76);
+  --c-border: rgba(255, 255, 255, 0.2);
+  --c-border-soft: rgba(255, 255, 255, 0.16);
+  --c-border-control: rgba(255, 255, 255, 0.34);
+  --c-border-strong: rgba(255, 255, 255, 0.46);
+  --c-surface-subtle: rgba(255, 255, 255, 0.14);
+  --chart-track: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+.mc-portal .mc-tone-main {
+  background: var(--c-teal);
+}
+.mc-portal .mc-tone-ink {
+  background: #040a0a;
+}
+.mc-portal .mc-tone-lime,
+.mc-portal .mc-tone-green {
+  --c-body: rgba(4, 10, 10, 0.84);
+  --c-faint: rgba(4, 10, 10, 0.72);
+  --c-border: rgba(4, 10, 10, 0.16);
+  --c-border-soft: rgba(4, 10, 10, 0.12);
+  --c-surface-subtle: rgba(255, 255, 255, 0.5);
+  --chart-track: rgba(4, 10, 10, 0.1);
+  color: var(--c-ink);
+}
+.mc-portal .mc-tone-lime {
+  background: var(--c-lime);
+}
+.mc-portal .mc-tone-green {
+  background: var(--c-green);
+}
+.mc-portal .mc-tone-soft,
+.mc-portal .mc-tone-leaf {
+  color: var(--c-ink);
+}
+.mc-portal .mc-tone-soft {
+  --chart-track: rgba(255, 255, 255, 0.75);
+  --c-surface-subtle: rgba(255, 255, 255, 0.75);
+  background: var(--c-soft-card);
+}
+.mc-portal .mc-tone-leaf {
+  --chart-track: rgba(255, 255, 255, 0.8);
+  --c-surface-subtle: rgba(255, 255, 255, 0.8);
+  background: var(--c-leaf-card);
+}
+/* On a coloured card the portal's blue would disappear or clash. */
+.mc-portal :is(.mc-tone-main, .mc-tone-ink) .mc-link {
+  color: #ffffff;
+}
+.mc-portal :is(.mc-tone-main, .mc-tone-ink) .mc-btn {
+  background: var(--c-lime);
+  border-color: var(--c-lime);
+  color: #040a0a;
+}
+.mc-portal :is(.mc-tone-main, .mc-tone-ink) .mc-btn-ghost {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: transparent;
+  color: #ffffff;
+}
+.mc-portal :is(.mc-tone-main, .mc-tone-ink) .mc-btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+/* A round icon, for cards and rows. */
+.mc-dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--c-surface-subtle);
+  color: var(--c-ink);
+}
+.mc-dot[data-tone="main"] {
+  background: var(--c-teal);
+  color: #ffffff;
+}
+.mc-dot[data-tone="lime"] {
+  background: var(--c-lime);
+  color: #040a0a;
+}
+.mc-dot[data-tone="green"] {
+  background: var(--c-green);
+  color: #040a0a;
+}
+.mc-dot[data-tone="ink"] {
+  background: #040a0a;
+  color: #ffffff;
+}
+.mc-dot[data-tone="soft"] {
+  background: var(--c-teal-wash);
+  color: var(--c-teal);
+}
+.mc-dot[data-tone="high"] {
+  background: var(--c-high-soft);
+  color: var(--c-high-text);
+}
+.mc-dot[data-tone="medium"] {
+  background: var(--c-moderate-soft);
+  color: var(--c-moderate-text);
+}
+
+/* Any row of counters: the first is filled, the icons take turns. */
+.mc-kpis > .mc-kpi:first-child {
+  --c-ink: #ffffff;
+  --c-body: rgba(255, 255, 255, 0.88);
+  --c-faint: rgba(255, 255, 255, 0.78);
+  background: var(--c-teal);
+}
+.mc-kpis > .mc-kpi .mc-kpi-icon {
+  background: var(--c-lime);
+  color: #040a0a;
+}
+.mc-kpis > .mc-kpi:nth-child(3n + 2) .mc-kpi-icon {
+  background: var(--c-teal-wash);
+  color: var(--c-teal);
+}
+.mc-kpis > .mc-kpi:nth-child(3n + 3) .mc-kpi-icon {
+  background: #040a0a;
+  color: #ffffff;
+}
+
+/* People's characters (shared/faces). */
+.mc-face {
+  display: block;
+  flex: none;
+  user-select: none;
+}
+.mc-face-face {
+  border-radius: 50%;
+}
+
+/* Notices from the MomCare team. */
+.mc-notice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 12px 11px 14px;
+  border-radius: 24px;
+  background: var(--c-leaf-card);
+  color: var(--c-ink);
+  font-size: 14.5px;
+}
+.mc-notice[data-severity="warning"] {
+  background: var(--c-high-soft);
+}
+.mc-notice-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.45;
+}
+.mc-notice-text b {
+  font-weight: 600;
+}
+.mc-notice-when {
+  color: var(--c-faint);
+  white-space: nowrap;
+}
+@media (max-width: 859px) {
+  .mc-notice {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .mc-notice-text {
+    flex-basis: calc(100% - 62px);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   THE OVERVIEW
+   ══════════════════════════════════════════════════════════════════════ */
+.mc-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.mc-kpi-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 14px;
+  padding: 15px 18px 15px 15px;
+  border-radius: 24px;
+  background: var(--c-card);
+  color: var(--c-ink);
+  text-decoration: none;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.mc-kpi-tile .mc-dot {
+  grid-row: 1 / span 2;
+  width: 52px;
+  height: 52px;
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mc-kpi-tile:hover {
+  transform: translateY(-3px);
+}
+.mc-kpi-tile:hover .mc-dot {
+  transform: scale(1.08) rotate(-6deg);
+}
+.mc-kpi-tile-value {
+  align-self: end;
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+.mc-kpi-tile-label {
+  align-self: start;
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--c-body);
+}
+.mc-kpi-tile-selected {
+  background: var(--c-teal);
+  color: #ffffff;
+}
+.mc-kpi-tile-selected .mc-kpi-tile-label {
+  color: rgba(255, 255, 255, 0.9);
+}
+.mc-kpi-tile-selected .mc-dot {
+  background: var(--c-lime);
+  color: #040a0a;
+}
+/* The Overview filter boxes: one quiet icon circle for every box, so the
+   numbers carry the row; only the box in use is blue. */
+.mc-tiles .mc-kpi-tile .mc-dot[data-tone] {
+  background: var(--c-surface-subtle);
+  color: var(--c-ink);
+}
+.mc-tiles .mc-kpi-tile-selected .mc-dot[data-tone] {
+  background: #ffffff;
+  color: var(--c-teal);
+}
+
+/* The Overview filters: one white strip, one row, thin lines between the
+   filters; the filter in use is marked by a blue line under it. On narrow
+   screens the strip scrolls sideways inside itself. */
+.mc-tiles.mc-filterstrip {
+  display: flex;
+  gap: 0;
+  padding: 6px;
+  border: 1px solid var(--c-edge);
+  border-radius: 24px;
+  background: var(--c-card);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mc-tiles.mc-filterstrip::-webkit-scrollbar {
+  display: none;
+}
+.mc-tiles.mc-filterstrip > .mc-kpi-tile {
+  position: relative;
+  /* Each filter is as wide as its name, never wrapped; spare room is shared
+     out, and a narrow screen scrolls the strip instead. */
+  flex: 1 0 auto;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-items: start;
+  align-content: start;
+  column-gap: 7px;
+  row-gap: 5px;
+  padding: 14px 15px 16px;
+  border-radius: 18px;
+  background: transparent;
+  color: var(--c-ink);
+  transform: none;
+  transition: background-color 0.2s ease;
+}
+.mc-tiles.mc-filterstrip > .mc-kpi-tile + .mc-kpi-tile::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  bottom: 14px;
+  width: 0;
+  /* Dashed, like the lines between the patients below. */
+  border-left: 1.5px dashed rgba(4, 10, 10, 0.24);
+}
+.mc-tiles.mc-filterstrip > .mc-kpi-tile::after {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 5px;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--c-teal);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 0.25s ease;
+}
+.mc-tiles.mc-filterstrip > .mc-kpi-tile-selected::after {
+  transform: scaleX(1);
+}
+.mc-tiles.mc-filterstrip > .mc-kpi-tile:hover {
+  background: var(--c-surface-subtle);
+  transform: none;
+}
+.mc-tiles.mc-filterstrip .mc-kpi-tile .mc-dot[data-tone] {
+  grid-row: 2;
+  grid-column: 1;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  background: none;
+  color: var(--c-faint);
+  transform: none;
+}
+.mc-tiles.mc-filterstrip .mc-kpi-tile .mc-dot svg {
+  width: 16px;
+  height: 16px;
+}
+.mc-tiles.mc-filterstrip .mc-kpi-tile-value {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  font-size: 26px;
+  line-height: 1.05;
+}
+.mc-tiles.mc-filterstrip .mc-kpi-tile-label {
+  grid-row: 2;
+  grid-column: 2;
+  white-space: nowrap;
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: var(--c-body);
+}
+/* The filter in use: a lime pill with dark text, the same lime as the page
+   you are on in the sidebar. The lines beside it step aside. */
+.mc-tiles.mc-filterstrip > .mc-kpi-tile-selected,
+.mc-tiles.mc-filterstrip > .mc-kpi-tile-selected:hover {
+  background: var(--c-lime);
+  color: #040a0a;
+  /* A blue ring, set off by a white gap, marks the filter in use. */
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 0 0 4px var(--c-teal);
+}
+.mc-tiles.mc-filterstrip > .mc-kpi-tile-selected::after {
+  transform: scaleX(0);
+}
+.mc-tiles.mc-filterstrip > .mc-kpi-tile-selected::before,
+.mc-tiles.mc-filterstrip > .mc-kpi-tile-selected + .mc-kpi-tile::before {
+  opacity: 0;
+}
+.mc-tiles.mc-filterstrip > .mc-kpi-tile-selected .mc-kpi-tile-label {
+  color: #040a0a;
+  font-weight: 500;
+}
+.mc-tiles.mc-filterstrip .mc-kpi-tile-selected .mc-dot[data-tone] {
+  background: none;
+  color: #040a0a;
+}
+
+.mc-charts {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.mc-chart {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 20px 24px 22px;
+  border-radius: 28px;
+  background: var(--c-card);
+}
+.mc-chart-main {
+  grid-column: span 8;
+}
+.mc-chart-now {
+  grid-column: span 4;
+}
+.mc-chart-trend {
+  grid-column: span 5;
+}
+.mc-chart-risk {
+  grid-column: span 3;
+}
+.mc-chart-today {
+  grid-column: span 4;
+}
+.mc-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  min-height: 42px;
+  margin-bottom: 18px;
+}
+.mc-chart-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--c-ink);
+}
+.mc-chart-title a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 42px;
+  color: inherit;
+  text-decoration: none;
+}
+.mc-chart-title a svg {
+  transition: transform 0.25s ease;
+}
+.mc-chart-title a:hover svg {
+  transform: translate(2px, -2px);
+}
+.mc-chart-count {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--c-lime);
+  color: #040a0a;
+  font-size: 15px;
+  letter-spacing: 0;
+}
+.mc-chart-open {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--c-ink);
+  color: #ffffff;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mc-chart-open:hover {
+  transform: rotate(45deg);
+}
+.mc-chart-note {
+  margin: 14px 0 0;
+  font-size: 13.5px;
+  color: var(--c-body);
+}
+.mc-chart-empty {
+  margin: auto 0;
+  padding: 18px 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--c-body);
+}
+.mc-chart > [role="status"] {
+  margin: auto;
+  padding: 40px 0;
+}
+.mc-chart-split {
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  gap: 28px;
+}
+.mc-chart-lead {
+  margin: 0 0 16px;
+  font-size: 15px;
+  color: var(--c-body);
+}
+.mc-chart-lead b {
+  margin-right: 2px;
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--c-ink);
+}
+.mc-chart-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: auto;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--c-leaf-card);
+  color: var(--c-ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.mc-chart-link svg {
+  flex: none;
+  transition: transform 0.25s ease;
+}
+.mc-chart-link:hover svg {
+  transform: translateX(4px);
+}
+
+/* The numbers that sum a chart up, beside or above it. */
+.mc-figs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: 10px;
+}
+.mc-figs li {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--c-ground);
+}
+/* Every small figure the same light grey with an ink number (redesign rules,
+   section 8): three different fills beside one chart read as three meanings. */
+.mc-figs b {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  color: var(--c-ink);
+}
+.mc-figs span {
+  font-size: 13.5px;
+  line-height: 1.25;
+  color: var(--c-body);
+}
+.mc-figs-row {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 16px;
+}
+
+/* A row of choices, one of them on. */
+.mc-switch {
+  display: flex;
+  gap: 2px;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--c-ground);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.mc-switch::-webkit-scrollbar {
+  display: none;
+}
+.mc-switch-option {
+  flex: none;
+  height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--c-body);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.mc-switch-option:hover {
+  color: var(--c-ink);
+}
+.mc-switch-option[aria-pressed="true"] {
+  background: #040a0a;
+  color: #ffffff;
+}
+.mc-portal .mc-switch-option:focus-visible {
+  outline-offset: -2px;
+}
+
+/* A short list of people beside a chart. */
+.mc-feed {
+  list-style: none;
+  margin: 0 -10px;
+  padding: 0;
+}
+.mc-feed-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 8px 10px;
+  border-radius: 18px;
+  color: var(--c-ink);
+  text-decoration: none;
+  transition: background-color 0.18s ease;
+}
+.mc-feed-row:hover {
+  background: var(--c-ground);
+}
+.mc-feed-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+.mc-feed-text b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 15px;
+  font-weight: 500;
+}
+.mc-feed-text > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13.5px;
+  color: var(--c-body);
+}
+.mc-feed-text svg {
+  margin-right: 5px;
+  vertical-align: -2px;
+}
+.mc-feed-end {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--c-faint);
+  white-space: nowrap;
+}
+.mc-feed-time {
+  flex: none;
+  display: grid;
+  width: 66px;
+  font-size: 13px;
+  color: var(--c-body);
+}
+.mc-feed-time b {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.mc-level {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--c-ground);
+  color: var(--c-ink);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.mc-level[data-level="high"] {
+  background: var(--c-high-soft);
+  color: var(--c-high-text);
+}
+.mc-level[data-level="medium"] {
+  background: var(--c-moderate-soft);
+  color: var(--c-moderate-text);
+}
+.mc-level[data-level="low"] {
+  background: var(--c-stable-soft);
+  color: var(--c-stable-text);
+}
+
+/* The buttons that end a window. */
+.mc-modal-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+.mc-field-wide {
+  grid-column: 1 / -1;
+}
+
+/* The filters added so far, in the Advanced filters window. */
+.mc-filter-list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+}
+.mc-filter-list li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 4px 0 16px;
+  border-radius: 999px;
+  background: var(--c-leaf-card);
+  font-size: 14px;
+  color: var(--c-ink);
+}
+.mc-filter-list button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.mc-filter-list button:hover {
+  background: rgba(4, 10, 10, 0.1);
+}
+
+/* The day's short paragraph for a clinician. */
+.mc-insight {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 20px 24px;
+  border-radius: 28px;
+  background: var(--c-leaf-card);
+  color: var(--c-ink);
+}
+.mc-insight-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #040a0a;
+  color: var(--c-lime);
+}
+.mc-insight-title {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.mc-insight p {
+  margin: 0;
+  max-width: 105ch;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.mc-insight .mc-insight-source {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--c-body);
+}
+
+/* A person in a table: character, name, one line under it. */
+.mc-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.mc-who-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.mc-who-sub {
+  font-size: 13px;
+  color: var(--c-faint);
+  white-space: nowrap;
+}
+.mc-ptable th {
+  padding: 13px 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-ink);
+  white-space: nowrap;
+}
+.mc-ptable td {
+  padding: 16px 10px;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--c-ink);
+}
+/* Every column reads at one size and one dark grey; only the name is bold. */
+.mc-ptable td.mc-dtable-sub {
+  font-size: 14px;
+  color: var(--c-body);
+  margin: 0;
+}
+.mc-ptable .mc-dtable-primary {
+  font-size: 15.5px;
+  letter-spacing: -0.005em;
+}
+.mc-ptable .mc-who-sub {
+  margin-top: 2px;
+  font-size: 13px;
+}
+/* One coloured risk pill per row: the latest. This month's level sits under
+   it as quiet text with the same words. */
+.mc-ptable .mc-risk-cell > div + div .mc-badge {
+  padding: 0 2px;
+  border-color: transparent;
+  background: none;
+  color: var(--c-faint);
+  font-weight: 400;
+}
+.mc-ptable :is(th, td):first-child {
+  padding-left: 22px;
+}
+.mc-ptable :is(th, td):last-child {
+  padding-right: 20px;
+}
+.mc-ptable .mc-who {
+  gap: 12px;
+}
+
+/* The Overview's one line on the brand blue, above the filters. */
+.mc-band {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  padding: 10px 24px 10px 10px;
+  border-radius: 22px;
+  background: var(--c-teal);
+  color: #ffffff;
+}
+.mc-band-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--c-lime);
+  color: #040a0a;
+}
+.mc-band-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mc-band-date {
+  flex: none;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.85);
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .mc-band {
+    padding-right: 16px;
+  }
+  .mc-band-text {
+    font-size: 14px;
+    white-space: normal;
+  }
+  .mc-band-date {
+    display: none;
+  }
+}
+
+/* The filter strip and the patient list stand off the page on a thin edge. */
+.mc-portal {
+  --c-edge: #d3dbdb;
+}
+.mc-listcard {
+  border: 1px solid var(--c-edge);
+}
+
+/* Patient lists (Overview and Quick lookup) share these row pieces. */
+.mc-ptable .mc-risk-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+/* Her face, ringed in the colour of her latest risk (the Risk column says
+   the level in words). */
+.mc-who-face {
+  display: inline-grid;
+  flex: none;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 0 0 4px var(--ring, var(--c-border));
+}
+.mc-who-face[data-risk="high"] {
+  --ring: var(--risk-high);
+}
+.mc-who-face[data-risk="medium"] {
+  --ring: var(--risk-medium);
+}
+.mc-who-face[data-risk="low"] {
+  --ring: var(--risk-low);
+}
+.mc-ptable .mc-who-name {
+  color: var(--c-ink);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+.mc-ptable tbody tr {
+  border-bottom: 1.5px dashed rgba(4, 10, 10, 0.24);
+  transition: background-color 0.15s ease;
+}
+.mc-ptable tbody tr:last-child {
+  border-bottom: none;
+}
+.mc-ptable tbody td {
+  border-bottom: none;
+}
+/* Time spent monitoring her this month, in bold so it reads as a figure. */
+.mc-ptable td.mc-ptable-time {
+  font-weight: 600;
+  color: var(--c-ink);
+  white-space: nowrap;
+}
+.mc-ptable tbody tr:hover {
+  background: color-mix(in srgb, var(--c-lime) 10%, #ffffff);
+}
+.mc-ptable tbody tr:hover .mc-who-name {
+  color: var(--c-teal);
+}
+/* How far through 40 weeks: a thin blue bar under the months. */
+.mc-preg {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  white-space: nowrap;
+}
+.mc-preg-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--c-faint);
+}
+.mc-preg-week {
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+.mc-preg-track {
+  position: relative;
+  width: 64px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--c-surface-subtle);
+}
+.mc-preg-track > span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--c-teal);
+  transform-origin: left center;
+}
+/* Care team: initials in a small circle, tinted by role. */
+.mc-staff {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+}
+.mc-staff-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--c-surface-subtle);
+  color: var(--c-ink);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.mc-staff-mark[data-role="provider"] {
+  background: #e6eeff;
+  color: #0347d1;
+}
+.mc-staff-mark[data-role="care"] {
+  background: color-mix(in srgb, var(--c-lime) 45%, #ffffff);
+  color: #040a0a;
+}
+/* Below 1700px the ten filters and the list's eleven columns only just fit:
+   tighter filters, and the names without their initials. */
+@media (max-width: 1700px) {
+  .mc-tiles.mc-filterstrip > .mc-kpi-tile {
+    padding-inline: 10px;
+    column-gap: 5px;
+  }
+  .mc-tiles.mc-filterstrip .mc-kpi-tile-label {
+    font-size: 13px;
+  }
+  .mc-ptable .mc-staff-mark {
+    display: none;
+  }
+}
+
+@media (min-width: 860px) and (max-width: 1240px) {
+  .mc-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .mc-tiles > :nth-last-child(-n + 2) {
+    grid-column: span 2;
+  }
+  .mc-chart {
+    grid-column: span 6;
+  }
+  .mc-chart-main {
+    grid-column: 1 / -1;
+  }
+  /* Overview: Alerts per day takes the row, Risk levels and Visits share the
+     next. */
+  .mc-chart-trend {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 859px) {
+  .mc-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .mc-kpi-tile {
+    padding: 12px;
+    column-gap: 11px;
+    border-radius: 20px;
+  }
+  .mc-kpi-tile .mc-dot {
+    width: 42px;
+    height: 42px;
+  }
+  .mc-kpi-tile-value {
+    font-size: 23px;
+  }
+  .mc-kpi-tile-label {
+    font-size: 13px;
+  }
+  .mc-charts {
+    gap: 12px;
+  }
+  .mc-chart {
+    grid-column: 1 / -1;
+    padding: 16px 18px 18px;
+    border-radius: 24px;
+  }
+  .mc-chart-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .mc-chart-split .mc-figs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mc-figs {
+    gap: 8px;
+  }
+  .mc-figs li {
+    justify-content: flex-start;
+    padding: 12px;
+  }
+  .mc-figs b {
+    font-size: 24px;
+  }
+  .mc-figs span {
+    font-size: 12.5px;
+  }
+  .mc-switch-option {
+    height: 40px;
+  }
+  .mc-insight {
+    padding: 18px;
+    border-radius: 24px;
+  }
+  .mc-table-toolbar {
+    padding: 18px 16px 0;
+  }
+  .mc-table-toolbar-search {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+  .mc-table-toolbar .mc-actions {
+    width: 100%;
+    margin-left: 0;
+  }
+  .mc-table-toolbar .mc-actions {
+    flex-flow: row nowrap;
+  }
+  .mc-table-toolbar .mc-actions > * {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding-inline: 10px;
+    justify-content: center;
+    white-space: nowrap;
+  }
+}
+
+/* ── Tables on a phone: each row is a card (shared/ui/TableLabels.tsx) ── */
+@media (max-width: 859px) {
+  .mc-dtable[data-cards] {
+    display: block;
+    min-width: 0;
+  }
+  .mc-dtable[data-cards] thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .mc-dtable[data-cards] tbody {
+    display: grid;
+    gap: 10px;
+    padding: 0 12px 14px;
+  }
+  .mc-dtable[data-cards] tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+    gap: 13px 12px;
+    padding: 16px;
+    border-radius: 20px;
+    background: var(--c-ground);
+  }
+  .mc-dtable[data-cards] td {
+    display: block;
+    padding: 0;
+    border: none;
+    font-size: 14px;
+    color: var(--c-ink);
+    overflow-wrap: anywhere;
+  }
+  .mc-dtable[data-cards] td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 3px;
+    font-size: 12.5px;
+    font-weight: 400;
+    color: var(--c-faint);
+  }
+  .mc-dtable[data-cards] td[data-label=""]::before {
+    content: none;
+  }
+  /* The first cell names the row, so it needs no name of its own. */
+  .mc-dtable[data-cards] td:first-child,
+  .mc-dtable[data-cards] td[colspan] {
+    grid-column: 1 / -1;
+  }
+  .mc-dtable[data-cards] td:first-child::before {
+    content: none;
+  }
+}
+@media (max-width: 859px) {
+  .mc-ptable[data-cards] td:nth-child(2) {
+    grid-column: 1 / -1;
+  }
+  .mc-ptable .mc-risk-cell {
+    flex-flow: row wrap !important;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   THE PATIENT'S RECORD
+   ══════════════════════════════════════════════════════════════════════ */
+.mc-record-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* Who she is: her character standing in the card, her name, her facts, and the
+   clock that times the work on her record. */
+.mc-person-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 172px minmax(230px, 0.8fr) minmax(0, 1.4fr) 208px;
+  align-items: center;
+  gap: 22px;
+  min-height: 0;
+  margin-bottom: 14px;
+  padding: 14px 16px 14px 0;
+  border-radius: 32px;
+  background: var(--c-soft-card);
+  overflow: hidden;
+}
+.mc-person-picture {
+  align-self: end;
+  height: 174px;
+  margin: 0 0 -14px 10px;
+}
+.mc-person-picture .mc-face {
+  display: block;
+  width: auto;
+  height: 100%;
+  border-radius: 0;
+  background: none;
+}
+.mc-person-main {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.mc-person-names {
+  display: grid;
+  gap: 2px;
+}
+.mc-person-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  color: var(--c-ink);
+}
+.mc-person-weeks {
+  font-size: 17px;
+  color: var(--c-body);
+}
+.mc-person-states {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.mc-person-states :is(.mc-badge, [role="listitem"]) {
+  min-height: 32px;
+  padding: 0 13px !important;
+  border: none !important;
+  background: #ffffff !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+}
+.mc-person-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(4, 10, 10, 0.08);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+.mc-person-edit:hover {
+  background: rgba(4, 10, 10, 0.16);
+}
+.mc-person-team {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+.mc-person-team li {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--c-body);
+}
+.mc-person-team b {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.mc-person-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.mc-fact {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+  min-height: 46px;
+  padding: 5px 14px;
+  border-radius: 18px;
+  background: var(--c-card);
+}
+.mc-fact svg {
+  grid-row: 1 / span 2;
+  color: var(--c-ink);
+}
+.mc-fact dt {
+  font-size: 12.5px;
+  line-height: 1.2;
+  color: var(--c-faint);
+}
+.mc-fact dd {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+}
+.mc-fact dd a {
+  color: inherit;
+  text-decoration: none;
+}
+.mc-fact dd a:hover {
+  text-decoration: underline;
+}
+.mc-fact[data-wide="true"] {
+  grid-column: 1 / -1;
+}
+.mc-fact .mc-person-pencil svg {
+  grid-row: auto;
+}
+.mc-person-pencil {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 24px;
+  margin-left: 4px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--c-teal);
+  vertical-align: middle;
+  cursor: pointer;
+}
+.mc-person-pencil:hover {
+  background: var(--c-ground);
+}
+/* The timer: a compact block, not the header's full height. The label on
+   top, the clock and its buttons on one line under it. */
+.mc-person-timer {
+  /* As tall as her details beside it, so the two line up. */
+  align-self: stretch;
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  align-content: center;
+  column-gap: 14px;
+  row-gap: 4px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: #040a0a;
+  color: #ffffff;
+}
+.mc-person-timer-label {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.76);
+}
+.mc-person-clock {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.mc-person-timer-actions {
+  display: flex;
+  /* The full width of the box, so it sits the same distance from both sides. */
+  flex: 1 1 100%;
+  gap: 6px;
+  margin-top: 2px;
+}
+.mc-person-round,
+.mc-person-save {
+  display: grid;
+  place-items: center;
+  height: 38px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+.mc-person-round {
+  flex: none;
+  width: 38px;
+}
+.mc-person-round:hover:enabled,
+.mc-person-save:hover:enabled {
+  background: rgba(255, 255, 255, 0.28);
+}
+.mc-person-round[data-main="true"] {
+  background: var(--c-lime);
+  color: #040a0a;
+}
+.mc-person-round[data-main="true"]:hover {
+  background: #ffffff;
+}
+.mc-person-save {
+  flex: 1;
+  padding: 0 16px;
+}
+.mc-person-timer button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.mc-person-timer :focus-visible {
+  outline-color: #ffffff;
+}
+
+/* Folded up while the record scrolls: face, name, two facts, the clock. */
+.mc-person-card[data-collapsed="true"] {
+  grid-template-columns: 74px auto minmax(0, 1fr) auto;
+  gap: 16px;
+  min-height: 0;
+  padding: 8px 10px 8px 0;
+  border-radius: 26px;
+}
+.mc-person-card[data-collapsed="true"] .mc-person-picture {
+  height: 62px;
+  margin: 0 0 -8px 16px;
+}
+.mc-person-card[data-collapsed="true"] .mc-person-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.mc-person-card[data-collapsed="true"] .mc-person-title {
+  font-size: 20px;
+  letter-spacing: -0.025em;
+}
+.mc-person-card[data-collapsed="true"] .mc-person-weeks {
+  font-size: 13.5px;
+}
+.mc-person-card[data-collapsed="true"]
+  :is(.mc-person-team, .mc-person-timer-label, .mc-person-edit),
+.mc-person-card[data-collapsed="true"] .mc-fact[data-keep="false"] {
+  display: none;
+}
+.mc-person-card[data-collapsed="true"] .mc-person-facts {
+  display: flex;
+  justify-content: flex-end;
+}
+.mc-person-card[data-collapsed="true"] .mc-fact {
+  min-height: 44px;
+  padding: 4px 14px;
+}
+.mc-person-card[data-collapsed="true"] .mc-person-timer {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 20px;
+}
+.mc-person-card[data-collapsed="true"] .mc-person-timer-actions {
+  flex: none;
+  margin: 0;
+}
+.mc-person-card[data-collapsed="true"] .mc-person-save {
+  flex: none;
+  padding: 0 18px;
+}
+.mc-person-card[data-collapsed="true"] .mc-person-clock {
+  font-size: 24px;
+}
+
+@media (min-width: 860px) and (max-width: 1360px) {
+  .mc-person-card:not([data-collapsed="true"]) {
+    grid-template-columns: 136px minmax(0, 1fr) 208px;
+  }
+  .mc-person-card:not([data-collapsed="true"]) .mc-person-picture {
+    height: 136px;
+    margin-bottom: 0;
+    grid-row: 1;
+  }
+  .mc-person-card:not([data-collapsed="true"]) .mc-person-facts {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: -8px 0 0 18px;
+  }
+  .mc-person-card:not([data-collapsed="true"]) .mc-fact[data-wide="true"] {
+    grid-column: span 2;
+  }
+}
+@media (max-width: 1080px) {
+  .mc-person-card[data-collapsed="true"] .mc-person-facts {
+    display: none;
+  }
+  .mc-person-card[data-collapsed="true"] {
+    grid-template-columns: 74px minmax(0, 1fr) auto;
+  }
+  .mc-person-card[data-collapsed="true"] .mc-person-states {
+    display: none;
+  }
+}
+@media (max-width: 859px) {
+  .mc-person-card {
+    border-radius: 26px;
+  }
+  .mc-person-card:not([data-collapsed="true"]) {
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 14px;
+    padding: 14px;
+  }
+  .mc-person-card:not([data-collapsed="true"]) .mc-person-picture {
+    height: 104px;
+    margin: 0;
+    align-self: center;
+    display: grid;
+    justify-items: center;
+  }
+  .mc-person-card:not([data-collapsed="true"]) .mc-person-main {
+    display: contents;
+  }
+  .mc-person-names {
+    align-self: center;
+  }
+  .mc-person-title {
+    font-size: 26px;
+  }
+  .mc-person-weeks {
+    font-size: 15px;
+  }
+  .mc-person-states,
+  .mc-person-team,
+  .mc-person-facts,
+  .mc-person-timer {
+    grid-column: 1 / -1;
+  }
+  .mc-person-edit {
+    height: 40px;
+  }
+  .mc-person-team {
+    gap: 10px 16px;
+  }
+  .mc-person-facts {
+    gap: 6px;
+  }
+  .mc-fact {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px 14px;
+    border-radius: 16px;
+  }
+  .mc-fact > svg {
+    display: none;
+  }
+  .mc-person-card:not([data-collapsed="true"]) .mc-person-timer {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 12px 12px 12px 18px;
+  }
+  .mc-person-clock {
+    font-size: 30px;
+  }
+  .mc-person-timer-label {
+    grid-column: 1 / -1;
+  }
+  .mc-person-timer-actions {
+    margin: 0;
+  }
+  .mc-person-save {
+    flex: none;
+    padding: 0 18px;
+  }
+  .mc-person-pencil {
+    width: 44px;
+    height: 36px;
+    margin-block: -8px;
+  }
+  .mc-person-card[data-collapsed="true"] {
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .mc-person-card[data-collapsed="true"] .mc-person-picture {
+    height: 52px;
+    margin: 0 0 -8px 10px;
+  }
+  .mc-person-card[data-collapsed="true"] .mc-person-title {
+    font-size: 16px;
+  }
+  .mc-person-card[data-collapsed="true"] .mc-person-clock {
+    font-size: 18px;
+  }
+  .mc-person-card[data-collapsed="true"] .mc-person-timer {
+    gap: 8px;
+    padding-left: 14px;
+  }
+  .mc-person-card[data-collapsed="true"]
+    :is(.mc-person-save, .mc-person-round:not([data-main="true"])) {
+    display: none;
+  }
+}
+
+/* The risk card beside the body: findings in two columns, and its history
+   behind one button. */
+.mc-risk {
+  display: flex;
+  flex-direction: column;
+}
+.mc-risk .mc-card-title {
+  font-size: 20px;
+}
+.mc-risk .mc-findings {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.mc-risk .mc-finding {
+  display: block;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--c-ground);
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.mc-risk .mc-finding strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--c-faint);
+}
+.mc-risk .mc-finding-mark {
+  display: none;
+}
+.mc-risk .mc-note-line,
+.mc-risk .mc-alert {
+  margin-top: 14px;
+  line-height: 1.5;
+}
+.mc-risk .mc-ai {
+  margin-top: 14px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+.mc-risk .mc-ai-tag {
+  float: left;
+  margin: 0 8px 0 0;
+  color: var(--c-ink);
+}
+.mc-risk .mc-ai-note {
+  margin: 0;
+  font-size: 13px;
+}
+.mc-risk-history {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 56px;
+  margin-top: auto;
+  padding: 0 24px;
+  border: none;
+  border-top: 1px solid var(--c-border-soft);
+  background: none;
+  color: var(--c-body);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+.mc-risk-history:hover {
+  background: var(--c-leaf-card);
+}
+.mc-risk-history b {
+  margin-right: auto;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.mc-modal-body > .mc-dtable-wrap {
+  margin: -20px;
+}
+@media (max-width: 480px) {
+  .mc-risk .mc-findings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* The frame before the hospital has loaded. */
+.mc-frame-wait {
+  height: 50px;
+  border-radius: 999px;
+  background: var(--c-card);
+}
+.mc-frame-dots {
+  display: grid;
+  justify-items: center;
+  gap: 26px;
+  padding-top: 20px;
+}
+.mc-frame-dots span {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+}
+.mc-frame-dots span:first-child {
+  width: 54px;
+  height: 54px;
+  background: var(--c-lime);
+}
+.mc-frame-middle {
+  display: grid;
+  place-items: center;
+  min-height: calc(100dvh - 180px);
+}
+.mc-person-wait {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  min-height: 286px;
+  padding: 18px;
+}
+@media (max-width: 859px) {
+  .mc-frame-wait:nth-child(1),
+  .mc-frame-wait:nth-child(3) {
+    display: none;
+  }
+}
+
+/* A record's slim header and its buttons on a phone. */
+@media (max-width: 859px) {
+  .mc-person-card[data-collapsed="true"] .mc-person-timer {
+    grid-column: auto;
+  }
+  .mc-pagehead:has(.mc-record-actions) .mc-hubrow-aside {
+    flex: 1 1 auto;
+  }
+}
+
+/* The NGO portal keeps its own chart fills; the two schemes never mix. */
+.mc-portal.mc-ngo {
+  --risk-high: var(--c-high);
+  --risk-medium: #f0a72c;
+  --risk-low: #2f9e5b;
+}
+
+/* Two columns where the shorter one stays in view while the other scrolls
+   (useStickyColumns). Each column ends after its own content, so the
+   shorter one is free to move. */
+[data-twocol] > * {
+  align-self: start;
+}
+
+/* Her due date at the right end of the record's tabs: when, and how long
+   is left, with a bar through the forty weeks. */
+.mc-duechip {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 4px 6px 4px 4px;
+  border-radius: 999px;
+  background: var(--c-teal);
+  color: #ffffff;
+  white-space: nowrap;
+  text-decoration: none;
+  box-shadow: 0 6px 18px -10px rgba(3, 88, 255, 0.55);
+  transition: transform 0.18s ease;
+  animation: mcDueIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+button.mc-duechip {
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.mc-duechip:hover {
+  transform: translateY(-2px);
+}
+button.mc-duechip:focus-visible {
+  outline: 3px solid var(--c-lime);
+  outline-offset: 2px;
+}
+@keyframes mcDueIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+/* A lime ring round the calendar: how far through the forty weeks she is. */
+.mc-duechip-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+.mc-duechip-ring > .mc-duechip-circle {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.mc-duechip-track,
+.mc-duechip-arc {
+  fill: none;
+  stroke-width: 4;
+}
+.mc-duechip-track {
+  stroke: rgba(255, 255, 255, 0.22);
+}
+.mc-duechip-arc {
+  stroke: var(--c-lime);
+  stroke-linecap: round;
+}
+.mc-duechip-text {
+  display: grid;
+  gap: 1px;
+  line-height: 1.15;
+}
+.mc-duechip-text b {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+.mc-duechip-text small {
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.8);
+}
+.mc-duechip-go {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-left: 4px;
+  border-radius: 50%;
+  background: var(--c-lime);
+  color: var(--c-ink);
+}
+/* Past the date: the ring is full and the words say how many days. */
+.mc-duechip[data-late="true"] .mc-duechip-arc {
+  stroke: #ffffff;
+}
+/* No date yet: quiet, so it does not look like a countdown. */
+.mc-duechip[data-empty="true"] {
+  padding-right: 18px;
+  background: var(--c-card);
+  color: var(--c-ink);
+  border: 1px dashed var(--c-edge, #d3dbdb);
+  box-shadow: none;
+}
+.mc-duechip[data-empty="true"] .mc-duechip-ring {
+  width: 40px;
+  height: 40px;
+  background: var(--c-soft-card);
+  color: var(--c-teal);
+}
+.mc-duechip[data-empty="true"] .mc-duechip-text small {
+  color: var(--c-faint);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-duechip {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* A record's actions at the top: each says what it does with an icon. The
+   ambulance stands apart in ink, the rest stay quiet. */
+.mc-record-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px 0 14px;
+  border-radius: var(--r-control, 13px);
+}
+.mc-record-action > svg {
+  flex: none;
+  color: var(--c-teal);
+}
+.mc-record-action[data-kind="ambulance"] {
+  background: #040a0a;
+  border-color: #040a0a;
+  color: #ffffff;
+}
+.mc-record-action[data-kind="ambulance"] > svg {
+  color: var(--c-lime);
+}
+.mc-record-action[data-kind="ambulance"]:hover {
+  background: #1c2424;
+  color: #ffffff;
+}
+
+/* Previous and next patient in the list she was opened from. */
+.mc-pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--c-card);
+  border: 1px solid var(--c-edge, #d3dbdb);
+}
+.mc-pager-arrow {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: var(--c-soft-card);
+  color: var(--c-teal);
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+.mc-pager-arrow:hover:not(:disabled) {
+  background: var(--c-teal);
+  color: #ffffff;
+}
+.mc-pager-arrow:disabled {
+  background: var(--c-surface-subtle);
+  color: var(--c-faint);
+  cursor: default;
+}
+.mc-pager-count {
+  padding: 0 8px;
+  font-size: 13.5px;
+  color: var(--c-body);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.mc-pager-count b {
+  font-weight: 600;
+  color: var(--c-ink);
 }

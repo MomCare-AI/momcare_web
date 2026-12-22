@@ -29,11 +29,14 @@ describe("accounts", () => {
   it("lists accounts with role, hospital and last sign-in", async () => {
     stubNgoApi({ [LIST]: { body: page([ACCOUNT]) } });
     renderWithClient(<UsersPage />);
-    expect(await screen.findByText("Hina Shah")).toBeTruthy();
+    const row = await screen.findByRole("button", { name: "Open Hina Shah" });
+    expect(within(row).getByText("nurse@noor.example")).toBeTruthy();
+    expect(within(row).getByText("Nurse")).toBeTruthy();
+    expect(within(row).getByText(/Noor Mother/)).toBeTruthy();
     expect(
-      screen.getByText(/nurse@noor\.example · Nurse · Noor Mother/)
-    ).toBeTruthy();
-    expect(screen.getByText("Active")).toBeTruthy();
+      row.querySelector('[data-label="Last sign-in"]')?.textContent
+    ).toContain("7 Dec 2026");
+    expect(within(row).getByText("Active")).toBeTruthy();
   });
 
   it("sends the filters it was given, and nothing else", async () => {
@@ -59,6 +62,16 @@ describe("accounts", () => {
     await waitFor(() =>
       expect(calls.at(-1)?.search.get("search")).toBe("hina")
     );
+  });
+
+  it("filters by a role picked on the chart, on the server", async () => {
+    const { calls } = stubNgoApi({ [LIST]: { body: page([ACCOUNT]) } });
+    renderWithClient(<UsersPage />);
+    const roles = await screen.findByRole("group", {
+      name: "Accounts by role",
+    });
+    fireEvent.click(within(roles).getByRole("button", { name: /Nurse/ }));
+    await waitFor(() => expect(calls.at(-1)?.search.get("role")).toBe("nurse"));
   });
 
   it("opens an account with its sessions and two-step status", async () => {

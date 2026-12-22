@@ -1,18 +1,33 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { FileText, Lock, Plus } from "lucide-react";
 
+import { BackTo } from "@/features/platform-admin/components/BackTo";
 import { fmtDate } from "@/features/platform-admin/components/format";
 import {
   useContentKeys,
   useContentKinds,
 } from "@/features/platform-admin/content/hooks";
 import type { ContentKeyRow } from "@/features/platform-admin/content/types";
-import { Card, CardBody } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { shareOf } from "@/features/platform-admin/ui/chartData";
+import {
+  DataTable,
+  FilterBar,
+  LoadError,
+  Nothing,
+  Panel,
+  Row,
+  SearchBox,
+  Stack,
+  Who,
+  type Column,
+} from "@/features/platform-admin/ui/parts";
+import { ShareRows } from "@/shared/ui/charts";
+import { Loader } from "@/shared/ui/Loader";
+
+import s from "./content.module.css";
 
 /** A tip's key is a slug; a country's helplines are keyed by its ISO code in capitals. */
 function normaliseKey(type: string, raw: string): string {
@@ -24,65 +39,79 @@ function normaliseKey(type: string, raw: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-function Row({ type, r }: { type: string; r: ContentKeyRow }) {
-  const body = (
-    <div className="mc-row-main">
-      <div
-        className="mc-row-title"
-        style={{
-          display: "flex",
-          gap: 10,
-          alignItems: "center",
-          flexWrap: "wrap",
-        }}
-      >
-        {r.locked ? r.key : r.label}
-        {r.locked ? (
-          <span className="mc-badge mc-badge-neutral">Never changed here</span>
-        ) : r.published_version ? (
-          <span className="mc-badge mc-badge-stable">
-            Version {r.published_version.number} is live
+/** What people read for this key now. */
+const showing = (r: ContentKeyRow) =>
+  r.locked
+    ? "locked"
+    : r.published_version
+      ? "live"
+      : r.has_default
+        ? "default"
+        : "none";
+
+const COLUMNS: Column<ContentKeyRow>[] = [
+  {
+    key: "name",
+    label: "Content",
+    width: "minmax(0, 1.6fr)",
+    cell: (r) => (
+      <Who
+        picture={
+          <span className="mc-dot" data-tone={r.locked ? "none" : "soft"}>
+            {r.locked ? (
+              <Lock size={18} strokeWidth={1.9} aria-hidden />
+            ) : (
+              <FileText size={19} strokeWidth={1.9} aria-hidden />
+            )}
           </span>
-        ) : r.has_default ? (
-          <span className="mc-badge mc-badge-neutral">Built-in text</span>
-        ) : (
-          <span className="mc-badge mc-badge-neutral">Nothing shown yet</span>
-        )}
-      </div>
-      <div className="mc-row-meta">
-        {r.locked
-          ? r.label
-          : [
-              r.key !== r.label ? r.key : null,
-              r.published_version?.published_at
-                ? `Published ${fmtDate(r.published_version.published_at)}`
-                : null,
-              r.drafts > 0
-                ? `${r.drafts} ${r.drafts === 1 ? "draft" : "drafts"}`
-                : null,
-              r.awaiting_approval > 0
-                ? `${r.awaiting_approval} awaiting approval`
-                : null,
-              r.approved > 0
-                ? `${r.approved} approved, not yet published`
-                : null,
-            ]
-              .filter(Boolean)
-              .join(" · ") || "No changes in progress"}
-      </div>
-    </div>
-  );
-  if (r.locked) return <div className="mc-row">{body}</div>;
-  return (
-    <Link
-      href={`/platform/content/${type}/${encodeURIComponent(r.key)}`}
-      className="mc-row mc-row-link"
-      aria-label={r.label}
-    >
-      {body}
-    </Link>
-  );
-}
+        }
+        name={r.locked ? r.key : r.label}
+        sub={r.locked ? r.label : r.key !== r.label ? r.key : undefined}
+      />
+    ),
+  },
+  {
+    key: "shown",
+    label: "Shown now",
+    width: "190px",
+    full: true,
+    cell: (r) =>
+      r.locked ? (
+        <span className="mc-badge mc-badge-neutral">Never changed here</span>
+      ) : r.published_version ? (
+        <span className="mc-badge mc-badge-stable">
+          Version {r.published_version.number} is live
+        </span>
+      ) : r.has_default ? (
+        <span className="mc-badge mc-badge-neutral">Built-in text</span>
+      ) : (
+        <span className="mc-badge mc-badge-neutral">Nothing shown yet</span>
+      ),
+  },
+  {
+    key: "progress",
+    label: "Changes in progress",
+    width: "minmax(0, 1.2fr)",
+    full: true,
+    cell: (r) =>
+      r.locked
+        ? "—"
+        : [
+            r.published_version?.published_at
+              ? `Published ${fmtDate(r.published_version.published_at)}`
+              : null,
+            r.drafts > 0
+              ? `${r.drafts} ${r.drafts === 1 ? "draft" : "drafts"}`
+              : null,
+            r.awaiting_approval > 0
+              ? `${r.awaiting_approval} awaiting approval`
+              : null,
+            r.approved > 0 ? `${r.approved} approved, not yet published` : null,
+          ]
+            .filter(Boolean)
+            .join(" · ") || "No changes in progress",
+  },
+];
 
 /** Every key of one kind of content, with what is live and what is waiting. */
 export function ContentKeys({ type }: { type: string }) {
@@ -95,21 +124,25 @@ export function ContentKeys({ type }: { type: string }) {
 
   if (keys.isPending) {
     return (
-      <div className="mc-rows">
-        <RowSkeleton count={4} variant="plain" />
-      </div>
+      <>
+        <BackTo label="All content" href="/platform/content" />
+        <Panel>
+          <Loader label="Opening the content" />
+        </Panel>
+      </>
     );
   }
   if (keys.isError) {
     return (
       <>
-        <Link href="/platform/content" className="mc-link">
-          All content
-        </Link>
-        <EmptyState
-          title="Could not load this content"
-          text={keys.error.message}
-        />
+        <BackTo label="All content" href="/platform/content" />
+        <Panel>
+          <LoadError
+            title="Could not load this content"
+            message={keys.error.message}
+            onRetry={() => void keys.refetch()}
+          />
+        </Panel>
       </>
     );
   }
@@ -124,40 +157,16 @@ export function ContentKeys({ type }: { type: string }) {
 
   return (
     <>
-      <Link href="/platform/content" className="mc-link">
-        All content
-      </Link>
-      <h1 className="mc-h1" style={{ margin: "10px 0 6px" }}>
-        {keys.data.label}
-      </h1>
-      {kind && (
-        <p className="mc-sub" style={{ marginBottom: 18 }}>
-          {kind.description}
-        </p>
-      )}
+      <BackTo
+        label="All content"
+        href="/platform/content"
+        title={keys.data.label}
+      />
 
-      <div
-        style={{
-          display: "flex",
-          gap: 10,
-          flexWrap: "wrap",
-          alignItems: "flex-end",
-          marginBottom: 16,
-        }}
-      >
-        <input
-          maxLength={100}
-          type="search"
-          className="mc-input"
-          style={{ maxWidth: 300 }}
-          placeholder="Search"
-          aria-label="Search this content"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+      <FilterBar>
         {kind?.new_keys && (
           <form
-            style={{ display: "flex", gap: 8, alignItems: "flex-end" }}
+            className={s.add}
             onSubmit={(e) => {
               e.preventDefault();
               const key = normaliseKey(type, fresh);
@@ -167,31 +176,42 @@ export function ContentKeys({ type }: { type: string }) {
                 );
             }}
           >
-            <div>
-              <label className="mc-label" htmlFor="new-key">
-                {type === "crisis_helpline"
-                  ? "Add a country (two letters)"
-                  : "Add a new one (a short name)"}
-              </label>
-              <input
-                maxLength={80}
-                id="new-key"
-                className="mc-input"
-                value={fresh}
-                onChange={(e) => setFresh(e.target.value)}
-              />
-            </div>
+            <label htmlFor="new-key">
+              {type === "crisis_helpline"
+                ? "Add a country (two letters)"
+                : "Add a new one (a short name)"}
+            </label>
+            <input
+              maxLength={80}
+              id="new-key"
+              className="mc-input"
+              value={fresh}
+              onChange={(e) => setFresh(e.target.value)}
+            />
             <button type="submit" className="mc-btn" disabled={!fresh.trim()}>
+              <Plus size={17} strokeWidth={2.2} aria-hidden />
               Start
             </button>
           </form>
         )}
-      </div>
+        <SearchBox
+          label="Search this content"
+          placeholder="Search"
+          value={search}
+          onChange={setSearch}
+        />
+      </FilterBar>
 
-      <Card>
-        {rows.length === 0 ? (
-          <CardBody>
-            <EmptyState
+      <Row split="side">
+        <Panel
+          title={keys.data.label}
+          count={rows.length}
+          sub={kind?.description}
+          flush
+        >
+          {rows.length === 0 ? (
+            <Nothing
+              Icon={FileText}
               title="Nothing here yet"
               text={
                 kind?.new_keys
@@ -199,15 +219,37 @@ export function ContentKeys({ type }: { type: string }) {
                   : "No content matches."
               }
             />
-          </CardBody>
-        ) : (
-          <div className="mc-rows">
-            {rows.map((r) => (
-              <Row key={r.key} type={type} r={r} />
-            ))}
-          </div>
+          ) : (
+            <DataTable
+              label={keys.data.label}
+              columns={COLUMNS}
+              rows={rows}
+              keyOf={(r) => r.key}
+              hrefOf={(r) =>
+                r.locked
+                  ? undefined
+                  : `/platform/content/${type}/${encodeURIComponent(r.key)}`
+              }
+              nameOf={(r) => r.label}
+            />
+          )}
+        </Panel>
+        {rows.length > 0 && (
+          <Stack>
+            <Panel title="What people read now">
+              <ShareRows
+                label="Content by what is shown"
+                slices={shareOf(rows, showing, [
+                  { key: "live", label: "Written here", tone: "main" },
+                  { key: "default", label: "Built in", tone: "lime" },
+                  { key: "none", label: "Nothing yet", tone: "none" },
+                  { key: "locked", label: "Fixed for safety", tone: "ink" },
+                ]).filter((x) => x.value > 0)}
+              />
+            </Panel>
+          </Stack>
         )}
-      </Card>
+      </Row>
     </>
   );
 }

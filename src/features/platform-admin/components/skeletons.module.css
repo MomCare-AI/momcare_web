@@ -1,0 +1,51 @@
+.page {
+  display: grid;
+  place-items: center;
+  min-height: min(62vh, 560px);
+}
+.dot {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+.name {
+  width: 160px;
+  max-width: 45vw;
+  height: 15px;
+}
+.cell {
+  height: 13px;
+}
+.bell {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+}
+.person {
+  width: 190px;
+  height: 50px;
+  border-radius: 999px;
+}
+.rail {
+  display: grid;
+  justify-items: center;
+  gap: 38px;
+  padding-top: 42px;
+}
+.rail > span {
+  width: 20px;
+  height: 20px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.2);
+}
+@media (max-width: 859px) {
+  .bell {
+    width: 46px;
+    height: 46px;
+  }
+  .person {
+    width: 46px;
+    height: 46px;
+  }
+}

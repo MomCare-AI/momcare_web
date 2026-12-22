@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { FlaskConical, Upload } from "lucide-react";
 
+import { Filter, Panel } from "@/features/daily-work/parts";
 import { Pager } from "@/features/platform-admin/components/Pager";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { Modal } from "@/shared/ui/Modal";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
@@ -15,10 +16,12 @@ import {
   useLabTrend,
   useUploadLab,
 } from "../hooks";
-import { analyteLabel, labNumber } from "../words";
+import { analyteLabel } from "../words";
 import { LabTrend } from "./LabTrend";
 import { ReviewRow } from "./LabQueue";
+import { ResultRow } from "./ResultRow";
 import { SelectField } from "@/shared/ui/SelectField";
+import s from "./labs.module.css";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
 
@@ -119,115 +122,103 @@ export function PatientLabsPanel({
 
   return (
     <>
-      <Card>
-        <CardHeader>
-          <div>
-            <h2 className="mc-card-title">Lab reports</h2>
-            <p className="mc-card-sub">
-              Sent by her or uploaded here. Only verified values count towards
-              her readings and risk.
-            </p>
-          </div>
-          {canUpload && (
+      <Panel
+        flush
+        title="Lab reports"
+        count={reviews.data?.count}
+        note="Only verified values count towards her readings and risk."
+        aside={
+          canUpload && (
             <button
               type="button"
               className="mc-btn"
               onClick={() => setUploading(true)}
             >
+              <Upload size={17} strokeWidth={1.9} aria-hidden />
               Upload a report
             </button>
-          )}
-        </CardHeader>
+          )
+        }
+      >
         {reviews.isPending ? (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={2} variant="plain" />
-            </div>
-          </CardBody>
+          <RowSkeleton count={2} variant="plain" />
         ) : reviews.isError ? (
-          <CardBody>
-            <EmptyState
-              title="Could not load her lab reports"
-              text={reviews.error?.message ?? ""}
-            />
-          </CardBody>
+          <EmptyState
+            title="Could not load her lab reports"
+            text={reviews.error?.message ?? ""}
+          />
         ) : reviews.data.results.length === 0 ? (
-          <CardBody>
-            <EmptyState
-              title="No lab reports yet"
-              text="Nothing has been sent or uploaded for her."
-            />
-          </CardBody>
+          <EmptyState
+            icon={<FlaskConical size={22} strokeWidth={1.9} aria-hidden />}
+            title="No lab reports yet"
+            text="Nothing has been sent or uploaded for her."
+          />
         ) : (
-          <div className="mc-rows">
-            {reviews.data.results.map((r) => (
-              <ReviewRow key={r.id} r={r} />
-            ))}
-          </div>
+          reviews.data.results.map((r) => <ReviewRow key={r.id} r={r} hers />)
         )}
-      </Card>
+      </Panel>
 
-      <Card style={{ marginTop: 16 }}>
-        <CardHeader>
-          <div>
-            <h2 className="mc-card-title">Verified results</h2>
-            <p className="mc-card-sub">
-              Newest collection first. Ranges are the ones printed on each
-              report.
+      {present.length > 0 && (
+        <Panel
+          title="One test over time"
+          note="Her verified values in the order they were collected."
+          aside={
+            <Filter label="Test" htmlFor="lab-trend">
+              <SelectField
+                id="lab-trend"
+                className="mc-input"
+                value={analyte}
+                onChange={(e) => setAnalyte(e.target.value)}
+              >
+                <option value="">Choose…</option>
+                {present.map(([code, label]) => (
+                  <option key={code} value={code}>
+                    {label || analyteLabel(code)}
+                  </option>
+                ))}
+              </SelectField>
+            </Filter>
+          }
+        >
+          {analyte && trend.isPending ? (
+            <RowSkeleton count={2} variant="plain" />
+          ) : trend.isError ? (
+            <p className="mc-field-error" role="alert">
+              {trend.error?.message}
             </p>
-          </div>
-        </CardHeader>
+          ) : trend.data ? (
+            <LabTrend trend={trend.data} />
+          ) : (
+            <p className="mc-hint">Choose a test to draw its values.</p>
+          )}
+        </Panel>
+      )}
+
+      <Panel
+        flush
+        title="Verified results"
+        count={results.data?.count}
+        note="Newest collection first. Ranges are the ones printed on each report."
+      >
         {results.isPending ? (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={3} variant="plain" />
-            </div>
-          </CardBody>
+          <RowSkeleton count={3} variant="plain" />
         ) : results.isError ? (
-          <CardBody>
-            <EmptyState
-              title="Could not load her results"
-              text={results.error?.message ?? ""}
-            />
-          </CardBody>
+          <EmptyState
+            title="Could not load her results"
+            text={results.error?.message ?? ""}
+          />
         ) : results.data.results.length === 0 ? (
-          <CardBody>
-            <EmptyState
-              title="No verified results"
-              text="Results appear here once a clinician verifies a report."
-            />
-          </CardBody>
+          <EmptyState
+            title="No verified results"
+            text="Results appear here once a clinician verifies a report."
+          />
         ) : (
           <>
-            <div className="mc-rows">
-              {results.data.results.map((r) => (
-                <div key={r.id} className="mc-row">
-                  <div className="mc-row-main">
-                    <div className="mc-row-title">
-                      {r.analyte_label}: {labNumber(r.value)} {r.unit}
-                    </div>
-                    <div className="mc-row-meta">
-                      {[
-                        `Collected ${r.collected_on}`,
-                        r.reference_text ? `range ${r.reference_text}` : null,
-                        r.verified_by
-                          ? `verified by ${r.verified_by.name}`
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </div>
-                  </div>
-                  {r.out_of_reference === true && (
-                    <span className="mc-badge mc-badge-medium">
-                      Outside the printed range
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
+            {results.data.results.map((r) => (
+              <ResultRow key={r.id} r={r} />
+            ))}
             {results.data.total_pages > 1 && (
-              <div style={{ padding: "0 20px 16px" }}>
+              <div className={s.pages}>
                 <Pager
                   page={results.data.page}
                   totalPages={results.data.total_pages}
@@ -238,50 +229,7 @@ export function PatientLabsPanel({
             )}
           </>
         )}
-      </Card>
-
-      {present.length > 0 && (
-        <Card style={{ marginTop: 16 }}>
-          <CardHeader>
-            <div>
-              <h2 className="mc-card-title">Over time</h2>
-              <p className="mc-card-sub">
-                Pick a test to see its verified values in order.
-              </p>
-            </div>
-          </CardHeader>
-          <CardBody>
-            <label className="mc-label" htmlFor="lab-trend">
-              Test
-            </label>
-            <SelectField
-              id="lab-trend"
-              className="mc-input"
-              style={{ maxWidth: 260 }}
-              value={analyte}
-              onChange={(e) => setAnalyte(e.target.value)}
-            >
-              <option value="">Choose…</option>
-              {present.map(([code, label]) => (
-                <option key={code} value={code}>
-                  {label || analyteLabel(code)}
-                </option>
-              ))}
-            </SelectField>
-            <div style={{ marginTop: 14 }}>
-              {analyte && trend.isPending ? (
-                <RowSkeleton count={2} variant="plain" />
-              ) : trend.isError ? (
-                <p className="mc-field-error" role="alert">
-                  {trend.error?.message}
-                </p>
-              ) : trend.data ? (
-                <LabTrend trend={trend.data} />
-              ) : null}
-            </div>
-          </CardBody>
-        </Card>
-      )}
+      </Panel>
 
       {uploading && (
         <UploadModal

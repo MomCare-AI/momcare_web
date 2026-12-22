@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 
@@ -18,8 +19,18 @@ export function HubTabs({
   row: HubTabRow;
   pathname: string;
 }) {
+  // On a narrow screen the row scrolls: bring the open page's tab into view.
+  const nav = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const row = nav.current;
+    const open = row?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (row && open)
+      row.scrollLeft =
+        open.offsetLeft - (row.clientWidth - open.offsetWidth) / 2;
+  }, [pathname]);
+
   return (
-    <nav className="mc-hubnav" aria-label={`${row.label} sections`}>
+    <nav ref={nav} className="mc-hubnav" aria-label={`${row.label} sections`}>
       {row.tabs.map((tab) => {
         const active = tab.href === pathname;
         return (

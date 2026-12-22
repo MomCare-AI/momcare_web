@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import {
   groupOf,
@@ -19,10 +19,13 @@ export function PatientTabs({
   tab,
   onSelect,
   ctx,
+  aside,
 }: {
   tab: PatientTab;
   onSelect: (tab: PatientTab) => void;
   ctx: PatientTabContext;
+  /** Something real at the right end of the groups row, so it is balanced. */
+  aside?: ReactNode;
 }) {
   const current = groupOf(tab);
   const lastInGroup = useRef<Partial<Record<string, PatientTab>>>({});
@@ -58,7 +61,7 @@ export function PatientTabs({
             </button>
           ))}
         </nav>
-        <div className="mc-subnav-aside" />
+        <div className="mc-subnav-aside">{aside}</div>
       </div>
       {pages.length > 1 && (
         <nav className="mc-pagetabs" aria-label={`${current.label} pages`}>

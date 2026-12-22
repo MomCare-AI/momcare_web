@@ -14,7 +14,7 @@
 /** An instant in time — "24 Sep 2026, 6:30 PM" in the viewer's own timezone. */
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "";
-  return new Date(iso).toLocaleString(undefined, {
+  return new Date(iso).toLocaleString("en-GB", {
     dateStyle: "medium",
     timeStyle: "short",
   });
@@ -23,7 +23,7 @@ export function formatDateTime(iso: string | null | undefined): string {
 /** A plain calendar date, no time-of-day — "24 Sep 2026". */
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return "";
-  return new Date(iso).toLocaleDateString(undefined, {
+  return new Date(iso).toLocaleDateString("en-GB", {
     day: "numeric",
     month: "short",
     year: "numeric",

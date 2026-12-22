@@ -62,6 +62,12 @@ const typeIn = (label: string | RegExp, value: string) =>
 const click = (name: string | RegExp) =>
   fireEvent.click(dialog().getByRole("button", { name }));
 const alertText = async () => (await screen.findByRole("alert")).textContent;
+/** The words of each item of a named list, as she would read them. */
+const items = (scope: HTMLElement, name: string) =>
+  Array.from(
+    within(scope).getByRole("list", { name }).querySelectorAll(":scope > li"),
+    (li) => li.textContent?.replace(/\s+/g, " ").trim()
+  );
 const posted = (calls: { method: string; body: unknown }[], method: string) =>
   calls.find((c) => c.method === method)?.body;
 
@@ -69,22 +75,19 @@ describe("the birth", () => {
   it("shows when, where, how and who attended, on the branch's clock, with the gestation at birth", async () => {
     stubNgoApi(base);
     panel();
-    expect(
-      await screen.findByText(
-        "Born Sat 5 Dec, 10:30 at 36w 2d · day 3 after the birth"
-      )
-    ).toBeTruthy();
-    expect(
-      screen.getByText(
-        /This hospital · Caesarean section, emergency · Attended by doctor/
-      )
-    ).toBeTruthy();
-    expect(screen.getByText("Estimated blood loss 650 ml")).toBeTruthy();
-    expect(
-      screen.getByText(
-        "Complications: Postpartum haemorrhage; Placental abruption"
-      )
-    ).toBeTruthy();
+    expect(await screen.findByText("Born Sat 5 Dec, 10:30")).toBeTruthy();
+    const card = screen.getByRole("region", { name: "The birth" });
+    expect(items(card, "The birth in figures")).toEqual([
+      "Gestation at birth36w 2d",
+      "After the birthDay 3",
+      "Estimated blood loss650 ml",
+    ]);
+    expect(items(card, "Where and how")).toEqual([
+      "Where: This hospital",
+      "How: Caesarean section, emergency",
+      "Attended by: Doctor",
+      "Complications: Postpartum haemorrhage; Placental abruption",
+    ]);
     expect(screen.getByText("Went to theatre at once.")).toBeTruthy();
   });
 
@@ -104,22 +107,19 @@ describe("the birth", () => {
     const baby = await screen.findByRole("article", { name: "Baby" });
     expect(within(baby).getByText("Live birth")).toBeTruthy();
     expect(within(baby).getByText("Preterm")).toBeTruthy();
-    expect(
-      within(baby).getByText(
-        "Girl · Weight 2300 g · Low birth weight (under 2500 g)"
-      )
-    ).toBeTruthy();
-    expect(
-      within(baby).getByText("Apgar 7 at 1 min, 9 at 5 min · Resuscitation: no")
-    ).toBeTruthy();
-    expect(
-      within(baby).getByText("Breastfed within the first hour: yes")
-    ).toBeTruthy();
-    expect(
-      within(baby).getByText(
-        "Birth doses: BCG given; Oral polio vaccine given; Hepatitis B not given; Vitamin K not known"
-      )
-    ).toBeTruthy();
+    expect(items(baby, "At birth")).toEqual([
+      "Sex Girl",
+      "Weight 2300 g Low birth weight (under 2500 g)",
+      "Apgar 7 at 1 min, 9 at 5 min",
+      "Resuscitation No",
+      "Breastfed within the first hour Yes",
+    ]);
+    expect(items(baby, "Birth doses")).toEqual([
+      "BCG given",
+      "Oral polio vaccine given",
+      "Hepatitis B not given",
+      "Vitamin K not known",
+    ]);
     expect(within(baby).getByText("Cried at once.")).toBeTruthy();
   });
 
@@ -137,7 +137,10 @@ describe("the birth", () => {
     panel();
     const baby = await screen.findByRole("article", { name: "Baby" });
     expect(within(baby).queryByText("Preterm")).toBeNull();
-    expect(within(baby).getByText("Girl · Weight 3200 g")).toBeTruthy();
+    expect(items(baby, "At birth").slice(0, 2)).toEqual([
+      "Sex Girl",
+      "Weight 3200 g",
+    ]);
   });
 
   it("shows who corrected the record, and when", async () => {
@@ -193,9 +196,9 @@ describe("the birth", () => {
     const one = await screen.findByRole("article", { name: "Baby 1" });
     const two = await screen.findByRole("article", { name: "Baby 2" });
     // The live twin still shows both, so the check cannot pass by hiding everything.
-    expect(
-      within(one).getByText("Breastfed within the first hour: yes")
-    ).toBeTruthy();
+    expect(items(one, "At birth")).toContain(
+      "Breastfed within the first hour Yes"
+    );
     expect(within(one).getByText(/Birth doses/)).toBeTruthy();
     expect(within(two).queryByText(/Breastfed/)).toBeNull();
     expect(within(two).queryByText(/Birth doses/)).toBeNull();
@@ -368,20 +371,31 @@ describe("the postnatal visits", () => {
     const row = await screen.findByRole("article", {
       name: "Postnatal visit on Mon 7 Dec, 13:00",
     });
-    expect(within(row).getByText("Mon 7 Dec, 13:00 · Contact 2")).toBeTruthy();
     expect(
-      within(row).getByText("day 2 after the birth · Main Branch · BP 128/82")
+      within(row).getByRole("heading", { name: "Mon 7 Dec, 13:00" })
     ).toBeTruthy();
-    expect(
-      within(row).getByText(
-        "Weight 61.5 kg · Womb: well contracted · Lochia: heavy · Breasts: engorged · Feeding: breast milk and other feeds · Mood: concern: screening offered"
-      )
-    ).toBeTruthy();
-    expect(
-      within(row).getByText(
-        "Baby: 2350 g · feeding feeding well · cord red or discharging · jaundice present · signs found: Baby's skin is yellow"
-      )
-    ).toBeTruthy();
+    expect(within(row).getByText("Contact 2")).toBeTruthy();
+    expect(within(row).getByText("day 2 after the birth")).toBeTruthy();
+    expect(within(row).getByText("Main Branch")).toBeTruthy();
+    expect(items(row, "Her findings")).toEqual([
+      "Blood pressure 128/82",
+      "Heart rate 78 bpm",
+      "Temperature 98.6 °F",
+      "Oxygen 98%",
+      "Weight 61.5 kg",
+      "Womb Well contracted",
+      "Lochia Heavy",
+      "Breasts Engorged",
+      "Feeding Breast milk and other feeds",
+      "Mood Concern: screening offered",
+    ]);
+    expect(items(row, "Baby's findings")).toEqual([
+      "Weight 2350 g",
+      "Feeding Feeding well",
+      "Cord Red or discharging",
+      "Jaundice Present",
+      "Danger signs Found: Baby's skin is yellow",
+    ]);
     expect(
       within(row).getByText(
         "Family-planning counselling given: she chose implant"
@@ -401,9 +415,8 @@ describe("the postnatal visits", () => {
       within(row).queryByText(/Womb|Lochia|Perineum|Breasts|Feeding|Mood/)
     ).toBeNull();
     expect(within(row).queryByText(/Family-planning/)).toBeNull();
-    expect(
-      within(row).getByText("4 hours after the birth · Main Branch · BP 128/82")
-    ).toBeTruthy();
+    expect(within(row).getByText("4 hours after the birth")).toBeTruthy();
+    expect(items(row, "Her findings")).toContain("Blood pressure 128/82");
   });
 
   it("offers Correct on a visit inside its 24 hours only", async () => {
@@ -434,11 +447,7 @@ describe("the postnatal visits", () => {
     stubNgoApi(base);
     panel({ locationName: "Another Branch" });
     // 05:30 UTC is 00:30 in New York, where the hospital's clock is.
-    expect(
-      await screen.findByText(
-        "Born Sat 5 Dec, 00:30 at 36w 2d · day 3 after the birth"
-      )
-    ).toBeTruthy();
+    expect(await screen.findByText("Born Sat 5 Dec, 00:30")).toBeTruthy();
     expect(
       await screen.findByRole("article", {
         name: "Postnatal visit on Mon 7 Dec, 03:00",

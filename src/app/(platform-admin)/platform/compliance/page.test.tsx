@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -28,13 +28,22 @@ describe("consent counts", () => {
     const { calls } = stubNgoApi({ [CONSENTS]: { body: CONSENTS_PLATFORM } });
     renderWithClient(<CompliancePage />);
 
-    const family = (await screen.findByText("Alerts to family")).closest(
-      ".mc-row"
-    ) as HTMLElement;
-    expect(within(family).getByText("310 granted")).toBeTruthy();
-    expect(within(family).getByText("22 withdrawn")).toBeTruthy();
+    const table = await screen.findByRole("list", { name: "Consent answers" });
+    const family = within(table)
+      .getByText("Alerts to family")
+      .closest("li") as HTMLElement;
+    const cell = (label: string) =>
+      family.querySelector(`[data-label="${label}"]`)?.textContent;
+    expect(cell("Granted")).toBe("310");
+    expect(cell("Withdrawn")).toBe("22");
     expect(
       within(family).getByText("40 answered before joining a hospital")
+    ).toBeTruthy();
+    // The same answers drawn, granted apart from withdrawn.
+    expect(
+      screen.getByRole("img", {
+        name: "Alerts to family: 332 (Granted 310, Withdrawn 22)",
+      })
     ).toBeTruthy();
     expect(screen.getByText("All hospitals")).toBeTruthy();
     expect(calls[0].search.get("organization")).toBeNull();
@@ -43,7 +52,7 @@ describe("consent counts", () => {
   it("never offers a name: counts only", async () => {
     stubNgoApi({ [CONSENTS]: { body: CONSENTS_PLATFORM } });
     const { container } = renderWithClient(<CompliancePage />);
-    await screen.findByText("Alerts to family");
+    await screen.findByRole("list", { name: "Consent answers" });
     expect(container.textContent).not.toMatch(/@/);
   });
 
@@ -56,14 +65,20 @@ describe("consent counts", () => {
       [DIRECTORY]: { body: page([DIRECTORY_ROW]) },
     });
     renderWithClient(<CompliancePage />);
-    await screen.findByText("Alerts to family");
+    await screen.findByRole("list", { name: "Consent answers" });
 
     fireEvent.click(
       screen.getByRole("button", { name: "Choose one hospital" })
     );
     fireEvent.click(await screen.findByText(DIRECTORY_ROW.name));
 
-    expect(await screen.findByText("31 granted")).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        screen
+          .queryByRole("list", { name: "Consent answers" })
+          ?.querySelector('[data-label="Granted"]')?.textContent
+      ).toBe("31")
+    );
     expect(screen.queryByText("Keeping uploaded documents")).toBeNull();
     expect(screen.queryByText(/answered before joining a hospital/)).toBeNull();
     expect(
@@ -75,7 +90,9 @@ describe("consent counts", () => {
     ).toBe(true);
 
     fireEvent.click(screen.getByRole("button", { name: "All hospitals" }));
-    expect(await screen.findByText("Keeping uploaded documents")).toBeTruthy();
+    expect(
+      (await screen.findAllByText("Keeping uploaded documents")).length
+    ).toBeGreaterThan(0);
   });
 
   it("says plainly when it cannot be loaded", async () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useMemo } from "react";
+import { useMemo } from "react";
 import {
   Area,
   CartesianGrid,
@@ -22,124 +22,234 @@ import {
 } from "../types";
 
 /**
- * One vital over time.
+ * Vitals over time: one vital, blood pressure as its two numbers (with heart
+ * rate beside it if asked), or every vital at once on one chart ("all").
  *
- * Blood pressure draws two lines because it is two measurements. The dashed
- * lines are published clinical reference points, drawn so a number means
- * something to a reader who does not carry the ranges in their head.
- *
- * They are NOT the model's decision boundary. Risk is scored by a trained
- * model with no single cut-off, so a point crossing a line here does not mean
- * the model called it high, and staying under one does not mean it did not.
+ * The dashed lines are published clinical reference points, drawn so a
+ * number means something to a reader who does not carry the ranges in their
+ * head. They are NOT the model's decision boundary: risk is scored by a
+ * trained model with no single cut-off, so a point crossing a line here does
+ * not mean the model called it high, and staying under one does not mean it
+ * did not.
  */
 
-// Mirrors portal.css's own --c-* tokens rather than reading them live: an
-// SVG `stroke` prop here is a plain string handed to recharts, not a DOM
-// style, so CSS custom properties don't resolve through it the way they do
-// in the contentStyle object below. Was a stale pre-rebrand teal-green
-// palette that never got swept when the brand moved to blue — the primary
-// line is now the brand color per the chart-colors spec (§21): "Brand data:
-// --c-teal, neutral gray for secondary/reference data."
-const CHART_COLOURS = {
-  primary: "#4662e8",
-  secondary: "#8a9aa3",
-  heartRate: "#d65f58",
-  grid: "#e8eef0",
-  axis: "#607582",
-  moderate: "#c98a2e",
-  critical: "#b94343",
+/** Every line the charts can draw, one per vital (blood pressure is two). */
+export type SeriesKey =
+  | "systolic"
+  | "diastolic"
+  | "heart_rate"
+  | "body_temp_f"
+  | "blood_glucose"
+  | "spo2"
+  | "hemoglobin"
+  | "respiratory_rate"
+  | "stress_score"
+  | "phys_activity_score";
+
+/**
+ * One colour per vital, the same in every chart, tooltip and legend.
+ *
+ * Systolic blue, diastolic orange and heart rate black, as the owner's
+ * reference does; the rest each a clearly different hue. In this order the
+ * set passes the data-viz palette check for neighbouring series (colour-blind
+ * separation and normal-vision separation); heart rate is black on purpose,
+ * so it sits outside the check's colour band. The dashed reference lines use
+ * the risk tones and are thinner and dashed, so no series is read as one.
+ * SVG stroke props take plain strings, not CSS custom properties, which is
+ * why these are hex.
+ */
+export const VITAL_COLOURS: Record<SeriesKey, string> = {
+  systolic: "#0358FF",
+  diastolic: "#F96A2E",
+  heart_rate: "#040A0A",
+  body_temp_f: "#D6338A",
+  blood_glucose: "#2E9E3E",
+  spo2: "#0095A8",
+  hemoglobin: "#E5302F",
+  respiratory_rate: "#7B4DE0",
+  stress_score: "#A0662A",
+  phys_activity_score: "#5B6CC8",
 };
+
+export interface VitalSeries {
+  key: SeriesKey;
+  label: string;
+  unit: string;
+  colour: string;
+  /** Sits on the same 60 to 200 scale as blood pressure, so "All vitals"
+   *  draws it at first. The small-scale ones (haemoglobin about 11, scores
+   *  out of 10) would lie flat along the bottom; they start unticked. */
+  sharesScale: boolean;
+  read: (r: VitalReading) => number | null;
+}
+
+const asNumber = (raw: string | null | undefined): number | null => {
+  if (raw === null || raw === undefined || raw === "") return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+};
+
+const field =
+  (name: Parameters<typeof vitalValue>[1]) =>
+  (r: VitalReading): number | null =>
+    vitalValue(r, name);
+
+const SERIES_SPECS: Omit<VitalSeries, "colour">[] = [
+  {
+    key: "systolic",
+    label: "Systolic",
+    unit: "mmHg",
+    sharesScale: true,
+    read: field("systolic_bp"),
+  },
+  {
+    key: "diastolic",
+    label: "Diastolic",
+    unit: "mmHg",
+    sharesScale: true,
+    read: field("diastolic_bp"),
+  },
+  {
+    key: "heart_rate",
+    label: "Heart rate",
+    unit: "bpm",
+    sharesScale: true,
+    read: field("heart_rate"),
+  },
+  {
+    key: "body_temp_f",
+    label: "Temperature",
+    unit: "\u00B0F",
+    sharesScale: true,
+    read: field("body_temp_f"),
+  },
+  {
+    key: "blood_glucose",
+    label: "Blood glucose",
+    unit: "mg/dL",
+    sharesScale: true,
+    read: field("blood_glucose"),
+  },
+  {
+    key: "spo2",
+    label: "Oxygen",
+    unit: "%",
+    sharesScale: true,
+    read: (r) => asNumber(r.spo2),
+  },
+  {
+    key: "hemoglobin",
+    label: "Hemoglobin",
+    unit: "g/dL",
+    sharesScale: false,
+    read: field("hemoglobin"),
+  },
+  {
+    key: "respiratory_rate",
+    label: "Breathing",
+    unit: "/min",
+    sharesScale: false,
+    read: (r) => asNumber(r.respiratory_rate),
+  },
+  {
+    key: "stress_score",
+    label: "Stress score",
+    unit: "/10",
+    sharesScale: false,
+    read: field("stress_score"),
+  },
+  {
+    key: "phys_activity_score",
+    label: "Physical activity",
+    unit: "/10",
+    sharesScale: false,
+    read: field("phys_activity_score"),
+  },
+];
+
+/** In legend order, which is also the order the palette was checked in. */
+export const VITAL_SERIES: VitalSeries[] = SERIES_SPECS.map((s) => ({
+  ...s,
+  colour: VITAL_COLOURS[s.key],
+}));
+
+const seriesOf = (key: SeriesKey) => VITAL_SERIES.find((s) => s.key === key)!;
+
+/** The lines a chart of this vital draws, before any are switched off. */
+export function seriesFor(
+  metric: VitalMetric | "all",
+  withHeartRate = false
+): VitalSeries[] {
+  if (metric === "all") return VITAL_SERIES;
+  if (metric === "blood_pressure")
+    return [
+      seriesOf("systolic"),
+      seriesOf("diastolic"),
+      ...(withHeartRate ? [seriesOf("heart_rate")] : []),
+    ];
+  return [seriesOf(metric as SeriesKey)];
+}
+
+// Greys from the portal's ink scale, and the vivid chart orange and red for
+// the dashed reference lines (their names a darker step of the same hue, so
+// they can be read on white).
+const GRID = "#e6ebeb";
+const AXIS = "#5d6969";
+const MODERATE = { line: "#FF8A00", text: "#9A5300" };
+const CRITICAL = { line: "#F2364A", text: "#A8182A" };
 
 interface Threshold {
   value: number;
   label: string;
-  tone: string;
+  tone: { line: string; text: string };
   /** Which side is the abnormal one. Anemia is a floor, hypertension a ceiling. */
   direction: "above" | "below";
 }
 
 const THRESHOLDS: Partial<Record<VitalMetric, Threshold[]>> = {
   blood_pressure: [
-    {
-      value: 140,
-      label: "140 systolic",
-      tone: CHART_COLOURS.moderate,
-      direction: "above",
-    },
-    {
-      value: 160,
-      label: "160 severe",
-      tone: CHART_COLOURS.critical,
-      direction: "above",
-    },
+    { value: 140, label: "140 systolic", tone: MODERATE, direction: "above" },
+    { value: 160, label: "160 severe", tone: CRITICAL, direction: "above" },
   ],
   body_temp_f: [
     {
       value: 100.4,
       label: "100.4 \u00B0F fever",
-      tone: CHART_COLOURS.moderate,
+      tone: MODERATE,
       direction: "above",
     },
   ],
   heart_rate: [
-    {
-      value: 120,
-      label: "120 bpm",
-      tone: CHART_COLOURS.moderate,
-      direction: "above",
-    },
+    { value: 120, label: "120 bpm", tone: MODERATE, direction: "above" },
   ],
   blood_glucose: [
-    {
-      value: 140,
-      label: "140 mg/dL",
-      tone: CHART_COLOURS.moderate,
-      direction: "above",
-    },
-    {
-      value: 200,
-      label: "200 mg/dL",
-      tone: CHART_COLOURS.critical,
-      direction: "above",
-    },
+    { value: 140, label: "140 mg/dL", tone: MODERATE, direction: "above" },
+    { value: 200, label: "200 mg/dL", tone: CRITICAL, direction: "above" },
   ],
   hemoglobin: [
-    {
-      value: 11,
-      label: "11 g/dL anaemia",
-      tone: CHART_COLOURS.moderate,
-      direction: "below",
-    },
-    {
-      value: 16,
-      label: "16 g/dL high",
-      tone: CHART_COLOURS.moderate,
-      direction: "above",
-    },
+    { value: 11, label: "11 g/dL anaemia", tone: MODERATE, direction: "below" },
+    { value: 16, label: "16 g/dL high", tone: MODERATE, direction: "above" },
   ],
 };
 
+/** More points than this and the dots would crowd; the line alone reads. */
+const MOST_DOTS = 60;
+
+type Row = { time: number } & Partial<Record<SeriesKey, number | null>>;
+
 interface Props {
   readings: VitalReading[];
-  metric: VitalMetric;
+  /** One vital, or "all" for every vital on one chart. */
+  metric: VitalMetric | "all";
   height?: number;
-  /** Overlays heart rate as a third line on the blood pressure chart —
-   *  matches the reference platform's own combined Systolic/Diastolic/
-   *  Heart Rate view. Only meaningful for `metric: "blood_pressure"`, and
-   *  only offered there: heart rate's numeric range (roughly 60–160 bpm) is
-   *  close enough to blood pressure's (roughly 80–200 mmHg) to share one
-   *  axis without misrepresenting either — temperature, glucose and
-   *  haemoglobin are not (single digits to hundreds apart), so combining
-   *  every vital onto one axis would just be a graph that lies about scale,
-   *  not a real "all vitals" view. */
+  /** Adds heart rate to the blood pressure chart: its 60 to 160 bpm sits on
+   *  the same scale as blood pressure, so the two share one axis honestly. */
   showHeartRate?: boolean;
-  /** Which lines are actually drawn, for the checkbox row below the chart
-   *  to toggle. Defaults to every line visible. */
-  visibleLines?: {
-    systolic?: boolean;
-    diastolic?: boolean;
-    heartRate?: boolean;
-  };
+  /** Lines switched off by the page's tick boxes. Every line is drawn when
+   *  this leaves it out. */
+  visible?: Partial<Record<SeriesKey, boolean>>;
+  /** The chart's own legend. Off where the page shows tick boxes instead. */
+  legend?: boolean;
 }
 
 export function VitalsChart({
@@ -147,42 +257,39 @@ export function VitalsChart({
   metric,
   height = 260,
   showHeartRate = false,
-  visibleLines,
+  visible,
+  legend = true,
 }: Props) {
-  const spec = VITAL_METRICS.find((m) => m.metric === metric);
-  const allThresholds = useMemo(() => THRESHOLDS[metric] ?? [], [metric]);
-  const combineHeartRate = showHeartRate && metric === "blood_pressure";
-  const showSystolic = visibleLines?.systolic ?? true;
-  const showDiastolic = visibleLines?.diastolic ?? true;
-  const showHeartRateLine = visibleLines?.heartRate ?? true;
+  const compact = height < 220;
+  const all = metric === "all";
+  const spec =
+    metric === "all" ? null : VITAL_METRICS.find((m) => m.metric === metric);
+  const allThresholds = useMemo(
+    () => (metric === "all" ? [] : (THRESHOLDS[metric] ?? [])),
+    [metric]
+  );
 
-  const data = useMemo(() => {
-    if (!spec) return [];
-    return (
+  const drawn = useMemo(
+    () =>
+      seriesFor(metric, showHeartRate).filter((s) => visible?.[s.key] ?? true),
+    [metric, showHeartRate, visible]
+  );
+
+  const data = useMemo(
+    () =>
       [...readings]
         // The API returns newest first; a time axis reads oldest to newest.
         .reverse()
-        .map((r) => ({
-          time: new Date(r.recorded_at).getTime(),
-          value: vitalValue(r, spec.field),
-          secondary: spec.secondaryField
-            ? vitalValue(r, spec.secondaryField)
-            : null,
-          heartRate: combineHeartRate ? vitalValue(r, "heart_rate") : null,
-        }))
-        // An event that did not measure this vital is not a zero — dropping
-        // the point leaves a gap, which is the honest shape of the data.
-        // In combined mode a reading with only a heart rate (no BP that
-        // day) still belongs on the chart, so the drop condition widens to
-        // "measured nothing shown here" rather than "missing the primary
-        // vital alone."
-        .filter((d) =>
-          combineHeartRate
-            ? d.value !== null || d.secondary !== null || d.heartRate !== null
-            : d.value !== null
-        )
-    );
-  }, [readings, spec, combineHeartRate]);
+        .map((r) => {
+          const row: Row = { time: new Date(r.recorded_at).getTime() };
+          for (const s of drawn) row[s.key] = s.read(r);
+          return row;
+        })
+        // A reading that measured none of these lines is not a zero: it is
+        // left out, never drawn as a point.
+        .filter((row) => drawn.some((s) => row[s.key] != null)),
+    [readings, drawn]
+  );
 
   /**
    * The axis is stretched to keep the nearest threshold in view even when
@@ -191,72 +298,49 @@ export function VitalsChart({
    * none. Further thresholds appear only as the data approaches them.
    */
   const { domain, thresholds } = useMemo(() => {
-    if (data.length === 0)
-      return { domain: [0, 1] as [number, number], thresholds: [] };
-
-    const values = data.flatMap((d) =>
-      [d.value, d.secondary, d.heartRate].filter((v): v is number => v !== null)
+    const values = data.flatMap((row) =>
+      drawn
+        .map((s) => row[s.key])
+        .filter((v): v is number => v !== null && v !== undefined)
     );
+    if (values.length === 0)
+      return { domain: [0, 1] as [number, number], thresholds: [] };
     const dataMin = Math.min(...values);
     const dataMax = Math.max(...values);
 
     const ceilings = allThresholds.filter((t) => t.direction === "above");
     const floors = allThresholds.filter((t) => t.direction === "below");
-
     const ceiling =
       ceilings.length > 0 ? Math.max(dataMax, ceilings[0].value) : dataMax;
     const floor =
       floors.length > 0 ? Math.min(dataMin, floors[0].value) : dataMin;
-
-    const visible = allThresholds.filter((t) =>
+    const visibleLines = allThresholds.filter((t) =>
       t.direction === "above" ? t.value <= ceiling + 12 : t.value >= floor - 12
     );
-
     return {
       // No vital can be below zero, so the axis never goes negative.
       domain: [Math.max(0, Math.floor(floor) - 5), Math.ceil(ceiling) + 8] as [
         number,
         number,
       ],
-      thresholds: visible,
+      thresholds: visibleLines,
     };
-  }, [data, allThresholds]);
+  }, [data, drawn, allThresholds]);
 
-  // Unique per mount: the inline card and the "expand" modal can both have
-  // a VitalsChart on screen at once, and an SVG gradient id is global to
-  // the document — a hardcoded id would make the second instance paint
-  // with whichever <defs> happened to register last.
-  const gradientId = useId();
+  if ((!spec && !all) || data.length === 0 || drawn.length === 0) return null;
 
-  if (!spec || data.length === 0) return null;
-
-  const isBloodPressure = Boolean(spec.secondaryField);
+  // A soft fill under the lead line only: never under every line of "all".
+  const lead = all ? null : drawn[0];
+  const dots = data.length <= MOST_DOTS;
+  const tickSize = compact ? 12 : 13;
 
   return (
     <ResponsiveContainer width="100%" height={height}>
       <ComposedChart
         data={data}
-        margin={{ top: 8, right: 30, bottom: 4, left: -12 }}
+        margin={{ top: 8, right: compact ? 12 : 30, bottom: 4, left: -12 }}
       >
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop
-              offset="5%"
-              stopColor={CHART_COLOURS.primary}
-              stopOpacity={0.25}
-            />
-            <stop
-              offset="95%"
-              stopColor={CHART_COLOURS.primary}
-              stopOpacity={0}
-            />
-          </linearGradient>
-        </defs>
-        <CartesianGrid
-          stroke={CHART_COLOURS.grid}
-          strokeDasharray="3 6"
-          vertical={false}
-        />
+        <CartesianGrid stroke={GRID} strokeDasharray="3 6" vertical={false} />
         <XAxis
           dataKey="time"
           type="number"
@@ -264,19 +348,19 @@ export function VitalsChart({
           scale="time"
           padding={{ left: 8, right: 8 }}
           tickFormatter={(t) =>
-            new Date(t).toLocaleDateString([], {
+            new Date(t).toLocaleDateString("en-GB", {
               day: "numeric",
               month: "short",
             })
           }
-          stroke={CHART_COLOURS.axis}
-          tick={{ fontSize: 11 }}
+          stroke={GRID}
+          tick={{ fontSize: tickSize, fill: AXIS }}
           tickLine={false}
-          tickCount={5}
+          tickCount={compact ? 4 : 6}
         />
         <YAxis
-          stroke={CHART_COLOURS.axis}
-          tick={{ fontSize: 11 }}
+          stroke={GRID}
+          tick={{ fontSize: tickSize, fill: AXIS }}
           tickLine={false}
           axisLine={false}
           domain={domain}
@@ -284,104 +368,157 @@ export function VitalsChart({
           tickFormatter={(v) => String(Math.round(Number(v)))}
         />
         <Tooltip
-          labelFormatter={(t) => new Date(Number(t)).toLocaleString()}
-          formatter={(value, name) => [
-            `${Number(value).toFixed(1)} ${name === "Heart Rate" ? "bpm" : spec.unit}`,
-            String(name),
-          ]}
-          contentStyle={{
-            borderRadius: 12,
-            border: "1px solid var(--c-border-soft)",
-            boxShadow: "0 8px 24px rgba(23, 59, 77, 0.12)",
-            fontSize: 12.5,
-            padding: "8px 12px",
-          }}
-          labelStyle={{
-            color: CHART_COLOURS.axis,
-            fontSize: 11.5,
-            marginBottom: 4,
-          }}
-          itemStyle={{ padding: "1px 0" }}
-          cursor={{ stroke: CHART_COLOURS.grid, strokeWidth: 1 }}
+          cursor={{ stroke: AXIS, strokeWidth: 1, strokeDasharray: "3 3" }}
+          content={({ active, payload }) =>
+            active && payload && payload.length > 0 ? (
+              <ChartTip row={payload[0].payload as Row} series={drawn} />
+            ) : null
+          }
         />
 
         {thresholds.map((t) => (
           <ReferenceLine
             key={t.value}
             y={t.value}
-            stroke={t.tone}
-            strokeDasharray="4 4"
+            stroke={t.tone.line}
+            strokeWidth={1.25}
+            strokeDasharray="5 5"
             label={{
               value: t.label,
-              position: "right",
-              fontSize: 10,
-              fill: t.tone,
+              // A small chart has no room beside the plot: the name sits
+              // just above its line instead, so it is never cut off.
+              position: compact ? "insideTopRight" : "right",
+              fontSize: compact ? 11 : 11.5,
+              fill: t.tone.text,
             }}
           />
         ))}
 
-        {(!isBloodPressure || showSystolic) && (
+        {lead && (
           <Area
             type="monotone"
-            dataKey="value"
+            dataKey={lead.key}
             stroke="none"
-            fill={`url(#${gradientId})`}
-            connectNulls={false}
+            fill={lead.colour}
+            fillOpacity={0.07}
+            connectNulls
             isAnimationActive={false}
             legendType="none"
             tooltipType="none"
           />
         )}
-        {(!isBloodPressure || showSystolic) && (
+        {drawn.map((s) => (
           <Line
+            key={s.key}
             type="monotone"
-            dataKey="value"
-            name={isBloodPressure ? "Systolic" : spec.label}
-            stroke={CHART_COLOURS.primary}
-            strokeWidth={2.5}
+            dataKey={s.key}
+            name={s.label}
+            stroke={s.colour}
+            strokeWidth={compact ? 2 : 2.5}
             strokeLinecap="round"
-            dot={false}
-            activeDot={{ r: 5, strokeWidth: 2, stroke: "#fff" }}
-            connectNulls={false}
+            dot={
+              dots
+                ? {
+                    r: compact ? 2.5 : 3.5,
+                    fill: s.colour,
+                    stroke: "#fff",
+                    strokeWidth: 1.5,
+                  }
+                : false
+            }
+            activeDot={{
+              r: 5.5,
+              fill: s.colour,
+              stroke: "#fff",
+              strokeWidth: 2,
+            }}
+            // A line joins this vital's own readings, as its own chart does;
+            // it never starts before the first or runs past the last, and a
+            // value is never made up. Each real reading has its dot.
+            connectNulls
             isAnimationActive={false}
           />
-        )}
-        {isBloodPressure && showDiastolic && (
-          <Line
-            type="monotone"
-            dataKey="secondary"
-            name="Diastolic"
-            stroke={CHART_COLOURS.secondary}
-            strokeWidth={2.5}
-            strokeLinecap="round"
-            dot={false}
-            activeDot={{ r: 5, strokeWidth: 2, stroke: "#fff" }}
-            connectNulls={false}
-            isAnimationActive={false}
-          />
-        )}
-        {combineHeartRate && showHeartRateLine && (
-          <Line
-            type="monotone"
-            dataKey="heartRate"
-            name="Heart Rate"
-            stroke={CHART_COLOURS.heartRate}
-            strokeWidth={2.5}
-            strokeLinecap="round"
-            dot={false}
-            activeDot={{ r: 5, strokeWidth: 2, stroke: "#fff" }}
-            connectNulls={false}
-            isAnimationActive={false}
-          />
-        )}
-        {(isBloodPressure || combineHeartRate) && (
+        ))}
+        {legend && drawn.length > 1 && (
           <Legend
-            wrapperStyle={{ fontSize: 12 }}
+            wrapperStyle={{ fontSize: compact ? 12 : 13.5, color: "#040a0a" }}
             iconType="plainline"
             iconSize={16}
           />
         )}
       </ComposedChart>
     </ResponsiveContainer>
+  );
+}
+
+const when = (time: number) =>
+  new Date(time).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+/** The reading under the pointer: each line's value with its unit, beside a
+ *  dot in the line's colour. A line with no value at that reading says so. */
+function ChartTip({ row, series }: { row: Row; series: VitalSeries[] }) {
+  return (
+    <div
+      style={{
+        minWidth: 170,
+        padding: "10px 12px",
+        borderRadius: 12,
+        border: "1px solid #e6ebeb",
+        background: "#fff",
+        boxShadow:
+          "0 2px 6px rgba(4, 10, 10, 0.05), 0 18px 44px -10px rgba(4, 10, 10, 0.18)",
+        fontSize: 13,
+        color: "#040a0a",
+      }}
+    >
+      <div style={{ marginBottom: 6, color: AXIS, fontSize: 12.5 }}>
+        {when(row.time)}
+      </div>
+      {series.map((s) => {
+        const value = row[s.key];
+        return (
+          <div
+            key={s.key}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "2px 0",
+            }}
+          >
+            <span
+              aria-hidden
+              style={{
+                width: 10,
+                height: 10,
+                borderRadius: "50%",
+                background: s.colour,
+                flex: "none",
+              }}
+            />
+            {/* The dot carries the colour; the words stay ink, because
+                orange or teal text on white is too faint to read. */}
+            <span style={{ fontWeight: 500 }}>{s.label}</span>
+            <b
+              style={{
+                marginLeft: "auto",
+                paddingLeft: 12,
+                fontWeight: 600,
+                fontVariantNumeric: "tabular-nums",
+              }}
+            >
+              {value === null || value === undefined
+                ? "No reading"
+                : `${value} ${s.unit}`}
+            </b>
+          </div>
+        );
+      })}
+    </div>
   );
 }

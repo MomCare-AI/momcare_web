@@ -12,6 +12,7 @@ import {
   type RiskFactorField,
 } from "../types";
 import { SelectField } from "@/shared/ui/SelectField";
+import s from "./pregnancy.module.css";
 
 const ANSWERS: { value: RiskAnswer; label: string }[] = [
   { value: "yes", label: "Yes" },
@@ -50,7 +51,7 @@ function sameNumber(a: string, b: string): boolean {
 
 /**
  * The obstetric-history answers, editable after enrolment. Unknown is a
- * real answer ("nobody asked") and stays distinct from No — recording No for
+ * real answer ("nobody asked") and stays distinct from No: recording No for
  * something never asked would hide risk, so nothing here defaults to it.
  */
 export function RiskHistoryEditor({
@@ -82,9 +83,9 @@ export function RiskHistoryEditor({
   const dirty =
     measuresDirty ||
     RISK_FACTORS.some(({ field }) => answers[field] !== pregnancy[field]);
-  const unanswered = RISK_FACTORS.filter(
-    ({ field }) => answers[field] === "unknown"
-  ).length;
+  const count = (answer: RiskAnswer) =>
+    RISK_FACTORS.filter(({ field }) => answers[field] === answer).length;
+  const unanswered = count("unknown");
 
   const save = () => {
     setSaved(false);
@@ -102,32 +103,45 @@ export function RiskHistoryEditor({
   };
 
   return (
-    <section className="mc-card" style={{ marginTop: 18 }}>
-      <div className="mc-card-head">
+    <section
+      className={`${s.card} ${s.history}`}
+      aria-label="Obstetric history"
+    >
+      <div className={s.head}>
         <div>
-          <div className="mc-card-title">Obstetric history</div>
-          <div className="mc-card-sub">
-            Leave as Unknown if it wasn&apos;t asked — that is different from
-            No, and recording it as No would hide risk.
-          </div>
+          <h2>Obstetric history</h2>
+          <p>
+            Leave as Unknown if it wasn&apos;t asked: that is different from No,
+            and recording it as No would hide risk.
+          </p>
         </div>
-        {unanswered > 0 && (
-          <span className="mc-badge mc-badge-neutral">
-            {unanswered} not answered
-          </span>
-        )}
+        <ul className={s.tally}>
+          {count("yes") > 0 && (
+            <li data-answer="yes">
+              <b>{count("yes")}</b>Yes
+            </li>
+          )}
+          {count("no") > 0 && (
+            <li data-answer="no">
+              <b>{count("no")}</b>No
+            </li>
+          )}
+          {unanswered > 0 && (
+            <li data-answer="unknown">{unanswered} not answered</li>
+          )}
+        </ul>
       </div>
-      <div className="mc-card-body">
-        <div className="mc-risklist">
-          {RISK_FACTORS.map(({ field, label }) => (
-            <div key={field} className="mc-riskrow">
-              <span className="mc-riskrow-label">{label}</span>
-              <div className="mc-segmented" role="group" aria-label={label}>
+
+      <ul className={s.questions}>
+        {RISK_FACTORS.map(({ field, label }) => (
+          <li key={field}>
+            <div className={s.question} data-answer={answers[field]}>
+              <span>{label}</span>
+              <div className={s.answers} role="group" aria-label={label}>
                 {ANSWERS.map(({ value, label: text }) => (
                   <button
                     key={value}
                     type="button"
-                    className="mc-segment"
                     aria-pressed={answers[field] === value}
                     disabled={!canWrite}
                     onClick={() =>
@@ -139,11 +153,14 @@ export function RiskHistoryEditor({
                 ))}
               </div>
             </div>
-          ))}
-        </div>
+          </li>
+        ))}
+      </ul>
 
-        <div className="mc-grid-even" style={{ marginTop: 16, gap: 12 }}>
-          <label style={{ display: "block" }}>
+      <div className={s.measures}>
+        <h3>Body and her last birth</h3>
+        <div className={s.fields}>
+          <label>
             <span className="mc-label">Date of her last birth</span>
             <input
               type="date"
@@ -159,7 +176,7 @@ export function RiskHistoryEditor({
               }
             />
           </label>
-          <label style={{ display: "block" }}>
+          <label>
             <span className="mc-label">Height (cm)</span>
             <input
               type="number"
@@ -175,7 +192,7 @@ export function RiskHistoryEditor({
               }
             />
           </label>
-          <label style={{ display: "block" }}>
+          <label>
             <span className="mc-label">Weight before pregnancy (kg)</span>
             <input
               type="number"
@@ -194,7 +211,7 @@ export function RiskHistoryEditor({
               }
             />
           </label>
-          <label style={{ display: "block" }}>
+          <label>
             <span className="mc-label">Where that weight came from</span>
             <SelectField
               className="mc-input"
@@ -217,36 +234,38 @@ export function RiskHistoryEditor({
             </SelectField>
           </label>
         </div>
-        <p className="mc-hint" style={{ marginTop: 8 }}>
+        <p className={s.hint}>
           Height and the weight before pregnancy give the weight-gain range; the
           last birth&apos;s date gives the gap between pregnancies.
         </p>
-
-        {update.isError && (
-          <p className="mc-alert mc-alert-error" style={{ marginTop: 12 }}>
-            {update.error instanceof Error
-              ? update.error.message
-              : "Could not save the obstetric history."}
-          </p>
-        )}
-        {saved && !update.isPending && !dirty && (
-          <p className="mc-alert mc-alert-success" style={{ marginTop: 12 }}>
-            Saved.
-          </p>
-        )}
-
-        {canWrite && (
-          <button
-            type="button"
-            className="mc-btn mc-btn-sm"
-            style={{ marginTop: 14 }}
-            disabled={!dirty || update.isPending}
-            onClick={save}
-          >
-            {update.isPending ? "Saving…" : "Save obstetric history"}
-          </button>
-        )}
       </div>
+
+      {(canWrite || update.isError || saved) && (
+        <div className={s.foot}>
+          {canWrite && (
+            <button
+              type="button"
+              className="mc-btn"
+              disabled={!dirty || update.isPending}
+              onClick={save}
+            >
+              {update.isPending ? "Saving…" : "Save obstetric history"}
+            </button>
+          )}
+          {update.isError && (
+            <p className="mc-alert mc-alert-error">
+              {update.error instanceof Error
+                ? update.error.message
+                : "Could not save the obstetric history."}
+            </p>
+          )}
+          {saved && !update.isPending && !dirty && (
+            <p className="mc-alert mc-alert-success" role="status">
+              Saved.
+            </p>
+          )}
+        </div>
+      )}
     </section>
   );
 }

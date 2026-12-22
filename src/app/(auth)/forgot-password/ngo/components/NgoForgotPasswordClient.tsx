@@ -8,7 +8,7 @@ import {
   requestNgoPasswordReset,
 } from "@/features/ngo/services/ngoPasswordReset";
 import { AuthSplitLayout } from "../../../_components/AuthSplitLayout";
-import styles from "../../../login/login.module.css";
+import f from "@/shared/auth/authForm.module.css";
 
 export function NgoForgotPasswordClient() {
   const [sent, setSent] = useState(false);
@@ -49,46 +49,35 @@ export function NgoForgotPasswordClient() {
   return (
     <AuthSplitLayout
       variant="ngo"
-      headline={
-        <>
-          Back in, <span className="text-teal-200">safely</span>.
-        </>
-      }
-      pillars={[
-        { k: "One hour", v: "Before the link expires" },
-        { k: "Once", v: "Then it stops working" },
-        { k: "Your inbox", v: "And nowhere else" },
-      ]}
+      headline={["Back in safely, with a", "link only you receive"]}
     >
       {sent ? (
-        <div className={styles.form}>
-          <span className={styles.eyebrow}>Check your email</span>
-          <h1 className={styles.heading}>Link sent</h1>
-          <p className={styles.sub}>
+        <div className={f.form}>
+          <h1 className={f.title}>Link sent</h1>
+          <p className={f.sub}>
             If that address belongs to a MomCare NGO account, a link to set a
             new password is on its way. It works once and expires in an hour.
           </p>
-          <p className={styles.sub}>
+          <p className={f.sub}>
             Nothing arrived? Check the spam folder, and confirm you used the
             business email your organization was verified with.
           </p>
-          <p className={styles.footer}>
-            <Link href="/login?portal=ngo" className={styles.link}>
+          <p className={f.foot}>
+            <Link href="/login?portal=ngo" className={f.link}>
               Back to sign in
             </Link>
           </p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} noValidate className={styles.form}>
-          <span className={styles.eyebrow}>NGO account recovery</span>
-          <h1 className={styles.heading}>Forgot your password</h1>
-          <p className={styles.sub}>
+        <form onSubmit={handleSubmit} noValidate className={f.form}>
+          <h1 className={f.title}>Forgot your password</h1>
+          <p className={f.sub}>
             Enter the business email you sign in with and we will send a link to
             set a new password.
           </p>
 
-          <div className={styles.field2}>
-            <label htmlFor="email" className={styles.label}>
+          <div>
+            <label htmlFor="email" className={f.label}>
               Business email
             </label>
             <input
@@ -99,19 +88,23 @@ export function NgoForgotPasswordClient() {
               placeholder="ngo@example.org"
               required
               autoFocus
-              className={styles.input}
+              className={f.input}
             />
           </div>
 
-          {error && <p className={styles.error}>{error}</p>}
+          {error && (
+            <p role="alert" className={f.error}>
+              {error}
+            </p>
+          )}
 
-          <button type="submit" disabled={loading} className={styles.button}>
+          <button type="submit" disabled={loading} className={f.cta}>
             {loading ? "Sending…" : "Send reset link"}
           </button>
 
-          <p className={styles.footer}>
+          <p className={f.foot}>
             Remembered it?{" "}
-            <Link href="/login?portal=ngo" className={styles.link}>
+            <Link href="/login?portal=ngo" className={f.link}>
               Back to sign in
             </Link>
           </p>

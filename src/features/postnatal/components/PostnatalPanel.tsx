@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { Baby, Stethoscope } from "lucide-react";
 
 import { useLocations } from "@/features/locations/hooks/useLocations";
 import { RiskBadge } from "@/features/monitoring/components/RiskBadge";
 import type { RiskLevel } from "@/features/monitoring/types";
 import { Pager } from "@/features/platform-admin/components/Pager";
 import { formatDay, formatZoned } from "@/shared/lib/zoned";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
+import { Loader } from "@/shared/ui/Loader";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
 import {
@@ -30,6 +30,7 @@ import { DischargeModal } from "./DischargeModal";
 import { PncSchedulePanel } from "./PncSchedulePanel";
 import { PncVisitModal } from "./PncVisitModal";
 import { PncVisitRow } from "./PncVisitRow";
+import s from "./postnatal.module.css";
 
 export interface EpisodeFacts {
   status: string;
@@ -83,7 +84,8 @@ export function PostnatalPanel({
     (signs.data?.signs ?? []).map((s) => [s.code, s.label_en])
   );
 
-  if (birthQuery.isPending) return <RowSkeleton count={4} />;
+  if (birthQuery.isPending)
+    return <Loader kind="pulse" label="Loading the birth record" />;
   if (birthQuery.isError)
     return (
       <p className="mc-alert mc-alert-error" role="alert">
@@ -101,14 +103,23 @@ export function PostnatalPanel({
     });
   };
 
+  const doneCount = schedule.data
+    ? schedule.data.contacts.filter((x) => x.status === "done").length
+    : 0;
+  const correctBirth = birth && canCorrectBirth(birth, canRecord) && (
+    <button
+      type="button"
+      className="mc-btn-ghost mc-btn-sm"
+      onClick={() => setBirthForm({ birth })}
+    >
+      Correct the birth record
+    </button>
+  );
+
   return (
-    <>
+    <div className={s.page}>
       {notice && (
-        <p
-          className="mc-alert mc-alert-success"
-          role="status"
-          style={{ marginBottom: 14 }}
-        >
+        <p className={`mc-alert mc-alert-success ${s.notice}`} role="status">
           {notice.text}
           {notice.risk ? (
             <>
@@ -119,86 +130,87 @@ export function PostnatalPanel({
         </p>
       )}
 
-      <Card style={{ marginBottom: 18 }}>
-        <CardHeader>
-          <div>
-            <h2 className="mc-card-title">The birth</h2>
-            <p className="mc-card-sub">
-              When, where and how she gave birth, and each baby.
-            </p>
-          </div>
-          {birth && canCorrectBirth(birth, canRecord) && (
-            <button
-              type="button"
-              className="mc-btn-ghost mc-btn-sm"
-              onClick={() => setBirthForm({ birth })}
-            >
-              Correct the birth record
-            </button>
-          )}
-        </CardHeader>
-        <CardBody>
-          {birth ? (
-            <BirthCard birth={birth} zone={zone} />
-          ) : (
-            <EmptyState
-              title="No birth recorded"
-              text={
-                active
-                  ? "Record the birth when she delivers. Her care then continues as postnatal care until you end it."
-                  : "No birth was recorded for this pregnancy."
-              }
-            />
-          )}
-          {!birth && active && canRecord && (
-            <div
-              style={{
-                marginTop: 4,
-                display: "flex",
-                justifyContent: "center",
-              }}
-            >
-              <button
-                type="button"
-                className="mc-btn"
-                onClick={() => setBirthForm({})}
-              >
-                Record the birth
-              </button>
+      {birth ? (
+        <section className={`${s.birth} mc-tone-main`} aria-label="The birth">
+          <BirthCard
+            birth={birth}
+            zone={zone}
+            head={
+              <div className={s.head}>
+                <div>
+                  <h2>The birth</h2>
+                  <p>When, where and how she gave birth, and each baby.</p>
+                </div>
+                {correctBirth}
+              </div>
+            }
+          />
+        </section>
+      ) : (
+        <section className={s.card} aria-label="The birth">
+          <div className={s.head}>
+            <div>
+              <h2>The birth</h2>
+              <p>When, where and how she gave birth, and each baby.</p>
             </div>
-          )}
-        </CardBody>
-      </Card>
+          </div>
+          <div className={s.none}>
+            <span className="mc-dot" aria-hidden>
+              <Baby size={20} strokeWidth={1.9} />
+            </span>
+            <span>
+              <b>No birth recorded</b>
+              {active
+                ? "Record the birth when she delivers. Her care then continues as postnatal care until you end it."
+                : "No birth was recorded for this pregnancy."}
+            </span>
+            {active && canRecord && (
+              <span className={s.noneAction}>
+                <button
+                  type="button"
+                  className="mc-btn"
+                  onClick={() => setBirthForm({})}
+                >
+                  Record the birth
+                </button>
+              </span>
+            )}
+          </div>
+        </section>
+      )}
 
       {birth && (
         <>
-          <Card style={{ marginBottom: 18 }}>
-            <CardHeader>
+          <section className={s.card} aria-label="Postnatal contacts">
+            <div className={s.head}>
               <div>
-                <h2 className="mc-card-title">Postnatal contacts</h2>
-                <p className="mc-card-sub">
+                <h2>Postnatal contacts</h2>
+                <p>
                   WHO recommends at least four contacts in the first six weeks.
                 </p>
               </div>
-            </CardHeader>
-            <CardBody>
-              {schedule.isPending ? (
-                <RowSkeleton count={4} />
-              ) : schedule.isError ? (
-                <p className="mc-alert mc-alert-error" role="alert">
-                  Could not load the postnatal contacts.
-                </p>
-              ) : (
-                <PncSchedulePanel schedule={schedule.data} zone={zone} />
+              {schedule.data && (
+                <span className={s.count}>
+                  {doneCount} of {schedule.data.contacts.length} done
+                </span>
               )}
-            </CardBody>
-          </Card>
+            </div>
+            {schedule.isPending ? (
+              <RowSkeleton count={2} variant="plain" />
+            ) : schedule.isError ? (
+              <p className="mc-alert mc-alert-error" role="alert">
+                Could not load the postnatal contacts.
+              </p>
+            ) : (
+              <PncSchedulePanel schedule={schedule.data} zone={zone} />
+            )}
+          </section>
 
-          <Card style={{ marginBottom: 18 }}>
-            <CardHeader>
+          <section className={s.card} aria-label="Postnatal visits">
+            <div className={s.head}>
               <div>
-                <h2 className="mc-card-title">Postnatal visits</h2>
-                <p className="mc-card-sub">
+                <h2>Postnatal visits</h2>
+                <p>
                   The vitals taken at a visit become one reading and are scored
                   like any other.
                 </p>
@@ -212,25 +224,29 @@ export function PostnatalPanel({
                   Record a postnatal visit
                 </button>
               )}
-            </CardHeader>
-            <CardBody>
-              {visits.isPending ? (
-                <RowSkeleton count={3} />
-              ) : visits.isError ? (
-                <p className="mc-alert mc-alert-error" role="alert">
-                  Could not load the postnatal visits.
-                </p>
-              ) : visits.data.results.length === 0 ? (
-                <EmptyState
-                  title="No postnatal visits"
-                  text="Nothing has been recorded since the birth."
-                />
-              ) : (
-                <>
-                  <div className="mc-rows -my-2 [&>.mc-row]:px-0!">
-                    {visits.data.results.map((v) => (
+            </div>
+            {visits.isPending ? (
+              <RowSkeleton count={2} variant="plain" />
+            ) : visits.isError ? (
+              <p className="mc-alert mc-alert-error" role="alert">
+                Could not load the postnatal visits.
+              </p>
+            ) : visits.data.results.length === 0 ? (
+              <div className={s.none}>
+                <span className="mc-dot" aria-hidden>
+                  <Stethoscope size={20} strokeWidth={1.9} />
+                </span>
+                <span>
+                  <b>No postnatal visits</b>
+                  Nothing has been recorded since the birth.
+                </span>
+              </div>
+            ) : (
+              <>
+                <ul className={s.visitList}>
+                  {visits.data.results.map((v) => (
+                    <li key={v.id}>
                       <PncVisitRow
-                        key={v.id}
                         visit={v}
                         babies={birth.newborns}
                         zone={zone}
@@ -238,69 +254,65 @@ export function PostnatalPanel({
                         canCorrect={canCorrectVisit(v, canRecord)}
                         onCorrect={() => setVisitForm({ visit: v })}
                       />
-                    ))}
-                  </div>
-                  <Pager
-                    page={page}
-                    totalPages={visits.data.total_pages}
-                    count={visits.data.count}
-                    onPage={setPage}
-                  />
-                </>
-              )}
-            </CardBody>
-          </Card>
+                    </li>
+                  ))}
+                </ul>
+                <Pager
+                  page={page}
+                  totalPages={visits.data.total_pages}
+                  count={visits.data.count}
+                  onPage={setPage}
+                />
+              </>
+            )}
+          </section>
         </>
       )}
 
-      <Card>
-        <CardHeader>
+      <section
+        className={`${s.card} ${s.episode}`}
+        aria-label="Her care episode"
+      >
+        <div className={s.head}>
           <div>
-            <h2 className="mc-card-title">Her care episode</h2>
-            <p className="mc-card-sub">
-              Ends only when you end it, not when she gives birth.
-            </p>
+            <h2>Her care episode</h2>
+            <p>Ends only when you end it, not when she gives birth.</p>
           </div>
-        </CardHeader>
-        <CardBody>
-          {active ? (
-            <>
-              <p
-                className="mc-note-line"
-                style={{ margin: canRecord ? "0 0 12px" : 0 }}
-              >
-                Her care is open. Ending it stops her reminders and schedules
-                and returns a hospital band. The server refuses while she has a
-                live alert.
-              </p>
-              {canRecord && (
-                <button
-                  type="button"
-                  className="mc-btn-ghost"
-                  onClick={() => setEnding(true)}
-                >
-                  End her care episode
-                </button>
-              )}
-            </>
-          ) : (
-            <p className="mc-note-line" style={{ margin: 0 }}>
-              Her care ended
-              {episode.discharged_at
-                ? ` on ${formatZoned(episode.discharged_at, zone)}`
-                : ""}{" "}
-              as {statusLabel(episode.status).toLowerCase()}
-              {episode.outcome_date
-                ? ` (${formatDay(episode.outcome_date)})`
-                : ""}
-              {episode.discharge_reason
-                ? `: ${dischargeReasonLabel(episode.discharge_reason).toLowerCase()}`
-                : ""}
-              .{episode.discharge_note ? ` ${episode.discharge_note}` : ""}
+        </div>
+        {active ? (
+          <>
+            <p className={s.episodeText}>
+              Her care is open. Ending it stops her reminders and schedules and
+              returns a hospital band. The server refuses while she has a live
+              alert.
             </p>
-          )}
-        </CardBody>
-      </Card>
+            {canRecord && (
+              <button
+                type="button"
+                className="mc-btn-ghost"
+                onClick={() => setEnding(true)}
+              >
+                End her care episode
+              </button>
+            )}
+          </>
+        ) : (
+          <p className={s.episodeText}>
+            Her care ended
+            {episode.discharged_at
+              ? ` on ${formatZoned(episode.discharged_at, zone)}`
+              : ""}{" "}
+            as {statusLabel(episode.status).toLowerCase()}
+            {episode.outcome_date
+              ? ` (${formatDay(episode.outcome_date)})`
+              : ""}
+            {episode.discharge_reason
+              ? `: ${dischargeReasonLabel(episode.discharge_reason).toLowerCase()}`
+              : ""}
+            .{episode.discharge_note ? ` ${episode.discharge_note}` : ""}
+          </p>
+        )}
+      </section>
 
       {birthForm && (
         <BirthFormModal
@@ -347,6 +359,6 @@ export function PostnatalPanel({
           onDone={done}
         />
       )}
-    </>
+    </div>
   );
 }

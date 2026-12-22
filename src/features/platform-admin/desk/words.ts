@@ -1,6 +1,19 @@
 import type { TicketPriority, TicketStatus } from "./types";
 
-/** The badge colour for a request's status (the words come from the server's `status_display`). */
+/**
+ * A request's status in the console's own words. The server's `status_display`
+ * is written for the requester ("Waiting on you" means them), so it reads the
+ * wrong way round here.
+ */
+export const STATUS_LABEL: Record<TicketStatus, string> = {
+  open: "Open",
+  waiting_on_customer: "Waiting on the requester",
+  waiting_on_platform: "Waiting on us",
+  resolved: "Resolved",
+  closed: "Closed",
+};
+
+/** The badge colour for a request's status. */
 export const STATUS_BADGE: Record<TicketStatus, string> = {
   open: "mc-badge mc-badge-high",
   waiting_on_platform: "mc-badge mc-badge-medium",

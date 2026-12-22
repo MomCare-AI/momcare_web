@@ -87,6 +87,13 @@ export function SidebarNavItem({ item, active, collapsed, onNavigate }: Props) {
           {item.badge > 99 ? "99+" : item.badge}
         </span>
       ) : null}
+      {/* Closed, the count sits on the icon so it is still seen; the
+          link name above already says it to screen readers. */}
+      {collapsed && item.badge ? (
+        <span className="mc-sidebar-iconcount" aria-hidden>
+          {item.badge > 99 ? "99+" : item.badge}
+        </span>
+      ) : null}
       {collapsed && (
         <span className="mc-sidebar-tooltip" role="tooltip">
           {item.label}

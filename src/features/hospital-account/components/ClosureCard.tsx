@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { ShieldCheck } from "lucide-react";
 
 import { refusalMessages } from "@/core/api/request";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import { Panel } from "@/features/reports/components/Panel";
+import { Loader } from "@/shared/ui/Loader";
 import { Modal } from "@/shared/ui/Modal";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
 import { useClosure, useRequestClosure } from "../hooks";
 import {
@@ -15,6 +16,7 @@ import {
   closureSummary,
   reasonProblem,
 } from "../words";
+import s from "./account.module.css";
 
 /**
  * Asking MomCare to close the hospital's account. This only ever makes the request: a MomCare
@@ -42,84 +44,57 @@ export function ClosureCard({ zone }: { zone: string | null }) {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <div>
-          <h2 className="mc-card-title">Closing the account</h2>
-          <p className="mc-card-sub">
-            Ask MomCare to close your hospital&apos;s account. This is a
-            request, not an action.
-          </p>
-        </div>
-      </CardHeader>
-      <CardBody>
-        {closure.isPending && <RowSkeleton count={1} />}
-        {closure.isError && (
-          <p className="mc-alert mc-alert-error" role="alert">
-            {refusalMessages(
-              closure.error,
-              "Could not load the closure request."
-            ).join(" ")}
-          </p>
-        )}
-        {closure.isSuccess && (
-          <>
-            {latest ? (
-              <div className="mc-rows" aria-label="Latest closure request">
-                <div className="mc-row">
-                  <div className="mc-main">
-                    <div className="mc-title">
-                      <span className={CLOSURE_STATUS[latest.status].badge}>
-                        {CLOSURE_STATUS[latest.status].label}
-                      </span>
-                    </div>
-                    <div className="mc-meta">
-                      {closureSummary(latest, zone)}
-                    </div>
-                    {latest.reason && (
-                      <div className="mc-meta">
-                        Your reason: {latest.reason}
-                      </div>
-                    )}
-                    {latest.review_note && (
-                      <div className="mc-meta">
-                        Their note: {latest.review_note}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <p
-                style={{
-                  margin: "0 0 12px",
-                  fontSize: 14,
-                  color: "var(--c-ink)",
-                }}
-              >
-                You have never asked to close this account.
-              </p>
-            )}
+    <Panel
+      title="Closing the account"
+      note="Ask MomCare to close your hospital's account. This is a request, not an action."
+    >
+      {closure.isPending && <Loader size="sm" label="Loading the request" />}
+      {closure.isError && (
+        <p className="mc-alert mc-alert-error" role="alert">
+          {refusalMessages(
+            closure.error,
+            "Could not load the closure request."
+          ).join(" ")}
+        </p>
+      )}
+      {closure.isSuccess && (
+        <>
+          {latest ? (
+            <div className={s.request} aria-label="Latest closure request">
+              <span className={CLOSURE_STATUS[latest.status].badge}>
+                {CLOSURE_STATUS[latest.status].label}
+              </span>
+              <p>{closureSummary(latest, zone)}</p>
+              {latest.reason && <p>Your reason: {latest.reason}</p>}
+              {latest.review_note && <p>Their note: {latest.review_note}</p>}
+            </div>
+          ) : (
+            <div className={s.scan}>
+              <span className="mc-dot" data-tone="soft" aria-hidden>
+                <ShieldCheck size={21} strokeWidth={1.9} />
+              </span>
+              <p>You have never asked to close this account.</p>
+            </div>
+          )}
 
-            {canAsk(latest) ? (
-              <div style={{ marginTop: 12 }}>
-                <button
-                  type="button"
-                  className="mc-btn-ghost mc-btn-danger"
-                  onClick={() => setOpen(true)}
-                >
-                  Ask to close this account
-                </button>
-              </div>
-            ) : (
-              <p className="mc-hint" style={{ marginTop: 12 }}>
-                A request is already waiting for a decision, so another cannot
-                be made.
-              </p>
-            )}
-          </>
-        )}
-      </CardBody>
+          {canAsk(latest) ? (
+            <div style={{ marginTop: 12 }}>
+              <button
+                type="button"
+                className="mc-btn-ghost mc-btn-danger"
+                onClick={() => setOpen(true)}
+              >
+                Ask to close this account
+              </button>
+            </div>
+          ) : (
+            <p className="mc-hint" style={{ marginTop: 12 }}>
+              A request is already waiting for a decision, so another cannot be
+              made.
+            </p>
+          )}
+        </>
+      )}
 
       <Modal open={open} onClose={close} title="Ask to close this account?">
         <p className="mc-modal-text" style={{ marginBottom: 16 }}>
@@ -148,7 +123,7 @@ export function ClosureCard({ zone }: { zone: string | null }) {
             )}
           </p>
         )}
-        <div className="mc-modal-actions" style={{ marginTop: 20 }}>
+        <div className="mc-modal-foot">
           <button
             type="button"
             className="mc-btn-ghost"
@@ -167,6 +142,6 @@ export function ClosureCard({ zone }: { zone: string | null }) {
           </button>
         </div>
       </Modal>
-    </Card>
+    </Panel>
   );
 }

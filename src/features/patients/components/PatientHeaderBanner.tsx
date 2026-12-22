@@ -1,28 +1,31 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  Calendar,
-  Home,
+  CalendarDays,
+  Droplet,
+  House,
+  IdCard,
   MapPin,
   Pause,
   Pencil,
   Phone,
   Play,
   RotateCcw,
-  Save,
-  Stethoscope,
-  User,
+  UserPlus,
+  type LucideIcon,
 } from "lucide-react";
 
-import { InitialsAvatar } from "@/shared/ui/InitialsAvatar";
+import { StaffFace } from "@/features/staff/components/StaffFace";
+import { Face } from "@/shared/faces/Face";
+import { formatDate } from "@/shared/lib/formatDateTime";
+import { formatGestationalAge } from "@/shared/lib/gestation";
 import { pregnancyTone, type PatientDetail, type Pregnancy } from "../types";
 import { usePatientStatuses } from "../hooks/usePatients";
 import { EditAddressModal, formatAddress } from "./EditAddressModal";
 import { EditStatusesModal } from "./EditStatusesModal";
 import { LogSessionModal } from "./LogSessionModal";
 import { PatientStatusPills } from "./PatientStatusPills";
-import { formatGestationalAge } from "@/shared/lib/gestation";
 
 function ageFromDob(dob: string | null): string | null {
   if (!dob) return null;
@@ -34,7 +37,7 @@ function ageFromDob(dob: string | null): string | null {
     (new Date().getMonth() === birth.getMonth() &&
       new Date().getDate() < birth.getDate());
   if (notYetHadBirthday) age -= 1;
-  return `${Math.max(age, 0)}y`;
+  return `${Math.max(age, 0)} years`;
 }
 
 function formatClock(totalSeconds: number): string {
@@ -108,248 +111,162 @@ export function PatientHeaderBanner({
   const address = formatAddress(patient);
   const [editingAddress, setEditingAddress] = useState(false);
   const careTeam = [
-    current?.provider_name && `Provider: ${current.provider_name}`,
-    current?.care_manager_name && `Care Manager: ${current.care_manager_name}`,
-    current?.nurse_name && `Nurse: ${current.nurse_name}`,
-  ].filter(Boolean) as string[];
+    {
+      role: "Provider",
+      id: current?.provider,
+      name: current?.provider_name,
+    },
+    {
+      role: "Care manager",
+      id: current?.care_manager,
+      name: current?.care_manager_name,
+    },
+    { role: "Nurse", id: current?.nurse, name: current?.nurse_name },
+  ].filter((person) => person.name);
 
   return (
-    <div
-      className="mc-hero"
-      style={{
-        marginBottom: 18,
-        padding: scrolled ? "8px 18px" : "12px 18px",
-        transition: "padding 0.28s cubic-bezier(0.4, 0, 0.2, 1)",
-      }}
+    <section
+      className="mc-person-card"
+      data-collapsed={scrolled}
+      aria-label="Patient"
     >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 20,
-          flexWrap: "wrap",
-          position: "relative",
-          zIndex: 1,
-        }}
-      >
-        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-          <InitialsAvatar name={patient.full_name} size={38} />
-          <div>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: 8,
-              }}
-            >
-              <h1 className="mc-h1" style={{ marginBottom: 0, fontSize: 16 }}>
-                {patient.full_name}
-              </h1>
-              {current && (
-                <>
-                  <span className="mc-ga" style={{ fontSize: 12 }}>
-                    {formatGestationalAge(current.gestational_age_display)}
-                  </span>
-                  <span
-                    className={`mc-badge mc-badge-${pregnancyTone(current.status)}`}
-                  >
-                    {current.status_display}
-                  </span>
-                </>
-              )}
-              <PatientStatusPills
-                statuses={statusesQuery.data ?? []}
-                max={3}
-                size="md"
-              />
-              {canEditStatuses && (
-                <button
-                  type="button"
-                  className="mc-btn-ghost mc-btn-sm"
-                  onClick={() => setEditingStatuses(true)}
-                  aria-label="Edit statuses"
-                >
-                  <Pencil size={12} strokeWidth={2} aria-hidden />
-                  Edit
-                </button>
-              )}
-            </div>
+      <div className="mc-person-picture" aria-hidden>
+        <Face
+          id={patient.id}
+          born={patient.date_of_birth}
+          crop="bust"
+          alive
+          size={160}
+        />
+      </div>
 
-            {/* Always visible, even scrolled — the two fields most useful
-                to have on screen the whole time a clinician is on this
-                record. */}
-            <div
-              className="mc-sub"
-              style={{
-                display: "flex",
-                flexWrap: "wrap",
-                alignItems: "center",
-                rowGap: 3,
-                columnGap: 14,
-                marginTop: 3,
-                fontSize: 12,
-              }}
-            >
-              {patient.date_of_birth && (
-                <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 4,
-                  }}
-                >
-                  <Calendar size={11} strokeWidth={2} aria-hidden />
-                  DOB: {new Date(patient.date_of_birth).toLocaleDateString()}
-                </span>
-              )}
-              {patient.phone && (
-                <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 4,
-                  }}
-                >
-                  <Phone size={11} strokeWidth={2} aria-hidden />
-                  {patient.phone}
-                </span>
-              )}
-            </div>
-
-            {/* Collapses away once the banner has scrolled under the nav —
-                matches the reference platform's own scrolled-header
-                behaviour, so the stuck strip reads as a compact summary
-                rather than its full resting height. */}
-            <div className="mc-hdr-collapse" data-collapsed={scrolled}>
-              <div className="mc-hdr-collapse-inner">
-                <div
-                  className="mc-sub"
-                  style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    alignItems: "center",
-                    rowGap: 3,
-                    columnGap: 14,
-                    marginTop: 3,
-                    fontSize: 12,
-                  }}
-                >
-                  {age && (
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 4,
-                      }}
-                    >
-                      <User size={11} strokeWidth={2} aria-hidden />
-                      {age}
-                    </span>
-                  )}
-                  {[patient.mrn, patient.national_id]
-                    .filter(Boolean)
-                    .join(" · ") && (
-                    <span>
-                      {[patient.mrn, patient.national_id]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  )}
-                  {patient.location_name && (
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 4,
-                      }}
-                    >
-                      <MapPin size={11} strokeWidth={2} aria-hidden />
-                      {patient.location_name}
-                    </span>
-                  )}
-                  {(address || canEditAddress) && (
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 4,
-                      }}
-                    >
-                      <Home size={11} strokeWidth={2} aria-hidden />
-                      {address ?? "No address on file"}
-                      {canEditAddress && (
-                        <button
-                          type="button"
-                          aria-label={address ? "Edit address" : "Add address"}
-                          title={address ? "Edit address" : "Add address"}
-                          onClick={() => setEditingAddress(true)}
-                          style={{
-                            display: "inline-flex",
-                            padding: 2,
-                            border: "none",
-                            background: "none",
-                            color: "var(--c-teal)",
-                            cursor: "pointer",
-                          }}
-                        >
-                          <Pencil size={11} strokeWidth={2} aria-hidden />
-                        </button>
-                      )}
-                    </span>
-                  )}
-                  <span>
-                    Enrolled {new Date(patient.created_at).toLocaleDateString()}
-                  </span>
-                  {careTeam.length > 0 && (
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 4,
-                      }}
-                    >
-                      <Stethoscope size={11} strokeWidth={2} aria-hidden />
-                      {careTeam.join(" · ")}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
+      <div className="mc-person-main">
+        <div className="mc-person-names">
+          <h1 className="mc-person-title">{patient.full_name}</h1>
+          {current && (
+            <span className="mc-person-weeks">
+              {current.gestational_age_weeks !== null &&
+                `Week ${current.gestational_age_weeks}, `}
+              {formatGestationalAge(current.gestational_age_display)}
+            </span>
+          )}
         </div>
+        <div className="mc-person-states">
+          {current && (
+            <span
+              className={`mc-badge mc-badge-${pregnancyTone(current.status)}`}
+            >
+              {current.status_display}
+            </span>
+          )}
+          <PatientStatusPills
+            statuses={statusesQuery.data ?? []}
+            max={3}
+            size="md"
+          />
+          {canEditStatuses && (
+            <button
+              type="button"
+              className="mc-person-edit"
+              onClick={() => setEditingStatuses(true)}
+              aria-label="Edit statuses"
+            >
+              <Pencil size={15} strokeWidth={1.9} aria-hidden />
+              Edit
+            </button>
+          )}
+        </div>
+        {careTeam.length > 0 && (
+          <ul className="mc-person-team" aria-label="Care team">
+            {careTeam.map((person) => (
+              <li key={person.role}>
+                <StaffFace staffId={person.id} size={38} />
+                <span>
+                  <b>{person.name}</b>
+                  {person.role}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <span
-            className="mc-kpi-value"
-            style={{
-              fontSize: 15,
-              fontVariantNumeric: "tabular-nums",
-              background: "var(--c-card)",
-              border: "1px solid var(--c-border-soft)",
-              borderRadius: 999,
-              padding: "4px 12px",
-            }}
-            title="Time on this patient — saves as a logged contact on Notes"
-          >
-            {formatClock(seconds)}
-          </span>
+      <dl className="mc-person-facts">
+        {patient.date_of_birth && (
+          <Fact icon={CalendarDays} label="Born" keep>
+            {formatDate(patient.date_of_birth)}
+            {age && `, ${age}`}
+          </Fact>
+        )}
+        {patient.phone && (
+          <Fact icon={Phone} label="Phone" keep>
+            <a href={`tel:${patient.phone.replace(/\s+/g, "")}`}>
+              {patient.phone}
+            </a>
+          </Fact>
+        )}
+        {(patient.mrn || patient.national_id) && (
+          <Fact icon={IdCard} label="Record and ID">
+            {[patient.mrn, patient.national_id].filter(Boolean).join(" · ")}
+          </Fact>
+        )}
+        {patient.blood_group && (
+          <Fact icon={Droplet} label="Blood group">
+            {patient.blood_group}
+          </Fact>
+        )}
+        {patient.location_name && (
+          <Fact icon={MapPin} label="Location">
+            {patient.location_name}
+          </Fact>
+        )}
+        <Fact icon={UserPlus} label="Enrolled">
+          {formatDate(patient.created_at)}
+        </Fact>
+        {(address || canEditAddress) && (
+          <Fact icon={House} label="Address" wide>
+            {address ?? "No address on file"}
+            {canEditAddress && (
+              <button
+                type="button"
+                className="mc-person-pencil"
+                aria-label={address ? "Edit address" : "Add address"}
+                title={address ? "Edit address" : "Add address"}
+                onClick={() => setEditingAddress(true)}
+              >
+                <Pencil size={14} strokeWidth={1.9} aria-hidden />
+              </button>
+            )}
+          </Fact>
+        )}
+      </dl>
+
+      <div className="mc-person-timer">
+        <span className="mc-person-timer-label">Time on this patient</span>
+        <span
+          className="mc-person-clock"
+          role="timer"
+          title="Saves as a logged contact on Notes"
+        >
+          {formatClock(seconds)}
+        </span>
+        <div className="mc-person-timer-actions">
           <button
             type="button"
-            className="mc-btn-ghost mc-btn-sm"
+            className="mc-person-round"
+            data-main="true"
             aria-label={running ? "Pause timer" : "Start timer"}
             onClick={() => setRunning((r) => !r)}
           >
             {running ? (
-              <Pause size={14} strokeWidth={2} />
+              <Pause size={18} strokeWidth={2} aria-hidden />
             ) : (
-              <Play size={14} strokeWidth={2} />
+              <Play size={18} strokeWidth={2} aria-hidden />
             )}
           </button>
           <button
             type="button"
-            className="mc-btn-ghost mc-btn-sm"
+            className="mc-person-round"
             aria-label="Reset timer"
             disabled={seconds === 0 && !running}
             onClick={() => {
@@ -357,18 +274,17 @@ export function PatientHeaderBanner({
               setSeconds(0);
             }}
           >
-            <RotateCcw size={14} strokeWidth={2} />
+            <RotateCcw size={17} strokeWidth={2} aria-hidden />
           </button>
           <button
             type="button"
-            className="mc-btn mc-btn-sm"
+            className="mc-person-save"
             disabled={seconds === 0}
             onClick={() => {
               setRunning(false);
               setShowLogModal(true);
             }}
           >
-            <Save size={13} strokeWidth={2} aria-hidden />
             Save
           </button>
         </div>
@@ -397,6 +313,30 @@ export function PatientHeaderBanner({
         initialSeconds={seconds}
         onSaved={() => setSeconds(0)}
       />
+    </section>
+  );
+}
+
+/** One thing about her: an icon, what it is, and its value. The ones marked
+ *  `keep` stay in sight when the card has folded up. */
+function Fact({
+  icon: Icon,
+  label,
+  keep = false,
+  wide = false,
+  children,
+}: {
+  icon: LucideIcon;
+  label: string;
+  keep?: boolean;
+  wide?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="mc-fact" data-keep={keep} data-wide={wide}>
+      <Icon size={18} strokeWidth={1.8} aria-hidden />
+      <dt>{label}</dt>
+      <dd>{children}</dd>
     </div>
   );
 }

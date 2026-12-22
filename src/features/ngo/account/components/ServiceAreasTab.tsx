@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { MapPin, MapPinPlus } from "lucide-react";
 
 import {
   AdminAreaPicker,
   type AreaChoice,
 } from "@/features/geo/components/AdminAreaPicker";
+import { Card, Dot, Empty } from "../../components/blocks";
+import { ListSkeleton } from "../../components/NgoSkeletons";
 import {
   ErrorNote,
-  Panel,
   Pill,
   btnPrimary,
   btnSmallDanger,
@@ -37,6 +39,7 @@ export function ServiceAreasTab({
     admin1: null,
     admin2: null,
   });
+  const live = areas.data?.filter((a) => a.is_active).length ?? 0;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,85 +51,84 @@ export function ServiceAreasTab({
   };
 
   return (
-    <div className="mt-6 space-y-4">
+    <div className="ngo-split">
+      <Card
+        title="Where you work"
+        count={areas.data ? live : undefined}
+        note="Emergency requests and band applications reach you only from these areas."
+      >
+        <ErrorNote error={areas.error ?? remove.error} />
+        {areas.isLoading && <ListSkeleton rows={3} />}
+        {areas.data?.length === 0 && (
+          <Empty
+            icon={MapPin}
+            title="No service areas yet."
+            text="Until one is added, no request or application can reach you."
+          />
+        )}
+        <ul className="ngo-list">
+          {areas.data?.map((a) => (
+            <li key={a.id} className="ngo-item">
+              <Dot
+                icon={MapPin}
+                tone={a.is_active ? "main" : undefined}
+                size={18}
+              />
+              <span className="ngo-item-main">
+                <span className="ngo-item-title">{a.label}</span>
+              </span>
+              {a.is_active ? (
+                <Pill tone="green">Active</Pill>
+              ) : (
+                <Pill tone="slate">Removed</Pill>
+              )}
+              {canManage && a.is_active && (
+                <button
+                  type="button"
+                  className={btnSmallDanger}
+                  disabled={remove.isPending}
+                  onClick={() => remove.mutate(a.id)}
+                >
+                  Remove
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Card>
+
       {canManage && (
-        <Panel title="Add a service area">
-          <form onSubmit={submit} className="space-y-3">
+        <Card
+          title={
+            <>
+              <Dot icon={MapPinPlus} tone="lime" size={18} />
+              Add a service area
+            </>
+          }
+        >
+          <form onSubmit={submit} className="ngo-stackgap">
             <AdminAreaPicker
               country={country}
               value={choice}
               onChange={setChoice}
               idPrefix="service-area"
             />
+            <p className="ngo-hint">
+              Choose “Whole province” to cover all of it.
+            </p>
             <ErrorNote error={add.error} />
-            <button
-              type="submit"
-              disabled={choice.admin1 === null || add.isPending}
-              className={btnPrimary}
-            >
-              {add.isPending ? "Adding…" : "Add area"}
-            </button>
+            <div className="ngo-actions">
+              <button
+                type="submit"
+                disabled={choice.admin1 === null || add.isPending}
+                className={btnPrimary}
+              >
+                {add.isPending ? "Adding…" : "Add area"}
+              </button>
+            </div>
           </form>
-        </Panel>
+        </Card>
       )}
-
-      <ErrorNote error={remove.error} />
-
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-            <tr>
-              <th className="px-4 py-3">Area</th>
-              <th className="px-4 py-3">Status</th>
-              {canManage && <th className="px-4 py-3">Actions</th>}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {areas.isLoading && (
-              <tr>
-                <td className="px-4 py-6 text-slate-500" colSpan={3}>
-                  Loading service areas…
-                </td>
-              </tr>
-            )}
-            {areas.data?.length === 0 && (
-              <tr>
-                <td className="px-4 py-6 text-slate-500" colSpan={3}>
-                  No service areas yet.
-                </td>
-              </tr>
-            )}
-            {areas.data?.map((a) => (
-              <tr key={a.id}>
-                <td className="px-4 py-3 font-medium text-slate-900">
-                  {a.label}
-                </td>
-                <td className="px-4 py-3">
-                  {a.is_active ? (
-                    <Pill tone="green">Active</Pill>
-                  ) : (
-                    <Pill tone="slate">Removed</Pill>
-                  )}
-                </td>
-                {canManage && (
-                  <td className="px-4 py-3">
-                    {a.is_active && (
-                      <button
-                        type="button"
-                        className={btnSmallDanger}
-                        disabled={remove.isPending}
-                        onClick={() => remove.mutate(a.id)}
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
     </div>
   );
 }

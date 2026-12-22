@@ -95,7 +95,7 @@ export function SessionsSection({
 
   return (
     <Panel title="Where you are signed in">
-      <p className="text-sm text-slate-600">
+      <p className="ngo-text">
         Each device that has signed in to your account. If you do not recognise
         one, sign it out and change your password.
       </p>
@@ -107,28 +107,25 @@ export function SessionsSection({
       {notice && !leaving && <InfoNote>{notice}</InfoNote>}
       {problem && <ErrorNote error={new Error(problem)} />}
 
-      <div className="mt-4">
+      <div className="ngo-gaptop">
         {sessions.isPending ? (
-          <p className="text-sm text-slate-500">Loading…</p>
+          <p className="ngo-text">Loading…</p>
         ) : sessions.isError ? (
           <ErrorNote error={sessions.error} />
         ) : data && data.results.length === 0 ? (
-          <p className="text-sm text-slate-500">No sessions to show.</p>
+          <p className="ngo-text">No sessions to show.</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="ngo-list">
             {data?.results.map((s) => (
-              <li
-                key={s.id}
-                className="flex flex-wrap items-start justify-between gap-3 py-3"
-              >
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-slate-900">
+              <li key={s.id} className="ngo-item">
+                <div className="ngo-item-main">
+                  <div className="ngo-item-title ngo-inline">
                     {deviceTitle(s)}
                     {s.is_current && <Pill tone="teal">This device</Pill>}
                     {!s.is_active && <Pill tone="slate">Ended</Pill>}
                   </div>
-                  <div className="text-xs text-slate-500">{clientWords(s)}</div>
-                  <div className="text-xs text-slate-500">
+                  <div className="ngo-hint">{clientWords(s)}</div>
+                  <div className="ngo-hint">
                     {s.is_active
                       ? `Last used ${when(s.last_used_at)} · started ${when(s.created_at)}`
                       : `${endedBecause(s.revoked_reason)} · ${when(s.revoked_at)}`}
@@ -152,11 +149,11 @@ export function SessionsSection({
       </div>
 
       {data && data.total_pages > 1 && (
-        <div className="mt-3 flex items-center justify-between text-sm text-slate-600">
+        <div className="ngo-pager">
           <span>
             Page {data.page} of {data.total_pages} · {data.count} sessions
           </span>
-          <span className="flex gap-2">
+          <span className="ngo-actions">
             <button
               type="button"
               className={btnSmall}
@@ -177,7 +174,7 @@ export function SessionsSection({
         </div>
       )}
 
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+      <div className="ngo-actions ngo-gaptop">
         <button
           type="button"
           className={btnGhost}
@@ -194,7 +191,7 @@ export function SessionsSection({
         >
           Sign out everywhere
         </button>
-        <label className="ml-auto flex items-center gap-2 text-sm text-slate-600">
+        <label className="ngo-check ngo-push">
           <input
             type="checkbox"
             checked={includeEnded}
@@ -211,19 +208,21 @@ export function SessionsSection({
         <div
           role="alertdialog"
           aria-label="Confirm signing out"
-          className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+          className="ngo-warn ngo-gaptop ngo-stackgap"
         >
-          <p className="font-medium">
-            {confirming === "others"
-              ? "Sign out of all other devices?"
-              : "Sign out everywhere?"}
+          <p className="ngo-flush">
+            <b>
+              {confirming === "others"
+                ? "Sign out of all other devices?"
+                : "Sign out everywhere?"}
+            </b>
           </p>
-          <p className="mt-1">
+          <p className="ngo-flush">
             {confirming === "others"
               ? "Every other device is signed out at once. This device stays signed in."
               : "Every device, including this one, is signed out. You will need to sign in again."}
           </p>
-          <div className="mt-3 flex gap-2">
+          <div className="ngo-actions">
             <button
               type="button"
               className={btnSmall}

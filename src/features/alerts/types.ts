@@ -87,6 +87,15 @@ export function timeToEscalation(
   return { text: `escalates in ${hours}h`, imminent: false };
 }
 
+/**
+ * What was measured, without the rule that flagged it: "Hemoglobin: 10.1 g/dL".
+ * The full reason stays on the alert itself.
+ */
+export function shortReason(reason: string | undefined): string {
+  if (!reason) return "";
+  return reason.replace(/^([^:]+: \S+ [^\s(]+) \(.*$/, "$1");
+}
+
 export function raisedAgo(at: string): string {
   const minutes = Math.floor((Date.now() - new Date(at).getTime()) / 60000);
   if (minutes < 1) return "just now";
@@ -101,3 +110,19 @@ export const RESOLUTIONS = [
   { value: "recovered", label: "Readings returned to range" },
   { value: "pregnancy_ended", label: "Pregnancy ended" },
 ];
+
+/**
+ * A reason as two parts: what was measured, and why it counts. The server
+ * writes "Systolic blood pressure: 158 mmHg (Systolic blood pressure above the
+ * normal maximum 139 mmHg)", which names the measure twice; the second part is
+ * given back without the repeat. Any other sentence comes back whole.
+ */
+export function splitReason(reason: string): { found: string; why: string } {
+  const m = /^([^:]+): (.+?) \((\1 )?(.+)\)(?: \[(.+)\])?$/.exec(reason);
+  if (!m) return { found: reason, why: "" };
+  const why = m[4].charAt(0).toUpperCase() + m[4].slice(1);
+  return {
+    found: `${m[1]}: ${m[2]}`,
+    why: m[5] ? `${why}, ${m[5]}` : why,
+  };
+}

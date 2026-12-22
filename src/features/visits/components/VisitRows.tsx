@@ -11,6 +11,7 @@ import {
   oedemaLabel,
   presentationLabel,
 } from "../words";
+import s from "./visits.module.css";
 
 /** What was measured, as short "label: value" phrases; only what was recorded. */
 function facts(v: Visit): string[] {
@@ -61,16 +62,22 @@ function facts(v: Visit): string[] {
   return out;
 }
 
+/** A check-up item her plan does not name, from its code. */
+const codeWords = (code: string) => code.replace(/_/g, " ");
+
 export function VisitRow({
   visit,
   zone,
   canCorrect,
   onCorrect,
+  labels = {},
 }: {
   visit: Visit;
   zone: string | null;
   canCorrect: boolean;
   onCorrect: () => void;
+  /** What each check-up item is called in her plan. */
+  labels?: Record<string, string>;
 }) {
   const recorded = facts(visit);
   const checked = Object.entries(visit.checklist);
@@ -102,9 +109,9 @@ export function VisitRow({
             {checked
               .map(
                 ([code, a]) =>
-                  `${code.replace(/_/g, " ")} (${CHECKLIST_LABEL[a].toLowerCase()})`
+                  `${labels[code] ?? codeWords(code)} (${CHECKLIST_LABEL[a].toLowerCase()})`
               )
-              .join(", ")}
+              .join(" · ")}
           </div>
         )}
         {visit.flags.map((flag) => (
@@ -129,7 +136,7 @@ export function VisitRow({
         </div>
       </div>
       {canCorrect && (
-        <div className="mc-row-actions">
+        <div className={`mc-row-actions ${s.actions}`}>
           <button
             type="button"
             className="mc-btn-ghost mc-btn-sm"

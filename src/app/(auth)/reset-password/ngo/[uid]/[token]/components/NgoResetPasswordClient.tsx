@@ -10,7 +10,7 @@ import {
 } from "@/features/ngo/services/ngoPasswordReset";
 import { checkPassword } from "@/shared/lib/validation";
 import { AuthSplitLayout } from "../../../../../_components/AuthSplitLayout";
-import styles from "../../../../../login/login.module.css";
+import f from "@/shared/auth/authForm.module.css";
 
 /**
  * The page an NGO reset link opens. Mirrors the hospital reset page: the link
@@ -96,66 +96,53 @@ export function NgoResetPasswordClient({
   return (
     <AuthSplitLayout
       variant="ngo"
-      headline={
-        <>
-          A new key, <span className="text-teal-200">only yours</span>.
-        </>
-      }
-      pillars={[
-        { k: "Signed out", v: "Everywhere else" },
-        { k: "Single use", v: "This link ends here" },
-        { k: "Eight or more", v: "Characters, not a word" },
-      ]}
+      headline={["A new password that", "only you will know"]}
     >
       {checking ? (
-        <div className={styles.form}>
-          <span className={styles.eyebrow}>Your NGO password</span>
-          <h1 className={styles.heading}>Checking your link…</h1>
+        <div className={f.form}>
+          <h1 className={f.title}>Checking your link…</h1>
         </div>
       ) : done ? (
-        <div className={styles.form}>
-          <span className={styles.eyebrow}>All set</span>
-          <h1 className={styles.heading}>Password set</h1>
-          <p className={styles.sub}>
+        <div className={f.form}>
+          <h1 className={f.title}>Password set</h1>
+          <p className={f.sub}>
             You can sign in with it now. If this account was signed in on any
             other device, that device has been signed out.
           </p>
-          <p className={styles.footer}>
-            <Link href="/login?portal=ngo" className={styles.link}>
+          <p className={f.foot}>
+            <Link href="/login?portal=ngo" className={f.link}>
               Go to sign in
             </Link>
           </p>
         </div>
       ) : dead ? (
-        <div className={styles.form}>
-          <span className={styles.eyebrow}>Link no longer valid</span>
-          <h1 className={styles.heading}>This link has expired</h1>
-          <p className={styles.sub}>{dead}</p>
-          <p className={styles.sub}>
+        <div className={f.form}>
+          <h1 className={f.title}>This link has expired</h1>
+          <p className={f.sub}>{dead}</p>
+          <p className={f.sub}>
             Links in our emails work once and expire after a while. Requesting a
             new one takes a moment.
           </p>
-          <p className={styles.footer}>
-            <Link href="/forgot-password/ngo" className={styles.link}>
+          <p className={f.foot}>
+            <Link href="/forgot-password/ngo" className={f.link}>
               Request a new link
             </Link>
           </p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} noValidate className={styles.form}>
-          <span className={styles.eyebrow}>Your NGO password</span>
+        <form onSubmit={handleSubmit} noValidate className={f.form}>
           {/* This page also opens the NGO admin's invitation, a brand-new
               account: it read "NGO account recovery / Set a new password"
               and promised a one-hour link the invitation gives 72 hours
               (local e2e, 17 Dec). */}
-          <h1 className={styles.heading}>Choose your password</h1>
-          <p className={styles.sub}>
+          <h1 className={f.title}>Choose your password</h1>
+          <p className={f.sub}>
             Choose something you have not used elsewhere. If this account is
             signed in on any other device, setting it signs that device out.
           </p>
 
-          <div className={styles.field2}>
-            <label htmlFor="password" className={styles.label}>
+          <div>
+            <label htmlFor="password" className={f.label}>
               New password
             </label>
             <input
@@ -166,12 +153,12 @@ export function NgoResetPasswordClient({
               placeholder="8+ characters, a capital and a number"
               required
               autoFocus
-              className={styles.input}
+              className={f.input}
             />
           </div>
 
-          <div className={styles.field2}>
-            <label htmlFor="confirm" className={styles.label}>
+          <div>
+            <label htmlFor="confirm" className={f.label}>
               Confirm password
             </label>
             <input
@@ -181,18 +168,22 @@ export function NgoResetPasswordClient({
               autoComplete="new-password"
               placeholder="••••••••"
               required
-              className={styles.input}
+              className={f.input}
             />
           </div>
 
-          {error && <p className={styles.error}>{error}</p>}
+          {error && (
+            <p role="alert" className={f.error}>
+              {error}
+            </p>
+          )}
 
-          <button type="submit" disabled={submitting} className={styles.button}>
+          <button type="submit" disabled={submitting} className={f.cta}>
             {submitting ? "Setting…" : "Set password"}
           </button>
 
-          <p className={styles.footer}>
-            <Link href="/login?portal=ngo" className={styles.link}>
+          <p className={f.foot}>
+            <Link href="/login?portal=ngo" className={f.link}>
               Back to sign in
             </Link>
           </p>

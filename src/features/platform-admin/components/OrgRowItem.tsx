@@ -5,11 +5,12 @@ import Link from "next/link";
 
 import { usePrefetchApplication } from "../hooks/usePlatformAdmin";
 import type { ApplicationRow } from "../types";
+import { OrgDot } from "../ui/parts";
 import { fmtDate } from "./format";
-import { StatusBadge, TypeChip } from "./StatusBadge";
+import { StatusBadge } from "./StatusBadge";
 
 /**
- * One organization in a list: links to its review page, and warms that
+ * One organization in a short list: links to its review page, and warms that
  * page's data when the row is hovered, focused or touched so opening it is
  * instant. Memoised so typing in a search box does not re-render every row.
  */
@@ -24,32 +25,24 @@ export const OrgRowItem = memo(function OrgRowItem({
   return (
     <Link
       href={`/platform/applications/${row.type}/${row.id}`}
-      className="mc-row mc-row-link"
-      style={{ textDecoration: "none", color: "inherit" }}
+      className="mc-feed-row"
       onMouseEnter={warm}
       onFocus={warm}
       onTouchStart={warm}
     >
-      <div className="mc-row-main">
-        <div
-          className="mc-row-title"
-          style={{
-            display: "flex",
-            gap: 10,
-            alignItems: "center",
-            flexWrap: "wrap",
-          }}
-        >
-          {row.name}
-          <TypeChip type={row.type} />
-        </div>
-        <div className="mc-row-meta">
-          {[row.location, row.identifier].filter(Boolean).join(" · ")}
-          {(row.location || row.identifier) && " · "}Submitted{" "}
-          {fmtDate(row.submitted_at)}
-        </div>
-      </div>
-      <StatusBadge group={row.group} label={row.status_label} />
+      <OrgDot type={row.type} />
+      <span className="mc-feed-text">
+        <b>{row.name}</b>
+        <span>
+          {[row.type === "hospital" ? "Hospital" : "NGO", row.location]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+      </span>
+      <span className="mc-feed-end">
+        <StatusBadge group={row.group} label={row.status_label} />
+        <span>{fmtDate(row.submitted_at)}</span>
+      </span>
     </Link>
   );
 });

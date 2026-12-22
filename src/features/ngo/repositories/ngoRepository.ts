@@ -3,6 +3,7 @@ import {
   toApplication,
   toBand,
   toBandSummary,
+  toCounts,
   toDashboard,
   type ApiApplication,
   type ApiBand,
@@ -13,6 +14,7 @@ import type {
   NgoBand,
   NgoBandApplication,
   NgoBandSummary,
+  NgoCounts,
   NgoDashboardSummary,
 } from "../types";
 
@@ -26,9 +28,14 @@ export const ngoRepository = {
   async getDashboard(): Promise<{
     summary: NgoDashboardSummary;
     bands: NgoBandSummary;
+    counts: NgoCounts;
   }> {
     const d = await ngoRequest<ApiDashboard>("/dashboard/");
-    return { summary: toDashboard(d), bands: toBandSummary(d) };
+    return {
+      summary: toDashboard(d),
+      bands: toBandSummary(d),
+      counts: toCounts(d),
+    };
   },
 
   async listBands(): Promise<NgoBand[]> {

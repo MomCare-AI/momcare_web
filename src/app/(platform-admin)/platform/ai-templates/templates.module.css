@@ -1,0 +1,63 @@
+/* The words the AI follows now. */
+.active {
+  padding: 24px 28px 26px;
+  border-radius: 28px;
+}
+.active header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+.active header > div {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.active header :global(.mc-dot) {
+  width: 54px;
+  height: 54px;
+}
+.active h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.active header p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--c-body);
+}
+.words {
+  margin: 20px 0 0;
+  font-size: 16.5px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.rule {
+  display: flex;
+  gap: 10px;
+  margin: 20px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--c-body);
+}
+.rule svg {
+  flex: none;
+  margin-top: 1px;
+}
+@media (max-width: 859px) {
+  .active {
+    padding: 20px 18px;
+    border-radius: 24px;
+  }
+  .active header > button {
+    width: 100%;
+    min-height: 46px;
+  }
+}
+.history li > button {
+  flex: none;
+  align-self: flex-start;
+}

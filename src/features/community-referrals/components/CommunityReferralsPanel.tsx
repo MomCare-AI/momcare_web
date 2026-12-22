@@ -1,12 +1,15 @@
 "use client";
 
-import { Send } from "lucide-react";
+import { Send, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+import { ranked } from "@/features/daily-work/days";
+import { Filter, Panel, Side, Split } from "@/features/daily-work/parts";
 import { Pager } from "@/features/platform-admin/components/Pager";
 import { formatZoned } from "@/shared/lib/zoned";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import { Face } from "@/shared/faces/Face";
+import { RankBars, ShareRows } from "@/shared/ui/charts";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
@@ -26,6 +29,7 @@ import {
 } from "../words";
 import { ReferralDetailModal } from "./ReferralDetailModal";
 import { SelectField } from "@/shared/ui/SelectField";
+import s from "./referrals.module.css";
 
 function Row({
   r,
@@ -36,15 +40,14 @@ function Row({
   zone: string | null;
   onOpen: () => void;
 }) {
-  const signs = r.reasons.map((x) => x.label).join("; ");
   return (
     <article
-      className="mc-row"
+      className={s.row}
       aria-label={`Referral for ${r.name ?? "a woman"}`}
-      style={{ alignItems: "flex-start" }}
     >
-      <div className="mc-main">
-        <div className="mc-title">
+      <Face id={r.patient_id ?? r.id} size={46} />
+      <div>
+        <div className={s.who}>
           {r.name ?? "Name not given"}{" "}
           <span className={`mc-badge ${URGENCY_BADGE[r.urgency]}`}>
             {URGENCY_LABEL[r.urgency]}
@@ -53,34 +56,33 @@ function Row({
             {r.status_label}
           </span>
         </div>
-        <div className="mc-meta tabular-nums">
+        <div className={`${s.line} tabular-nums`}>
           From {r.ngo.name} · sent {formatZoned(r.sent_at, zone)}
           {r.location ? ` · for ${r.location.name}` : ""}
         </div>
-        <div className="mc-meta">
+        <div className={s.line}>
           {areaText(r.area) || "Area not given"}
           {r.expected_delivery_month
             ? ` · due ${monthText(r.expected_delivery_month)}`
             : ""}
         </div>
-        {signs && <div className="mc-meta">{signs}</div>}
+        {r.reasons.length > 0 && (
+          <ul className={s.signs} aria-label="What the worker found">
+            {r.reasons.map((x) => (
+              <li key={x.code}>{x.label}</li>
+            ))}
+          </ul>
+        )}
         {r.has_ngo_screening && (
-          <div className="mc-hint">
+          <div className={s.hint}>
             The NGO&rsquo;s screening is attached: measure her again.
           </div>
         )}
         {r.outcome_reason && (
-          <div className="mc-hint">{reasonLabel(r.outcome_reason)}</div>
+          <div className={s.line}>{reasonLabel(r.outcome_reason)}</div>
         )}
       </div>
-      <div className="mc-actions" style={{ marginBottom: 0 }}>
-        <button
-          type="button"
-          className="mc-btn-ghost mc-btn-sm"
-          onClick={onOpen}
-        >
-          Open
-        </button>
+      <div className={s.buttons}>
         {r.status === "enrolled" && r.patient_id && (
           <Link
             href={`/dashboard/patients/${r.patient_id}`}
@@ -89,6 +91,9 @@ function Row({
             Her record
           </Link>
         )}
+        <button type="button" className="mc-btn mc-btn-sm" onClick={onOpen}>
+          Open
+        </button>
       </div>
     </article>
   );
@@ -111,104 +116,151 @@ export function CommunityReferralsPanel({
   const [open, setOpen] = useState<string | null>(null);
   const q = useReferrals({ status, urgency, page });
 
-  const filters = (
-    <div className="mb-3.5 grid grid-cols-1 gap-3 sm:grid-cols-[repeat(2,minmax(0,220px))]">
-      <div>
-        <label className="mc-label" htmlFor="ref-status">
-          Show
-        </label>
-        <SelectField
-          id="ref-status"
-          className="mc-input"
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-          }}
-        >
-          {STATUS_FILTERS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-      <div>
-        <label className="mc-label" htmlFor="ref-urgency">
-          Urgency
-        </label>
-        <SelectField
-          id="ref-urgency"
-          className="mc-input"
-          value={urgency}
-          onChange={(e) => {
-            setUrgency(e.target.value as Urgency | "");
-            setPage(1);
-          }}
-        >
-          {URGENCY_FILTERS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-    </div>
-  );
+  const [how, setHow] = useState<string | null>(null);
+  const rows = q.data?.results ?? [];
+  const shown = how ? rows.filter((x) => x.urgency === how) : rows;
+  const partial =
+    q.data && q.data.count > rows.length
+      ? `This page: ${rows.length} of ${q.data.count}`
+      : undefined;
+  const refilter = (change: () => void) => {
+    change();
+    setPage(1);
+    setHow(null);
+  };
 
   if (q.isError && isFeatureOff(q.error))
     return <p className="mc-alert mc-alert-notice">{FEATURE_OFF_TEXT}</p>;
 
+  const list = (
+    <Panel
+      flush
+      title="Community referrals"
+      count={q.data?.count}
+      note="Women an NGO's community worker met and asked this hospital to see. What the NGO measured is theirs, not a hospital reading."
+      aside={
+        <>
+          {how && (
+            <button
+              type="button"
+              className="mc-picked"
+              onClick={() => setHow(null)}
+            >
+              Showing {shown.length} of {rows.length}
+              <X size={16} strokeWidth={1.9} aria-hidden />
+              <span className="sr-only">Show every referral</span>
+            </button>
+          )}
+          <Filter label="Show" htmlFor="ref-status">
+            <SelectField
+              id="ref-status"
+              className="mc-input"
+              value={status}
+              onChange={(e) => refilter(() => setStatus(e.target.value))}
+            >
+              {STATUS_FILTERS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </SelectField>
+          </Filter>
+          <Filter label="Urgency" htmlFor="ref-urgency">
+            <SelectField
+              id="ref-urgency"
+              className="mc-input"
+              value={urgency}
+              onChange={(e) =>
+                refilter(() => setUrgency(e.target.value as Urgency | ""))
+              }
+            >
+              {URGENCY_FILTERS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </SelectField>
+          </Filter>
+        </>
+      }
+    >
+      {q.isPending ? (
+        <RowSkeleton count={4} variant="plain" />
+      ) : q.isError ? (
+        <div style={{ padding: "0 24px 8px" }}>
+          <p className="mc-alert mc-alert-error" role="alert">
+            {q.error instanceof Error
+              ? q.error.message
+              : "Could not load the referrals."}
+          </p>
+        </div>
+      ) : rows.length === 0 ? (
+        <EmptyState
+          icon={<Send size={20} strokeWidth={1.9} aria-hidden />}
+          title="No referrals"
+          text="Nothing matches. Change the filters to see others."
+        />
+      ) : (
+        shown.map((x) => (
+          <Row key={x.id} r={x} zone={zone} onOpen={() => setOpen(x.id)} />
+        ))
+      )}
+      {q.data && q.data.total_pages > 1 && (
+        <div className={s.pages}>
+          <Pager
+            page={page}
+            totalPages={q.data.total_pages}
+            count={q.data.count}
+            onPage={(next) => {
+              setPage(next);
+              setHow(null);
+            }}
+          />
+        </div>
+      )}
+    </Panel>
+  );
+
   return (
     <>
-      <Card>
-        <CardHeader>
-          <div>
-            <h2 className="mc-card-title">Community referrals</h2>
-            <p className="mc-card-sub">
-              Women an NGO&rsquo;s community worker met and asked this hospital
-              to see. What the NGO measured is theirs, not a hospital reading.
-            </p>
-          </div>
-        </CardHeader>
-        <CardBody>
-          {filters}
-          {q.isPending ? (
-            <RowSkeleton count={4} />
-          ) : q.isError ? (
-            <p className="mc-alert mc-alert-error" role="alert">
-              {q.error instanceof Error
-                ? q.error.message
-                : "Could not load the referrals."}
-            </p>
-          ) : q.data.results.length === 0 ? (
-            <EmptyState
-              icon={<Send size={20} strokeWidth={1.9} aria-hidden />}
-              title="No referrals"
-              text="Nothing matches. Change the filters to see others."
-            />
-          ) : (
-            <>
-              <div className="mc-rows">
-                {q.data.results.map((r) => (
-                  <Row
-                    key={r.id}
-                    r={r}
-                    zone={zone}
-                    onOpen={() => setOpen(r.id)}
-                  />
-                ))}
-              </div>
-              <Pager
-                page={page}
-                totalPages={q.data.total_pages}
-                count={q.data.count}
-                onPage={setPage}
+      {rows.length > 0 ? (
+        <Split wide="list" filterFirst>
+          {list}
+          <Side>
+            <Panel title="How urgent" note={partial}>
+              <ShareRows
+                label="Referrals by urgency"
+                slices={(["emergency", "urgent", "routine"] as const).map(
+                  (key) => ({
+                    key,
+                    label: URGENCY_LABEL[key],
+                    value: rows.filter((x) => x.urgency === key).length,
+                    tone:
+                      key === "emergency"
+                        ? "high"
+                        : key === "urgent"
+                          ? "medium"
+                          : "main",
+                  })
+                )}
+                picked={how}
+                onPick={(key) => setHow(how === key ? null : key)}
               />
-            </>
-          )}
-        </CardBody>
-      </Card>
+            </Panel>
+            <Panel title="Which NGO sent them" note={partial}>
+              <RankBars
+                items={ranked(
+                  shown,
+                  (x) => x.ngo.name,
+                  (x) => x.ngo.name
+                )}
+              />
+            </Panel>
+          </Side>
+        </Split>
+      ) : (
+        list
+      )}
       {open && (
         <ReferralDetailModal
           id={open}

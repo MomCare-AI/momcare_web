@@ -4,6 +4,7 @@ import { ApiError } from "@/core/api/request";
 
 import {
   EPDS,
+  EPDS_CALM,
   EPDS_POSITIVE,
   EPDS_SELF_HARM,
   PHQ9,
@@ -21,6 +22,8 @@ import {
   savedText,
   scoreText,
   screeningProblem,
+  instrumentsIn,
+  scorePoints,
 } from "./words";
 
 const ZONE = "Asia/Karachi";
@@ -184,5 +187,31 @@ describe("isFeatureOff", () => {
     expect(isFeatureOff(new ApiError("x", 403, "feature_disabled"))).toBe(true);
     expect(isFeatureOff(new ApiError("x", 403, "forbidden"))).toBe(false);
     expect(isFeatureOff(new Error("feature_disabled"))).toBe(false);
+  });
+});
+
+describe("the score chart", () => {
+  const list = [EPDS_POSITIVE, EPDS_SELF_HARM, PHQ_FOLLOWED, EPDS_CALM];
+
+  it("names each questionnaire once, the newest first", () => {
+    expect(instrumentsIn(list)).toEqual([
+      { code: "epds", name: "EPDS" },
+      { code: "phq9", name: "PHQ-9" },
+    ]);
+    expect(instrumentsIn([])).toEqual([]);
+  });
+
+  it("draws one questionnaire at a time, oldest first, each against its own line", () => {
+    const epds = scorePoints(list, "epds");
+    expect(epds.map((p) => p.at)).toEqual(
+      [EPDS_CALM, EPDS_SELF_HARM, EPDS_POSITIVE].map((s) => s.completed_at)
+    );
+    expect(epds[0]).toMatchObject({
+      score: 4,
+      max: 30,
+      threshold: 13,
+      above: false,
+    });
+    expect(scorePoints(list, "phq9")).toHaveLength(1);
   });
 });

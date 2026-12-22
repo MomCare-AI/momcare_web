@@ -7,13 +7,14 @@ import type { Device } from "@/features/monitoring/types";
 import { DeviceStatusModal } from "./DeviceStatusModal";
 import { CoverageModal } from "./CoverageModal";
 import { statusChoices } from "../words";
+import s from "./bands.module.css";
 
 /** The two things a hospital does with a band from the stock list: change what it is now, and see its days with data. */
 export function DeviceActions({ device }: { device: Device }) {
   const [open, setOpen] = useState<"status" | "coverage" | null>(null);
   const canChange = statusChoices(device).length > 0;
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className={s.actions}>
       {canChange && (
         <button
           type="button"

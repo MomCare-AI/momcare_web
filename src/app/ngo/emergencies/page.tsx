@@ -1,127 +1,127 @@
 "use client";
 
 import { useState } from "react";
+import {
+  Ambulance,
+  ChevronRight,
+  Hospital,
+  ShieldCheck,
+  Siren,
+} from "lucide-react";
 
+import { CaseProgress } from "@/features/ngo/emergencies/caseSteps";
 import { EmergencyDrawer } from "@/features/ngo/emergencies/components/EmergencyDrawer";
-import { useCases } from "@/features/ngo/emergencies/hooks";
+import { useCases, useIncomingCount } from "@/features/ngo/emergencies/hooks";
 import type { CaseView, NgoCase } from "@/features/ngo/emergencies/types";
+import {
+  Card,
+  Choices,
+  Dot,
+  Empty,
+  Figures,
+} from "@/features/ngo/components/blocks";
+import {
+  RANGES,
+  RANGE_AXIS,
+  barsOverTime,
+  rangeStart,
+  type Range,
+} from "@/features/ngo/components/overTime";
 import {
   ErrorNote,
   PageHeader,
   Pill,
   Tabs,
 } from "@/features/ngo/components/ui";
-
-const TABS: { id: CaseView; label: string }[] = [
-  { id: "incoming", label: "Waiting for an answer" },
-  { id: "mine", label: "Our cases" },
-];
-
-function waited(from: string | null): string {
-  if (!from) return "—";
-  const minutes = Math.max(
-    0,
-    Math.round((Date.now() - Date.parse(from)) / 60000)
-  );
-  return minutes < 1 ? "just now" : `${minutes} min ago`;
-}
-
-function Row({ c, onOpen }: { c: NgoCase; onOpen: () => void }) {
-  return (
-    <tr onClick={onOpen} className="cursor-pointer hover:bg-slate-50">
-      <td className="px-4 py-3">
-        <Pill tone={c.severity === "critical" ? "red" : "amber"}>
-          {c.severity_label}
-        </Pill>
-      </td>
-      <td className="px-4 py-3 text-slate-900">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onOpen();
-          }}
-          className="rounded text-left font-medium hover:text-teal-700"
-        >
-          {c.area.label ?? "Area not given"}
-        </button>
-      </td>
-      <td className="px-4 py-3 text-slate-600">{c.status_label}</td>
-      <td className="px-4 py-3 text-slate-600">
-        {c.destination_hospital?.name ?? "—"}
-      </td>
-      <td className="px-4 py-3 text-slate-600">
-        {waited(c.timings.requested_at)}
-      </td>
-    </tr>
-  );
-}
+import { ago } from "@/features/ngo/components/when";
+import { HubAside } from "@/shared/ui/HubAside";
+import { Loader } from "@/shared/ui/Loader";
+import { AxisBars } from "@/shared/ui/charts";
 
 export default function NgoEmergenciesPage() {
   const [view, setView] = useState<CaseView>("incoming");
   const [openOnly, setOpenOnly] = useState(true);
   const [selected, setSelected] = useState<string | null>(null);
   const cases = useCases(view, openOnly);
+  // The shell already asks for this number; it is shown on the tab as well.
+  const waiting = useIncomingCount().data;
 
   return (
-    <>
+    <div className="ngo-stack">
       <PageHeader
         title="Emergencies"
-        subtitle="Requests from mothers and hospitals in your service areas. The first NGO to accept takes the case."
+        subtitle="Requests in your service areas. The first NGO to accept takes the case."
       />
-      <Tabs tabs={TABS} active={view} onChange={setView} />
+      <Tabs
+        tabs={[
+          {
+            id: "incoming",
+            label: "Waiting for an answer",
+            count: waiting || undefined,
+          },
+          { id: "mine", label: "Our cases" },
+        ]}
+        active={view}
+        onChange={setView}
+      >
+        {view === "mine" && (
+          <HubAside>
+            <label className="ngo-check">
+              <input
+                type="checkbox"
+                className="ngo-switch"
+                checked={openOnly}
+                onChange={(e) => setOpenOnly(e.target.checked)}
+              />
+              Open cases only
+            </label>
+          </HubAside>
+        )}
 
-      {view === "mine" && (
-        <label className="mt-4 flex items-center gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            checked={openOnly}
-            onChange={(e) => setOpenOnly(e.target.checked)}
-            className="h-4 w-4 accent-teal-600"
-          />
-          Open cases only
-        </label>
-      )}
+        <ErrorNote error={cases.error} />
 
-      <ErrorNote error={cases.error} />
-
-      <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-            <tr>
-              <th className="px-4 py-3">Urgency</th>
-              <th className="px-4 py-3">Area</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Hospital</th>
-              <th className="px-4 py-3">Requested</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {cases.isLoading && (
-              <tr>
-                <td className="px-4 py-6 text-slate-500" colSpan={5}>
-                  Loading…
-                </td>
-              </tr>
+        {cases.isLoading && (
+          <div className="ngo-waiting">
+            <Loader kind="pulse" label="Looking for requests" />
+          </div>
+        )}
+        {cases.data?.length === 0 && (
+          <Card>
+            {view === "incoming" ? (
+              <Empty
+                icon={ShieldCheck}
+                tone="lime"
+                title="No requests are waiting."
+                text="A mother's SOS or a hospital's request in your area shows here at once."
+              />
+            ) : (
+              <Empty
+                icon={Siren}
+                title="No cases to show."
+                text={
+                  openOnly
+                    ? "Turn off “Open cases only” to see the ones that are finished."
+                    : "A request you accept becomes your case."
+                }
+              />
             )}
-            {cases.data?.length === 0 && (
-              <tr>
-                <td className="px-4 py-6 text-slate-500" colSpan={5}>
-                  {view === "incoming"
-                    ? "No requests are waiting."
-                    : "No cases to show."}
-                </td>
-              </tr>
-            )}
-            {cases.data?.map((c) => (
-              <Row key={c.id} c={c} onOpen={() => setSelected(c.id)} />
+          </Card>
+        )}
+        {!!cases.data?.length && (
+          <ul className="ngo-cases">
+            {cases.data.map((c) => (
+              <CaseCard key={c.id} c={c} onOpen={() => setSelected(c.id)} />
             ))}
-          </tbody>
-        </table>
-      </div>
-      <p className="mt-2 text-xs text-slate-400">
-        This list refreshes every 15 seconds.
-      </p>
+          </ul>
+        )}
+
+        {view === "mine" && !openOnly && !!cases.data?.length && (
+          <OverTime cases={cases.data} />
+        )}
+        {!cases.error && (
+          <p className="ngo-hint">This list refreshes every 15 seconds.</p>
+        )}
+      </Tabs>
 
       {selected && (
         <EmergencyDrawer
@@ -130,6 +130,124 @@ export default function NgoEmergenciesPage() {
           onClose={() => setSelected(null)}
         />
       )}
-    </>
+    </div>
+  );
+}
+
+function CaseCard({ c, onOpen }: { c: NgoCase; onOpen: () => void }) {
+  const critical = c.severity === "critical";
+  return (
+    <li
+      className="ngo-case"
+      onClick={onOpen}
+      data-critical={critical || undefined}
+    >
+      <div className="ngo-case-head">
+        <Dot icon={Siren} tone={critical ? "high" : "medium"} size={22} />
+        <div className="ngo-item-main">
+          <h2 className="ngo-card-title">
+            <button
+              type="button"
+              className="ngo-namebtn"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpen();
+              }}
+            >
+              {c.area.label ?? "Area not given"}
+            </button>
+          </h2>
+          <p className="ngo-card-note">
+            {c.timings.requested_at
+              ? `Asked ${ago(c.timings.requested_at)}`
+              : "Time not given"}
+          </p>
+        </div>
+        <Pill tone={critical ? "red" : "amber"}>{c.severity_label}</Pill>
+      </div>
+      <CaseProgress status={c.status} />
+      <div className="ngo-case-foot">
+        <span>
+          <b>{c.status_label}</b>
+        </span>
+        <span>
+          <Hospital size={16} strokeWidth={1.9} aria-hidden />
+          {c.destination_hospital?.name ?? "No hospital chosen yet"}
+        </span>
+        {c.ambulance && (
+          <span>
+            <Ambulance size={16} strokeWidth={1.9} aria-hidden />
+            {c.ambulance.registration_number}
+          </span>
+        )}
+        <ChevronRight size={18} strokeWidth={1.9} aria-hidden />
+      </div>
+    </li>
+  );
+}
+
+/** Every case this NGO took, by when it was asked for. */
+function OverTime({ cases }: { cases: NgoCase[] }) {
+  const [range, setRange] = useState<Range>("12w");
+  const dated = cases.filter(
+    (c) =>
+      c.timings.requested_at &&
+      new Date(c.timings.requested_at).getTime() >= rangeStart(range)
+  );
+  const count = (test: (c: NgoCase) => boolean) => dated.filter(test).length;
+  return (
+    <Card
+      title="Our cases over time"
+      tools={
+        <Choices
+          size="sm"
+          label="Time range"
+          value={range}
+          onChange={setRange}
+          options={RANGES}
+        />
+      }
+    >
+      {dated.length === 0 ? (
+        <Empty
+          icon={Siren}
+          title="No cases in this time"
+          text="Choose a longer time to look further back."
+        />
+      ) : (
+        <div className="ngo-plot">
+          <Figures
+            items={[
+              { label: "cases taken", value: dated.length },
+              {
+                label: "were critical",
+                value: count((c) => c.severity === "critical"),
+              },
+              {
+                label: "cancelled",
+                value: count((c) => c.status === "cancelled"),
+              },
+            ]}
+          />
+          <AxisBars
+            label="Our cases over time"
+            yLabel="Cases"
+            xLabel={RANGE_AXIS[range]}
+            height={214}
+            bars={barsOverTime(
+              dated,
+              range,
+              ["critical", "urgent"] as const,
+              (c) => c.timings.requested_at!,
+              (c) => c.severity
+            )}
+            series={[
+              { key: "critical", label: "Critical", tone: "high" },
+              { key: "urgent", label: "Urgent", tone: "medium" },
+            ]}
+          />
+        </div>
+      )}
+    </Card>
   );
 }

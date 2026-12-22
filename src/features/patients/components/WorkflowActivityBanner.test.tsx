@@ -47,7 +47,7 @@ describe("the Overview's patient tiles", () => {
 
   it("marks the Inactive link, not All Patients, while that list is shown", () => {
     banner(true);
-    expect(inactiveLink()?.className).toContain("mc-roster-link-selected");
+    expect(inactiveLink()?.className).toContain("mc-kpi-tile-selected");
     expect(inactiveLink()?.getAttribute("aria-current")).toBe("page");
     expect(tile("All Patients")?.className).not.toContain(
       "mc-kpi-tile-selected"
@@ -57,6 +57,6 @@ describe("the Overview's patient tiles", () => {
   it("marks All Patients by default", () => {
     banner();
     expect(tile("All Patients")?.className).toContain("mc-kpi-tile-selected");
-    expect(inactiveLink()?.className).not.toContain("mc-roster-link-selected");
+    expect(inactiveLink()?.className).not.toContain("mc-kpi-tile-selected");
   });
 });

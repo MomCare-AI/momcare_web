@@ -135,10 +135,17 @@ export function getPatient(id: string) {
 /**
  * Counts for the Overview tiles. With a location, every number (total,
  * active, inactive, each workflow and care activity) is that site's own;
- * without one it is the caller's whole roster.
+ * without one it is the whole hospital's. `assignedToMe` counts only the
+ * caller's own patients, the same rows a clinician's list shows.
  */
-export function getDashboardKpis(location?: string | null) {
-  const suffix = location ? `?location=${encodeURIComponent(location)}` : "";
+export function getDashboardKpis(
+  location?: string | null,
+  assignedToMe = false
+) {
+  const query = new URLSearchParams();
+  if (location) query.set("location", location);
+  if (assignedToMe) query.set("assigned_to", "me");
+  const suffix = query.size > 0 ? `?${query}` : "";
   return authJson<DashboardKpis>(`/api/patients/dashboard-kpis/${suffix}`);
 }
 

@@ -36,7 +36,7 @@ export function StaffActionMenu({ member }: Props) {
     <div onClick={(e) => e.stopPropagation()}>
       <ActionMenu label="Staff actions">
         <ActionMenuItem
-          icon={<Pencil size={13} strokeWidth={2} aria-hidden />}
+          icon={<Pencil size={16} strokeWidth={1.9} aria-hidden />}
           label="Edit"
           onClick={() => setShowEdit(true)}
         />
@@ -153,20 +153,10 @@ function DeactivateStaffModal({
         </p>
       )}
 
-      <div
-        className="mc-card-foot"
-        style={{
-          padding: "16px 0 0",
-          marginTop: 16,
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-        }}
-      >
+      <div className="mc-modal-foot">
         <button
           type="button"
           className="mc-btn-ghost"
-          style={{ marginLeft: "auto" }}
           onClick={onClose}
           disabled={deactivateStaff.isPending}
         >
@@ -174,8 +164,7 @@ function DeactivateStaffModal({
         </button>
         <button
           type="button"
-          className="mc-btn"
-          style={{ background: "var(--c-high)" }}
+          className="mc-btn-danger"
           disabled={deactivateStaff.isPending || statusQuery.isPending}
           onClick={() =>
             deactivateStaff.mutate(

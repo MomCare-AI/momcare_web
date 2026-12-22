@@ -16,6 +16,7 @@ import { StaffTab } from "@/features/governance/components/StaffTab";
 import { StatusLabelsTab } from "@/features/governance/components/StatusLabelsTab";
 import { useSecondaryProviders } from "@/features/secondary-providers/hooks/useSecondaryProviders";
 import { usePageTitle } from "@/hooks/usePageTitle";
+import s from "@/features/governance/components/manage.module.css";
 
 type Tab =
   | "staff"
@@ -28,17 +29,21 @@ type Tab =
   | "ranges"
   | "account";
 
-const VALID_TABS: Tab[] = [
-  "staff",
-  "locations",
-  "providers",
-  "statuses",
-  "notes",
-  "careplans",
-  "confidence",
-  "ranges",
-  "account",
+const TABS: { id: Tab; label: string; adminOnly?: boolean }[] = [
+  { id: "locations", label: "Locations" },
+  { id: "staff", label: "Staff" },
+  { id: "providers", label: "Secondary providers" },
+  { id: "statuses", label: "Statuses", adminOnly: true },
+  { id: "notes", label: "Notes", adminOnly: true },
+  { id: "careplans", label: "Care plan preferences", adminOnly: true },
+  { id: "confidence", label: "Confidence threshold", adminOnly: true },
+  { id: "ranges", label: "Normal ranges", adminOnly: true },
+  { id: "account", label: "Account", adminOnly: true },
 ];
+
+/** On a phone the tabs slide sideways: the open one must be on screen. */
+const bringIntoView = (tab: HTMLButtonElement | null) =>
+  tab?.scrollIntoView?.({ block: "nearest", inline: "center" });
 
 export default function GovernancePage() {
   usePageTitle("System Governance");
@@ -55,9 +60,7 @@ export default function GovernancePage() {
   // doesn't update the URL either).
   const [tab, setTab] = useState<Tab>(() => {
     const requested = searchParams.get("tab");
-    return VALID_TABS.includes(requested as Tab)
-      ? (requested as Tab)
-      : "locations";
+    return TABS.find((x) => x.id === requested)?.id ?? "locations";
   });
   const [highlightStaffId] = useState(() => searchParams.get("staff"));
   const secondaryProvidersQuery = useSecondaryProviders();
@@ -77,129 +80,41 @@ export default function GovernancePage() {
   // was dropped from here entirely (see below) — Statuses now covers that
   // admin-curation role, and ad-hoc tag creation while logging a note still
   // works unchanged (`ClinicalTag`'s own inline get-or-create, untouched).
-  const activeTab =
-    !isHospitalAdmin &&
-    (tab === "statuses" ||
-      tab === "notes" ||
-      tab === "careplans" ||
-      tab === "confidence" ||
-      tab === "ranges" ||
-      tab === "account")
-      ? "locations"
-      : tab;
+  const tabs = TABS.filter((x) => isHospitalAdmin || !x.adminOnly).map((x) => ({
+    ...x,
+    count:
+      x.id === "locations"
+        ? org.location_count
+        : x.id === "staff"
+          ? org.staff_count
+          : x.id === "providers"
+            ? (secondaryProvidersQuery.data?.count ?? 0)
+            : undefined,
+  }));
+  const activeTab = tabs.some((x) => x.id === tab) ? tab : "locations";
 
   return (
     <>
       <GovernanceStatsHeader />
 
-      <div className="mc-tabs" role="tablist" aria-label="Governance section">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "locations"}
-          aria-current={activeTab === "locations" ? "page" : undefined}
-          className="mc-tab"
-          onClick={() => setTab("locations")}
-        >
-          Locations
-          <span className="mc-tab-count">{org.location_count}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "staff"}
-          aria-current={activeTab === "staff" ? "page" : undefined}
-          className="mc-tab"
-          onClick={() => setTab("staff")}
-        >
-          Staff
-          <span className="mc-tab-count">{org.staff_count}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "providers"}
-          aria-current={activeTab === "providers" ? "page" : undefined}
-          className="mc-tab"
-          onClick={() => setTab("providers")}
-        >
-          Secondary Providers
-          <span className="mc-tab-count">
-            {secondaryProvidersQuery.data?.count ?? 0}
-          </span>
-        </button>
-        {isHospitalAdmin && (
+      <div className={s.tabs} role="tablist" aria-label="Governance section">
+        {tabs.map((x) => (
           <button
+            key={x.id}
+            ref={activeTab === x.id ? bringIntoView : undefined}
             type="button"
             role="tab"
-            aria-selected={activeTab === "statuses"}
-            aria-current={activeTab === "statuses" ? "page" : undefined}
+            aria-selected={activeTab === x.id}
+            aria-current={activeTab === x.id ? "page" : undefined}
             className="mc-tab"
-            onClick={() => setTab("statuses")}
+            onClick={() => setTab(x.id)}
           >
-            Statuses
+            {x.label}
+            {x.count !== undefined && (
+              <span className="mc-tab-count">{x.count}</span>
+            )}
           </button>
-        )}
-        {isHospitalAdmin && (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "notes"}
-            aria-current={activeTab === "notes" ? "page" : undefined}
-            className="mc-tab"
-            onClick={() => setTab("notes")}
-          >
-            Notes
-          </button>
-        )}
-        {isHospitalAdmin && (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "careplans"}
-            aria-current={activeTab === "careplans" ? "page" : undefined}
-            className="mc-tab"
-            onClick={() => setTab("careplans")}
-          >
-            Care plan preferences
-          </button>
-        )}
-        {isHospitalAdmin && (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "confidence"}
-            aria-current={activeTab === "confidence" ? "page" : undefined}
-            className="mc-tab"
-            onClick={() => setTab("confidence")}
-          >
-            Confidence threshold
-          </button>
-        )}
-        {isHospitalAdmin && (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "ranges"}
-            aria-current={activeTab === "ranges" ? "page" : undefined}
-            className="mc-tab"
-            onClick={() => setTab("ranges")}
-          >
-            Normal ranges
-          </button>
-        )}
-        {isHospitalAdmin && (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "account"}
-            aria-current={activeTab === "account" ? "page" : undefined}
-            className="mc-tab"
-            onClick={() => setTab("account")}
-          >
-            Account
-          </button>
-        )}
+        ))}
       </div>
 
       {activeTab === "staff" && (

@@ -39,6 +39,7 @@ import {
 } from "../words";
 import { nowInput } from "@/shared/lib/inputDates";
 import { SelectField } from "@/shared/ui/SelectField";
+import ui from "./postnatal.module.css";
 
 /**
  * Record a postnatal contact, or correct one within 24 hours. The vitals become one reading, scored like
@@ -149,329 +150,333 @@ export function PncVisitModal({
           : "Leave out anything that was not examined. The vitals are saved as one reading and scored like any other reading."
       }
     >
-      {!correcting && (
-        <div className="mc-formgrid">
-          <div>
-            <label className="mc-label" htmlFor="pnc-when">
-              When <span className="mc-req">*</span>
-            </label>
-            <input
-              id="pnc-when"
-              type="datetime-local"
-              className="mc-input"
-              value={f.visitedAt}
-              max={nowInput()}
-              onChange={(e) => set("visitedAt", e.target.value)}
-            />
-            <p className="mc-hint">Clock: {zone ?? "this device"}</p>
-          </div>
-        </div>
-      )}
-      <div style={{ maxWidth: 300, marginTop: correcting ? 0 : 12 }}>
-        <label className="mc-label" htmlFor="pnc-contact">
-          Which contact
-        </label>
-        <SelectField
-          id="pnc-contact"
-          className="mc-input"
-          value={f.contact}
-          onChange={(e) => set("contact", e.target.value)}
-        >
-          <option value="">
-            {correcting ? "Not set" : "Chosen from how long after the birth"}
-          </option>
-          {Array.from({ length: PNC_CONTACTS }, (_, i) => i + 1).map((n) => (
-            <option key={n} value={n}>
-              Contact {n}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-
-      {!correcting && <VitalsFieldset f={f} set={(k, v) => set(k, v)} />}
-
-      <fieldset
-        style={{ border: 0, padding: 0, margin: "22px 0 0", minWidth: 0 }}
-      >
-        <legend
-          className="mc-card-title"
-          style={{ padding: 0, marginBottom: 10 }}
-        >
-          Her examination
-        </legend>
-        <div className="mc-formgrid">
-          <div>
-            <label className="mc-label" htmlFor="pnc-weight">
-              Weight <span className="mc-unit">(kg)</span>
-            </label>
-            <input
-              maxLength={6}
-              id="pnc-weight"
-              className="mc-input"
-              inputMode="decimal"
-              value={f.weight}
-              onChange={(e) => set("weight", e.target.value)}
-            />
-          </div>
-          {select("pnc-uterus", "Womb", "uterus", UTERUS)}
-          {select(
-            "pnc-lochia",
-            "Bleeding after the birth (lochia)",
-            "lochia",
-            LOCHIA
-          )}
-          {select("pnc-perineum", "Perineum", "perineum", PERINEUM)}
-          {select("pnc-breasts", "Breasts", "breasts", BREASTS)}
-          {select("pnc-feeding", "Feeding", "breastfeeding", FEEDING)}
-          {select("pnc-mood", "Mood", "mood", MOODS)}
-        </div>
-        {f.mood === "concern" && (
-          <p className="mc-hint">
-            A concern about her mood is a prompt to offer the EPDS or PHQ-9 from
-            the Mood screening tab: it is not a diagnosis.
-          </p>
-        )}
-      </fieldset>
-
-      {living.map((b) => {
-        const c = check(b.id);
-        const who = babyName(b, babies.length);
-        const sid = (k: string) => `chk-${b.order}-${k}`;
-        return (
-          <fieldset
-            key={b.id}
-            aria-label={`${who}'s check`}
-            style={{
-              border: "1px solid var(--c-border)",
-              borderRadius: "var(--r-card)",
-              background: "var(--c-ground)",
-              padding: "6px 16px 16px",
-              margin: "16px 0 0",
-              minWidth: 0,
-            }}
-          >
-            <legend className="mc-card-title" style={{ padding: "0 6px" }}>
-              {who}
-            </legend>
-            <label className="mc-check">
+      <div className={ui.dialog}>
+        {!correcting && (
+          <div className="mc-formgrid">
+            <div>
+              <label className="mc-label" htmlFor="pnc-when">
+                When <span className="mc-req">*</span>
+              </label>
               <input
-                type="checkbox"
-                checked={c.included}
-                onChange={(e) => setCheck(b.id, { included: e.target.checked })}
+                id="pnc-when"
+                type="datetime-local"
+                className="mc-input"
+                value={f.visitedAt}
+                max={nowInput()}
+                onChange={(e) => set("visitedAt", e.target.value)}
               />
-              {who} was examined at this visit
-            </label>
-            {c.included && (
-              <>
-                <div className="mc-formgrid" style={{ marginTop: 10 }}>
-                  <div>
-                    <label className="mc-label" htmlFor={sid("weight")}>
-                      {who}: weight <span className="mc-unit">(g)</span>
-                    </label>
-                    <input
-                      maxLength={6}
-                      id={sid("weight")}
-                      className="mc-input"
-                      inputMode="numeric"
-                      value={c.weight}
-                      onChange={(e) =>
-                        setCheck(b.id, { weight: e.target.value })
-                      }
-                    />
-                  </div>
-                  <div>
-                    <label className="mc-label" htmlFor={sid("feeding")}>
-                      {who}: feeding
-                    </label>
-                    <SelectField
-                      id={sid("feeding")}
-                      className="mc-input"
-                      value={c.feeding}
-                      onChange={(e) =>
-                        setCheck(b.id, {
-                          feeding: e.target.value as CheckForm["feeding"],
-                        })
-                      }
-                    >
-                      {NEWBORN_FEEDING.map((o) => (
-                        <option key={o.value} value={o.value}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </SelectField>
-                  </div>
-                  <div>
-                    <label className="mc-label" htmlFor={sid("cord")}>
-                      {who}: cord
-                    </label>
-                    <SelectField
-                      id={sid("cord")}
-                      className="mc-input"
-                      value={c.cord}
-                      onChange={(e) =>
-                        setCheck(b.id, {
-                          cord: e.target.value as CheckForm["cord"],
-                        })
-                      }
-                    >
-                      {NEWBORN_CORD.map((o) => (
-                        <option key={o.value} value={o.value}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </SelectField>
-                  </div>
-                  <div>
-                    <label className="mc-label" htmlFor={sid("jaundice")}>
-                      {who}: jaundice
-                    </label>
-                    <SelectField
-                      id={sid("jaundice")}
-                      className="mc-input"
-                      value={c.jaundice}
-                      onChange={(e) =>
-                        setCheck(b.id, {
-                          jaundice: e.target.value as CheckForm["jaundice"],
-                        })
-                      }
-                    >
-                      {NEWBORN_JAUNDICE.map((o) => (
-                        <option key={o.value} value={o.value}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </SelectField>
-                  </div>
-                </div>
-                <label className="mc-check" style={{ marginTop: 10 }}>
-                  <input
-                    type="checkbox"
-                    checked={c.signsChecked}
-                    onChange={(e) =>
-                      setCheck(b.id, {
-                        signsChecked: e.target.checked,
-                        signsFound: e.target.checked ? c.signsFound : [],
-                      })
-                    }
-                  />
-                  {who}: danger signs were checked
-                </label>
-                {c.signsChecked && (
-                  <div style={{ marginTop: 6 }}>
-                    <p className="mc-hint" style={{ margin: "0 0 4px" }}>
-                      Tick any sign that was found. Nothing ticked means none
-                      was found.
-                    </p>
-                    <div className="mc-formgrid">
-                      {(signs.data?.signs ?? []).map((s) => (
-                        <label key={s.code} className="mc-check">
-                          <input
-                            type="checkbox"
-                            checked={c.signsFound.includes(s.code)}
-                            onChange={(e) =>
-                              setCheck(b.id, {
-                                signsFound: e.target.checked
-                                  ? [...c.signsFound, s.code]
-                                  : c.signsFound.filter((x) => x !== s.code),
-                              })
-                            }
-                          />
-                          {s.label_en}
-                        </label>
-                      ))}
+              <p className="mc-hint">Clock: {zone ?? "this device"}</p>
+            </div>
+          </div>
+        )}
+        <div style={{ maxWidth: 360, marginTop: correcting ? 0 : 12 }}>
+          <label className="mc-label" htmlFor="pnc-contact">
+            Which contact
+          </label>
+          <SelectField
+            id="pnc-contact"
+            className="mc-input"
+            value={f.contact}
+            onChange={(e) => set("contact", e.target.value)}
+          >
+            <option value="">
+              {correcting ? "Not set" : "Set from the time since birth"}
+            </option>
+            {Array.from({ length: PNC_CONTACTS }, (_, i) => i + 1).map((n) => (
+              <option key={n} value={n}>
+                Contact {n}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+
+        {!correcting && <VitalsFieldset f={f} set={(k, v) => set(k, v)} />}
+
+        <fieldset
+          style={{ border: 0, padding: 0, margin: "22px 0 0", minWidth: 0 }}
+        >
+          <legend
+            className="mc-card-title"
+            style={{ padding: 0, marginBottom: 10 }}
+          >
+            Her examination
+          </legend>
+          <div className="mc-formgrid">
+            <div>
+              <label className="mc-label" htmlFor="pnc-weight">
+                Weight <span className="mc-unit">(kg)</span>
+              </label>
+              <input
+                maxLength={6}
+                id="pnc-weight"
+                className="mc-input"
+                inputMode="decimal"
+                value={f.weight}
+                onChange={(e) => set("weight", e.target.value)}
+              />
+            </div>
+            {select("pnc-uterus", "Womb", "uterus", UTERUS)}
+            {select(
+              "pnc-lochia",
+              "Bleeding after the birth (lochia)",
+              "lochia",
+              LOCHIA
+            )}
+            {select("pnc-perineum", "Perineum", "perineum", PERINEUM)}
+            {select("pnc-breasts", "Breasts", "breasts", BREASTS)}
+            {select("pnc-feeding", "Feeding", "breastfeeding", FEEDING)}
+            {select("pnc-mood", "Mood", "mood", MOODS)}
+          </div>
+          {f.mood === "concern" && (
+            <p className="mc-hint">
+              A concern about her mood is a prompt to offer the EPDS or PHQ-9
+              from the Mood screening tab: it is not a diagnosis.
+            </p>
+          )}
+        </fieldset>
+
+        {living.map((b) => {
+          const c = check(b.id);
+          const who = babyName(b, babies.length);
+          const sid = (k: string) => `chk-${b.order}-${k}`;
+          return (
+            <fieldset
+              key={b.id}
+              aria-label={`${who}'s check`}
+              style={{
+                border: "1px solid var(--c-border)",
+                borderRadius: "var(--r-card)",
+                background: "var(--c-ground)",
+                padding: "6px 16px 16px",
+                margin: "16px 0 0",
+                minWidth: 0,
+              }}
+            >
+              <legend className="mc-card-title" style={{ padding: "0 6px" }}>
+                {who}
+              </legend>
+              <label className="mc-check">
+                <input
+                  type="checkbox"
+                  checked={c.included}
+                  onChange={(e) =>
+                    setCheck(b.id, { included: e.target.checked })
+                  }
+                />
+                {who} was examined at this visit
+              </label>
+              {c.included && (
+                <>
+                  <div className="mc-formgrid" style={{ marginTop: 10 }}>
+                    <div>
+                      <label className="mc-label" htmlFor={sid("weight")}>
+                        {who}: weight <span className="mc-unit">(g)</span>
+                      </label>
+                      <input
+                        maxLength={6}
+                        id={sid("weight")}
+                        className="mc-input"
+                        inputMode="numeric"
+                        value={c.weight}
+                        onChange={(e) =>
+                          setCheck(b.id, { weight: e.target.value })
+                        }
+                      />
+                    </div>
+                    <div>
+                      <label className="mc-label" htmlFor={sid("feeding")}>
+                        {who}: feeding
+                      </label>
+                      <SelectField
+                        id={sid("feeding")}
+                        className="mc-input"
+                        value={c.feeding}
+                        onChange={(e) =>
+                          setCheck(b.id, {
+                            feeding: e.target.value as CheckForm["feeding"],
+                          })
+                        }
+                      >
+                        {NEWBORN_FEEDING.map((o) => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </SelectField>
+                    </div>
+                    <div>
+                      <label className="mc-label" htmlFor={sid("cord")}>
+                        {who}: cord
+                      </label>
+                      <SelectField
+                        id={sid("cord")}
+                        className="mc-input"
+                        value={c.cord}
+                        onChange={(e) =>
+                          setCheck(b.id, {
+                            cord: e.target.value as CheckForm["cord"],
+                          })
+                        }
+                      >
+                        {NEWBORN_CORD.map((o) => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </SelectField>
+                    </div>
+                    <div>
+                      <label className="mc-label" htmlFor={sid("jaundice")}>
+                        {who}: jaundice
+                      </label>
+                      <SelectField
+                        id={sid("jaundice")}
+                        className="mc-input"
+                        value={c.jaundice}
+                        onChange={(e) =>
+                          setCheck(b.id, {
+                            jaundice: e.target.value as CheckForm["jaundice"],
+                          })
+                        }
+                      >
+                        {NEWBORN_JAUNDICE.map((o) => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </SelectField>
                     </div>
                   </div>
-                )}
-              </>
-            )}
-          </fieldset>
-        );
-      })}
+                  <label className="mc-check" style={{ marginTop: 10 }}>
+                    <input
+                      type="checkbox"
+                      checked={c.signsChecked}
+                      onChange={(e) =>
+                        setCheck(b.id, {
+                          signsChecked: e.target.checked,
+                          signsFound: e.target.checked ? c.signsFound : [],
+                        })
+                      }
+                    />
+                    {who}: danger signs were checked
+                  </label>
+                  {c.signsChecked && (
+                    <div style={{ marginTop: 6 }}>
+                      <p className="mc-hint" style={{ margin: "0 0 4px" }}>
+                        Tick any sign that was found. Nothing ticked means none
+                        was found.
+                      </p>
+                      <div className="mc-formgrid">
+                        {(signs.data?.signs ?? []).map((s) => (
+                          <label key={s.code} className="mc-check">
+                            <input
+                              type="checkbox"
+                              checked={c.signsFound.includes(s.code)}
+                              onChange={(e) =>
+                                setCheck(b.id, {
+                                  signsFound: e.target.checked
+                                    ? [...c.signsFound, s.code]
+                                    : c.signsFound.filter((x) => x !== s.code),
+                                })
+                              }
+                            />
+                            {s.label_en}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+            </fieldset>
+          );
+        })}
 
-      <fieldset
-        style={{ border: 0, padding: 0, margin: "22px 0 0", minWidth: 0 }}
-      >
-        <legend
-          className="mc-card-title"
-          style={{ padding: 0, marginBottom: 10 }}
+        <fieldset
+          style={{ border: 0, padding: 0, margin: "22px 0 0", minWidth: 0 }}
         >
-          Family planning
-        </legend>
-        <label className="mc-check">
-          <input
-            type="checkbox"
-            checked={f.fpDone}
-            onChange={(e) =>
-              setF((p) => ({
-                ...p,
-                fpDone: e.target.checked,
-                fpMethod: e.target.checked ? p.fpMethod : "",
-              }))
-            }
+          <legend
+            className="mc-card-title"
+            style={{ padding: 0, marginBottom: 10 }}
+          >
+            Family planning
+          </legend>
+          <label className="mc-check">
+            <input
+              type="checkbox"
+              checked={f.fpDone}
+              onChange={(e) =>
+                setF((p) => ({
+                  ...p,
+                  fpDone: e.target.checked,
+                  fpMethod: e.target.checked ? p.fpMethod : "",
+                }))
+              }
+            />
+            Family-planning counselling was given
+          </label>
+          {f.fpDone && (
+            <div style={{ marginTop: 8, maxWidth: 360 }}>
+              {select("pnc-fp", "Method she chose", "fpMethod", FP_METHODS)}
+              <p className="mc-hint">
+                What she said. MomCare does not judge her eligibility and
+                prescribes nothing.
+              </p>
+            </div>
+          )}
+        </fieldset>
+
+        <div style={{ marginTop: 14 }}>
+          <label className="mc-label" htmlFor="pnc-notes">
+            Notes
+          </label>
+          <textarea
+            id="pnc-notes"
+            className="mc-input"
+            rows={3}
+            maxLength={NOTES_MAX}
+            value={f.notes}
+            onChange={(e) => set("notes", e.target.value)}
           />
-          Family-planning counselling was given
-        </label>
-        {f.fpDone && (
-          <div style={{ marginTop: 8, maxWidth: 360 }}>
-            {select("pnc-fp", "Method she chose", "fpMethod", FP_METHODS)}
-            <p className="mc-hint">
-              What she said. MomCare does not judge her eligibility and
-              prescribes nothing.
-            </p>
+        </div>
+
+        {problem && (
+          <div
+            className="mc-alert mc-alert-error"
+            role="alert"
+            style={{ marginTop: 12 }}
+          >
+            {problem}
           </div>
         )}
-      </fieldset>
-
-      <div style={{ marginTop: 14 }}>
-        <label className="mc-label" htmlFor="pnc-notes">
-          Notes
-        </label>
-        <textarea
-          id="pnc-notes"
-          className="mc-input"
-          rows={3}
-          maxLength={NOTES_MAX}
-          value={f.notes}
-          onChange={(e) => set("notes", e.target.value)}
-        />
-      </div>
-
-      {problem && (
-        <div
-          className="mc-alert mc-alert-error"
-          role="alert"
-          style={{ marginTop: 12 }}
-        >
-          {problem}
+        {refused.length > 0 && (
+          <div
+            className="mc-alert mc-alert-error"
+            role="alert"
+            style={{ marginTop: 12 }}
+          >
+            {refused.map((m) => (
+              <div key={m}>{m}</div>
+            ))}
+          </div>
+        )}
+        <div className="mc-modal-actions" style={{ marginTop: 20 }}>
+          <button type="button" className="mc-btn-ghost" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="mc-btn"
+            onClick={submit}
+            disabled={busy}
+          >
+            {busy
+              ? "Saving…"
+              : correcting
+                ? "Save the correction"
+                : "Save the visit"}
+          </button>
         </div>
-      )}
-      {refused.length > 0 && (
-        <div
-          className="mc-alert mc-alert-error"
-          role="alert"
-          style={{ marginTop: 12 }}
-        >
-          {refused.map((m) => (
-            <div key={m}>{m}</div>
-          ))}
-        </div>
-      )}
-      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
-        <button type="button" className="mc-btn-ghost" onClick={onClose}>
-          Cancel
-        </button>
-        <button
-          type="button"
-          className="mc-btn"
-          onClick={submit}
-          disabled={busy}
-        >
-          {busy
-            ? "Saving…"
-            : correcting
-              ? "Save the correction"
-              : "Save the visit"}
-        </button>
       </div>
     </Modal>
   );

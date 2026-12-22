@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Clock, FileText, Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 
 import { usePortal } from "@/app/(portal)/dashboard/portal";
 import { usePatientMonitoring } from "@/features/monitoring-notes/hooks/useMonitoringNotes";
@@ -14,11 +14,11 @@ import type {
   MonitoringSession,
 } from "@/features/monitoring-notes/types";
 import { formatDateTime } from "@/shared/lib/formatDateTime";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
-import { InitialsAvatar } from "@/shared/ui/InitialsAvatar";
+import { StaffFace } from "@/features/staff/components/StaffFace";
+import { Loader } from "@/shared/ui/Loader";
 import { TintedIconButton } from "@/shared/ui/TintedIconButton";
 import { LogSessionModal } from "./LogSessionModal";
-import { LoadingLines } from "./LoadingLines";
+import s from "./overview.module.css";
 
 interface Props {
   patientId: string;
@@ -54,138 +54,95 @@ export function RecentActivityCards({
   const canEdit = (addedById: string) =>
     isHospitalAdmin || addedById === user.id;
 
-  return (
-    <div className="mc-grid-even">
-      <Card>
-        <CardHeader>
-          <div>
-            <div className="mc-card-title">
-              <FileText
-                size={15}
-                strokeWidth={1.9}
-                style={{ verticalAlign: -2, marginRight: 6 }}
-                aria-hidden
-              />
-              Recent Notes
-            </div>
-            <div className="mc-card-sub">
-              {monitoringQuery.isPending
-                ? "…"
-                : `${notes.length} note${notes.length === 1 ? "" : "s"} this month`}
-            </div>
-          </div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button
-              className="mc-btn-ghost mc-btn-sm"
-              onClick={() => setShowLogModal(true)}
-            >
-              <Plus size={13} strokeWidth={2} aria-hidden />
-              Add Note
-            </button>
-            <button className="mc-btn-ghost mc-btn-sm" onClick={onOpenNotes}>
-              View All
-            </button>
-          </div>
-        </CardHeader>
-        <CardBody>
-          {monitoringQuery.isPending ? (
-            <LoadingLines label="Loading…" lines={2} />
-          ) : notes.length === 0 ? (
-            <div className="mc-hint">No notes logged yet this month.</div>
-          ) : (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 8,
-                maxHeight: 300,
-                overflowY: "auto",
-              }}
-            >
-              {notes.map((entry, i) => (
-                <NoteCard
-                  key={i}
-                  patientId={patientId}
-                  note={entry.note!}
-                  canEdit={canEdit(entry.note!.added_by)}
-                />
-              ))}
-            </div>
-          )}
-        </CardBody>
-      </Card>
+  // An error must not read as "nothing was written".
+  const problem = monitoringQuery.isError ? "This could not be loaded." : null;
 
-      <Card>
-        <CardHeader>
-          <div>
-            <div className="mc-card-title">
-              <Clock
-                size={15}
-                strokeWidth={1.9}
-                style={{ verticalAlign: -2, marginRight: 6 }}
-                aria-hidden
-              />
-              Monitoring Sessions
-            </div>
-            <div className="mc-card-sub">
-              {monitoringQuery.isPending
-                ? "…"
-                : `${sessions.length} session${sessions.length === 1 ? "" : "s"} this month`}
-            </div>
-          </div>
-          <div style={{ display: "flex", gap: 8 }}>
+  return (
+    <div className="mc-charts">
+      <section className={`mc-chart ${s.notes}`} aria-label="Recent notes">
+        <div className="mc-chart-head">
+          <h2 className="mc-chart-title">
+            Recent notes
+            {notes.length > 0 && (
+              <span className="mc-chart-count">{notes.length}</span>
+            )}
+          </h2>
+          <div className={s.actions}>
+            <button className="mc-btn-ghost mc-btn-sm" onClick={onOpenNotes}>
+              View all
+            </button>
             <button
-              className="mc-btn-ghost mc-btn-sm"
+              className="mc-btn mc-btn-sm"
               onClick={() => setShowLogModal(true)}
             >
-              <Plus size={13} strokeWidth={2} aria-hidden />
-              Add Session
-            </button>
-            <button className="mc-btn-ghost mc-btn-sm" onClick={onOpenNotes}>
-              View All
+              <Plus size={15} strokeWidth={2} aria-hidden />
+              Add note
             </button>
           </div>
-        </CardHeader>
-        <CardBody>
-          {totalFormatted && (
-            <div
-              className="mc-card"
-              style={{
-                padding: "10px 14px",
-                marginBottom: 12,
-                background: "var(--c-teal-wash)",
-              }}
+        </div>
+        {monitoringQuery.isPending ? (
+          <Loader kind="chat" size="sm" label="Loading notes" />
+        ) : notes.length === 0 ? (
+          <p className="mc-chart-empty">
+            {problem ?? "Nobody has written a note this month."}
+          </p>
+        ) : (
+          <ul className={s.noteList}>
+            {notes.map(({ note }) => (
+              <NoteRow
+                key={note!.id}
+                patientId={patientId}
+                note={note!}
+                canEdit={canEdit(note!.added_by)}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section
+        className={`mc-chart ${s.sessions}`}
+        aria-label="Monitoring time"
+      >
+        <div className="mc-chart-head">
+          <h2 className="mc-chart-title">Monitoring time</h2>
+          <div className={s.actions}>
+            <button className="mc-btn-ghost mc-btn-sm" onClick={onOpenNotes}>
+              View all
+            </button>
+            <button
+              className="mc-btn mc-btn-sm"
+              onClick={() => setShowLogModal(true)}
             >
-              <div className="mc-pair-label">Total this month</div>
-              <div className="mc-pair-value">{totalFormatted}</div>
-            </div>
-          )}
-          {monitoringQuery.isPending ? (
-            <LoadingLines label="Loading…" lines={2} />
-          ) : sessions.length === 0 ? (
-            <div className="mc-hint">No sessions logged yet this month.</div>
-          ) : (
-            <div
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 8,
-                maxHeight: 300,
-                overflowY: "auto",
-              }}
-            >
-              {sessions.map((entry, i) => (
-                <SessionCard
-                  key={i}
-                  patientId={patientId}
-                  session={entry.session!}
-                  canEdit={canEdit(entry.session!.added_by)}
-                />
-              ))}
-            </div>
-          )}
-        </CardBody>
-      </Card>
+              <Plus size={15} strokeWidth={2} aria-hidden />
+              Add session
+            </button>
+          </div>
+        </div>
+        {totalFormatted && (
+          <p className={s.total}>
+            <b className="mc-kpi-number">{totalFormatted}</b> this month
+          </p>
+        )}
+        {monitoringQuery.isPending ? (
+          <Loader kind="report" size="sm" label="Loading sessions" />
+        ) : sessions.length === 0 ? (
+          <p className="mc-chart-empty">
+            {problem ?? "No time was logged this month."}
+          </p>
+        ) : (
+          <ul className="mc-feed">
+            {sessions.map(({ session }) => (
+              <SessionRow
+                key={session!.id}
+                patientId={patientId}
+                session={session!}
+                canEdit={canEdit(session!.added_by)}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
 
       <LogSessionModal
         patientId={patientId}
@@ -197,7 +154,7 @@ export function RecentActivityCards({
   );
 }
 
-function NoteCard({
+function NoteRow({
   patientId,
   note,
   canEdit,
@@ -210,98 +167,28 @@ function NoteCard({
   const [showDelete, setShowDelete] = useState(false);
 
   return (
-    <div
-      className="mc-card"
-      style={{
-        padding: "6px 10px",
-        boxShadow: "var(--shadow-card)",
-        border: "1px solid var(--c-border-soft)",
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 10,
-        }}
-      >
-        <div
-          style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}
-        >
-          <InitialsAvatar name={note.added_by_name || "?"} size={22} />
-          <div
-            style={{
-              minWidth: 0,
-              display: "flex",
-              alignItems: "baseline",
-              gap: 8,
-              flexWrap: "wrap",
-            }}
-          >
-            <div className="mc-row-title" style={{ fontSize: 13 }}>
-              {note.added_by_name}
-            </div>
-            <div
-              className="mc-row-meta"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 4,
-                whiteSpace: "nowrap",
-                fontSize: 11.5,
-              }}
-            >
-              <Clock size={10} strokeWidth={2.2} aria-hidden />
-              {formatDateTime(note.recorded_at)}
-            </div>
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            flexShrink: 0,
-          }}
-        >
-          {note.tags.map((tag) => (
-            <span key={tag.id} className="mc-badge mc-badge-neutral">
-              {tag.name}
-            </span>
-          ))}
-          {canEdit && (
-            <>
-              <TintedIconButton
-                icon={<Pencil size={12} strokeWidth={2.2} aria-hidden />}
-                tone="brand"
-                label="Edit note"
-                onClick={() => setShowEdit(true)}
-              />
-              <TintedIconButton
-                icon={<Trash2 size={12} strokeWidth={2.2} aria-hidden />}
-                tone="danger"
-                label="Delete note"
-                onClick={() => setShowDelete(true)}
-              />
-            </>
-          )}
-        </div>
+    <li className={s.note}>
+      <StaffFace userId={note.added_by} size={42} />
+      <div>
+        <p className={s.noteBy}>
+          <b>{note.added_by_name}</b> {formatDateTime(note.recorded_at)}
+        </p>
+        <p className={s.noteText}>{note.note}</p>
+        {note.tags.length > 0 && (
+          <ul className={s.tags} aria-label="Tags">
+            {note.tags.map((tag) => (
+              <li key={tag.id}>{tag.name}</li>
+            ))}
+          </ul>
+        )}
       </div>
-
-      <p
-        className="mc-pair-value"
-        style={{
-          margin: "3px 0 0",
-          fontSize: 13,
-          lineHeight: 1.4,
-          whiteSpace: "pre-wrap",
-        }}
-      >
-        {note.note}
-      </p>
-
+      {canEdit && (
+        <RowButtons
+          what="note"
+          onEdit={() => setShowEdit(true)}
+          onDelete={() => setShowDelete(true)}
+        />
+      )}
       <NoteEditModal
         patientId={patientId}
         note={note}
@@ -314,7 +201,34 @@ function NoteCard({
         open={showDelete}
         onClose={() => setShowDelete(false)}
       />
-    </div>
+    </li>
+  );
+}
+
+function RowButtons({
+  what,
+  onEdit,
+  onDelete,
+}: {
+  what: "note" | "session";
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  return (
+    <span className={s.rowButtons}>
+      <TintedIconButton
+        icon={<Pencil size={15} strokeWidth={1.9} aria-hidden />}
+        tone="brand"
+        label={`Edit ${what}`}
+        onClick={onEdit}
+      />
+      <TintedIconButton
+        icon={<Trash2 size={15} strokeWidth={1.9} aria-hidden />}
+        tone="danger"
+        label={`Delete ${what}`}
+        onClick={onDelete}
+      />
+    </span>
   );
 }
 
@@ -326,7 +240,7 @@ function formatDuration(totalSeconds: number): string {
   return `${pad(h)}:${pad(m)}:${pad(s)}`;
 }
 
-function SessionCard({
+function SessionRow({
   patientId,
   session,
   canEdit,
@@ -339,65 +253,20 @@ function SessionCard({
   const [showDelete, setShowDelete] = useState(false);
 
   return (
-    <div
-      className="mc-card"
-      style={{
-        padding: "10px 12px",
-        boxShadow: "var(--shadow-card)",
-        border: "1px solid var(--c-border-soft)",
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center",
-        gap: 10,
-      }}
-    >
-      <div
-        style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}
-      >
-        <InitialsAvatar name={session.added_by_name || "?"} size={26} />
-        <div style={{ minWidth: 0 }}>
-          <div className="mc-row-title" style={{ fontSize: 13.5 }}>
-            {session.added_by_name}
-          </div>
-          <div
-            className="mc-row-meta"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 4,
-              whiteSpace: "nowrap",
-            }}
-          >
-            <Clock size={10} strokeWidth={2.2} aria-hidden />
-            {formatDateTime(session.recorded_at)}
-          </div>
-        </div>
-      </div>
-
-      <div
-        style={{ display: "flex", alignItems: "center", gap: 6, flexShrink: 0 }}
-      >
-        <span className="mc-badge mc-badge-neutral">
-          {formatDuration(session.duration_seconds)}
-        </span>
-        {canEdit && (
-          <>
-            <TintedIconButton
-              icon={<Pencil size={12} strokeWidth={2.2} aria-hidden />}
-              tone="brand"
-              label="Edit session"
-              onClick={() => setShowEdit(true)}
-            />
-            <TintedIconButton
-              icon={<Trash2 size={12} strokeWidth={2.2} aria-hidden />}
-              tone="danger"
-              label="Delete session"
-              onClick={() => setShowDelete(true)}
-            />
-          </>
-        )}
-      </div>
-
+    <li className="mc-feed-row">
+      <StaffFace userId={session.added_by} size={42} />
+      <span className="mc-feed-text">
+        <b>{session.added_by_name}</b>
+        <span>{formatDateTime(session.recorded_at)}</span>
+      </span>
+      <b className={s.duration}>{formatDuration(session.duration_seconds)}</b>
+      {canEdit && (
+        <RowButtons
+          what="session"
+          onEdit={() => setShowEdit(true)}
+          onDelete={() => setShowDelete(true)}
+        />
+      )}
       <SessionEditModal
         patientId={patientId}
         session={session}
@@ -410,6 +279,6 @@ function SessionCard({
         open={showDelete}
         onClose={() => setShowDelete(false)}
       />
-    </div>
+    </li>
   );
 }

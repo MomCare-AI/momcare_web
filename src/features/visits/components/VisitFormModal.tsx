@@ -25,6 +25,7 @@ import {
 } from "../words";
 import { nowInput } from "@/shared/lib/inputDates";
 import { SelectField } from "@/shared/ui/SelectField";
+import ui from "./visits.module.css";
 
 /** The checklist items to ask for: those expected at the contact being recorded, else every item the plan knows. */
 export function checklistFor(
@@ -149,23 +150,45 @@ export function VisitFormModal({
           : "Leave out anything that was not done. The vitals are saved as one reading and scored like any other reading."
       }
     >
-      {!correcting && (
-        <div className="mc-formgrid">
-          <div>
-            <label className="mc-label" htmlFor="visit-when">
-              When <span className="mc-req">*</span>
-            </label>
-            <input
-              id="visit-when"
-              type="datetime-local"
-              className="mc-input"
-              value={f.visitedAt}
-              max={nowInput()}
-              onChange={(e) => set("visitedAt", e.target.value)}
-            />
-            <p className="mc-hint">Clock: {zone ?? "this device"}</p>
+      <div className={ui.dialog}>
+        {!correcting && (
+          <div className="mc-formgrid">
+            <div>
+              <label className="mc-label" htmlFor="visit-when">
+                When <span className="mc-req">*</span>
+              </label>
+              <input
+                id="visit-when"
+                type="datetime-local"
+                className="mc-input"
+                value={f.visitedAt}
+                max={nowInput()}
+                onChange={(e) => set("visitedAt", e.target.value)}
+              />
+              <p className="mc-hint">Clock: {zone ?? "this device"}</p>
+            </div>
+            <div>
+              <label className="mc-label" htmlFor="visit-contact">
+                Which check-up
+              </label>
+              <SelectField
+                id="visit-contact"
+                className="mc-input"
+                value={f.contact}
+                onChange={(e) => set("contact", e.target.value)}
+              >
+                <option value="">Chosen from her weeks of pregnancy</option>
+                {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
+                  <option key={n} value={n}>
+                    Contact {n}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
           </div>
-          <div>
+        )}
+        {correcting && (
+          <div style={{ maxWidth: 260 }}>
             <label className="mc-label" htmlFor="visit-contact">
               Which check-up
             </label>
@@ -175,7 +198,7 @@ export function VisitFormModal({
               value={f.contact}
               onChange={(e) => set("contact", e.target.value)}
             >
-              <option value="">Chosen from her weeks of pregnancy</option>
+              <option value="">Not set</option>
               {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
                 <option key={n} value={n}>
                   Contact {n}
@@ -183,161 +206,10 @@ export function VisitFormModal({
               ))}
             </SelectField>
           </div>
-        </div>
-      )}
-      {correcting && (
-        <div style={{ maxWidth: 260 }}>
-          <label className="mc-label" htmlFor="visit-contact">
-            Which check-up
-          </label>
-          <SelectField
-            id="visit-contact"
-            className="mc-input"
-            value={f.contact}
-            onChange={(e) => set("contact", e.target.value)}
-          >
-            <option value="">Not set</option>
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-              <option key={n} value={n}>
-                Contact {n}
-              </option>
-            ))}
-          </SelectField>
-        </div>
-      )}
+        )}
 
-      {!correcting && <VitalsFieldset f={f} set={set} />}
+        {!correcting && <VitalsFieldset f={f} set={set} />}
 
-      <fieldset
-        style={{ border: 0, padding: 0, margin: "22px 0 0", minWidth: 0 }}
-      >
-        <legend
-          className="mc-card-title"
-          style={{ padding: 0, marginBottom: 10 }}
-        >
-          Examination
-        </legend>
-        <div className="mc-formgrid">
-          {num("v-weight", "Weight", "weight", "kg")}
-          {num("v-fundal", "Fundal height", "fundalHeight", "cm")}
-          {num("v-fhr", "Fetal heart rate", "fetalHeartRate", "bpm")}
-          <div style={{ alignSelf: "end" }}>
-            <label className="mc-check">
-              <input
-                type="checkbox"
-                checked={f.fetalHeartNotHeard}
-                onChange={(e) => set("fetalHeartNotHeard", e.target.checked)}
-              />
-              Fetal heart not heard
-            </label>
-          </div>
-          <div>
-            <label className="mc-label" htmlFor="v-moves">
-              Baby&apos;s movements
-            </label>
-            <SelectField
-              id="v-moves"
-              className="mc-input"
-              value={f.movements}
-              onChange={(e) =>
-                set("movements", e.target.value as VisitForm["movements"])
-              }
-            >
-              {MOVEMENTS.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-          {showPresentation && (
-            <div>
-              <label className="mc-label" htmlFor="v-pres">
-                Baby&apos;s position
-              </label>
-              <SelectField
-                id="v-pres"
-                className="mc-input"
-                value={f.presentation}
-                onChange={(e) =>
-                  set(
-                    "presentation",
-                    e.target.value as VisitForm["presentation"]
-                  )
-                }
-              >
-                {PRESENTATIONS.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
-              </SelectField>
-              <p className="mc-hint">
-                Recorded from {PRESENTATION_FROM_WEEK} weeks.
-              </p>
-            </div>
-          )}
-          <div>
-            <label className="mc-label" htmlFor="v-oedema">
-              Swelling
-            </label>
-            <SelectField
-              id="v-oedema"
-              className="mc-input"
-              value={f.oedema}
-              onChange={(e) =>
-                set("oedema", e.target.value as VisitForm["oedema"])
-              }
-            >
-              {OEDEMA.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-          <div>
-            <label className="mc-label" htmlFor="v-uprot">
-              Urine protein
-            </label>
-            <SelectField
-              id="v-uprot"
-              className="mc-input"
-              value={f.urineProtein}
-              onChange={(e) =>
-                set("urineProtein", e.target.value as VisitForm["urineProtein"])
-              }
-            >
-              {DIPSTICK.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-          <div>
-            <label className="mc-label" htmlFor="v-uglu">
-              Urine sugar
-            </label>
-            <SelectField
-              id="v-uglu"
-              className="mc-input"
-              value={f.urineGlucose}
-              onChange={(e) =>
-                set("urineGlucose", e.target.value as VisitForm["urineGlucose"])
-              }
-            >
-              {DIPSTICK.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-        </div>
-      </fieldset>
-
-      {items.length > 0 && (
         <fieldset
           style={{ border: 0, padding: 0, margin: "22px 0 0", minWidth: 0 }}
         >
@@ -345,93 +217,230 @@ export function VisitFormModal({
             className="mc-card-title"
             style={{ padding: 0, marginBottom: 10 }}
           >
-            WHO check-up list
+            Examination
           </legend>
-          <p className="mc-hint">
-            What is expected at this contact. Recording an item only notes what
-            happened; it never orders or prescribes anything.
-          </p>
-          {items.map((item) => (
-            <div key={item.code} style={{ marginBottom: 10 }}>
-              <label className="mc-label" htmlFor={`cl-${item.code}`}>
-                {item.label}
+          <div className="mc-formgrid">
+            {num("v-weight", "Weight", "weight", "kg")}
+            {num("v-fundal", "Fundal height", "fundalHeight", "cm")}
+            {num("v-fhr", "Fetal heart rate", "fetalHeartRate", "bpm")}
+            <div style={{ alignSelf: "end" }}>
+              <label className="mc-check">
+                <input
+                  type="checkbox"
+                  checked={f.fetalHeartNotHeard}
+                  onChange={(e) => set("fetalHeartNotHeard", e.target.checked)}
+                />
+                Fetal heart not heard
+              </label>
+            </div>
+            <div>
+              <label className="mc-label" htmlFor="v-moves">
+                Baby&apos;s movements
               </label>
               <SelectField
-                id={`cl-${item.code}`}
+                id="v-moves"
                 className="mc-input"
-                value={f.checklist[item.code] ?? ""}
+                value={f.movements}
                 onChange={(e) =>
-                  set("checklist", {
-                    ...f.checklist,
-                    [item.code]: e.target
-                      .value as VisitForm["checklist"][string],
-                  })
+                  set("movements", e.target.value as VisitForm["movements"])
                 }
               >
-                {CHECKLIST_ANSWERS.map((a) => (
-                  <option key={a.value} value={a.value}>
-                    {a.label}
+                {MOVEMENTS.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
                   </option>
                 ))}
               </SelectField>
-              <p className="mc-hint" style={{ margin: "2px 0 0" }}>
-                {item.recommendation}
-              </p>
             </div>
-          ))}
+            {showPresentation && (
+              <div>
+                <label className="mc-label" htmlFor="v-pres">
+                  Baby&apos;s position
+                </label>
+                <SelectField
+                  id="v-pres"
+                  className="mc-input"
+                  value={f.presentation}
+                  onChange={(e) =>
+                    set(
+                      "presentation",
+                      e.target.value as VisitForm["presentation"]
+                    )
+                  }
+                >
+                  {PRESENTATIONS.map((m) => (
+                    <option key={m.value} value={m.value}>
+                      {m.label}
+                    </option>
+                  ))}
+                </SelectField>
+                <p className="mc-hint">
+                  Recorded from {PRESENTATION_FROM_WEEK} weeks.
+                </p>
+              </div>
+            )}
+            <div>
+              <label className="mc-label" htmlFor="v-oedema">
+                Swelling
+              </label>
+              <SelectField
+                id="v-oedema"
+                className="mc-input"
+                value={f.oedema}
+                onChange={(e) =>
+                  set("oedema", e.target.value as VisitForm["oedema"])
+                }
+              >
+                {OEDEMA.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+            <div>
+              <label className="mc-label" htmlFor="v-uprot">
+                Urine protein
+              </label>
+              <SelectField
+                id="v-uprot"
+                className="mc-input"
+                value={f.urineProtein}
+                onChange={(e) =>
+                  set(
+                    "urineProtein",
+                    e.target.value as VisitForm["urineProtein"]
+                  )
+                }
+              >
+                {DIPSTICK.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+            <div>
+              <label className="mc-label" htmlFor="v-uglu">
+                Urine sugar
+              </label>
+              <SelectField
+                id="v-uglu"
+                className="mc-input"
+                value={f.urineGlucose}
+                onChange={(e) =>
+                  set(
+                    "urineGlucose",
+                    e.target.value as VisitForm["urineGlucose"]
+                  )
+                }
+              >
+                {DIPSTICK.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+          </div>
         </fieldset>
-      )}
 
-      <div style={{ marginTop: 16 }}>
-        <label className="mc-label" htmlFor="v-notes">
-          Notes
-        </label>
-        <textarea
-          id="v-notes"
-          className="mc-input"
-          rows={3}
-          maxLength={2000}
-          value={f.notes}
-          onChange={(e) => set("notes", e.target.value)}
-        />
-      </div>
+        {items.length > 0 && (
+          <fieldset
+            style={{ border: 0, padding: 0, margin: "22px 0 0", minWidth: 0 }}
+          >
+            <legend
+              className="mc-card-title"
+              style={{ padding: 0, marginBottom: 10 }}
+            >
+              WHO check-up list
+            </legend>
+            <p className="mc-hint">
+              What is expected at this contact. Recording an item only notes
+              what happened; it never orders or prescribes anything.
+            </p>
+            {items.map((item) => (
+              <div key={item.code} style={{ marginBottom: 10 }}>
+                <label className="mc-label" htmlFor={`cl-${item.code}`}>
+                  {item.label}
+                </label>
+                <SelectField
+                  id={`cl-${item.code}`}
+                  className="mc-input"
+                  value={f.checklist[item.code] ?? ""}
+                  onChange={(e) =>
+                    set("checklist", {
+                      ...f.checklist,
+                      [item.code]: e.target
+                        .value as VisitForm["checklist"][string],
+                    })
+                  }
+                >
+                  {CHECKLIST_ANSWERS.map((a) => (
+                    <option key={a.value} value={a.value}>
+                      {a.label}
+                    </option>
+                  ))}
+                </SelectField>
+                <p className="mc-hint" style={{ margin: "2px 0 0" }}>
+                  {item.recommendation}
+                </p>
+              </div>
+            ))}
+          </fieldset>
+        )}
 
-      {problem && (
-        <div
-          className="mc-alert mc-alert-error"
-          role="alert"
-          style={{ marginTop: 12 }}
-        >
-          {problem}
+        <div style={{ marginTop: 16 }}>
+          <label className="mc-label" htmlFor="v-notes">
+            Notes
+          </label>
+          <textarea
+            id="v-notes"
+            className="mc-input"
+            rows={3}
+            maxLength={2000}
+            value={f.notes}
+            onChange={(e) => set("notes", e.target.value)}
+          />
         </div>
-      )}
-      {serverErrors.length > 0 && (
-        <div
-          className="mc-alert mc-alert-error"
-          role="alert"
-          style={{ marginTop: 12 }}
-        >
-          {serverErrors.map((m) => (
-            <div key={m}>{m}</div>
-          ))}
+
+        {problem && (
+          <div
+            className="mc-alert mc-alert-error"
+            role="alert"
+            style={{ marginTop: 12 }}
+          >
+            {problem}
+          </div>
+        )}
+        {serverErrors.length > 0 && (
+          <div
+            className="mc-alert mc-alert-error"
+            role="alert"
+            style={{ marginTop: 12 }}
+          >
+            {serverErrors.map((m) => (
+              <div key={m}>{m}</div>
+            ))}
+          </div>
+        )}
+        <div className="mc-modal-actions" style={{ marginTop: 20 }}>
+          <button type="button" className="mc-btn-ghost" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="mc-btn"
+            onClick={submit}
+            disabled={busy}
+          >
+            {busy
+              ? "Saving…"
+              : correcting
+                ? "Save the correction"
+                : "Save the visit"}
+          </button>
         </div>
-      )}
-      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
-        <button type="button" className="mc-btn-ghost" onClick={onClose}>
-          Cancel
-        </button>
-        <button
-          type="button"
-          className="mc-btn"
-          onClick={submit}
-          disabled={busy}
-        >
-          {busy
-            ? "Saving…"
-            : correcting
-              ? "Save the correction"
-              : "Save the visit"}
-        </button>
       </div>
     </Modal>
   );

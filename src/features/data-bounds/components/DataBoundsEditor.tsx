@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
-import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import { Panel } from "@/features/reports/components/Panel";
+import { formatDate } from "@/shared/lib/formatDateTime";
+import { Loader } from "@/shared/ui/Loader";
 import { BoundsError } from "../api";
 import {
   useBoundHistory,
@@ -12,6 +13,8 @@ import {
 } from "../hooks/useDataBounds";
 import { buildBoundsPayload, type BoundEdits } from "../payload";
 import type { BoundScope, BoundSourceLevel, EffectiveBound } from "../types";
+import { RangeRuler, RulerKey } from "./RangeRuler";
+import s from "./bounds.module.css";
 
 const SOURCE_LABEL: Record<BoundSourceLevel, string> = {
   platform: "Platform default",
@@ -37,6 +40,17 @@ function severeText(b: EffectiveBound): string {
   return parts.length ? `Urgent ${parts.join(" or ")}` : "—";
 }
 
+/** The line as it would be with the number being typed; an empty or half-typed one keeps the saved line. */
+function sideOf(
+  edit: BoundEdits[string] | undefined,
+  side: "min" | "max",
+  b: EffectiveBound
+): number | null {
+  const saved = side === "min" ? b.normal_min : b.normal_max;
+  const typed = Number(edit?.[side] || NaN);
+  return edit && !edit.reset && Number.isFinite(typed) ? typed : saved;
+}
+
 function shown(v: number | null): string {
   return v === null ? "" : String(v);
 }
@@ -55,10 +69,13 @@ export function DataBoundsEditor({
   scope,
   canEdit,
   title = "Normal ranges",
+  controls,
 }: {
   scope: BoundScope;
   canEdit: boolean;
   title?: string;
+  /** The page's own choices (which branch), beside the title. */
+  controls?: ReactNode;
 }) {
   const { data, isPending, error } = useDataBounds(scope);
   const history = useBoundHistory(scope);
@@ -100,171 +117,161 @@ export function DataBoundsEditor({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <div>
-          <h2 className="mc-card-title">{title}</h2>
-          <p className="mc-card-sub">
-            Readings outside the normal range are flagged. The urgent lines are
-            fixed by the platform. These limits come from published guidelines
-            and have not been reviewed by an obstetrician; agree any change with
-            your clinical lead.
-          </p>
-        </div>
-      </CardHeader>
-      <CardBody>
-        {isPending && (
-          <div role="status">
-            <span className="mc-sr-only">Loading ranges…</span>
-            <div aria-hidden="true">
-              {[0, 1, 2, 3, 4].map((i) => (
-                <Skeleton
-                  key={i}
-                  className="h-9"
-                  style={{
-                    width: "100%",
-                    marginBottom: 8,
-                    borderRadius: "var(--r-control)",
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-        {error && (
-          <p className="mc-alert mc-alert-error">
-            {error instanceof Error
-              ? error.message
-              : "Could not load the ranges."}
-          </p>
-        )}
-        {rows.length > 0 && (
-          <form onSubmit={submit}>
-            <div className="mc-dtable-wrap">
-              <table className="mc-dtable">
-                <thead>
-                  <tr>
-                    <th>Measure</th>
-                    <th>Normal from</th>
-                    <th>Normal to</th>
-                    <th>Urgent line</th>
-                    <th>In use from</th>
-                    {canEdit && <th aria-label="Actions" />}
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((b) => {
-                    const edit = edits[b.metric];
-                    const error =
-                      localErrors[b.metric] ?? serverErrors[b.metric];
-                    const minId = `${b.metric}-min`;
-                    const maxId = `${b.metric}-max`;
-                    return (
-                      <tr key={b.metric}>
+    <Panel
+      title={title}
+      note="Readings outside the normal range are flagged. The urgent lines are fixed by the platform."
+      controls={
+        <>
+          {rows.length > 0 && <RulerKey />}
+          {controls}
+        </>
+      }
+      flush
+    >
+      <p className={`mc-alert mc-alert-notice ${s.warning}`}>
+        These limits come from published guidelines and have not been reviewed
+        by an obstetrician; agree any change with your clinical lead.
+      </p>
+      {isPending && <Loader kind="pulse" label="Loading ranges…" />}
+      {error && (
+        <p className={`mc-alert mc-alert-error ${s.warning}`} role="alert">
+          {error instanceof Error
+            ? error.message
+            : "Could not load the ranges."}
+        </p>
+      )}
+      {rows.length > 0 && (
+        <form onSubmit={submit}>
+          <div className="mc-dtable-wrap">
+            <table className={`mc-dtable ${s.table}`} aria-label={title}>
+              <thead>
+                <tr>
+                  <th>Measure</th>
+                  <th>Normal from</th>
+                  <th>Normal to</th>
+                  <th>Urgent line</th>
+                  <th>In use from</th>
+                  {canEdit && <th aria-label="Actions" />}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((b) => {
+                  const edit = edits[b.metric];
+                  const error = localErrors[b.metric] ?? serverErrors[b.metric];
+                  const minId = `${b.metric}-min`;
+                  const maxId = `${b.metric}-max`;
+                  return (
+                    <tr key={b.metric}>
+                      <td>
+                        <span className={s.measure}>{b.label}</span>{" "}
+                        <span className="mc-unit">({b.unit})</span>
+                        {error && (
+                          <div className="mc-field-error" role="alert">
+                            {error}
+                          </div>
+                        )}
+                      </td>
+                      <td>
+                        <input
+                          maxLength={8}
+                          id={minId}
+                          aria-label={`${b.label} normal from`}
+                          className="mc-input"
+                          inputMode="decimal"
+                          disabled={
+                            !canEdit ||
+                            b.platform_normal_min === null ||
+                            edit?.reset
+                          }
+                          value={edit ? edit.min : shown(b.normal_min)}
+                          placeholder={
+                            b.platform_normal_min === null ? "not checked" : ""
+                          }
+                          onChange={(e) => setSide(b, "min", e.target.value)}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          maxLength={8}
+                          id={maxId}
+                          aria-label={`${b.label} normal to`}
+                          className="mc-input"
+                          inputMode="decimal"
+                          disabled={
+                            !canEdit ||
+                            b.platform_normal_max === null ||
+                            edit?.reset
+                          }
+                          value={edit ? edit.max : shown(b.normal_max)}
+                          placeholder={
+                            b.platform_normal_max === null ? "not checked" : ""
+                          }
+                          onChange={(e) => setSide(b, "max", e.target.value)}
+                        />
+                      </td>
+                      <td className={s.urgent}>
+                        <RangeRuler
+                          min={sideOf(edit, "min", b)}
+                          max={sideOf(edit, "max", b)}
+                          urgentBelow={b.severe_low}
+                          urgentFrom={b.severe_high}
+                        />
+                        <span>{severeText(b)}</span>
+                      </td>
+                      <td>
+                        <span
+                          className={`mc-badge ${b.is_custom ? "mc-badge-info" : "mc-badge-neutral"}`}
+                        >
+                          {SOURCE_LABEL[b.source_level]}
+                        </span>
+                      </td>
+                      {canEdit && (
                         <td>
-                          {b.label} <span className="mc-unit">({b.unit})</span>
-                          {error && (
-                            <div className="mc-field-error" role="alert">
-                              {error}
-                            </div>
+                          {b.source_level === scope.level && !edit?.reset && (
+                            <button
+                              type="button"
+                              className="mc-btn-ghost mc-btn-sm"
+                              onClick={() =>
+                                setEdits((e) => ({
+                                  ...e,
+                                  [b.metric]: {
+                                    min: "",
+                                    max: "",
+                                    reset: true,
+                                  },
+                                }))
+                              }
+                            >
+                              Reset
+                            </button>
+                          )}
+                          {edit && (
+                            <button
+                              type="button"
+                              className="mc-btn-ghost mc-btn-sm"
+                              onClick={() =>
+                                setEdits((e) => {
+                                  const { [b.metric]: _drop, ...rest } = e;
+                                  void _drop;
+                                  return rest;
+                                })
+                              }
+                            >
+                              Undo
+                            </button>
                           )}
                         </td>
-                        <td>
-                          <input
-                            maxLength={8}
-                            id={minId}
-                            aria-label={`${b.label} normal from`}
-                            className="mc-input"
-                            inputMode="decimal"
-                            disabled={
-                              !canEdit ||
-                              b.platform_normal_min === null ||
-                              edit?.reset
-                            }
-                            value={edit ? edit.min : shown(b.normal_min)}
-                            placeholder={
-                              b.platform_normal_min === null
-                                ? "not checked"
-                                : ""
-                            }
-                            onChange={(e) => setSide(b, "min", e.target.value)}
-                          />
-                        </td>
-                        <td>
-                          <input
-                            maxLength={8}
-                            id={maxId}
-                            aria-label={`${b.label} normal to`}
-                            className="mc-input"
-                            inputMode="decimal"
-                            disabled={
-                              !canEdit ||
-                              b.platform_normal_max === null ||
-                              edit?.reset
-                            }
-                            value={edit ? edit.max : shown(b.normal_max)}
-                            placeholder={
-                              b.platform_normal_max === null
-                                ? "not checked"
-                                : ""
-                            }
-                            onChange={(e) => setSide(b, "max", e.target.value)}
-                          />
-                        </td>
-                        <td className="mc-hint">{severeText(b)}</td>
-                        <td>
-                          <span
-                            className={`mc-badge ${b.is_custom ? "mc-badge-info" : "mc-badge-neutral"}`}
-                          >
-                            {SOURCE_LABEL[b.source_level]}
-                          </span>
-                        </td>
-                        {canEdit && (
-                          <td>
-                            {b.source_level === scope.level && !edit?.reset && (
-                              <button
-                                type="button"
-                                className="mc-btn-ghost"
-                                onClick={() =>
-                                  setEdits((e) => ({
-                                    ...e,
-                                    [b.metric]: {
-                                      min: "",
-                                      max: "",
-                                      reset: true,
-                                    },
-                                  }))
-                                }
-                              >
-                                Reset
-                              </button>
-                            )}
-                            {edit && (
-                              <button
-                                type="button"
-                                className="mc-btn-ghost"
-                                onClick={() =>
-                                  setEdits((e) => {
-                                    const { [b.metric]: _drop, ...rest } = e;
-                                    void _drop;
-                                    return rest;
-                                  })
-                                }
-                              >
-                                Undo
-                              </button>
-                            )}
-                          </td>
-                        )}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
 
-            {canEdit && (
-              <div style={{ marginTop: 14 }}>
+          {canEdit && (
+            <div className={s.save}>
+              <div>
                 <label
                   className="mc-label"
                   htmlFor={`bounds-reason-${scope.level}`}
@@ -274,57 +281,58 @@ export function DataBoundsEditor({
                 <textarea
                   id={`bounds-reason-${scope.level}`}
                   className="mc-input"
-                  rows={2}
+                  rows={1}
                   maxLength={500}
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="Kept in the change history"
                 />
-                {save.isError && (
-                  <p className="mc-alert mc-alert-error">
-                    {save.error instanceof Error
-                      ? save.error.message
-                      : "Could not save."}
-                  </p>
-                )}
-                {save.isSuccess && !dirty && (
-                  <p className="mc-alert mc-alert-success">Ranges saved.</p>
-                )}
-                <div className="mc-actions" style={{ marginTop: 10 }}>
-                  <button
-                    type="submit"
-                    className="mc-btn"
-                    disabled={
-                      !hasChange || reason.trim() === "" || save.isPending
-                    }
-                  >
-                    {save.isPending ? "Saving…" : "Save changes"}
-                  </button>
-                </div>
               </div>
-            )}
-          </form>
-        )}
+              <button
+                type="submit"
+                className="mc-btn"
+                disabled={!hasChange || reason.trim() === "" || save.isPending}
+              >
+                {save.isPending ? "Saving…" : "Save changes"}
+              </button>
+              {save.isError && (
+                <p className="mc-alert mc-alert-error" role="alert">
+                  {save.error instanceof Error
+                    ? save.error.message
+                    : "Could not save."}
+                </p>
+              )}
+              {save.isSuccess && !dirty && (
+                <p className="mc-alert mc-alert-success" role="status">
+                  Ranges saved.
+                </p>
+              )}
+            </div>
+          )}
+        </form>
+      )}
 
-        {(history.data?.length ?? 0) > 0 && (
-          <div style={{ marginTop: 18 }}>
-            <div className="mc-label">Recent changes</div>
-            <ul className="mc-hint" style={{ margin: 0, paddingLeft: 18 }}>
-              {history.data!.map((c) => (
-                <li key={c.id}>
-                  {new Date(c.changed_at).toLocaleDateString()} ·{" "}
-                  {c.changed_by_name ?? "Someone"} · {c.metric}:{" "}
-                  {shown(c.old_min) || "—"}–{shown(c.old_max) || "—"} →{" "}
-                  {c.new_min === null && c.new_max === null
-                    ? "reset"
-                    : `${shown(c.new_min) || "—"}–${shown(c.new_max) || "—"}`}{" "}
-                  ({c.reason})
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </CardBody>
-    </Card>
+      {(history.data?.length ?? 0) > 0 && (
+        <div className={s.changes}>
+          <h3>Recent changes</h3>
+          <ul>
+            {history.data!.map((c) => (
+              <li key={c.id}>
+                {formatDate(c.changed_at)} · {c.changed_by_name ?? "Someone"} ·{" "}
+                {rows.find((b) => b.metric === c.metric)?.label ?? c.metric}:{" "}
+                {c.old_min === null && c.old_max === null
+                  ? "the inherited range"
+                  : `${shown(c.old_min) || "—"}–${shown(c.old_max) || "—"}`}{" "}
+                →{" "}
+                {c.new_min === null && c.new_max === null
+                  ? "reset"
+                  : `${shown(c.new_min) || "—"}–${shown(c.new_max) || "—"}`}{" "}
+                ({c.reason})
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Panel>
   );
 }

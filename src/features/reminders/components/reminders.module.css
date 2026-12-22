@@ -1,0 +1,456 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.page > :global(.mc-alert) {
+  margin: 0;
+}
+
+/* ── Colours that carry a state; the word is always written beside them ── */
+.page [data-state] {
+  --tone: #8a9696;
+  --fill: var(--c-ground);
+}
+.page [data-state="due"] {
+  --tone: var(--c-teal);
+  --fill: var(--c-soft-card);
+}
+.page [data-state="overdue"],
+.page [data-state="missed"] {
+  --tone: #040a0a;
+  --fill: var(--c-surface-subtle);
+}
+.page [data-state="done"],
+.page [data-state="next_dose_scheduled"] {
+  --tone: var(--c-teal);
+  --fill: var(--c-soft-card);
+}
+
+/* ── Where she is, and what a reminder never does ── */
+.intro {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 24px;
+  border-radius: 28px;
+  background: var(--c-card);
+}
+.week {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 112px;
+  padding: 12px 18px;
+  border-radius: 20px;
+  background: var(--c-ground);
+  color: var(--c-ink);
+}
+.week span {
+  font-size: 12.5px;
+  color: var(--c-faint);
+}
+.week b {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.intro p {
+  margin: 0;
+  max-width: 96ch;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--c-body);
+}
+.intro svg {
+  flex: none;
+  color: var(--c-ink);
+}
+
+/* ── One tile per group: its count, and a filter ── */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 14px;
+  width: 100%;
+  padding: 14px 18px 14px 14px;
+  border: none;
+  border-radius: 24px;
+  background: var(--c-card);
+  color: var(--c-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.tile:hover {
+  transform: translateY(-3px);
+}
+.tile:disabled {
+  cursor: default;
+}
+.tile:disabled:hover {
+  transform: none;
+}
+.tile :global(.mc-dot) {
+  grid-row: 1 / span 2;
+  width: 50px;
+  height: 50px;
+}
+.tile b {
+  align-self: end;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+.tile span:last-child {
+  align-self: start;
+  font-size: 14px;
+  line-height: 1.25;
+  color: var(--c-body);
+}
+.tile[aria-pressed="true"] {
+  background: var(--c-lime);
+  color: #040a0a;
+}
+.tile[aria-pressed="true"] span:last-child {
+  color: #2e3b1a;
+}
+.tile[aria-pressed="true"] :global(.mc-dot) {
+  background: #ffffff;
+  color: var(--c-ink);
+}
+
+/* ── A group of reminders ── */
+.group {
+  padding: 22px 24px;
+  border-radius: 28px;
+  background: var(--c-card);
+}
+.groupHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.groupHead h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--c-ink);
+}
+.groupHead h2 b {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--fill);
+  font-size: 15px;
+  font-weight: 600;
+  color: #040a0a;
+}
+.groupHead p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--c-faint);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+/* ── One reminder ── */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px;
+  border-radius: 24px;
+  background: var(--c-ground);
+}
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.cardHead h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-top: 2px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--c-ink);
+}
+.state {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: #040a0a;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.state::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.reason {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--c-ink);
+}
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.line svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--c-ink);
+}
+.recorded {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #ffffff;
+}
+.recorded p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-ink);
+}
+.by {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--c-faint);
+}
+.task {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--c-soft-card);
+  font-size: 14px;
+  color: #040a0a;
+}
+.task :global(.mc-link) {
+  font-weight: 500;
+}
+
+/* ── Why, and what was recorded before ── */
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.more details {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--c-body);
+}
+.more details[open] {
+  flex-basis: 100%;
+}
+.more summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--c-ink);
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.more summary::-webkit-details-marker {
+  display: none;
+}
+.more summary svg {
+  transition: transform 0.2s ease;
+}
+.more details[open] summary svg {
+  transform: rotate(180deg);
+}
+.more details[open] summary {
+  background: #040a0a;
+  color: #ffffff;
+}
+.panel {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #ffffff;
+}
+.panel p,
+.panel ul {
+  margin: 0;
+}
+.panel ul {
+  padding-left: 18px;
+  display: grid;
+  gap: 3px;
+  list-style: disc;
+}
+.panel h4 {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.never {
+  font-style: italic;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  border-radius: 28px;
+  background: var(--c-card);
+}
+.empty b {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.empty span {
+  font-size: 14.5px;
+  color: var(--c-body);
+}
+
+@media (max-width: 1100px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 859px) {
+  .page {
+    gap: 12px;
+  }
+  .intro {
+    flex-wrap: wrap;
+    padding: 16px 18px;
+    border-radius: 24px;
+  }
+  .intro > svg {
+    display: none;
+  }
+  .tiles {
+    gap: 10px;
+  }
+  .tile {
+    padding: 12px;
+    column-gap: 11px;
+    border-radius: 20px;
+  }
+  .tile :global(.mc-dot) {
+    width: 42px;
+    height: 42px;
+  }
+  .tile b {
+    font-size: 23px;
+  }
+  .tile span:last-child {
+    font-size: 13px;
+  }
+  .group {
+    padding: 18px;
+    border-radius: 24px;
+  }
+  .card {
+    padding: 16px;
+  }
+  .more summary,
+  .actions :global(:is(.mc-btn, .mc-btn-ghost)) {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .more summary svg {
+    transition: none;
+  }
+  .tile:hover {
+    transform: none;
+  }
+}
+
+/* ── Inside a dialog: on a phone, field text at 16px (no zoom on focus) and every button 44px tall ── */
+.dialog {
+  display: contents;
+}
+@media (max-width: 859px) {
+  .dialog :global(.mc-input) {
+    font-size: 16px;
+  }
+  .dialog :global(.mc-btn),
+  .dialog :global(.mc-btn-ghost),
+  .dialog :global(.mc-btn-danger) {
+    min-height: 44px;
+  }
+  /* The shared dialog's Close button, 34px tall, in this feature's dialogs only. */
+  :global(.mc-modal-panel):has(.dialog) :global(.mc-modal-close) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

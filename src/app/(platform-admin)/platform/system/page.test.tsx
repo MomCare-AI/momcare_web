@@ -40,7 +40,11 @@ describe("system page", () => {
     expect(await valueOf("Alert escalation")).toContain("Stale · 30 min ago");
     expect(await valueOf("OCR worker")).toContain("Not configured");
     expect(await valueOf("Queues waiting")).toContain("default 0 · ai 2");
-    expect(await valueOf("Failures, last 24 h")).toContain("3 emails");
+    const failures = screen.getByText("Failures, last 24 h").closest("section");
+    expect(failures?.textContent).toContain("3emails");
+    expect(failures?.textContent).toContain("0document reads");
+    // The same queues, drawn.
+    expect(screen.getByRole("img", { name: "ai: 2" })).toBeTruthy();
   });
 
   it("says Degraded when the server does", async () => {

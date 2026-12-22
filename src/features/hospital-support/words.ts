@@ -1,8 +1,10 @@
 import type {
   AnnouncementSeverity,
+  TicketMessage,
   TicketPriority,
   TicketStatus,
 } from "@/features/support/types";
+import { todayIn } from "@/shared/lib/zoned";
 
 export const SUBJECT_MAX = 150;
 export const BODY_MAX = 5000;
@@ -29,10 +31,40 @@ export const SEVERITY_ALERT: Record<AnnouncementSeverity, string> = {
 };
 
 export const STATE_FILTERS = [
-  { value: "active", label: "Open requests" },
-  { value: "ended", label: "Resolved or closed" },
+  { value: "active", label: "Open" },
+  { value: "ended", label: "Finished" },
   { value: "", label: "All" },
 ] as const;
+
+/** Where a request stands, said to the person who opened it. */
+export const STATUS_SAID: Record<TicketStatus, string> = {
+  open: "Sent. The MomCare team has not answered yet.",
+  waiting_on_platform: "With the MomCare team. Their answer appears here.",
+  waiting_on_customer: "The MomCare team answered and is waiting for you.",
+  resolved: "Marked as resolved. Write a message to open it again.",
+  closed: "This request is closed. Open a new one if you need more help.",
+};
+
+export interface MessageGroup {
+  /** The first message's instant: what the day line is written from. */
+  day: string;
+  messages: TicketMessage[];
+}
+
+/** Messages under the day they were written, on the hospital's own calendar. */
+export function byDay(
+  messages: TicketMessage[],
+  zone: string | null
+): MessageGroup[] {
+  const groups: (MessageGroup & { key: string })[] = [];
+  for (const m of messages) {
+    const key = todayIn(zone, new Date(m.created_at).getTime());
+    const last = groups[groups.length - 1];
+    if (last?.key === key) last.messages.push(m);
+    else groups.push({ key, day: m.created_at, messages: [m] });
+  }
+  return groups.map(({ day, messages: list }) => ({ day, messages: list }));
+}
 
 export interface TicketForm {
   subject: string;

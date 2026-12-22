@@ -11,63 +11,26 @@ import {
   type PatientListItem,
   type WorklistResponse,
 } from "@/features/patients/types";
-import type { StaffMember } from "@/features/staff/hooks/useStaff";
 import type { Alert } from "@/features/alerts/types";
+import type { ChartTone, Slice } from "@/shared/ui/charts";
 import type {
   AlertMetrics,
   DistributionSlice,
-  EnrollmentTrendPoint,
   RiskDistribution,
   WorklistGap,
 } from "../types";
 
-// Matches portal.css's own --c-* tokens, hardcoded for the same reason
-// VitalsChart.tsx hardcodes its palette: these values are handed to inline
-// styles / SVG props, which don't resolve CSS custom properties.
-const TEAL = "#4662e8";
-const STABLE = "#2f8a72";
-const MODERATE = "#c98a2e";
-const HIGH = "#d65f58";
-const CRITICAL = "#b94343";
-const INFO = "#3978b8";
-const NEUTRAL = "#8a9aa3";
-
-export function aggregateEnrollmentTrend(
-  patients: PatientListItem[],
-  months = 6
-): EnrollmentTrendPoint[] {
-  const now = new Date();
-  const buckets = new Map<string, EnrollmentTrendPoint>();
-  for (let i = months - 1; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-    buckets.set(key, {
-      month: key,
-      label: d.toLocaleDateString(undefined, {
-        month: "short",
-        year: "numeric",
-      }),
-      count: 0,
-    });
-  }
-  for (const p of patients) {
-    const d = new Date(p.created_at);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-    const bucket = buckets.get(key);
-    if (bucket) bucket.count += 1;
-  }
-  return Array.from(buckets.values());
-}
-
-const PREGNANCY_STATUS_META: Record<string, { label: string; color: string }> =
-  {
-    active: { label: "Active", color: STABLE },
-    delivered: { label: "Delivered", color: INFO },
-    miscarriage: { label: "Miscarriage", color: NEUTRAL },
-    termination: { label: "Termination", color: NEUTRAL },
-    stillbirth: { label: "Stillbirth", color: NEUTRAL },
-    ended_other: { label: "Ended — other", color: NEUTRAL },
-  };
+const PREGNANCY_STATUS_META: Record<
+  string,
+  { label: string; tone: ChartTone }
+> = {
+  active: { label: "Active", tone: "main" },
+  delivered: { label: "Delivered", tone: "lime" },
+  miscarriage: { label: "Miscarriage", tone: "none" },
+  termination: { label: "Termination", tone: "none" },
+  stillbirth: { label: "Stillbirth", tone: "none" },
+  ended_other: { label: "Ended — other", tone: "none" },
+};
 
 export function aggregatePregnancyStatus(
   patients: PatientListItem[]
@@ -86,7 +49,7 @@ export function aggregatePregnancyStatus(
       key,
       label: PREGNANCY_STATUS_META[key]?.label ?? key,
       count,
-      color: PREGNANCY_STATUS_META[key]?.color ?? NEUTRAL,
+      tone: PREGNANCY_STATUS_META[key]?.tone ?? "none",
     })
   );
   if (none > 0) {
@@ -94,7 +57,7 @@ export function aggregatePregnancyStatus(
       key: "none",
       label: "No pregnancy recorded",
       count: none,
-      color: NEUTRAL,
+      tone: "none",
     });
   }
   return slices;
@@ -148,12 +111,12 @@ export function aggregateWorklistGaps(
   }));
 }
 
-const DEVICE_STATUS_META: Record<string, { label: string; color: string }> = {
-  in_stock: { label: "In stock", color: NEUTRAL },
-  assigned: { label: "Assigned", color: STABLE },
-  returned: { label: "Returned", color: INFO },
-  faulty: { label: "Faulty", color: HIGH },
-  lost: { label: "Lost", color: CRITICAL },
+const DEVICE_STATUS_META: Record<string, { label: string; tone: ChartTone }> = {
+  in_stock: { label: "In stock", tone: "lime" },
+  assigned: { label: "Assigned", tone: "main" },
+  returned: { label: "Returned", tone: "teal" },
+  faulty: { label: "Faulty", tone: "ink" },
+  lost: { label: "Lost", tone: "none" },
 };
 
 export function aggregateDeviceStatus(devices: Device[]): DistributionSlice[] {
@@ -164,41 +127,20 @@ export function aggregateDeviceStatus(devices: Device[]): DistributionSlice[] {
     key,
     label: DEVICE_STATUS_META[key]?.label ?? key,
     count,
-    color: DEVICE_STATUS_META[key]?.color ?? NEUTRAL,
+    tone: DEVICE_STATUS_META[key]?.tone ?? "none",
   }));
 }
 
-const ROLE_META: Record<string, { label: string; color: string }> = {
-  hospital_admin: { label: "Hospital admin", color: TEAL },
-  provider: { label: "Doctor / Provider", color: STABLE },
-  nurse: { label: "Nurse", color: INFO },
-  care_manager: { label: "Care manager", color: MODERATE },
+const TIER_META: Record<number, { label: string; tone: ChartTone }> = {
+  1: { label: "Assigned clinician", tone: "teal" },
+  2: { label: "Clinical team", tone: "main" },
+  3: { label: "Hospital administrator", tone: "ink" },
 };
 
-export function aggregateStaffByRole(
-  staff: StaffMember[]
-): DistributionSlice[] {
-  const counts = new Map<string, number>();
-  for (const m of staff)
-    counts.set(m.role_code, (counts.get(m.role_code) ?? 0) + 1);
-  return Array.from(counts.entries()).map(([key, count]) => ({
-    key,
-    label: ROLE_META[key]?.label ?? key,
-    count,
-    color: ROLE_META[key]?.color ?? NEUTRAL,
-  }));
-}
-
-const TIER_META: Record<number, { label: string; color: string }> = {
-  1: { label: "Assigned clinician", color: MODERATE },
-  2: { label: "Clinical team", color: HIGH },
-  3: { label: "Hospital administrator", color: CRITICAL },
-};
-
-const RESOLUTION_META: Record<string, { label: string; color: string }> = {
-  recovered: { label: "Readings returned to range", color: STABLE },
-  handled: { label: "Handled by a clinician", color: INFO },
-  pregnancy_ended: { label: "Pregnancy ended", color: NEUTRAL },
+const RESOLUTION_META: Record<string, { label: string; tone: ChartTone }> = {
+  recovered: { label: "Readings returned to range", tone: "lime" },
+  handled: { label: "Handled by a clinician", tone: "main" },
+  pregnancy_ended: { label: "Pregnancy ended", tone: "none" },
 };
 
 /** Minutes between two timestamps, averaged — null (never 0) when nothing
@@ -229,7 +171,7 @@ export function aggregateAlertMetrics(
       key: String(tier),
       label: TIER_META[tier]?.label ?? `Tier ${tier}`,
       count,
-      color: TIER_META[tier]?.color ?? NEUTRAL,
+      tone: TIER_META[tier]?.tone ?? "none",
     })
   );
 
@@ -247,7 +189,7 @@ export function aggregateAlertMetrics(
     key,
     label: RESOLUTION_META[key]?.label ?? key,
     count,
-    color: RESOLUTION_META[key]?.color ?? NEUTRAL,
+    tone: RESOLUTION_META[key]?.tone ?? "none",
   }));
 
   return {
@@ -267,3 +209,12 @@ export function aggregateAlertMetrics(
     byResolution,
   };
 }
+
+/** The same parts in the shape the shared charts take. */
+export const toSlices = (parts: DistributionSlice[]): Slice[] =>
+  parts.map(({ key, label, count, tone }) => ({
+    key,
+    label,
+    value: count,
+    tone,
+  }));

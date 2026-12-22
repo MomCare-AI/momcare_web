@@ -5,6 +5,7 @@ import { useState } from "react";
 import { BirthPlanCard } from "./BirthPlanCard";
 import { ContractionsList } from "./ContractionsList";
 import { MovementsList } from "./MovementsList";
+import s from "./companion.module.css";
 
 const PARTS = [
   { key: "plan", label: "Birth plan" },
@@ -26,26 +27,14 @@ export function CompanionPanel({
   const [part, setPart] = useState<Part>("plan");
   return (
     <>
-      <div
-        role="tablist"
-        aria-label="From her app"
-        className="mc-segmented"
-        style={{ marginBottom: 16, maxWidth: "100%", overflowX: "auto" }}
-      >
+      <div role="tablist" aria-label="From her app" className={s.tabs}>
         {PARTS.map((p) => (
           <button
             key={p.key}
             type="button"
             role="tab"
             aria-selected={part === p.key}
-            className="mc-segment"
-            style={{
-              padding: "7px 14px",
-              whiteSpace: "nowrap",
-              ...(part === p.key
-                ? { background: "var(--c-teal)", color: "#fff" }
-                : null),
-            }}
+            className={s.tab}
             onClick={() => setPart(p.key)}
           >
             {p.label}

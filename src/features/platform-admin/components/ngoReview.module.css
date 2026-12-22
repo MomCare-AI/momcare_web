@@ -1,0 +1,90 @@
+.need {
+  display: block;
+  margin-top: 8px;
+  color: var(--c-lime);
+}
+.progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--c-body);
+}
+.progress > span {
+  width: 110px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--c-surface-subtle);
+}
+.progress i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--c-lime);
+}
+
+.docs {
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+.docs li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 14px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--c-ground);
+}
+.docText {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.docName {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.req {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--c-faint);
+}
+.docMeta {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--c-body);
+  overflow-wrap: anywhere;
+}
+.docActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nationalId {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.nationalId button {
+  background: var(--c-ground);
+}
+@media (max-width: 859px) {
+  .docActions {
+    width: 100%;
+  }
+  .docActions > button {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+}

@@ -3,9 +3,9 @@
 import { Upload } from "lucide-react";
 import { useState } from "react";
 
-import { Card } from "@/shared/ui/Card";
+import { Panel } from "@/features/reports/components/Panel";
 import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { Loader } from "@/shared/ui/Loader";
 
 import { useImportTemplates } from "../hooks";
 import { FEATURE_OFF_TEXT, FEATURE_OFF_TITLE, isFeatureOff } from "../words";
@@ -19,20 +19,16 @@ export function BulkImportPage({ zone }: { zone: string | null }) {
   const [selected, setSelected] = useState<string | null>(null);
 
   if (templates.isPending)
-    return (
-      <div className="grid gap-2">
-        <RowSkeleton count={3} />
-      </div>
-    );
+    return <Loader kind="report" label="Loading the templates" />;
   if (templates.isError && isFeatureOff(templates.error)) {
     return (
-      <Card>
+      <Panel title="Bulk onboarding">
         <EmptyState
           icon={<Upload size={20} strokeWidth={1.9} aria-hidden />}
           title={FEATURE_OFF_TITLE}
           text={FEATURE_OFF_TEXT}
         />
-      </Card>
+      </Panel>
     );
   }
   return (

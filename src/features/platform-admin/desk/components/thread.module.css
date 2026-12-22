@@ -1,0 +1,336 @@
+/* A request read as a conversation: they write on the left, we answer on the
+   right, and what only we read sits between the two on green paper. */
+.chat {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--c-card);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--c-border-soft);
+}
+.headText {
+  flex: 1;
+  min-width: 0;
+}
+.subject {
+  margin: 0;
+  font-size: clamp(20px, 1.6vw, 25px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+}
+.under {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 7px;
+  font-size: 14px;
+  color: var(--c-faint);
+}
+
+.talk {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 24px;
+  list-style: none;
+}
+.day {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  color: var(--c-faint);
+}
+.day::before,
+.day::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--c-border-soft);
+}
+
+.message {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: min(78%, 640px);
+}
+.message > :global(.mc-dot) {
+  width: 38px;
+  height: 38px;
+}
+.message[data-side="us"] {
+  flex-direction: row-reverse;
+  justify-self: end;
+}
+.message[data-side="note"] {
+  justify-self: center;
+  width: min(100%, 620px);
+  max-width: 100%;
+}
+.body {
+  min-width: 0;
+}
+.message[data-side="note"] .body {
+  flex: 1;
+}
+.by {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 0 4px 5px;
+  font-size: 13px;
+  color: var(--c-faint);
+}
+.by b {
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.message[data-side="us"] .by {
+  justify-content: flex-end;
+}
+.bubble {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.message[data-side="us"] .bubble {
+  flex-direction: row-reverse;
+}
+.text {
+  margin: 0;
+  padding: 13px 18px;
+  border-radius: 22px 22px 22px 6px;
+  background: var(--c-ground);
+  color: var(--c-ink);
+  font-size: 15.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.message[data-side="us"] .text {
+  border-radius: 22px 22px 6px 22px;
+  background: var(--c-teal);
+  color: #ffffff;
+}
+.message[data-side="note"] .bubble {
+  align-items: flex-start;
+  padding: 14px 10px 14px 18px;
+  border-radius: 20px;
+  background: var(--c-leaf-card);
+}
+.message[data-side="note"] .by {
+  margin: 0 0 4px;
+  color: var(--c-body);
+}
+.message[data-side="note"] .text {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.noteText {
+  flex: 1;
+  min-width: 0;
+}
+.message .text[data-gone] {
+  border: 1px dashed var(--c-border);
+  background: none;
+  color: var(--c-body);
+  font-size: 14px;
+}
+.message[data-side="note"] .text[data-gone] {
+  padding: 10px 14px;
+  border-color: currentColor;
+  border-radius: 14px;
+}
+.remove {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--c-faint);
+  cursor: pointer;
+}
+.remove:hover,
+.remove:focus-visible {
+  background: var(--c-high-bg);
+  color: var(--c-high-text);
+}
+
+/* Writing. A note is written on the same paper it will be read on. */
+.write {
+  display: grid;
+  gap: 12px;
+  margin: 0 16px 16px;
+  padding: 16px 18px 18px;
+  border-radius: 24px;
+  background: var(--c-ground);
+}
+.write[data-mode="note"] {
+  background: var(--c-leaf-card);
+}
+.writeTop,
+.writeFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.modes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 24px;
+  background: var(--c-card);
+}
+.modes label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 15px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-body);
+  cursor: pointer;
+}
+.modes input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.modes label:has(input:checked) {
+  background: #040a0a;
+  color: #ffffff;
+}
+.modes label:has(input:focus-visible) {
+  outline: 2px solid var(--c-teal);
+  outline-offset: 2px;
+}
+.box {
+  width: 100%;
+  min-height: 104px;
+  padding: 14px 16px;
+  border: none;
+  border-radius: 18px;
+  background: var(--c-card);
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.tell {
+  flex: 1 1 300px;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.after {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--c-body);
+}
+.after :global(.mc-input.mc-input) {
+  width: auto;
+  min-height: 42px;
+  padding-block: 8px;
+  border-radius: 999px;
+  background-color: var(--c-card);
+}
+.closed {
+  margin: 0 16px 16px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: var(--c-ground);
+  color: var(--c-ink);
+  line-height: 1.5;
+}
+
+.controls {
+  display: grid;
+  gap: 10px;
+}
+.controls > button {
+  justify-content: center;
+}
+
+@media (max-width: 859px) {
+  .chat {
+    border-radius: 24px;
+  }
+  .head {
+    align-items: flex-start;
+    padding: 18px 16px;
+  }
+  .talk {
+    padding: 18px 14px;
+  }
+  .message {
+    max-width: 94%;
+  }
+  .message[data-side="note"] {
+    width: 100%;
+  }
+  .message > :is(:global(.mc-face), :global(.mc-dot)) {
+    width: 32px;
+    height: 32px;
+  }
+  .remove {
+    width: 44px;
+    height: 44px;
+    margin: -5px;
+  }
+  .write {
+    margin: 0 10px 10px;
+    padding: 12px;
+  }
+  .modes {
+    width: 100%;
+  }
+  .modes label {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .after {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .after :global(.mc-input.mc-input) {
+    min-height: 46px;
+  }
+  .tell {
+    flex-basis: 100%;
+  }
+  .writeFoot > button {
+    width: 100%;
+    min-height: 48px;
+  }
+  .closed {
+    margin: 0 10px 10px;
+  }
+}

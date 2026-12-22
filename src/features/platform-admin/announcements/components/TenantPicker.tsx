@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Plus, X } from "lucide-react";
 
 import {
   useApplications,
@@ -45,7 +46,8 @@ function ResultList({
           aria-label={`Add ${r.name}`}
           onClick={() => onPick(r.id, r.name)}
         >
-          + {r.name}
+          <Plus size={14} strokeWidth={2.2} aria-hidden />
+          {r.name}
         </button>
       ))}
     </div>
@@ -120,7 +122,8 @@ export function TenantPicker({
                 )
               }
             >
-              {names[id] ?? `A ${noun} chosen earlier`} ×
+              {names[id] ?? `A ${noun} chosen earlier`}
+              <X size={13} strokeWidth={2.4} aria-hidden />
             </button>
           ))
         )}

@@ -21,6 +21,9 @@ vi.mock("next/navigation", () => ({
 const LIST = "GET /api/platform-admin/applications/";
 
 resetNgoTestState();
+
+// The rows of the list, not the same names in "Waiting longest" beside the chart.
+const LISTED = { ignore: "script, style, ul[aria-label='Waiting longest'] *" };
 beforeEach(() => {
   replace.mockClear();
   search = "";
@@ -35,15 +38,15 @@ describe("applications inbox", () => {
     ).toBeGreaterThan(0);
 
     expect(
-      await screen.findByText("Noor Mother & Child Hospital")
+      await screen.findByText("Noor Mother & Child Hospital", LISTED)
     ).toBeTruthy();
-    expect(screen.getByText("Care Foundation")).toBeTruthy();
+    expect(screen.getByText("Care Foundation", LISTED)).toBeTruthy();
   });
 
   it("asks the server with no filters when none are chosen", async () => {
     const { calls } = stubNgoApi({ [LIST]: { body: page(APPLICATIONS) } });
     renderWithClient(<ApplicationsPage />);
-    await screen.findByText("Care Foundation");
+    await screen.findByText("Care Foundation", LISTED);
     expect(calls[0].path).toBe("/api/platform-admin/applications/");
   });
 
@@ -67,11 +70,15 @@ describe("applications inbox", () => {
       }),
     });
     renderWithClient(<ApplicationsPage />);
-    await screen.findByText("Care Foundation");
+    await screen.findByText("Care Foundation", LISTED);
 
     fireEvent.click(screen.getByRole("tab", { name: "NGOs" }));
-    expect(await screen.findByText("MotherCare Foundation")).toBeTruthy();
-    expect(screen.queryByText("Noor Mother & Child Hospital")).toBeNull();
+    expect(
+      await screen.findByText("MotherCare Foundation", LISTED)
+    ).toBeTruthy();
+    expect(
+      screen.queryByText("Noor Mother & Child Hospital", LISTED)
+    ).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Suspended" }));
     await waitFor(() =>
@@ -83,7 +90,7 @@ describe("applications inbox", () => {
   it("sends the search words once typing pauses", async () => {
     const { calls } = stubNgoApi({ [LIST]: { body: page(APPLICATIONS) } });
     renderWithClient(<ApplicationsPage />);
-    await screen.findByText("Care Foundation");
+    await screen.findByText("Care Foundation", LISTED);
 
     fireEvent.change(screen.getByLabelText("Search applications"), {
       target: { value: "swd-1234" },
@@ -96,12 +103,18 @@ describe("applications inbox", () => {
   it("links each row to its review page", async () => {
     stubNgoApi({ [LIST]: { body: page(APPLICATIONS) } });
     renderWithClient(<ApplicationsPage />);
-    const hospital = await screen.findByText("Noor Mother & Child Hospital");
+    const hospital = await screen.findByText(
+      "Noor Mother & Child Hospital",
+      LISTED
+    );
     expect(hospital.closest("a")?.getAttribute("href")).toBe(
       "/platform/applications/hospital/h1"
     );
     expect(
-      screen.getByText("Care Foundation").closest("a")?.getAttribute("href")
+      screen
+        .getByText("Care Foundation", LISTED)
+        .closest("a")
+        ?.getAttribute("href")
     ).toBe("/platform/applications/ngo/n1");
   });
 
@@ -120,7 +133,7 @@ describe("applications inbox", () => {
   it("writes the filters back to the URL as they change", async () => {
     stubNgoApi({ [LIST]: { body: page(APPLICATIONS) } });
     renderWithClient(<ApplicationsPage />);
-    await screen.findByText("Care Foundation");
+    await screen.findByText("Care Foundation", LISTED);
 
     fireEvent.click(screen.getByRole("tab", { name: "Hospitals" }));
     await waitFor(() =>
@@ -138,14 +151,14 @@ describe("applications inbox", () => {
       }),
     });
     renderWithClient(<ApplicationsPage />);
-    await screen.findByText("Care Foundation");
+    await screen.findByText("Care Foundation", LISTED);
     fireEvent.change(screen.getByLabelText("Search applications"), {
       target: { value: "nothing-matches-this" },
     });
     fireEvent.click(
       await screen.findByRole("button", { name: "Clear filters" })
     );
-    expect(await screen.findByText("Care Foundation")).toBeTruthy();
+    expect(await screen.findByText("Care Foundation", LISTED)).toBeTruthy();
     expect(
       (screen.getByLabelText("Search applications") as HTMLInputElement).value
     ).toBe("");
@@ -159,14 +172,14 @@ describe("applications inbox", () => {
           : { body: page(APPLICATIONS) },
     });
     const { container } = renderWithClient(<ApplicationsPage />);
-    await screen.findByText("Care Foundation");
+    await screen.findByText("Care Foundation", LISTED);
 
     fireEvent.click(screen.getByRole("tab", { name: "Hospitals" }));
     // No skeleton flash: the previous rows stay (dimmed) until the new ones arrive.
     expect(container.querySelectorAll("[data-slot='skeleton']").length).toBe(0);
-    expect(screen.getByText("Care Foundation")).toBeTruthy();
+    expect(screen.getByText("Care Foundation", LISTED)).toBeTruthy();
     await waitFor(() =>
-      expect(screen.queryByText("Care Foundation")).toBeNull()
+      expect(screen.queryByText("Care Foundation", LISTED)).toBeNull()
     );
   });
 
@@ -182,7 +195,7 @@ describe("applications inbox", () => {
       },
     });
     renderWithClient(<ApplicationsPage />);
-    await screen.findByText("Care Foundation");
+    await screen.findByText("Care Foundation", LISTED);
     expect(screen.getByText(/Page 1 of 2 · 45 in total/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));

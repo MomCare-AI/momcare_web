@@ -30,7 +30,7 @@ export function LocationActionMenu({ location, isHospitalAdmin }: Props) {
     <div onClick={(e) => e.stopPropagation()}>
       <ActionMenu label="Location actions">
         <ActionMenuItem
-          icon={<Pencil size={13} strokeWidth={2} aria-hidden />}
+          icon={<Pencil size={16} strokeWidth={1.9} aria-hidden />}
           label="Edit"
           onClick={() => setShowEdit(true)}
         />

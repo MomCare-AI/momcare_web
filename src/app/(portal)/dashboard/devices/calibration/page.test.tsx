@@ -65,12 +65,10 @@ describe("the cuff checks page", () => {
     expect(replace).toHaveBeenCalledWith("/dashboard/devices");
   });
 
-  it("links back to the devices page", () => {
+  it("leaves the way back to the tabs above it, without a second link", () => {
     portal({ isClinician: true });
     render(<CalibrationRoute />);
-    expect(
-      screen.getByRole("link", { name: "Back to devices" }).getAttribute("href")
-    ).toBe("/dashboard/devices");
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("passes no zone when the hospital has none", () => {

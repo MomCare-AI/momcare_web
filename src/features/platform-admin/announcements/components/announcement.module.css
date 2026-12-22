@@ -1,0 +1,62 @@
+/* The notice itself, as large as it matters. */
+.notice {
+  display: grid;
+  margin-bottom: 16px;
+  padding: 26px 28px 28px;
+  border-radius: 28px;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 26px;
+}
+.top :global(.mc-dot) {
+  width: 60px;
+  height: 60px;
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.title {
+  margin: 0;
+  font-size: clamp(25px, 2.3vw, 38px);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.body {
+  max-width: 68ch;
+  margin: 14px 0 0;
+  font-size: 17px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 30px;
+}
+.actions > * {
+  min-height: 46px;
+  padding-inline: 24px;
+}
+@media (max-width: 859px) {
+  .notice {
+    padding: 20px 18px;
+    border-radius: 24px;
+  }
+  .body {
+    font-size: 16px;
+  }
+  .actions > * {
+    flex: 1 1 0;
+  }
+}

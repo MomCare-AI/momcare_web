@@ -36,7 +36,8 @@ describe("support queue", () => {
     const first = await screen.findByRole("link", {
       name: /MC-SUP-00042 Report export fails/,
     });
-    expect(within(first).getByText("Waiting on MomCare")).toBeTruthy();
+    // The console says it in its own words, not the requester's "Waiting on MomCare".
+    expect(within(first).getByText("Waiting on us")).toBeTruthy();
     expect(within(first).getByText("High")).toBeTruthy();
     expect(
       within(first).getByText(

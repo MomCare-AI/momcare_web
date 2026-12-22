@@ -5,17 +5,20 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supportRepository as repo } from "./repository";
 import type { TicketFilters, TicketInput } from "./types";
 
-export const useTickets = (f: TicketFilters) =>
+/** `live` asks again while the page is open, so an answer arrives by itself. */
+export const useTickets = (f: TicketFilters, live = false) =>
   useQuery({
     queryKey: ["support", "tickets", f],
     queryFn: () => repo.listTickets(f),
+    refetchInterval: live ? 30_000 : false,
   });
 
-export const useTicket = (id: string | null) =>
+export const useTicket = (id: string | null, live = false) =>
   useQuery({
     queryKey: ["support", "ticket", id],
     queryFn: () => repo.getTicket(id as string),
     enabled: id !== null,
+    refetchInterval: live ? 10_000 : false,
   });
 
 export function useTicketMutations() {
@@ -28,7 +31,13 @@ export function useTicketMutations() {
     }),
     reply: useMutation({
       mutationFn: (v: { id: string; body: string }) => repo.reply(v.id, v.body),
-      onSuccess: refresh,
+      // The answer is the whole conversation with the new message in it, so it
+      // shows at once, before the lists have been asked again.
+      onSuccess: (ticket) => {
+        if (ticket?.messages)
+          qc.setQueryData(["support", "ticket", ticket.id], ticket);
+        return refresh();
+      },
     }),
     close: useMutation({
       mutationFn: (id: string) => repo.close(id),

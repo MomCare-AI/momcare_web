@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CircleAlert } from "lucide-react";
 
 import { refusalMessages } from "@/core/api/request";
 import type { Device } from "@/features/monitoring/types";
@@ -14,6 +15,8 @@ import {
   statusChoices,
   statusConsequence,
 } from "../words";
+import { BandPicture } from "./BandParts";
+import s from "./bands.module.css";
 
 /** Mark a band faulty, lost, returned or back in stock. A worn band comes off the woman at once, so that is said first. */
 export function DeviceStatusModal({
@@ -52,14 +55,11 @@ export function DeviceStatusModal({
       subtitle={`${device.serial_number}: now ${device.status_display}`}
     >
       <form onSubmit={submit} noValidate>
-        <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+        <fieldset className={s.choices}>
           <legend className="mc-label">What is the band now?</legend>
           {choices.map((c) => (
-            <label
-              key={c}
-              className="mc-check"
-              style={{ display: "flex", gap: 8, margin: "6px 0" }}
-            >
+            <label key={c} className={s.choice}>
+              <BandPicture status={c} size={42} />
               <input
                 type="radio"
                 name="band-status"
@@ -76,15 +76,18 @@ export function DeviceStatusModal({
         </fieldset>
 
         {status && (
-          <p className="mc-hint" data-testid="consequence">
-            {statusConsequence(device, status)}
+          <p className={s.consequence}>
+            <CircleAlert size={18} strokeWidth={1.9} aria-hidden />
+            <span data-testid="consequence">
+              {statusConsequence(device, status)}
+            </span>
           </p>
         )}
 
         <label
           className="mc-label"
           htmlFor="band-reason"
-          style={{ marginTop: 10 }}
+          style={{ marginTop: 18 }}
         >
           Why? <span className="mc-hint">(optional)</span>
         </label>

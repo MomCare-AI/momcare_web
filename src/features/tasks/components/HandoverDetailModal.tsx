@@ -1,8 +1,10 @@
 "use client";
 
+import { ListChecks, UsersRound } from "lucide-react";
 import { useState } from "react";
 
 import { refusalMessages } from "@/core/api/request";
+import { Face } from "@/shared/faces/Face";
 import { formatZoned } from "@/shared/lib/zoned";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import { Modal } from "@/shared/ui/Modal";
@@ -23,6 +25,7 @@ import {
   canEditHandover,
 } from "../words";
 import { PatientLink } from "./TaskRow";
+import s from "./tasks.module.css";
 
 const PARTS = [
   ["situation", "Situation"],
@@ -73,33 +76,60 @@ export function HandoverDetailModal({
         </p>
       ) : (
         <>
-          <p style={{ margin: "0 0 4px" }}>
-            <span className={`mc-badge ${HANDOVER_STATUS_BADGE[h.status]}`}>
-              {HANDOVER_STATUS_LABEL[h.status]}
-            </span>
-          </p>
-          <p className="mc-hint" style={{ margin: "0 0 4px" }}>
-            Shift {formatZoned(h.shift_start, zone)} to{" "}
-            {formatZoned(h.shift_end, zone)}
-          </p>
-          <p className="mc-hint" style={{ margin: "0 0 4px" }}>
-            From {h.from_staff?.name ?? "a former staff member"} to{" "}
-            {h.to_staff ? h.to_staff.name : "whoever takes the next shift"}
-          </p>
-          {h.submitted_at && (
-            <p className="mc-hint" style={{ margin: "0 0 4px" }}>
-              Submitted {formatZoned(h.submitted_at, zone)}
-            </p>
-          )}
-          {h.acknowledged_at && (
-            <p className="mc-hint" style={{ margin: "0 0 4px" }}>
-              Acknowledged {formatZoned(h.acknowledged_at, zone)}
-              {h.acknowledged_by ? ` by ${h.acknowledged_by.name}` : ""}
-            </p>
-          )}
-          {h.note && <p style={{ margin: "10px 0" }}>{h.note}</p>}
+          <div className={s.facts}>
+            <div>
+              {h.from_staff ? (
+                <Face kind="staff" id={h.from_staff.user_id} size={40} />
+              ) : (
+                <span className={s.anyone} aria-hidden>
+                  <UsersRound size={18} strokeWidth={1.9} />
+                </span>
+              )}
+              <span>
+                <span>From</span>
+                {h.from_staff?.name ?? "a former staff member"}
+              </span>
+            </div>
+            <div>
+              {h.to_staff ? (
+                <Face kind="staff" id={h.to_staff.user_id} size={40} />
+              ) : (
+                <span className={s.anyone} aria-hidden>
+                  <UsersRound size={18} strokeWidth={1.9} />
+                </span>
+              )}
+              <span>
+                <span>To</span>
+                {h.to_staff ? h.to_staff.name : "whoever takes the next shift"}
+              </span>
+            </div>
+            <div>
+              <span>
+                <span>Shift</span>
+                {formatZoned(h.shift_start, zone)} to{" "}
+                {formatZoned(h.shift_end, zone)}
+              </span>
+            </div>
+            <div>
+              <span>
+                <span className={`mc-badge ${HANDOVER_STATUS_BADGE[h.status]}`}>
+                  {HANDOVER_STATUS_LABEL[h.status]}
+                </span>
+                {h.submitted_at && (
+                  <span>Submitted {formatZoned(h.submitted_at, zone)}</span>
+                )}
+                {h.acknowledged_at && (
+                  <span>
+                    Acknowledged {formatZoned(h.acknowledged_at, zone)}
+                    {h.acknowledged_by ? ` by ${h.acknowledged_by.name}` : ""}
+                  </span>
+                )}
+              </span>
+            </div>
+          </div>
+          {h.note && <p className={s.note}>{h.note}</p>}
 
-          <h3 className="mc-card-title" style={{ margin: "14px 0 6px" }}>
+          <h3 className="mc-card-title" style={{ margin: "18px 0 10px" }}>
             Patients ({h.items.length})
           </h3>
           {h.items.length === 0 ? (
@@ -110,39 +140,41 @@ export function HandoverDetailModal({
                 key={item.id}
                 role="group"
                 aria-label={`Handover for ${item.patient?.name ?? "a patient"}`}
-                className="mc-row"
-                style={{ display: "block", marginBottom: 10 }}
+                className={s.patient}
               >
-                <div style={{ marginBottom: 6 }}>
-                  <strong>
-                    {item.patient ? (
+                <div className={s.patientName}>
+                  {item.patient ? (
+                    <>
+                      <Face id={item.patient.id} size={44} />
                       <PatientLink patient={item.patient} />
-                    ) : (
-                      "A patient"
-                    )}
-                  </strong>
+                    </>
+                  ) : (
+                    "A patient"
+                  )}
                 </div>
-                {PARTS.map(([key, label]) =>
-                  item[key] ? (
-                    <p key={key} style={{ margin: "4px 0" }}>
-                      <span className="mc-label" style={{ display: "inline" }}>
-                        {label}:
-                      </span>{" "}
-                      {item[key]}
-                    </p>
-                  ) : null
-                )}
+                <div className={s.parts}>
+                  {PARTS.map(([key, label]) =>
+                    item[key] ? (
+                      <div key={key} className={s.part}>
+                        <b>{label}</b>
+                        {item[key]}
+                      </div>
+                    ) : null
+                  )}
+                </div>
                 {item.tasks.length > 0 && (
-                  <ul
-                    className="mc-hint"
-                    style={{ paddingLeft: 18, margin: "6px 0 0" }}
-                  >
+                  <ul className={s.openTasks}>
                     {item.tasks.map((t) => (
                       <li key={t.id}>
-                        {t.title} ({PRIORITY_LABEL[t.priority].toLowerCase()},{" "}
-                        {STATUS_LABEL[t.status].toLowerCase()}
-                        {t.due_at ? `, due ${formatZoned(t.due_at, zone)}` : ""}
-                        )
+                        <ListChecks size={16} strokeWidth={1.9} aria-hidden />
+                        <span>
+                          {t.title} ({PRIORITY_LABEL[t.priority].toLowerCase()},{" "}
+                          {STATUS_LABEL[t.status].toLowerCase()}
+                          {t.due_at
+                            ? `, due ${formatZoned(t.due_at, zone)}`
+                            : ""}
+                          )
+                        </span>
                       </li>
                     ))}
                   </ul>

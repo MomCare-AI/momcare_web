@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Plus, Trash2, Undo2 } from "lucide-react";
+import { Footprints, Pencil, Plus, Salad, Trash2, Undo2 } from "lucide-react";
 
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import type { useCarePlanActions } from "../hooks/useCarePlan";
@@ -15,6 +15,7 @@ import type {
 } from "../types";
 import { PlanItemEditor } from "./PlanItemEditor";
 import { SourcesBlock } from "./SourcesBlock";
+import s from "./carePlan.module.css";
 
 type Actions = ReturnType<typeof useCarePlanActions>;
 type ListName = AdjustmentInput["list_name"];
@@ -141,17 +142,22 @@ export function CarePlanSection({
   return (
     <Card>
       <CardHeader
-        className={
-          isNutrition ? "mc-card-head-nutrition" : "mc-card-head-exercise"
-        }
+        className={`${s.head} ${isNutrition ? s.headNutrition : s.headExercise}`}
       >
-        <div>
+        <div className={s.headTitle}>
+          <span className={s.headIcon} aria-hidden>
+            {isNutrition ? (
+              <Salad size={18} strokeWidth={1.9} />
+            ) : (
+              <Footprints size={18} strokeWidth={1.9} />
+            )}
+          </span>
           <div className="mc-card-title">
             {isNutrition ? "Nutrition" : "Exercise"}
           </div>
         </div>
       </CardHeader>
-      <CardBody>
+      <CardBody className={s.tintedBody}>
         {data.progress?.text && (
           <p style={{ margin: "0 0 12px", fontSize: 13.5 }}>
             {data.progress.text}
@@ -176,7 +182,7 @@ export function CarePlanSection({
                 {editable && (
                   <button
                     type="button"
-                    className="mc-btn-ghost mc-btn-sm"
+                    className={`mc-btn-ghost mc-btn-sm ${s.touch}`}
                     disabled={busy}
                     onClick={() => {
                       reset();
@@ -226,7 +232,7 @@ export function CarePlanSection({
                         <span style={{ display: "flex", gap: 4, flex: "none" }}>
                           <button
                             type="button"
-                            className="mc-btn-ghost mc-btn-sm"
+                            className={`mc-btn-ghost mc-btn-sm ${s.touch}`}
                             aria-label={`Edit ${item.text}`}
                             disabled={busy}
                             onClick={() => {
@@ -238,7 +244,7 @@ export function CarePlanSection({
                           </button>
                           <button
                             type="button"
-                            className="mc-btn-ghost mc-btn-sm"
+                            className={`mc-btn-ghost mc-btn-sm ${s.touch}`}
                             aria-label={
                               item.source === "staff"
                                 ? `Undo the change to ${item.text}`
@@ -282,7 +288,7 @@ export function CarePlanSection({
             <div className="mc-card-sub" style={{ fontWeight: 600 }}>
               {tipsTitle}
             </div>
-            <ul style={{ margin: "4px 0 0", paddingLeft: 18, fontSize: 13.5 }}>
+            <ul className={s.bullets} style={{ marginTop: 6 }}>
               {tips.map((t) => (
                 <li key={t}>{t}</li>
               ))}

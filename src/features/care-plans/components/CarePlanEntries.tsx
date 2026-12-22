@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import { InitialsAvatar } from "@/shared/ui/InitialsAvatar";
 import { formatDateTime } from "@/shared/lib/formatDateTime";
 import type { TextEntry } from "../types";
+import s from "./carePlan.module.css";
 
 /**
  * A short list of text entries a doctor can add to, edit and remove — used for
@@ -118,7 +119,7 @@ export function CarePlanEntries({
               </span>
               <button
                 type="submit"
-                className="mc-btn mc-btn-sm"
+                className={`mc-btn mc-btn-sm ${s.touch}`}
                 disabled={busy || !draft.trim()}
               >
                 {busy && editingId === null ? "Saving…" : addLabel}
@@ -191,7 +192,7 @@ export function CarePlanEntries({
                       <span style={{ display: "flex", gap: 4, flex: "none" }}>
                         <button
                           type="button"
-                          className="mc-btn-ghost mc-btn-sm"
+                          className={`mc-btn-ghost mc-btn-sm ${s.touch}`}
                           aria-label="Edit"
                           title="Edit"
                           disabled={busy}
@@ -205,7 +206,7 @@ export function CarePlanEntries({
                         </button>
                         <button
                           type="button"
-                          className="mc-btn-ghost mc-btn-sm"
+                          className={`mc-btn-ghost mc-btn-sm ${s.touch}`}
                           aria-label="Remove"
                           title="Remove"
                           disabled={busy}
@@ -239,7 +240,7 @@ export function CarePlanEntries({
                       <div className="mc-actions" style={{ marginTop: 8 }}>
                         <button
                           type="submit"
-                          className="mc-btn mc-btn-sm"
+                          className={`mc-btn mc-btn-sm ${s.touch}`}
                           disabled={busy || !editDraft.trim()}
                         >
                           <Check size={13} strokeWidth={2} aria-hidden />
@@ -247,7 +248,7 @@ export function CarePlanEntries({
                         </button>
                         <button
                           type="button"
-                          className="mc-btn-ghost mc-btn-sm"
+                          className={`mc-btn-ghost mc-btn-sm ${s.touch}`}
                           disabled={busy}
                           onClick={() => setEditingId(null)}
                         >

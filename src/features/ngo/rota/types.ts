@@ -26,8 +26,9 @@ export interface RotaVehicle {
     status: "available" | "busy" | "off";
   };
   shifts: Shift[];
-  on_duty_now: string[];
-  uncovered_now: boolean;
+  /** Null on every day that is not today by the server's own clock. */
+  on_duty_now: string[] | null;
+  uncovered_now: boolean | null;
 }
 
 export interface Rota {

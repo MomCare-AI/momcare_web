@@ -1,0 +1,85 @@
+.list {
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--c-card);
+}
+.head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding: 18px 24px;
+}
+.head :global(.mc-tabs) {
+  margin: 0;
+}
+.said {
+  margin: 0 0 0 auto;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  padding: 11px 24px;
+  background: var(--c-ground);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.groupDot {
+  align-self: center;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--c-faint);
+}
+.group[data-level="high"] {
+  background: var(--c-high-soft);
+}
+/* The dots match the vivid chart colours above the list, so a level is the
+   same colour in the chart and in its group. */
+.group[data-level="high"] .groupDot {
+  background: var(--chart-red, var(--c-high));
+}
+.group[data-level="medium"] {
+  background: var(--c-moderate-soft);
+}
+.group[data-level="medium"] .groupDot {
+  background: var(--chart-orange, var(--c-moderate));
+}
+.group[data-level="low"] {
+  background: var(--c-stable-soft);
+}
+.group[data-level="low"] .groupDot {
+  background: var(--chart-green, var(--c-stable));
+}
+.groupNote {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--c-body);
+}
+.pages {
+  padding: 0 24px 16px;
+  border-top: 1px solid var(--c-border-soft);
+}
+@media (max-width: 859px) {
+  .list {
+    border-radius: 24px;
+  }
+  .head {
+    padding: 14px 16px;
+  }
+  .said {
+    margin-left: 0;
+  }
+  .group {
+    padding: 11px 16px;
+  }
+  .pages {
+    padding: 0 16px 14px;
+  }
+}

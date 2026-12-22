@@ -3,11 +3,13 @@
 import { useState } from "react";
 import {
   AlertCircle,
+  CalendarDays,
   CheckCircle2,
   ChevronDown,
   Loader2,
   Lock,
   Pencil,
+  Phone,
   RotateCcw,
   Salad,
 } from "lucide-react";
@@ -17,6 +19,8 @@ import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { ActionMenu, ActionMenuItem } from "@/shared/ui/ActionMenu";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { formatDateTime } from "@/shared/lib/formatDateTime";
+import { canonicalLevel, riskLabel } from "@/features/monitoring/types";
 import {
   STATUS_TEXT,
   TREND_TEXT,
@@ -32,6 +36,7 @@ import { CarePlanSection } from "./CarePlanSection";
 import { CarePlanStickyHeader } from "./CarePlanStickyHeader";
 import { RecapText } from "./RecapText";
 import { SourcesBlock } from "./SourcesBlock";
+import s from "./carePlan.module.css";
 
 const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : null;
@@ -298,32 +303,11 @@ function CarePlanView({
           {/* A short card for the latest worse reading. It never replaces the
             weekly plan, and is gone once the week has been re-planned. */}
           {plan.reading_advice && (
-            <div style={{ marginBottom: 18 }}>
-              <Card>
-                <CardHeader>
-                  <div className="mc-card-title">Right now</div>
-                </CardHeader>
-                <CardBody>
-                  {plan.reading_advice.tips.length > 0 && (
-                    <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5 }}>
-                      {plan.reading_advice.tips.map((t) => (
-                        <li key={t}>{t}</li>
-                      ))}
-                    </ul>
-                  )}
-                  <SourcesBlock
-                    basis={plan.reading_advice.basis}
-                    sources={plan.reading_advice.sources}
-                    sourceLinks={plan.reading_advice.source_links}
-                    notice={plan.reading_advice.generated_by_ai_notice}
-                  />
-                </CardBody>
-              </Card>
-            </div>
+            <ReadingAdviceCard advice={plan.reading_advice} />
           )}
           {/* Nutrition on the left; last week's recap on its right, with the
             exercise card stacked beneath the recap. */}
-          <div className="mc-grid-even">
+          <div className="mc-grid-even" style={{ marginBottom: 0 }} data-twocol>
             <CarePlanSection
               section="nutrition"
               data={plan.nutrition}
@@ -333,11 +317,16 @@ function CarePlanView({
             <div className="mc-stack">
               {plan.progress?.text && (
                 <Card>
-                  <CardHeader className="mc-card-head-recap">
-                    <div className="mc-card-title">How she did last week</div>
+                  <CardHeader className={`${s.head} ${s.headRecap}`}>
+                    <div className={s.headTitle}>
+                      <span className={s.headIcon} aria-hidden>
+                        <CalendarDays size={18} strokeWidth={1.9} />
+                      </span>
+                      <div className="mc-card-title">How she did last week</div>
+                    </div>
                   </CardHeader>
-                  <CardBody>
-                    <p style={{ margin: 0, fontSize: 13.5 }}>
+                  <CardBody className={s.tintedBody}>
+                    <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6 }}>
                       <RecapText text={plan.progress.text} />
                     </p>
                   </CardBody>
@@ -362,7 +351,7 @@ function CarePlanView({
                   {editable && (
                     <button
                       type="button"
-                      className="mc-btn-ghost mc-btn-sm"
+                      className={`mc-btn-ghost mc-btn-sm ${s.touch}`}
                       onClick={() => {
                         actions.saveAllergies.reset();
                         setEditingAllergies(true);
@@ -413,8 +402,8 @@ function CarePlanView({
               </Card>
             </div>
           </div>
-          <div className="mc-grid-even">
-            {plan.weeks.length > 1 && (
+          {plan.weeks.length > 1 && (
+            <div className="mc-grid-even" style={{ marginBottom: 0 }}>
               <Card>
                 <CardHeader>
                   <div className="mc-card-title">Weeks this month</div>
@@ -439,8 +428,8 @@ function CarePlanView({
                   </div>
                 </CardBody>
               </Card>
-            )}
-          </div>
+            </div>
+          )}
         </>
       )}
 
@@ -529,17 +518,75 @@ function CarePlanView({
 
       {/* Always shown, unchanged. */}
       <Card>
-        <CardBody>
-          <p style={{ margin: 0, fontSize: 13 }}>{plan.disclaimer}</p>
+        <CardBody style={{ paddingTop: 22 }}>
+          <p style={{ margin: 0, fontSize: 13.5 }}>{plan.disclaimer}</p>
           {plan.warning_signs.length > 0 && (
-            <ul style={{ margin: "8px 0 0", paddingLeft: 18, fontSize: 13 }}>
-              {plan.warning_signs.map((s) => (
-                <li key={s}>{s}</li>
+            <ul className={s.bullets} style={{ marginTop: 10 }}>
+              {plan.warning_signs.map((sign) => (
+                <li key={sign}>{sign}</li>
               ))}
             </ul>
           )}
         </CardBody>
       </Card>
     </div>
+  );
+}
+
+/**
+ * "Right now": short advice after her latest worse reading. It says which
+ * reading it answers and, when the advice asks for it, that she should contact
+ * her care team. A reading with no level is not given one.
+ */
+function ReadingAdviceCard({
+  advice,
+}: {
+  advice: NonNullable<CarePlan["reading_advice"]>;
+}) {
+  const level = canonicalLevel(advice.risk_level);
+  const when = formatDateTime(advice.for_reading_at);
+
+  return (
+    <Card>
+      <CardHeader>
+        <div>
+          <div className="mc-card-title">Right now</div>
+          <div className={s.nowWhy}>
+            {level ? (
+              <>
+                <span>After a</span>
+                <span className={s.level} data-level={level}>
+                  {riskLabel(level)} risk
+                </span>
+                <span>reading{when ? ` on ${when}` : ""}</span>
+              </>
+            ) : (
+              <span>After a reading{when ? ` on ${when}` : ""}</span>
+            )}
+          </div>
+        </div>
+      </CardHeader>
+      <CardBody>
+        {advice.tips.length > 0 && (
+          <ul className={s.bullets}>
+            {advice.tips.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        )}
+        {advice.contact_care_team && advice.contact_message && (
+          <p className={s.nowCall}>
+            <Phone size={16} strokeWidth={1.9} aria-hidden />
+            {advice.contact_message}
+          </p>
+        )}
+        <SourcesBlock
+          basis={advice.basis}
+          sources={advice.sources}
+          sourceLinks={advice.source_links}
+          notice={advice.generated_by_ai_notice}
+        />
+      </CardBody>
+    </Card>
   );
 }

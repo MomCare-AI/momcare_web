@@ -23,7 +23,7 @@ const ALL = {
   "GET /api/devices/": { body: page([IN_STOCK, WORN, FAULTY, NGO_BAND]) },
 };
 const rowOf = (serial: string) =>
-  screen.getByText(serial).closest(".mc-alertrow") as HTMLElement;
+  screen.getByText(serial).closest("tr") as HTMLElement;
 
 describe("the stock list's actions", () => {
   it("lets a worn band of the hospital's own be changed and its days with data be seen", async () => {

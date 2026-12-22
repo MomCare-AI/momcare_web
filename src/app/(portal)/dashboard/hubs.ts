@@ -257,6 +257,26 @@ export function hubTabRowFor(
   return null;
 }
 
+/**
+ * What the top bar says for a page: its own name on a tab's page, or the way
+ * back to that tab one level down (a patient's record, a lab report). Pages
+ * outside every hub (Settings) name themselves, so there is nothing to add.
+ */
+export function pageHeadFor(pathname: string): {
+  title?: string;
+  back?: { href: string; label: string };
+} {
+  for (const hub of HUBS) {
+    const own = hub.tabs.find((tab) => tab.href === pathname);
+    if (own) return { title: own.label };
+  }
+  for (const hub of HUBS) {
+    const parent = hub.tabs.find((tab) => ownsPath(tab, pathname));
+    if (parent) return { back: { href: parent.href, label: parent.label } };
+  }
+  return {};
+}
+
 /** Which hub a page belongs to (any depth), or null for pages outside every
  *  hub (Settings). Only used to test the grouping is complete. */
 export function hubKeyFor(pathname: string): string | null {

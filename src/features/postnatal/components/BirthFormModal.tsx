@@ -31,6 +31,7 @@ import {
 } from "../words";
 import { nowInput } from "@/shared/lib/inputDates";
 import { SelectField } from "@/shared/ui/SelectField";
+import ui from "./postnatal.module.css";
 
 /**
  * Record the birth, or correct it within 72 hours. Recording it turns her episode postnatal; it never
@@ -97,226 +98,233 @@ export function BirthFormModal({
           : "Recording the birth starts her postnatal care. Her care continues until you end it."
       }
     >
-      <div className="mc-formgrid">
-        <div>
-          <label className="mc-label" htmlFor="birth-when">
-            Born at <span className="mc-req">*</span>
-          </label>
-          <input
-            id="birth-when"
-            type="datetime-local"
-            className="mc-input"
-            value={f.deliveredAt}
-            max={nowInput()}
-            onChange={(e) => set("deliveredAt", e.target.value)}
-          />
-          <p className="mc-hint">Clock: {zone ?? "this device"}</p>
-        </div>
-        <div>
-          <label className="mc-label" htmlFor="birth-place">
-            Where <span className="mc-req">*</span>
-          </label>
-          <SelectField
-            id="birth-place"
-            className="mc-input"
-            value={f.place}
-            onChange={(e) => set("place", e.target.value as BirthForm["place"])}
-          >
-            <option value="">Choose…</option>
-            {PLACES.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </SelectField>
-        </div>
-        {f.place === "other_facility" && (
+      <div className={ui.dialog}>
+        <div className="mc-formgrid">
           <div>
-            <label className="mc-label" htmlFor="birth-facility">
-              Name of the facility
+            <label className="mc-label" htmlFor="birth-when">
+              Born at <span className="mc-req">*</span>
             </label>
             <input
-              id="birth-facility"
+              id="birth-when"
+              type="datetime-local"
               className="mc-input"
-              maxLength={200}
-              value={f.facility}
-              onChange={(e) => set("facility", e.target.value)}
+              value={f.deliveredAt}
+              max={nowInput()}
+              onChange={(e) => set("deliveredAt", e.target.value)}
+            />
+            <p className="mc-hint">Clock: {zone ?? "this device"}</p>
+          </div>
+          <div>
+            <label className="mc-label" htmlFor="birth-place">
+              Where <span className="mc-req">*</span>
+            </label>
+            <SelectField
+              id="birth-place"
+              className="mc-input"
+              value={f.place}
+              onChange={(e) =>
+                set("place", e.target.value as BirthForm["place"])
+              }
+            >
+              <option value="">Choose…</option>
+              {PLACES.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </SelectField>
+          </div>
+          {f.place === "other_facility" && (
+            <div>
+              <label className="mc-label" htmlFor="birth-facility">
+                Name of the facility
+              </label>
+              <input
+                id="birth-facility"
+                className="mc-input"
+                maxLength={200}
+                value={f.facility}
+                onChange={(e) => set("facility", e.target.value)}
+              />
+            </div>
+          )}
+          <div>
+            <label className="mc-label" htmlFor="birth-mode">
+              How she gave birth <span className="mc-req">*</span>
+            </label>
+            <SelectField
+              id="birth-mode"
+              className="mc-input"
+              value={f.mode}
+              onChange={(e) => set("mode", e.target.value as BirthForm["mode"])}
+            >
+              <option value="">Choose…</option>
+              {MODES.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </SelectField>
+          </div>
+          <div>
+            <label className="mc-label" htmlFor="birth-attendant">
+              Who attended
+            </label>
+            <SelectField
+              id="birth-attendant"
+              className="mc-input"
+              value={f.attendedBy}
+              onChange={(e) =>
+                set("attendedBy", e.target.value as BirthForm["attendedBy"])
+              }
+            >
+              {ATTENDANTS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </SelectField>
+          </div>
+          <div>
+            <label className="mc-label" htmlFor="birth-loss">
+              Estimated blood loss <span className="mc-unit">(ml)</span>
+            </label>
+            <input
+              maxLength={5}
+              id="birth-loss"
+              className="mc-input"
+              inputMode="numeric"
+              value={f.bloodLoss}
+              onChange={(e) => set("bloodLoss", e.target.value)}
             />
           </div>
-        )}
-        <div>
-          <label className="mc-label" htmlFor="birth-mode">
-            How she gave birth <span className="mc-req">*</span>
-          </label>
-          <SelectField
-            id="birth-mode"
-            className="mc-input"
-            value={f.mode}
-            onChange={(e) => set("mode", e.target.value as BirthForm["mode"])}
-          >
-            <option value="">Choose…</option>
-            {MODES.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </SelectField>
         </div>
-        <div>
-          <label className="mc-label" htmlFor="birth-attendant">
-            Who attended
-          </label>
-          <SelectField
-            id="birth-attendant"
-            className="mc-input"
-            value={f.attendedBy}
-            onChange={(e) =>
-              set("attendedBy", e.target.value as BirthForm["attendedBy"])
+
+        <fieldset
+          style={{ border: 0, padding: 0, margin: "22px 0 0", minWidth: 0 }}
+        >
+          <legend
+            className="mc-card-title"
+            style={{ padding: 0, marginBottom: 10 }}
+          >
+            Complications
+          </legend>
+          <div className="mc-formgrid">
+            {COMPLICATIONS.map((c) => (
+              <label key={c.value} className="mc-check">
+                <input
+                  type="checkbox"
+                  checked={f.complications.includes(c.value)}
+                  onChange={(e) =>
+                    toggleComplication(c.value, e.target.checked)
+                  }
+                />
+                {c.label}
+              </label>
+            ))}
+          </div>
+          {f.complications.includes("other") && (
+            <div style={{ marginTop: 10 }}>
+              <label className="mc-label" htmlFor="birth-other">
+                Describe the other complication{" "}
+                <span className="mc-req">*</span>
+              </label>
+              <input
+                id="birth-other"
+                className="mc-input"
+                maxLength={255}
+                value={f.complicationsOther}
+                onChange={(e) => set("complicationsOther", e.target.value)}
+              />
+            </div>
+          )}
+        </fieldset>
+
+        {f.babies.map((b, i) => (
+          <BabyFields
+            key={b.order}
+            index={i}
+            baby={b}
+            many={f.babies.length > 1}
+            onChange={(c) => setBaby(i, c)}
+            // Only the last baby, and only one not yet saved: birth order stays 1, 2, 3 with no gap.
+            onRemove={
+              b.saved || i !== f.babies.length - 1 || i === 0
+                ? undefined
+                : () => setF((p) => ({ ...p, babies: p.babies.slice(0, -1) }))
+            }
+          />
+        ))}
+        {f.babies.length < MAX_BABIES && (
+          <button
+            type="button"
+            className="mc-btn-ghost mc-btn-sm"
+            style={{ marginTop: 10 }}
+            onClick={() =>
+              setF((p) => ({
+                ...p,
+                babies: [
+                  ...p.babies,
+                  emptyBaby(Math.max(...p.babies.map((b) => b.order)) + 1),
+                ],
+              }))
             }
           >
-            {ATTENDANTS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </SelectField>
-        </div>
-        <div>
-          <label className="mc-label" htmlFor="birth-loss">
-            Estimated blood loss <span className="mc-unit">(ml)</span>
+            Add another baby
+          </button>
+        )}
+
+        <div style={{ marginTop: 14 }}>
+          <label className="mc-label" htmlFor="birth-notes">
+            Notes
           </label>
-          <input
-            maxLength={5}
-            id="birth-loss"
+          <textarea
+            id="birth-notes"
             className="mc-input"
-            inputMode="numeric"
-            value={f.bloodLoss}
-            onChange={(e) => set("bloodLoss", e.target.value)}
+            rows={3}
+            maxLength={NOTES_MAX}
+            value={f.notes}
+            onChange={(e) => set("notes", e.target.value)}
           />
         </div>
-      </div>
 
-      <fieldset
-        style={{ border: 0, padding: 0, margin: "22px 0 0", minWidth: 0 }}
-      >
-        <legend
-          className="mc-card-title"
-          style={{ padding: 0, marginBottom: 10 }}
-        >
-          Complications
-        </legend>
-        <div className="mc-formgrid">
-          {COMPLICATIONS.map((c) => (
-            <label key={c.value} className="mc-check">
-              <input
-                type="checkbox"
-                checked={f.complications.includes(c.value)}
-                onChange={(e) => toggleComplication(c.value, e.target.checked)}
-              />
-              {c.label}
-            </label>
-          ))}
-        </div>
-        {f.complications.includes("other") && (
-          <div style={{ marginTop: 10 }}>
-            <label className="mc-label" htmlFor="birth-other">
-              Describe the other complication <span className="mc-req">*</span>
-            </label>
-            <input
-              id="birth-other"
-              className="mc-input"
-              maxLength={255}
-              value={f.complicationsOther}
-              onChange={(e) => set("complicationsOther", e.target.value)}
-            />
+        {problem && (
+          <div
+            className="mc-alert mc-alert-error"
+            role="alert"
+            style={{ marginTop: 12 }}
+          >
+            {problem}
           </div>
         )}
-      </fieldset>
-
-      {f.babies.map((b, i) => (
-        <BabyFields
-          key={b.order}
-          index={i}
-          baby={b}
-          many={f.babies.length > 1}
-          onChange={(c) => setBaby(i, c)}
-          // Only the last baby, and only one not yet saved: birth order stays 1, 2, 3 with no gap.
-          onRemove={
-            b.saved || i !== f.babies.length - 1 || i === 0
-              ? undefined
-              : () => setF((p) => ({ ...p, babies: p.babies.slice(0, -1) }))
-          }
-        />
-      ))}
-      {f.babies.length < MAX_BABIES && (
-        <button
-          type="button"
-          className="mc-btn-ghost mc-btn-sm"
-          style={{ marginTop: 10 }}
-          onClick={() =>
-            setF((p) => ({
-              ...p,
-              babies: [
-                ...p.babies,
-                emptyBaby(Math.max(...p.babies.map((b) => b.order)) + 1),
-              ],
-            }))
-          }
-        >
-          Add another baby
-        </button>
-      )}
-
-      <div style={{ marginTop: 14 }}>
-        <label className="mc-label" htmlFor="birth-notes">
-          Notes
-        </label>
-        <textarea
-          id="birth-notes"
-          className="mc-input"
-          rows={3}
-          maxLength={NOTES_MAX}
-          value={f.notes}
-          onChange={(e) => set("notes", e.target.value)}
-        />
-      </div>
-
-      {problem && (
-        <div
-          className="mc-alert mc-alert-error"
-          role="alert"
-          style={{ marginTop: 12 }}
-        >
-          {problem}
+        {refused.length > 0 && (
+          <div
+            className="mc-alert mc-alert-error"
+            role="alert"
+            style={{ marginTop: 12 }}
+          >
+            {refused.map((m) => (
+              <div key={m}>{m}</div>
+            ))}
+          </div>
+        )}
+        <div className="mc-modal-actions" style={{ marginTop: 20 }}>
+          <button type="button" className="mc-btn-ghost" onClick={onClose}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="mc-btn"
+            onClick={submit}
+            disabled={save.isPending}
+          >
+            {save.isPending
+              ? "Saving…"
+              : correcting
+                ? "Save the correction"
+                : "Record the birth"}
+          </button>
         </div>
-      )}
-      {refused.length > 0 && (
-        <div
-          className="mc-alert mc-alert-error"
-          role="alert"
-          style={{ marginTop: 12 }}
-        >
-          {refused.map((m) => (
-            <div key={m}>{m}</div>
-          ))}
-        </div>
-      )}
-      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
-        <button type="button" className="mc-btn-ghost" onClick={onClose}>
-          Cancel
-        </button>
-        <button
-          type="button"
-          className="mc-btn"
-          onClick={submit}
-          disabled={save.isPending}
-        >
-          {save.isPending
-            ? "Saving…"
-            : correcting
-              ? "Save the correction"
-              : "Record the birth"}
-        </button>
       </div>
     </Modal>
   );

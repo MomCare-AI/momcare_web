@@ -1,17 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import { MessageCircleHeart } from "lucide-react";
 
+import { Filter, Panel, Toggle } from "@/features/daily-work/parts";
 import { Pager } from "@/features/platform-admin/components/Pager";
-import { Card, CardBody } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { SelectField } from "@/shared/ui/SelectField";
 
 import { useSymptomReports } from "../hooks";
 import type { Severity } from "../types";
+import { SymptomCharts } from "./SymptomCharts";
 import { SymptomRow } from "./SymptomRows";
-import { SelectField } from "@/shared/ui/SelectField";
+import s from "./symptoms.module.css";
 
 const SEVERITIES: { value: Severity | ""; label: string }[] = [
   { value: "", label: "Any severity" },
@@ -39,122 +42,126 @@ export function SymptomReportsList({ patientId }: { patientId?: string }) {
     page,
   });
   const reset = () => setPage(1);
+  const rows = data?.results ?? [];
 
   return (
     <>
       {!patientId && (
         <PageHeader
           title="Symptom reports"
-          description="Danger signs and notes patients sent from the app. A sign that needs care has already raised an alert: work it from Alerts. This is the record of what she said and her reading at the time."
+          description="What patients told us in the app. A sign that needs care has already raised an alert, so work it from Alerts."
         />
       )}
-      <div className="mc-formgrid" style={{ marginBottom: 16 }}>
-        <div>
-          <label className="mc-label" htmlFor="sym-severity">
-            Severity
-          </label>
-          <SelectField
-            id="sym-severity"
-            className="mc-input"
-            value={severity}
-            onChange={(e) => {
-              setSeverity(e.target.value as Severity | "");
-              reset();
-            }}
-          >
-            {SEVERITIES.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </SelectField>
-        </div>
-        <div>
-          <label className="mc-label" htmlFor="sym-from">
-            From
-          </label>
-          <input
-            id="sym-from"
-            type="date"
-            className="mc-input"
-            value={from}
-            onChange={(e) => {
-              setFrom(e.target.value);
-              reset();
-            }}
-          />
-        </div>
-        <div>
-          <label className="mc-label" htmlFor="sym-to">
-            To
-          </label>
-          <input
-            id="sym-to"
-            type="date"
-            className="mc-input"
-            value={to}
-            onChange={(e) => {
-              setTo(e.target.value);
-              reset();
-            }}
-          />
-        </div>
-        {!patientId && (
-          <div className="flex items-end pb-2.5">
-            <label className="mc-check">
-              <input
-                type="checkbox"
+      {!patientId && rows.length > 0 && (
+        <SymptomCharts
+          reports={rows}
+          note={
+            data && data.count > rows.length
+              ? `This page: ${rows.length} of ${data.count}`
+              : undefined
+          }
+        />
+      )}
+
+      <Panel
+        flush
+        title={patientId ? "What she reported" : "Every report"}
+        count={data?.count}
+        aside={
+          <>
+            {!patientId && (
+              <Toggle
+                label="Only patients I look after"
                 checked={mine}
-                onChange={(e) => {
-                  setMine(e.target.checked);
+                onChange={(checked) => {
+                  setMine(checked);
                   reset();
                 }}
               />
-              <span>Only patients I look after</span>
-            </label>
-          </div>
+            )}
+            <Filter label="Severity" htmlFor="sym-severity">
+              <SelectField
+                id="sym-severity"
+                className="mc-input"
+                value={severity}
+                onChange={(e) => {
+                  setSeverity(e.target.value as Severity | "");
+                  reset();
+                }}
+              >
+                {SEVERITIES.map((x) => (
+                  <option key={x.value} value={x.value}>
+                    {x.label}
+                  </option>
+                ))}
+              </SelectField>
+            </Filter>
+            <Filter label="From" htmlFor="sym-from">
+              <input
+                id="sym-from"
+                type="date"
+                className="mc-input"
+                value={from}
+                max={to || undefined}
+                onChange={(e) => {
+                  setFrom(e.target.value);
+                  reset();
+                }}
+              />
+            </Filter>
+            <Filter label="To" htmlFor="sym-to">
+              <input
+                id="sym-to"
+                type="date"
+                className="mc-input"
+                value={to}
+                min={from || undefined}
+                onChange={(e) => {
+                  setTo(e.target.value);
+                  reset();
+                }}
+              />
+            </Filter>
+          </>
+        }
+      >
+        {isPending ? (
+          <RowSkeleton count={4} variant="plain" />
+        ) : isError ? (
+          <EmptyState
+            title="Could not load the symptom reports"
+            text={
+              error instanceof Error ? error.message : "Try again in a moment."
+            }
+          />
+        ) : rows.length === 0 ? (
+          <EmptyState
+            icon={
+              <MessageCircleHeart size={22} strokeWidth={1.9} aria-hidden />
+            }
+            title="No symptom reports"
+            text={
+              patientId
+                ? "She has not reported any symptoms."
+                : "Nothing matches these filters."
+            }
+          />
+        ) : (
+          rows.map((r) => (
+            <SymptomRow key={r.id} r={r} showPatient={!patientId} />
+          ))
         )}
-      </div>
-
-      <Card>
-        <CardBody>
-          {isPending ? (
-            <RowSkeleton count={4} variant="plain" />
-          ) : isError ? (
-            <EmptyState
-              title="Could not load the symptom reports"
-              text={
-                error instanceof Error
-                  ? error.message
-                  : "Try again in a moment."
-              }
-            />
-          ) : data.results.length === 0 ? (
-            <EmptyState
-              title="No symptom reports"
-              text={
-                patientId
-                  ? "She has not reported any symptoms."
-                  : "Nothing matches these filters."
-              }
-            />
-          ) : (
-            <div className="mc-rows -my-2 [&>.mc-row]:px-0!">
-              {data.results.map((r) => (
-                <SymptomRow key={r.id} r={r} showPatient={!patientId} />
-              ))}
-            </div>
-          )}
-          {data && (
+        {data && data.total_pages > 1 && (
+          <div className={s.pages}>
             <Pager
               page={page}
               totalPages={data.total_pages}
               count={data.count}
               onPage={setPage}
             />
-          )}
-        </CardBody>
-      </Card>
+          </div>
+        )}
+      </Panel>
     </>
   );
 }

@@ -30,6 +30,7 @@ import {
 } from "../types";
 import { useOrganization } from "@/features/portal/hooks/usePortalData";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { formatDateTime } from "@/shared/lib/formatDateTime";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RiskBadge } from "./RiskBadge";
 import { SelectField } from "@/shared/ui/SelectField";
@@ -164,7 +165,7 @@ export function RiskPanel({ pregnancyId, canVerify = true }: Props) {
                   Changed from{" "}
                   <strong>{riskLabel(current.previous_risk_level)}</strong> to{" "}
                   <strong>{riskLabel(current.final_risk_level)}</strong> on{" "}
-                  {new Date(current.assessed_at).toLocaleString()}.
+                  {formatDateTime(current.assessed_at)}.
                 </p>
               )}
 
@@ -301,7 +302,7 @@ function ReviewControl({
       <span className="mc-foot-note">
         {assessment.review_status_display} by{" "}
         {assessment.verified_by_name || "a clinician"} on{" "}
-        {new Date(assessment.verified_at).toLocaleString()}
+        {formatDateTime(assessment.verified_at)}
         {assessment.confirmed_risk_level &&
           assessment.confirmed_risk_level !== assessment.final_risk_level &&
           ` — corrected to ${riskLabel(assessment.confirmed_risk_level)}`}
@@ -312,7 +313,7 @@ function ReviewControl({
   if (!assessment.needs_review) {
     return (
       <span className="mc-foot-note">
-        Assessed {new Date(assessment.assessed_at).toLocaleString()}
+        Assessed {formatDateTime(assessment.assessed_at)}
       </span>
     );
   }
@@ -321,7 +322,7 @@ function ReviewControl({
     return (
       <span className="mc-foot-note">
         Awaiting clinical review — assessed{" "}
-        {new Date(assessment.assessed_at).toLocaleString()}
+        {formatDateTime(assessment.assessed_at)}
       </span>
     );
   }
@@ -458,7 +459,7 @@ function RiskHistoryList({ history }: { history: RiskAssessment[] }) {
                 style={{ cursor: "default" }}
               >
                 <td style={{ whiteSpace: "nowrap" }}>
-                  {new Date(entry.assessed_at).toLocaleString()}
+                  {formatDateTime(entry.assessed_at)}
                 </td>
                 {HISTORY_METRICS.map((m) => (
                   <td key={m.metric}>{vitalsCell(entry.reading, m)}</td>

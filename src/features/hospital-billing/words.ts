@@ -66,3 +66,21 @@ export function lineText(
   if (l.code === "plan") return "Monthly price";
   return `${count(Number(l.used))} used, ${count(Number(l.included))} included, ${count(Number(l.quantity), 2)} charged at ${money(l.unit_price, currency)} each`;
 }
+
+/**
+ * The AI cost the provider reported, as the platform console writes it
+ * (`US$ 0.024`): no trailing zeros, and a very small amount keeps enough
+ * digits not to read as nothing.
+ */
+export function aiCost(cost: string): string {
+  const n = Number(cost);
+  if (!Number.isFinite(n)) return `US$ ${cost}`;
+  const text =
+    n > 0 && n < 0.0001
+      ? n.toLocaleString("en-US", { maximumSignificantDigits: 2 })
+      : n.toLocaleString("en-US", {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 4,
+        });
+  return `US$ ${text}`;
+}

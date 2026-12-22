@@ -1,262 +1,201 @@
 "use client";
 
 import { useState } from "react";
-import { Filter, Plus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 
 import { Modal } from "@/shared/ui/Modal";
 import { Select } from "@/shared/ui/Select";
-
-export type FilterField =
-  | "full_name"
-  | "case_manager"
-  | "provider"
-  | "language"
-  | "monitoring_status"
-  | "reading_days"
-  | "last_activity"
-  | "risk_level"
-  | "patient_status";
-
-export type FilterCondition =
-  | "equals"
-  | "not_equals"
-  | "contains"
-  | "not_contains"
-  | "greater_than"
-  | "less_than";
-
-export interface FilterRule {
-  id: string;
-  field: FilterField;
-  condition: FilterCondition;
-  value: string;
-}
-
-export const FIELD_LABELS: Record<FilterField, string> = {
-  full_name: "Patient Name",
-  case_manager: "Case Manager",
-  provider: "Provider",
-  language: "Language",
-  monitoring_status: "Monitoring Status",
-  reading_days: "Reading Days",
-  last_activity: "Last Activity",
-  risk_level: "Risk Level",
-  patient_status: "Patient Status",
-};
-
-/** Fields with no MomCare data yet (`/api/patients/` carries no care-team
- *  names, no language, no reading-day count, no last-activity date) — kept
- *  in the field list to match the reference platform's own filter builder,
- *  but a search against one of these will honestly find nothing, the same
- *  way the matching table columns show "—" rather than a fabricated value,
- *  not silently succeed or lie about a match. */
-export const FIELDS_WITHOUT_DATA = new Set<FilterField>([
-  "case_manager",
-  "provider",
-  "language",
-  "reading_days",
-  "last_activity",
-]);
-
-const CONDITION_LABELS: Record<FilterCondition, string> = {
-  equals: "equals",
-  not_equals: "not equals",
-  contains: "contains",
-  not_contains: "not contains",
-  greater_than: "greater than",
-  less_than: "less than",
-};
-
-export function describeRule(rule: FilterRule): string {
-  return `${FIELD_LABELS[rule.field]} ${CONDITION_LABELS[rule.condition]} "${rule.value}"`;
-}
+import {
+  choicesOf,
+  CONDITIONS,
+  describeRule,
+  FILTER_FIELDS,
+  type FilterCondition,
+  type FilterField,
+  type FilterRule,
+} from "../listFilters";
+import type { PatientListItem } from "../types";
 
 interface Props {
   open: boolean;
   onClose: () => void;
+  /** The list being filtered: its own values fill the pickers. */
+  patients: PatientListItem[];
   activeFilters: FilterRule[];
   onApply: (rules: FilterRule[]) => void;
 }
 
+/** Builds filters one at a time; a patient has to match all of them. */
 export function PatientAdvanceFilterModal({
   open,
   onClose,
+  patients,
   activeFilters,
   onApply,
 }: Props) {
   const [draft, setDraft] = useState<FilterRule[]>(activeFilters);
   const [field, setField] = useState<FilterField | "">("");
-  const [condition, setCondition] = useState<FilterCondition>("equals");
+  const [condition, setCondition] = useState<FilterCondition>("contains");
   const [value, setValue] = useState("");
+
+  const reset = () => {
+    setField("");
+    setValue("");
+  };
 
   // Re-sync the draft from the live filters every time the modal opens —
   // adjusted during render (React's documented alternative to an effect for
-  // "reset state when a prop changes"), not in a useEffect, so this doesn't
-  // trigger the extra cascading render a setState-in-effect would.
+  // "reset state when a prop changes").
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
       setDraft(activeFilters);
-      setField("");
-      setCondition("equals");
-      setValue("");
+      reset();
     }
   }
 
-  const addRule = () => {
-    if (!field || !value.trim()) return;
-    setDraft((d) => [
-      ...d,
-      { id: crypto.randomUUID(), field, condition, value: value.trim() },
-    ]);
-    setField("");
-    setCondition("equals");
-    setValue("");
-  };
+  const kind = field ? FILTER_FIELDS[field].kind : null;
+  const ready = Boolean(field && value.trim());
+  const pending = (): FilterRule[] =>
+    field && value.trim()
+      ? [{ id: crypto.randomUUID(), field, condition, value: value.trim() }]
+      : [];
 
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title="Advance Filter"
-      subtitle="Build precise filters to narrow your patient list"
+      title="Advanced filters"
+      subtitle="Patients must match every filter you add."
     >
-      <div>
-        <label className="mc-label" htmlFor="filter-field">
-          FILTER BY
-        </label>
-        <Select
-          id="filter-field"
-          aria-label="Filter field"
-          value={field}
-          onChange={(v) => setField(v as FilterField)}
-          placeholder="Select field"
-          options={(Object.keys(FIELD_LABELS) as FilterField[]).map((f) => ({
-            value: f,
-            label: FIELD_LABELS[f],
-          }))}
-        />
-        {field && FIELDS_WITHOUT_DATA.has(field) && (
-          <p className="mc-hint" style={{ marginTop: 6 }}>
-            No data collected for this field yet — this filter will match
-            nothing until it&apos;s wired up.
-          </p>
+      <div className="mc-formgrid">
+        <div className="mc-field-wide">
+          <label className="mc-label" htmlFor="filter-field">
+            Filter by
+          </label>
+          <Select
+            id="filter-field"
+            aria-label="Filter by"
+            value={field}
+            onChange={(next) => {
+              const chosen = next as FilterField;
+              setField(chosen);
+              setCondition(CONDITIONS[FILTER_FIELDS[chosen].kind][0].value);
+              setValue("");
+            }}
+            placeholder="Choose a field"
+            options={(Object.keys(FILTER_FIELDS) as FilterField[]).map((f) => ({
+              value: f,
+              label: FILTER_FIELDS[f].label,
+            }))}
+          />
+        </div>
+        {field && kind && (
+          <>
+            <div>
+              <label className="mc-label" htmlFor="filter-condition">
+                Condition
+              </label>
+              <Select
+                id="filter-condition"
+                aria-label="Condition"
+                value={condition}
+                onChange={(v) => setCondition(v as FilterCondition)}
+                placeholder="Choose a condition"
+                options={CONDITIONS[kind]}
+              />
+            </div>
+            <div>
+              <label className="mc-label" htmlFor="filter-value">
+                {FILTER_FIELDS[field].unit
+                  ? `Number of ${FILTER_FIELDS[field].unit}`
+                  : "Value"}
+              </label>
+              {kind === "choice" ? (
+                <Select
+                  id="filter-value"
+                  aria-label="Value"
+                  value={value}
+                  onChange={setValue}
+                  placeholder="Choose a value"
+                  options={choicesOf(field, patients).map((v) => ({
+                    value: v,
+                    label: v,
+                  }))}
+                />
+              ) : (
+                <input
+                  id="filter-value"
+                  className="mc-input"
+                  maxLength={100}
+                  type={kind === "number" ? "number" : "text"}
+                  min={kind === "number" ? 0 : undefined}
+                  inputMode={kind === "number" ? "numeric" : undefined}
+                  value={value}
+                  onChange={(e) => setValue(e.target.value)}
+                />
+              )}
+            </div>
+          </>
         )}
-      </div>
-
-      <div style={{ marginTop: 14 }}>
-        <label className="mc-label" htmlFor="filter-condition">
-          CONDITION
-        </label>
-        <Select
-          id="filter-condition"
-          aria-label="Filter condition"
-          value={condition}
-          onChange={(v) => setCondition(v as FilterCondition)}
-          placeholder="Select condition"
-          options={(Object.keys(CONDITION_LABELS) as FilterCondition[]).map(
-            (c) => ({ value: c, label: CONDITION_LABELS[c] })
-          )}
-        />
-      </div>
-
-      <div style={{ marginTop: 14 }}>
-        <label className="mc-label" htmlFor="filter-value">
-          VALUE
-        </label>
-        <input
-          maxLength={100}
-          id="filter-value"
-          className="mc-input"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="Enter value"
-          disabled={!field}
-        />
       </div>
 
       <button
         type="button"
         className="mc-btn-ghost mc-btn-sm"
-        style={{ marginTop: 12 }}
-        disabled={!field || !value.trim()}
-        onClick={addRule}
+        style={{ marginTop: 14 }}
+        disabled={!ready}
+        onClick={() => {
+          setDraft((d) => [...d, ...pending()]);
+          reset();
+        }}
       >
-        <Plus size={13} strokeWidth={2} aria-hidden />
-        Add filter
+        <Plus size={16} strokeWidth={1.9} aria-hidden />
+        Add another
       </button>
 
       {draft.length > 0 && (
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 8,
-            marginTop: 16,
-          }}
-        >
+        <ul className="mc-filter-list" aria-label="Filters added">
           {draft.map((rule) => (
-            <span
-              key={rule.id}
-              className="mc-badge mc-badge-neutral"
-              style={{ gap: 6 }}
-            >
-              <Filter size={11} strokeWidth={2.2} aria-hidden />
+            <li key={rule.id}>
               {describeRule(rule)}
               <button
                 type="button"
-                aria-label="Remove filter"
+                aria-label={`Remove filter: ${describeRule(rule)}`}
                 onClick={() =>
                   setDraft((d) => d.filter((r) => r.id !== rule.id))
                 }
-                style={{
-                  display: "inline-flex",
-                  border: "none",
-                  background: "none",
-                  cursor: "pointer",
-                  padding: 0,
-                  color: "inherit",
-                }}
               >
-                <X size={11} strokeWidth={2.4} />
+                <X size={16} strokeWidth={2} aria-hidden />
               </button>
-            </span>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
-      <div
-        className="mc-card-foot"
-        style={{
-          padding: "16px 0 0",
-          marginTop: 16,
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-        }}
-      >
-        <span className="mc-hint">
-          {draft.length} filter{draft.length === 1 ? "" : "s"} added
-        </span>
+      <div className="mc-modal-foot">
         <button
           type="button"
           className="mc-btn-ghost"
-          style={{ marginLeft: "auto" }}
-          disabled={draft.length === 0}
-          onClick={() => setDraft([])}
+          disabled={draft.length === 0 && !ready}
+          onClick={() => {
+            setDraft([]);
+            reset();
+          }}
         >
-          Clear All
+          Clear all
         </button>
         <button
           type="button"
           className="mc-btn"
           onClick={() => {
-            onApply(draft);
+            // A filter filled in but not added yet is meant to count too.
+            onApply([...draft, ...pending()]);
             onClose();
           }}
         >
-          Apply Filters
+          Show patients
         </button>
       </div>
     </Modal>

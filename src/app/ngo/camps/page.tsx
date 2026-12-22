@@ -1,35 +1,69 @@
 "use client";
 
 import { useState } from "react";
-import { CheckCircle2, ClipboardList, Pencil, XCircle } from "lucide-react";
+import {
+  CalendarDays,
+  CalendarPlus,
+  CheckCircle2,
+  ClipboardList,
+  Clock3,
+  MapPin,
+  Pencil,
+  SearchX,
+  Users,
+  XCircle,
+} from "lucide-react";
 
-import { useNgoMembers, useNgoSettings } from "@/features/ngo/account/hooks";
-import { AdminAreaPicker } from "@/features/geo/components/AdminAreaPicker";
+import { useNgoSettings } from "@/features/ngo/account/hooks";
+import {
+  Card,
+  Choices,
+  DayLeaf,
+  Empty,
+  EmptyRow,
+  Figures,
+  Item,
+  TableCard,
+  useSteps,
+} from "@/features/ngo/components/blocks";
+import { TableRowsSkeleton } from "@/features/ngo/components/NgoSkeletons";
+import { RANGE_AXIS, barsOverTime } from "@/features/ngo/components/overTime";
 import {
   ErrorNote,
   PageHeader,
-  Panel,
   Pill,
-  btnGhost,
   btnPrimary,
   btnSmall,
+  btnSmallDangerSolid,
+  btnSmallPrimary,
   field,
+  label,
 } from "@/features/ngo/components/ui";
-import { CampScreeningsDrawer } from "@/features/ngo/screenings/components/CampScreeningsDrawer";
-import { ActionMenu, ActionMenuItem } from "@/shared/ui/ActionMenu";
-import { isoToLocal, localToIso } from "@/features/ngo/outreach/dates";
+import { clock, day, daysFromToday } from "@/features/ngo/components/when";
+import {
+  BLANK_CAMP,
+  campToForm,
+  formToCamp,
+  type CampFormValues,
+} from "@/features/ngo/outreach/campForm";
+import {
+  attendanceBars,
+  attendanceTotals,
+  comingCamps,
+  heldCamps,
+  unrecordedCamps,
+} from "@/features/ngo/outreach/campNumbers";
+import { CampForm } from "@/features/ngo/outreach/components/CampForm";
 import {
   useCampDetail,
   useCampMutations,
   useCamps,
-  useProgrammes,
 } from "@/features/ngo/outreach/hooks";
-import type {
-  Camp,
-  CampInput,
-  CampStatus,
-} from "@/features/ngo/outreach/types";
-import { SelectField } from "@/shared/ui/SelectField";
+import type { Camp, CampStatus } from "@/features/ngo/outreach/types";
+import { CampScreeningsDrawer } from "@/features/ngo/screenings/components/CampScreeningsDrawer";
+import { ActionMenu, ActionMenuItem } from "@/shared/ui/ActionMenu";
+import { Loader } from "@/shared/ui/Loader";
+import { AxisBars } from "@/shared/ui/charts";
 
 const STATUS_TONE: Record<CampStatus, "teal" | "green" | "slate"> = {
   scheduled: "teal",
@@ -37,100 +71,19 @@ const STATUS_TONE: Record<CampStatus, "teal" | "green" | "slate"> = {
   cancelled: "slate",
 };
 
-interface Form {
-  title: string;
-  description: string;
-  services: string;
-  starts_at: string;
-  ends_at: string;
-  admin1: number | null;
-  admin2: number | null;
-  address: string;
-  latitude: string;
-  longitude: string;
-  resources: { item: string; quantity: string }[];
-  expected_attendance: string;
-  coordinators: string[];
-  programme: string;
-}
-
-const BLANK: Form = {
-  title: "",
-  description: "",
-  services: "",
-  starts_at: "",
-  ends_at: "",
-  admin1: null,
-  admin2: null,
-  address: "",
-  latitude: "",
-  longitude: "",
-  resources: [],
-  expected_attendance: "0",
-  coordinators: [],
-  programme: "",
-};
-
-function fromCamp(c: Camp): Form {
-  return {
-    title: c.title,
-    description: c.description,
-    services: c.services.join(", "),
-    starts_at: isoToLocal(c.starts_at),
-    ends_at: isoToLocal(c.ends_at),
-    admin1: c.area.admin1,
-    admin2: c.area.admin2,
-    address: c.address,
-    latitude: c.latitude?.toString() ?? "",
-    longitude: c.longitude?.toString() ?? "",
-    resources: c.resources.map((r) => ({
-      item: r.item,
-      quantity: r.quantity?.toString() ?? "",
-    })),
-    expected_attendance: String(c.expected_attendance),
-    coordinators: c.coordinators?.map((m) => m.id) ?? [],
-    programme: c.programme_id ?? "",
-  };
-}
-
-function toInput(f: Form, country: string): CampInput {
-  return {
-    title: f.title.trim(),
-    description: f.description.trim(),
-    services: f.services
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean),
-    starts_at: localToIso(f.starts_at),
-    ends_at: localToIso(f.ends_at),
-    country_code: country,
-    admin1: f.admin1 as number,
-    admin2: f.admin2,
-    address: f.address.trim(),
-    // The server keeps 6 decimal places (~10 cm) and refuses more; a map
-    // app's pasted coordinates carry 14 (review batch 43).
-    latitude: f.latitude.trim() ? sixPlaces(f.latitude) : null,
-    longitude: f.longitude.trim() ? sixPlaces(f.longitude) : null,
-    resources: f.resources
-      .filter((r) => r.item.trim())
-      .map((r) => ({
-        item: r.item.trim(),
-        quantity: r.quantity.trim() ? Number(r.quantity) : null,
-      })),
-    expected_attendance: Number(f.expected_attendance) || 0,
-    coordinators: f.coordinators,
-    programme: f.programme || null,
-  };
-}
+const STATUS_CHOICE: { value: CampStatus; label: string }[] = [
+  { value: "scheduled", label: "To hold" },
+  { value: "completed", label: "Held" },
+  { value: "cancelled", label: "Cancelled" },
+];
 
 export default function NgoCampsPage() {
   const camps = useCamps();
-  const members = useNgoMembers();
-  const programmes = useProgrammes();
   const country = useNgoSettings().data?.profile.country_code ?? "PK";
   const { create, update, complete, cancel } = useCampMutations();
+  const [status, setStatus] = useState<CampStatus | "all">("all");
   const [editing, setEditing] = useState<null | "new" | string>(null);
-  const [form, setForm] = useState<Form>(BLANK);
+  const [form, setForm] = useState<CampFormValues>(BLANK_CAMP);
   // The detail call carries the coordinators the list leaves out.
   const detail = useCampDetail(editing && editing !== "new" ? editing : null);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
@@ -144,20 +97,18 @@ export default function NgoCampsPage() {
 
   if (editing && editing !== "new" && detail.data && loadedFor !== editing) {
     setLoadedFor(editing);
-    setForm(fromCamp(detail.data));
+    setForm(campToForm(detail.data));
   }
 
   const stop = () => {
     setEditing(null);
     setLoadedFor(null);
-    setForm(BLANK);
+    setForm(BLANK_CAMP);
   };
-  const saving = create.isPending || update.isPending;
-  const canSubmit = form.admin1 !== null && form.starts_at && form.ends_at;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const input = toInput(form, country);
+    const input = formToCamp(form, country);
     if (editing === "new") create.mutate(input, { onSuccess: stop });
     else if (editing)
       update.mutate({ id: editing, input }, { onSuccess: stop });
@@ -181,8 +132,14 @@ export default function NgoCampsPage() {
     }
   };
 
+  const rows = camps.data?.filter(
+    (c) => status === "all" || c.status === status
+  );
+  const steps = useSteps(rows);
+  const screened = camps.data?.find((c) => c.id === screeningId);
+
   return (
-    <>
+    <div className="ngo-stack">
       <PageHeader
         title="Health camps"
         subtitle="Camps your team runs. Mothers nearby see upcoming camps in their app."
@@ -192,10 +149,11 @@ export default function NgoCampsPage() {
               type="button"
               className={btnPrimary}
               onClick={() => {
-                setForm(BLANK);
+                setForm(BLANK_CAMP);
                 setEditing("new");
               }}
             >
+              <CalendarPlus size={17} strokeWidth={1.9} aria-hidden />
               Schedule a camp
             </button>
           ) : undefined
@@ -203,323 +161,113 @@ export default function NgoCampsPage() {
       />
 
       {editing !== null && (
-        <div className="mt-6">
-          <Panel title={editing === "new" ? "Schedule a camp" : "Edit camp"}>
-            <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-              <label className="text-sm font-medium text-slate-700 sm:col-span-2">
-                Title
-                <input
-                  maxLength={150}
-                  required
-                  value={form.title}
-                  onChange={(e) => setForm({ ...form, title: e.target.value })}
-                  className={`${field} mt-1`}
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-700 sm:col-span-2">
-                Description (optional)
-                <input
-                  maxLength={2000}
-                  value={form.description}
-                  onChange={(e) =>
-                    setForm({ ...form, description: e.target.value })
-                  }
-                  className={`${field} mt-1`}
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-700 sm:col-span-2">
-                Services offered (separate with commas)
-                <input
-                  maxLength={1000}
-                  value={form.services}
-                  onChange={(e) =>
-                    setForm({ ...form, services: e.target.value })
-                  }
-                  className={`${field} mt-1`}
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Starts
-                <input
-                  required
-                  type="datetime-local"
-                  value={form.starts_at}
-                  onChange={(e) =>
-                    setForm({ ...form, starts_at: e.target.value })
-                  }
-                  className={`${field} mt-1`}
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Ends
-                <input
-                  required
-                  type="datetime-local"
-                  value={form.ends_at}
-                  onChange={(e) =>
-                    setForm({ ...form, ends_at: e.target.value })
-                  }
-                  className={`${field} mt-1`}
-                />
-              </label>
-              <div className="sm:col-span-2">
-                <AdminAreaPicker
-                  country={country}
-                  idPrefix="camp"
-                  value={{ admin1: form.admin1, admin2: form.admin2 }}
-                  onChange={(a) =>
-                    setForm({ ...form, admin1: a.admin1, admin2: a.admin2 })
-                  }
-                />
-              </div>
-              <label className="text-sm font-medium text-slate-700 sm:col-span-2">
-                Address
-                <input
-                  maxLength={255}
-                  required
-                  value={form.address}
-                  onChange={(e) =>
-                    setForm({ ...form, address: e.target.value })
-                  }
-                  className={`${field} mt-1`}
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Latitude (optional)
-                <input
-                  type="number"
-                  step="any"
-                  value={form.latitude}
-                  onChange={(e) =>
-                    setForm({ ...form, latitude: e.target.value })
-                  }
-                  className={`${field} mt-1`}
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Longitude (optional)
-                <input
-                  type="number"
-                  step="any"
-                  value={form.longitude}
-                  onChange={(e) =>
-                    setForm({ ...form, longitude: e.target.value })
-                  }
-                  className={`${field} mt-1`}
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Expected people
-                <input
-                  type="number"
-                  min={0}
-                  value={form.expected_attendance}
-                  onChange={(e) =>
-                    setForm({ ...form, expected_attendance: e.target.value })
-                  }
-                  className={`${field} mt-1`}
-                />
-              </label>
-              <label className="text-sm font-medium text-slate-700">
-                Program (optional)
-                <SelectField
-                  value={form.programme}
-                  onChange={(e) =>
-                    setForm({ ...form, programme: e.target.value })
-                  }
-                  className={`${field} mt-1`}
-                >
-                  <option value="">None</option>
-                  {programmes.data
-                    ?.filter(
-                      (p) => p.status === "active" || p.id === form.programme
-                    )
-                    .map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                </SelectField>
-              </label>
-
-              <fieldset className="sm:col-span-2">
-                <legend className="text-sm font-medium text-slate-700">
-                  Who is coordinating
-                </legend>
-                <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
-                  {members.data
-                    ?.filter(
-                      (m) => m.is_active && m.role !== "ngo_field_worker"
-                    )
-                    .map((m) => (
-                      <label
-                        key={m.id}
-                        className="flex items-center gap-2 text-sm text-slate-800"
-                      >
-                        <input
-                          type="checkbox"
-                          className="h-4 w-4 accent-teal-600"
-                          checked={form.coordinators.includes(m.id)}
-                          onChange={(e) =>
-                            setForm({
-                              ...form,
-                              coordinators: e.target.checked
-                                ? [...form.coordinators, m.id]
-                                : form.coordinators.filter((id) => id !== m.id),
-                            })
-                          }
-                        />
-                        {`${m.first_name} ${m.last_name}`.trim() || m.email}
-                      </label>
-                    ))}
-                </div>
-              </fieldset>
-
-              <fieldset className="sm:col-span-2">
-                <legend className="text-sm font-medium text-slate-700">
-                  Resources to bring
-                </legend>
-                {form.resources.map((r, i) => (
-                  <div key={i} className="mt-2 flex gap-2">
-                    <input
-                      maxLength={80}
-                      aria-label={`Resource ${i + 1}`}
-                      placeholder="Item"
-                      value={r.item}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          resources: form.resources.map((x, j) =>
-                            j === i ? { ...x, item: e.target.value } : x
-                          ),
-                        })
-                      }
-                      className={field}
-                    />
-                    <input
-                      aria-label={`Quantity ${i + 1}`}
-                      type="number"
-                      min={0}
-                      placeholder="How many"
-                      value={r.quantity}
-                      onChange={(e) =>
-                        setForm({
-                          ...form,
-                          resources: form.resources.map((x, j) =>
-                            j === i ? { ...x, quantity: e.target.value } : x
-                          ),
-                        })
-                      }
-                      className={`${field} max-w-32`}
-                    />
-                    <button
-                      type="button"
-                      className={btnSmall}
-                      onClick={() =>
-                        setForm({
-                          ...form,
-                          resources: form.resources.filter((_, j) => j !== i),
-                        })
-                      }
-                    >
-                      Remove
-                    </button>
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  className={`${btnSmall} mt-2`}
-                  onClick={() =>
-                    setForm({
-                      ...form,
-                      resources: [
-                        ...form.resources,
-                        { item: "", quantity: "" },
-                      ],
-                    })
-                  }
-                >
-                  Add a resource
-                </button>
-              </fieldset>
-
-              <div className="sm:col-span-2">
-                <ErrorNote error={create.error ?? update.error} />
-                <div className="mt-3 flex gap-2">
-                  <button
-                    type="submit"
-                    className={btnPrimary}
-                    disabled={saving || !canSubmit}
-                  >
-                    {saving ? "Saving…" : "Save"}
-                  </button>
-                  <button type="button" className={btnGhost} onClick={stop}>
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            </form>
-          </Panel>
-        </div>
+        <CampForm
+          isNew={editing === "new"}
+          country={country}
+          form={form}
+          onChange={setForm}
+          saving={create.isPending || update.isPending}
+          error={create.error ?? update.error}
+          onSubmit={submit}
+          onCancel={stop}
+        />
       )}
 
       <ErrorNote error={camps.error ?? complete.error ?? cancel.error} />
 
-      <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+      {!camps.error && camps.data?.length !== 0 && (
+        <div className="ngo-split">
+          <Attendance camps={camps.data} />
+          <Coming camps={camps.data} />
+        </div>
+      )}
+
+      {!camps.error && (
+        <TableCard
+          title="Camps"
+          count={rows?.length}
+          more={steps.more}
+          tools={
+            <Choices
+              label="Show camps"
+              value={status}
+              onChange={setStatus}
+              options={[
+                { value: "all", label: "All", count: camps.data?.length },
+                ...STATUS_CHOICE.map((s) => ({
+                  ...s,
+                  count: camps.data?.filter((c) => c.status === s.value).length,
+                })),
+              ]}
+            />
+          }
+        >
+          <thead>
             <tr>
-              <th className="px-4 py-3">Camp</th>
-              <th className="px-4 py-3">When</th>
-              <th className="px-4 py-3">Where</th>
-              <th className="px-4 py-3">People</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Actions</th>
+              <th>Camp</th>
+              <th>When</th>
+              <th>Where</th>
+              <th>People</th>
+              <th>Status</th>
+              <th>Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
-            {camps.isLoading && (
-              <tr>
-                <td className="px-4 py-6 text-slate-500" colSpan={6}>
-                  Loading…
-                </td>
-              </tr>
+          <tbody>
+            {camps.isLoading && <TableRowsSkeleton cols={6} rows={5} />}
+            {camps.data?.length === 0 ? (
+              <EmptyRow
+                cols={6}
+                icon={CalendarDays}
+                title="No camps yet."
+                text="Schedule one and mothers nearby see it in their app."
+              />
+            ) : (
+              rows?.length === 0 && (
+                <EmptyRow cols={6} icon={SearchX} title="None of these" />
+              )
             )}
-            {camps.data?.length === 0 && (
-              <tr>
-                <td className="px-4 py-6 text-slate-500" colSpan={6}>
-                  No camps yet.
+            {steps.rows?.map((c) => (
+              <tr key={c.id}>
+                <td>
+                  <span className="ngo-who">
+                    <DayLeaf
+                      iso={c.starts_at}
+                      tone={c.status === "scheduled" ? "lime" : "none"}
+                    />
+                    <span className="ngo-item-main">
+                      <span className="ngo-who-name">{c.title}</span>
+                      {c.services.length > 0 && (
+                        <span className="ngo-item-sub">
+                          {c.services.join(", ")}
+                        </span>
+                      )}
+                      {c.status_note && (
+                        <span className="ngo-item-sub">{c.status_note}</span>
+                      )}
+                    </span>
+                  </span>
                 </td>
-              </tr>
-            )}
-            {camps.data?.map((c) => (
-              <tr key={c.id} className="align-top">
-                <td className="px-4 py-3">
-                  <p className="font-medium text-slate-900">{c.title}</p>
-                  {c.services.length > 0 && (
-                    <p className="text-xs text-slate-500">
-                      {c.services.join(", ")}
-                    </p>
-                  )}
-                  {c.status_note && (
-                    <p className="text-xs text-slate-500">{c.status_note}</p>
-                  )}
+                <td>
+                  {day(c.starts_at)}
+                  <span className="ngo-item-sub">
+                    {clock(c.starts_at)} to {clock(c.ends_at)}
+                  </span>
                 </td>
-                <td className="px-4 py-3 text-slate-600">
-                  {new Date(c.starts_at).toLocaleString()}
-                </td>
-                <td className="px-4 py-3 text-slate-600">
-                  {c.area.label ?? c.address}
-                </td>
-                <td className="px-4 py-3 text-slate-600">
+                <td>{c.area.label ?? c.address}</td>
+                <td>
                   {c.status === "completed"
                     ? `${c.actual_attendance ?? 0} came`
                     : `${c.expected_attendance} expected`}
+                  {c.status === "completed" && (
+                    <span className="ngo-item-sub">
+                      of {c.expected_attendance} expected
+                    </span>
+                  )}
                 </td>
-                <td className="px-4 py-3">
+                <td>
                   <Pill tone={STATUS_TONE[c.status]}>{c.status_label}</Pill>
                 </td>
-                <td className="px-4 py-3">
+                <td>
                   {finishing?.id !== c.id && (
                     <ActionMenu label={`Actions for ${c.title}`}>
                       <ActionMenuItem
@@ -560,9 +308,9 @@ export default function NgoCampsPage() {
                     </ActionMenu>
                   )}
                   {c.status === "scheduled" && finishing?.id === c.id && (
-                    <form className="flex flex-col gap-2" onSubmit={finish}>
+                    <form className="ngo-rowform" onSubmit={finish}>
                       {finishing.kind === "complete" && (
-                        <label className="text-xs font-medium text-slate-700">
+                        <label className={label}>
                           How many people came?
                           <input
                             required
@@ -570,11 +318,11 @@ export default function NgoCampsPage() {
                             min={0}
                             value={attendance}
                             onChange={(e) => setAttendance(e.target.value)}
-                            className={`${field} mt-1 py-1.5 text-xs`}
+                            className={field}
                           />
                         </label>
                       )}
-                      <label className="text-xs font-medium text-slate-700">
+                      <label className={label}>
                         {finishing.kind === "complete"
                           ? "Note (optional)"
                           : "Why is it cancelled?"}
@@ -582,13 +330,17 @@ export default function NgoCampsPage() {
                           maxLength={500}
                           value={text}
                           onChange={(e) => setText(e.target.value)}
-                          className={`${field} mt-1 py-1.5 text-xs`}
+                          className={field}
                         />
                       </label>
-                      <div className="flex gap-2">
+                      <div className="ngo-actions">
                         <button
                           type="submit"
-                          className={btnSmall}
+                          className={
+                            finishing.kind === "complete"
+                              ? btnSmallPrimary
+                              : btnSmallDangerSolid
+                          }
                           disabled={complete.isPending || cancel.isPending}
                         >
                           Confirm
@@ -607,19 +359,183 @@ export default function NgoCampsPage() {
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
+        </TableCard>
+      )}
 
-      {screeningId && camps.data?.find((c) => c.id === screeningId) && (
+      {screened && (
         <CampScreeningsDrawer
-          camp={camps.data.find((c) => c.id === screeningId) as Camp}
+          camp={screened}
           onClose={() => setScreeningId(null)}
         />
       )}
-    </>
+    </div>
   );
 }
 
-function sixPlaces(value: string): number {
-  return Math.round(Number(value) * 1e6) / 1e6;
+/** How many people came against how many were expected, or camps per month. */
+function Attendance({ camps }: { camps: Camp[] | undefined }) {
+  const [by, setBy] = useState<"people" | "month">("people");
+  if (!camps)
+    return (
+      <Card title="Expected and came">
+        <Loader kind="report" size="sm" label="Loading" />
+      </Card>
+    );
+  const held = heldCamps(camps);
+  const totals = attendanceTotals(held);
+  const left = unrecordedCamps(camps).length;
+  return (
+    <Card
+      title={by === "people" ? "Expected and came" : "Camps by month"}
+      tools={
+        <Choices
+          size="sm"
+          label="Count"
+          value={by}
+          onChange={setBy}
+          options={[
+            { value: "people", label: "People" },
+            { value: "month", label: "Camps" },
+          ]}
+        />
+      }
+    >
+      {by === "people" && held.length === 0 ? (
+        <Empty
+          icon={Users}
+          title="No camp has been counted yet"
+          text={
+            left
+              ? `${left} past ${left === 1 ? "camp is" : "camps are"} waiting for its number of people. Use "Mark held" on the camp.`
+              : "After a camp, mark it held and write how many people came."
+          }
+        />
+      ) : (
+        <div className="ngo-plot">
+          <Figures
+            items={
+              by === "people"
+                ? [
+                    { label: "people came", value: totals.came },
+                    { label: "were expected", value: totals.expected },
+                    {
+                      label: "of those expected",
+                      value: totals.percent ?? "—",
+                      unit: totals.percent === null ? undefined : "%",
+                    },
+                  ]
+                : [
+                    {
+                      label: "camps held",
+                      value: camps.filter((c) => c.status === "completed")
+                        .length,
+                    },
+                    { label: "coming up", value: comingCamps(camps).length },
+                    { label: "past, not counted", value: left },
+                  ]
+            }
+          />
+          {by === "people" ? (
+            <AxisBars
+              label="People expected and people who came, by camp"
+              yLabel="People"
+              xLabel="Camp date"
+              height={226}
+              bars={attendanceBars(held.slice(-12))}
+              series={[
+                { key: "came", label: "Came", tone: "main" },
+                { key: "over", label: "More than expected", tone: "lime" },
+                { key: "missing", label: "Did not come", tone: "soft" },
+              ]}
+            />
+          ) : (
+            <AxisBars
+              label="Camps by month"
+              yLabel="Camps"
+              xLabel={RANGE_AXIS["12m"]}
+              height={226}
+              bars={barsOverTime(
+                camps,
+                "12m",
+                ["completed", "scheduled", "cancelled"] as const,
+                (c) => c.starts_at,
+                (c) => c.status
+              )}
+              series={[
+                { key: "completed", label: "Held", tone: "main" },
+                { key: "scheduled", label: "To hold", tone: "lime" },
+                { key: "cancelled", label: "Cancelled", tone: "none" },
+              ]}
+            />
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+const inDays = (iso: string) => {
+  const n = daysFromToday(iso);
+  return n <= 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`;
+};
+
+/** The next camp in full, and the ones after it in a line each. */
+function Coming({ camps }: { camps: Camp[] | undefined }) {
+  if (!camps)
+    return (
+      <Card title="Coming up">
+        <Loader kind="water" size="sm" label="Loading" />
+      </Card>
+    );
+  const [next, ...later] = comingCamps(camps);
+  if (!next)
+    return (
+      <Card title="Coming up">
+        <Empty
+          icon={CalendarDays}
+          title="No camp is planned"
+          text="Schedule the next one so mothers can plan their day."
+        />
+      </Card>
+    );
+  return (
+    <Card title="Coming up" count={later.length + 1}>
+      <div className="ngo-next">
+        <div className="ngo-who">
+          <DayLeaf iso={next.starts_at} tone="lime" />
+          <span className="ngo-item-main">
+            <b>{next.title}</b>
+            <span className="ngo-next-in">{inDays(next.starts_at)}</span>
+          </span>
+        </div>
+        <ul>
+          <li>
+            <Clock3 size={16} strokeWidth={1.9} aria-hidden />
+            {clock(next.starts_at)} to {clock(next.ends_at)}
+          </li>
+          <li>
+            <Users size={16} strokeWidth={1.9} aria-hidden />
+            {next.expected_attendance} expected
+          </li>
+          <li>
+            <MapPin size={16} strokeWidth={1.9} aria-hidden />
+            {next.address || next.area.label}
+          </li>
+        </ul>
+      </div>
+      {later.length > 0 && (
+        <ul className="ngo-list ngo-later">
+          {later.slice(0, 2).map((c) => (
+            <Item
+              key={c.id}
+              lead={<DayLeaf iso={c.starts_at} />}
+              title={c.title}
+              sub={c.area.label ?? c.address}
+              end={<span className="ngo-hint">{inDays(c.starts_at)}</span>}
+            />
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
 }

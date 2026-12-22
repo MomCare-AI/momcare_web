@@ -17,7 +17,8 @@ import {
   type StaffMember,
   type StaffUpdateInput,
 } from "@/features/staff/hooks/useStaff";
-import { InitialsAvatar } from "@/shared/ui/InitialsAvatar";
+import { Face } from "@/shared/faces/Face";
+import s from "./manage.module.css";
 import { Modal } from "@/shared/ui/Modal";
 import { Select } from "@/shared/ui/Select";
 
@@ -124,17 +125,11 @@ export function EditStaffModal({ open, onClose, member }: Props) {
     <Modal
       open={open}
       onClose={onClose}
-      title="Edit Staff Member"
+      title="Edit staff member"
       subtitle="Update staff details and permissions"
     >
       <form onSubmit={submit}>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            marginBottom: 20,
-          }}
-        >
+        <div className={s.person}>
           {member.photo ? (
             <Image
               src={member.photo}
@@ -144,16 +139,15 @@ export function EditStaffModal({ open, onClose, member }: Props) {
               style={{ borderRadius: "50%", objectFit: "cover" }}
             />
           ) : (
-            <InitialsAvatar name={member.full_name || member.email} size={72} />
+            <Face kind="staff" id={member.user_id} size={72} />
           )}
+          <div>
+            <b>{member.full_name || member.email}</b>
+            <span>{member.role_name}</span>
+          </div>
         </div>
 
-        <div
-          className="mc-card-title"
-          style={{ fontSize: 12, marginBottom: 12 }}
-        >
-          PERSONAL INFORMATION
-        </div>
+        <h3 className={s.section}>Personal information</h3>
         <div className="mc-formgrid">
           <div>
             <label className="mc-label" htmlFor="edit-staff-first">
@@ -224,12 +218,7 @@ export function EditStaffModal({ open, onClose, member }: Props) {
           </div>
         </div>
 
-        <div
-          className="mc-card-title"
-          style={{ fontSize: 12, marginTop: 20, marginBottom: 12 }}
-        >
-          ROLE &amp; CAPACITY
-        </div>
+        <h3 className={s.section}>Role and capacity</h3>
         <div className="mc-formgrid">
           <div>
             <label className="mc-label" htmlFor="edit-staff-role">
@@ -258,9 +247,7 @@ export function EditStaffModal({ open, onClose, member }: Props) {
           </div>
         </div>
         <p className="mc-hint" style={{ marginTop: 6 }}>
-          A per-staff capacity limit already exists on the backend model, but
-          isn&apos;t exposed on this endpoint yet — showing or editing it here
-          needs Ahmed to add it to the staff serializer.
+          A limit for each person cannot be set here yet.
         </p>
 
         {needsLocations && (
@@ -271,17 +258,9 @@ export function EditStaffModal({ open, onClose, member }: Props) {
             {allLocations.length === 0 ? (
               <p className="mc-hint">No locations recorded yet.</p>
             ) : (
-              <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+              <div className={s.checks}>
                 {allLocations.map((loc) => (
-                  <label
-                    key={loc.id}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
-                      fontSize: 13.5,
-                    }}
-                  >
+                  <label key={loc.id}>
                     <input
                       type="checkbox"
                       checked={locations.includes(loc.id)}
@@ -302,20 +281,10 @@ export function EditStaffModal({ open, onClose, member }: Props) {
           </p>
         )}
 
-        <div
-          className="mc-card-foot"
-          style={{
-            padding: "16px 0 0",
-            marginTop: 16,
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-          }}
-        >
+        <div className="mc-modal-foot">
           <button
             type="button"
             className="mc-btn-ghost"
-            style={{ marginLeft: "auto" }}
             onClick={onClose}
             disabled={updateStaff.isPending}
           >
@@ -326,7 +295,7 @@ export function EditStaffModal({ open, onClose, member }: Props) {
             className="mc-btn"
             disabled={updateStaff.isPending}
           >
-            {updateStaff.isPending ? "Saving…" : "Save Changes"}
+            {updateStaff.isPending ? "Saving…" : "Save changes"}
           </button>
         </div>
       </form>

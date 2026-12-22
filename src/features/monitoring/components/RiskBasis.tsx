@@ -1,3 +1,4 @@
+import { formatDate } from "@/shared/lib/formatDateTime";
 import type { RiskAssessment, RiskLevel } from "../types";
 import { riskLabel } from "../types";
 
@@ -54,7 +55,7 @@ export function RiskBasis({ assessment }: { assessment: RiskAssessment }) {
               {riskLabel(r.level)}) by{" "}
               {BOUND_TEXT[r.bound_source] ?? r.bound_source}
               {r.carried_forward && r.measured_at
-                ? `, measured ${new Date(r.measured_at).toLocaleDateString()} and carried forward`
+                ? `, measured ${formatDate(r.measured_at)} and carried forward`
                 : ""}
               .
             </li>

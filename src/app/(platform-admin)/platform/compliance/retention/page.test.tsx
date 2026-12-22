@@ -30,16 +30,18 @@ describe("retention", () => {
     stubNgoApi({ [LIST]: { body: RETENTION } });
     renderWithClient(<RetentionPage />);
 
-    const clinical = (await screen.findByText("Clinical records")).closest(
-      ".mc-row"
-    ) as HTMLElement;
-    expect(within(clinical).getByText("Fixed rule")).toBeTruthy();
+    const fixed = await screen.findByRole("list", { name: "Fixed rules" });
+    const clinical = within(fixed)
+      .getByText("Clinical records")
+      .closest("li") as HTMLElement;
     expect(within(clinical).queryByRole("button")).toBeNull();
 
-    const events = screen
+    const periods = screen.getByRole("list", {
+      name: "Periods that can be changed",
+    });
+    const events = within(periods)
       .getByText("Sign-in events")
-      .closest(".mc-row") as HTMLElement;
-    expect(within(events).getByText("Can be changed")).toBeTruthy();
+      .closest("li") as HTMLElement;
     expect(
       within(events).getByText(
         /Kept 60 days · Set here · Server default 90 days · Applied by prune_auth_events/
@@ -48,7 +50,7 @@ describe("retention", () => {
 
     const printouts = screen
       .getByText("Printouts")
-      .closest(".mc-row") as HTMLElement;
+      .closest("li") as HTMLElement;
     expect(
       within(printouts).getByText(/Kept 24 hours · From the server's settings/)
     ).toBeTruthy();

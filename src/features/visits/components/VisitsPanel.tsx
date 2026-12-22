@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { Stethoscope } from "lucide-react";
 
 import { useLocations } from "@/features/locations/hooks/useLocations";
 import { RiskBadge } from "@/features/monitoring/components/RiskBadge";
@@ -17,6 +18,7 @@ import { SchedulePanel } from "./SchedulePanel";
 import { VisitFormModal } from "./VisitFormModal";
 import { VisitRow } from "./VisitRows";
 import { WeightGainPanel } from "./WeightGainPanel";
+import s from "./visits.module.css";
 
 /**
  * Her antenatal visits: the WHO contact plan, weight gain, and each visit
@@ -51,6 +53,15 @@ export function VisitsPanel({
     locations.data?.results.find((l) => l.name === locationName)?.timezone ||
     hospitalZone ||
     null;
+  // What each check-up item is called in her plan, so a visit names it in words.
+  const labels = useMemo(() => {
+    const out: Record<string, string> = {};
+    for (const item of schedule.data?.checklist_summary ?? [])
+      out[item.code] = item.label;
+    for (const c of schedule.data?.contacts ?? [])
+      for (const item of c.checklist) out[item.code] = item.label;
+    return out;
+  }, [schedule.data]);
 
   if (isFeatureOff(visits.error))
     return <p className="mc-alert mc-alert-notice">{FEATURE_OFF_TEXT}</p>;
@@ -60,28 +71,20 @@ export function VisitsPanel({
   return (
     <>
       <Card style={{ marginBottom: 18 }}>
-        <CardBody>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 12,
-            }}
-          >
-            <p
-              className="mc-hint"
-              style={{ margin: 0, fontSize: 13, flex: "1 1 260px" }}
-            >
+        <CardBody className={s.introBody}>
+          <div className={s.intro}>
+            <p className={s.introText}>
+              <span className={s.icon} aria-hidden>
+                <Stethoscope size={19} strokeWidth={1.9} />
+              </span>
               Face-to-face antenatal contacts. The vitals taken at a visit
               become one reading and are scored like any other.
             </p>
             {canRecord && postnatal && (
-              <span className="mc-hint" style={{ margin: 0 }}>
+              <p className={s.introSide}>
                 The baby is born: record postnatal visits on the Birth &amp;
                 postnatal tab.
-              </span>
+              </p>
             )}
             {canRecord && !postnatal && (
               <button
@@ -135,6 +138,7 @@ export function VisitsPanel({
             </p>
           ) : visits.data.results.length === 0 ? (
             <EmptyState
+              icon={<Stethoscope size={24} strokeWidth={1.8} />}
               title="No visits yet"
               text="Record the first antenatal visit to start her check-up plan."
             />
@@ -146,6 +150,7 @@ export function VisitsPanel({
                     key={v.id}
                     visit={v}
                     zone={zone}
+                    labels={labels}
                     canCorrect={canCorrect(v, canRecord)}
                     onCorrect={() => setForm({ visit: v })}
                   />

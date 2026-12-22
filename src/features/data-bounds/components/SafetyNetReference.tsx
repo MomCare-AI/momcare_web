@@ -1,10 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { ChevronDown } from "lucide-react";
 
 import { authFetch } from "@/core/api/authFetch";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import { Panel } from "@/features/reports/components/Panel";
+import { Loader } from "@/shared/ui/Loader";
+import s from "./bounds.module.css";
 
 interface ReferenceMetric {
   metric: string;
@@ -49,45 +51,31 @@ export function SafetyNetReference() {
   });
 
   return (
-    <Card>
-      <CardHeader>
-        <div>
-          <h2 className="mc-card-title">How the platform lines were chosen</h2>
-          <p className="mc-card-sub">
-            The fixed table the safety net starts from, with its sources.
+    <Panel
+      title="How the platform lines were chosen"
+      note="The fixed table the safety net starts from, with its sources."
+    >
+      {isPending && <Loader size="sm" label="Loading the reference" />}
+      {error && (
+        <p className="mc-alert mc-alert-error" role="alert">
+          {error instanceof Error ? error.message : "Could not load."}
+        </p>
+      )}
+      {data && (
+        <>
+          <p className="mc-alert mc-alert-notice" style={{ marginTop: 0 }}>
+            {data.disclaimer}
           </p>
-        </div>
-      </CardHeader>
-      <CardBody>
-        {isPending && (
-          <div role="status">
-            <span className="mc-sr-only">Loading…</span>
-            <div aria-hidden="true">
-              {[0, 1, 2, 3, 4].map((i) => (
-                <Skeleton
-                  key={i}
-                  className="h-9"
-                  style={{
-                    width: "100%",
-                    marginBottom: 8,
-                    borderRadius: "var(--r-control)",
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-        {error && (
-          <p className="mc-alert mc-alert-error">
-            {error instanceof Error ? error.message : "Could not load."}
+          <p className="mc-hint" style={{ fontSize: 14.5 }}>
+            {data.overall_rule}
           </p>
-        )}
-        {data && (
-          <>
-            <p className="mc-alert mc-alert-notice">{data.disclaimer}</p>
-            <p className="mc-hint">{data.overall_rule}</p>
+          <details className={s.reference}>
+            <summary>
+              The table and its sources
+              <ChevronDown size={16} strokeWidth={1.9} aria-hidden />
+            </summary>
             <div className="mc-dtable-wrap">
-              <table className="mc-dtable">
+              <table className="mc-dtable" aria-label="Platform lines">
                 <thead>
                   <tr>
                     <th>Measure</th>
@@ -115,19 +103,17 @@ export function SafetyNetReference() {
                 </tbody>
               </table>
             </div>
-            <div className="mc-label" style={{ marginTop: 16 }}>
-              Sources
-            </div>
-            <ul className="mc-hint" style={{ margin: 0, paddingLeft: 18 }}>
-              {data.sources.map((s) => (
-                <li key={s.key}>
-                  {s.citation} — <strong>{s.status}</strong>
+            <h3>Sources</h3>
+            <ol>
+              {data.sources.map((x) => (
+                <li key={x.key}>
+                  {x.citation} — <strong>{x.status}</strong>
                 </li>
               ))}
-            </ul>
-          </>
-        )}
-      </CardBody>
-    </Card>
+            </ol>
+          </details>
+        </>
+      )}
+    </Panel>
   );
 }

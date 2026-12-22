@@ -1,0 +1,98 @@
+/* The Readings page. The graph draws its own colours (VitalsChart's
+   VITAL_COLOURS), so this file only sizes things. */
+
+/* The band bar under the graph: thicker, so each share can be seen. */
+.charts :global(.mc-catbar-track) {
+  height: 14px;
+}
+
+/* The card's title and its controls, at a size a reader can use: 44px
+   controls with 14px words and 18px icons. */
+.title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--c-ink);
+}
+.sub {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--c-faint);
+}
+.toolbar {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.toolbar :global(.mc-select-trigger) {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.toolbar :global(.mc-select-trigger) svg {
+  width: 18px;
+  height: 18px;
+}
+.toolbar :global(.mc-segmented) {
+  height: 44px;
+}
+.toolbar :global(.mc-segment) {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 100%;
+  padding: 0;
+}
+.toolbar :global(.mc-iconbtn) {
+  width: 44px;
+  height: 44px;
+  border-color: var(--c-border);
+}
+.toolbar :global(.mc-btn) {
+  height: 44px;
+  padding: 0 18px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+/* The big graph lets the names of its reference lines ("140 systolic") run
+   into the card's own padding instead of being cut off at the plot edge. */
+.main :global(.recharts-surface) {
+  overflow: visible;
+}
+
+/* The graph's legend as tick boxes, each in its line's colour. */
+.ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--c-border-soft);
+}
+.tick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  font-size: 14px;
+  color: var(--c-ink);
+  cursor: pointer;
+}
+.tick input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  cursor: pointer;
+}
+.swatch {
+  width: 18px;
+  height: 4px;
+  border-radius: 2px;
+}
+.scaleNote {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  color: var(--c-faint);
+}

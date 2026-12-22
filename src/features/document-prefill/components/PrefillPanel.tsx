@@ -3,7 +3,9 @@
 import { useRef, useState } from "react";
 
 import { refusalMessages } from "@/core/api/request";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import { ScanText } from "lucide-react";
+
+import { Panel } from "@/features/reports/components/Panel";
 
 import {
   patchFor,
@@ -26,6 +28,8 @@ import {
   confidenceText,
   fileProblem,
 } from "../words";
+import { FilePick } from "./FilePick";
+import s from "./filePick.module.css";
 
 /**
  * Optional help at the top of the enrolment form: read a photo of her ID card or her record, then offer what was
@@ -106,195 +110,178 @@ export function PrefillPanel({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <div>
-          <h2 className="mc-card-title">{text.title}</h2>
-          <p className="mc-card-sub">{text.hint}</p>
-        </div>
-      </CardHeader>
-      <CardBody>
-        <label className="mc-label" htmlFor={`prefill-${purpose}`}>
-          {text.choose}
-        </label>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 10,
-            alignItems: "center",
+    <Panel title={text.title} note={text.hint}>
+      <div className={s.pick}>
+        <FilePick
+          id={`prefill-${purpose}`}
+          label={text.choose}
+          accept={ACCEPT}
+          file={file}
+          inputRef={input}
+          prompt="Choose a photo or scan, or drop it here"
+          onFile={(next) => {
+            setFile(next);
+            setProblem(null);
+            start.reset();
           }}
+        />
+        <button
+          type="button"
+          className="mc-btn"
+          disabled={reading}
+          onClick={send}
         >
-          <input
-            id={`prefill-${purpose}`}
-            ref={input}
-            type="file"
-            accept={ACCEPT}
-            onChange={(e) => {
-              setFile(e.target.files?.[0] ?? null);
-              setProblem(null);
-              start.reset();
-            }}
-          />
-          <button
-            type="button"
-            className="mc-btn mc-btn-sm"
-            disabled={reading}
-            onClick={send}
-          >
-            {start.isPending ? "Uploading…" : "Read the document"}
-          </button>
-        </div>
-        <p className="mc-hint">
-          JPEG, PNG, WebP or PDF, up to 10 MB. {ALWAYS_CHECK}
+          <ScanText size={17} strokeWidth={1.9} aria-hidden />
+          {start.isPending ? "Uploading…" : "Read the document"}
+        </button>
+      </div>
+      <p className="mc-hint">
+        JPEG, PNG, WebP or PDF, up to 10 MB. {ALWAYS_CHECK}
+      </p>
+
+      {problem && (
+        <p className="mc-alert mc-alert-error" role="alert">
+          {problem}
         </p>
+      )}
+      {start.isError && (
+        <p className="mc-alert mc-alert-error" role="alert">
+          {refusalMessages(start.error, "Could not upload the document.").join(
+            " "
+          )}
+        </p>
+      )}
+      {job.isError && (
+        <p className="mc-alert mc-alert-error" role="alert">
+          {refusalMessages(job.error, "Could not check on the document.").join(
+            " "
+          )}
+        </p>
+      )}
 
-        {problem && (
-          <p className="mc-alert mc-alert-error" role="alert">
-            {problem}
-          </p>
-        )}
-        {start.isError && (
-          <p className="mc-alert mc-alert-error" role="alert">
-            {refusalMessages(
-              start.error,
-              "Could not upload the document."
-            ).join(" ")}
-          </p>
-        )}
-        {job.isError && (
-          <p className="mc-alert mc-alert-error" role="alert">
-            {refusalMessages(
-              job.error,
-              "Could not check on the document."
-            ).join(" ")}
-          </p>
-        )}
+      {reading && !start.isPending && (
+        <p role="status" className="mc-hint">
+          Reading the document…
+        </p>
+      )}
 
-        {reading && !start.isPending && (
-          <p role="status" className="mc-hint">
-            Reading the document…
-          </p>
-        )}
+      {extraction?.status === "failed" && (
+        <p className="mc-alert mc-alert-notice" role="alert">
+          {extraction.error || READ_FAILED}
+        </p>
+      )}
 
-        {extraction?.status === "failed" && (
-          <p className="mc-alert mc-alert-notice" role="alert">
-            {extraction.error || READ_FAILED}
-          </p>
-        )}
+      {extraction?.status === "ready" && suggestions.length === 0 && (
+        <p className="mc-alert mc-alert-notice" role="status">
+          {NOTHING_READ}
+        </p>
+      )}
 
-        {extraction?.status === "ready" && suggestions.length === 0 && (
-          <p className="mc-alert mc-alert-notice" role="status">
-            {NOTHING_READ}
-          </p>
-        )}
-
-        {suggestions.length > 0 && (
-          <>
-            <div
-              className="mc-rows"
-              aria-label="What was read"
-              style={{ marginTop: 10 }}
-            >
-              {suggestions.map((s) => (
-                <div key={s.key} className="mc-row">
-                  <div className="mc-main">
-                    <label
-                      className="mc-check"
-                      style={{
-                        display: "flex",
-                        gap: 8,
-                        alignItems: "flex-start",
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        aria-label={`Use ${s.label}`}
-                        checked={!s.same && checked(s.key, s.tickedByDefault)}
-                        disabled={s.same}
-                        onChange={(e) =>
-                          setTicks((t) => ({ ...t, [s.key]: e.target.checked }))
+      {suggestions.length > 0 && (
+        <>
+          <div
+            className="mc-rows"
+            aria-label="What was read"
+            style={{ marginTop: 10 }}
+          >
+            {suggestions.map((s) => (
+              <div key={s.key} className="mc-row">
+                <div className="mc-main">
+                  <label
+                    className="mc-check"
+                    style={{
+                      display: "flex",
+                      gap: 8,
+                      alignItems: "flex-start",
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      aria-label={`Use ${s.label}`}
+                      checked={!s.same && checked(s.key, s.tickedByDefault)}
+                      disabled={s.same}
+                      onChange={(e) =>
+                        setTicks((t) => ({ ...t, [s.key]: e.target.checked }))
+                      }
+                    />
+                    <span>
+                      <span className="mc-title">{s.label}: </span>
+                      <strong>{s.shown}</strong>
+                    </span>
+                  </label>
+                  <div className="mc-meta">
+                    {s.same ? (
+                      <span>Already on the form.</span>
+                    ) : (
+                      <span
+                        className={
+                          s.needsAttention
+                            ? "mc-badge mc-badge-medium"
+                            : "mc-badge mc-badge-stable"
                         }
-                      />
-                      <span>
-                        <span className="mc-title">{s.label}: </span>
-                        <strong>{s.shown}</strong>
+                      >
+                        {confidenceText(s.confidence, s.needsAttention)}
                       </span>
-                    </label>
-                    <div className="mc-meta">
-                      {s.same ? (
-                        <span>Already on the form.</span>
-                      ) : (
-                        <span
-                          className={
-                            s.needsAttention
-                              ? "mc-badge mc-badge-medium"
-                              : "mc-badge mc-badge-stable"
-                          }
-                        >
-                          {confidenceText(s.confidence, s.needsAttention)}
-                        </span>
-                      )}
-                      {s.replaces !== null && (
-                        <span>
-                          {" "}
-                          Replaces what is on the form now: {s.replaces}.
-                        </span>
-                      )}
-                      {s.note && <span> {s.note}.</span>}
-                    </div>
-                    {s.sourceText && (
-                      <div className="mc-meta">Read from: {s.sourceText}</div>
                     )}
+                    {s.replaces !== null && (
+                      <span>
+                        {" "}
+                        Replaces what is on the form now: {s.replaces}.
+                      </span>
+                    )}
+                    {s.note && <span> {s.note}.</span>}
                   </div>
+                  {s.sourceText && (
+                    <div className="mc-meta">Read from: {s.sourceText}</div>
+                  )}
                 </div>
-              ))}
-            </div>
-            <div
-              style={{
-                marginTop: 12,
-                display: "flex",
-                gap: 10,
-                alignItems: "center",
-                flexWrap: "wrap",
-              }}
-            >
-              <button
-                type="button"
-                className="mc-btn"
-                disabled={chosen.length === 0}
-                onClick={apply}
-              >
-                {chosen.length === 0
-                  ? "Nothing ticked"
-                  : `Use the ticked values (${chosen.length})`}
-              </button>
-              {applied !== null && (
-                <span className="mc-hint" role="status" style={{ margin: 0 }}>
-                  {appliedText(applied)}
-                </span>
-              )}
-            </div>
-          </>
-        )}
-
-        {stored && (
-          <div style={{ marginTop: 14 }}>
-            <label
-              className="mc-check"
-              style={{ display: "flex", gap: 8, alignItems: "flex-start" }}
-            >
-              <input
-                type="checkbox"
-                checked={keep}
-                onChange={(e) => onKeep(e.target.checked)}
-              />
-              {KEEP_COPY_LABEL}
-            </label>
-            <p className="mc-hint">{KEEP_COPY_HINT}</p>
+              </div>
+            ))}
           </div>
-        )}
-      </CardBody>
-    </Card>
+          <div
+            style={{
+              marginTop: 12,
+              display: "flex",
+              gap: 10,
+              alignItems: "center",
+              flexWrap: "wrap",
+            }}
+          >
+            <button
+              type="button"
+              className="mc-btn"
+              disabled={chosen.length === 0}
+              onClick={apply}
+            >
+              {chosen.length === 0
+                ? "Nothing ticked"
+                : `Use the ticked values (${chosen.length})`}
+            </button>
+            {applied !== null && (
+              <span className="mc-hint" role="status" style={{ margin: 0 }}>
+                {appliedText(applied)}
+              </span>
+            )}
+          </div>
+        </>
+      )}
+
+      {stored && (
+        <div style={{ marginTop: 14 }}>
+          <label
+            className="mc-check"
+            style={{ display: "flex", gap: 8, alignItems: "flex-start" }}
+          >
+            <input
+              type="checkbox"
+              checked={keep}
+              onChange={(e) => onKeep(e.target.checked)}
+            />
+            {KEEP_COPY_LABEL}
+          </label>
+          <p className="mc-hint">{KEEP_COPY_HINT}</p>
+        </div>
+      )}
+    </Panel>
   );
 }

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -14,19 +14,56 @@ resetNgoTestState();
 
 const LIST = "GET /api/platform-admin/organizations/";
 
+/** The hospital's row in the list (the chart above names it too). */
+// The row in the list, not the same hospital under "Newest here" beside it.
+const hospitalRow = async () =>
+  within(await screen.findByRole("list", { name: "Hospitals" })).getByRole(
+    "link",
+    { name: /Noor Mother & Child Hospital/ }
+  );
+
 describe("organizations directory", () => {
   it("shows each hospital with its counts, owner and a link to its review page", async () => {
     stubNgoApi({ [LIST]: { body: page([DIRECTORY_ROW]) } });
     renderWithClient(<OrganizationsPage />);
-    const name = await screen.findByText("Noor Mother & Child Hospital");
-    expect(name.closest("a")?.getAttribute("href")).toBe(
-      "/platform/applications/hospital/h1"
-    );
-    expect(
-      screen.getByText(/2 branches · 14 staff · 230 patients/)
-    ).toBeTruthy();
-    expect(screen.getByText(/Owner Dr Amna Khan/)).toBeTruthy();
-    expect(name.closest("a")?.textContent).toContain("Approved");
+    const row = await hospitalRow();
+    expect(row.getAttribute("href")).toBe("/platform/applications/hospital/h1");
+    // Each count stands under its own name.
+    const value = (label: string) =>
+      row.querySelector(`[data-label="${label}"]`)?.textContent;
+    expect(value("Branches")).toBe("2");
+    expect(value("Staff")).toBe("14");
+    expect(value("Patients")).toBe("230");
+    expect(value("Owner")).toBe("Dr Amna Khan");
+    expect(within(row).getByText("Approved")).toBeTruthy();
+  });
+
+  it("draws the size of the listed hospitals, by the measure that is chosen", async () => {
+    stubNgoApi({
+      [LIST]: {
+        body: page([
+          DIRECTORY_ROW,
+          {
+            ...DIRECTORY_ROW,
+            id: "h2",
+            name: "Small Clinic",
+            patient_total: 0,
+            staff_total: 40,
+          },
+        ]),
+      },
+    });
+    renderWithClient(<OrganizationsPage />);
+    const card = (
+      await screen.findByRole("heading", { name: "Largest hospitals" })
+    ).closest("section") as HTMLElement;
+    // No patients: not drawn as an empty bar.
+    expect(within(card).queryByText("Small Clinic")).toBeNull();
+    fireEvent.click(within(card).getByRole("button", { name: "Staff" }));
+    const names = within(card)
+      .getAllByText(/Small Clinic|Noor Mother/)
+      .map((el) => el.textContent);
+    expect(names).toEqual(["Small Clinic", "Noor Mother & Child Hospital"]);
   });
 
   it("marks a deactivated hospital", async () => {
@@ -40,7 +77,7 @@ describe("organizations directory", () => {
   it("asks the server to filter and sort, never doing it locally", async () => {
     const { calls } = stubNgoApi({ [LIST]: { body: page([DIRECTORY_ROW]) } });
     renderWithClient(<OrganizationsPage />);
-    await screen.findByText("Noor Mother & Child Hospital");
+    await hospitalRow();
     expect(calls[0].pathname).toBe("/api/platform-admin/organizations/");
     // Sorting is the server's job: the screen only names the order it wants.
     expect(calls[0].search.get("ordering")).toBeTruthy();

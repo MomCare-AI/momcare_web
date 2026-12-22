@@ -1,0 +1,712 @@
+/* One set of colours for every chart. Lime and green are fills only, never
+   text; the risk colours always come with their word beside them. */
+.bars [data-tone="main"],
+.axisBars [data-tone="main"],
+.shareBar [data-tone="main"],
+.dot[data-tone="main"],
+.rankTrack [data-tone="main"] {
+  background: var(--c-teal);
+}
+.bars [data-tone="lime"],
+.axisBars [data-tone="lime"],
+.shareBar [data-tone="lime"],
+.dot[data-tone="lime"],
+.rankTrack [data-tone="lime"] {
+  background: var(--c-lime, #bcf74f);
+}
+.bars [data-tone="green"],
+.axisBars [data-tone="green"],
+.shareBar [data-tone="green"],
+.dot[data-tone="green"],
+.rankTrack [data-tone="green"] {
+  background: var(--c-green, #84f75e);
+}
+.bars [data-tone="ink"],
+.axisBars [data-tone="ink"],
+.shareBar [data-tone="ink"],
+.dot[data-tone="ink"],
+.rankTrack [data-tone="ink"] {
+  background: var(--c-ink);
+}
+.bars [data-tone="soft"],
+.axisBars [data-tone="soft"],
+.shareBar [data-tone="soft"],
+.dot[data-tone="soft"],
+.rankTrack [data-tone="soft"] {
+  background: var(--c-teal-soft);
+}
+/* Pink, violet and teal: lively colours for a chart of several series,
+   checked as a set with blue. Risk tones below are the vivid chart tokens;
+   badges and words keep the calm ones. */
+.bars [data-tone="pink"],
+.axisBars [data-tone="pink"],
+.shareBar [data-tone="pink"],
+.dot[data-tone="pink"],
+.rankTrack [data-tone="pink"] {
+  background: var(--chart-pink, #e2338b);
+}
+.bars [data-tone="violet"],
+.axisBars [data-tone="violet"],
+.shareBar [data-tone="violet"],
+.dot[data-tone="violet"],
+.rankTrack [data-tone="violet"] {
+  background: var(--chart-violet, #7a4dff);
+}
+.bars [data-tone="teal"],
+.axisBars [data-tone="teal"],
+.shareBar [data-tone="teal"],
+.dot[data-tone="teal"],
+.rankTrack [data-tone="teal"] {
+  background: var(--chart-teal, #0e9fd8);
+}
+.bars [data-tone="high"],
+.axisBars [data-tone="high"],
+.shareBar [data-tone="high"],
+.dot[data-tone="high"],
+.rankTrack [data-tone="high"] {
+  background: var(--chart-red, #f2364a);
+}
+.bars [data-tone="critical"],
+.axisBars [data-tone="critical"],
+.shareBar [data-tone="critical"],
+.dot[data-tone="critical"],
+.rankTrack [data-tone="critical"] {
+  background: var(--chart-crimson, #c0142f);
+}
+.bars [data-tone="medium"],
+.axisBars [data-tone="medium"],
+.shareBar [data-tone="medium"],
+.dot[data-tone="medium"],
+.rankTrack [data-tone="medium"] {
+  background: var(--chart-orange, #ff8a00);
+}
+.bars [data-tone="low"],
+.axisBars [data-tone="low"],
+.shareBar [data-tone="low"],
+.dot[data-tone="low"],
+.rankTrack [data-tone="low"] {
+  background: var(--chart-green, #12b76a);
+}
+.bars [data-tone="none"],
+.axisBars [data-tone="none"],
+.shareBar [data-tone="none"],
+.dot[data-tone="none"],
+.rankTrack [data-tone="none"] {
+  background: var(--risk-none);
+}
+
+.bars {
+  display: flex;
+  align-items: stretch;
+  gap: clamp(4px, 1vw, 14px);
+}
+.column {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  transition: opacity 0.2s ease;
+}
+button.column {
+  cursor: pointer;
+}
+.column[data-dim="true"] {
+  opacity: 0.4;
+}
+.track {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  max-width: 46px;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 999px;
+  background: var(--chart-track, var(--c-surface-subtle));
+}
+.bar {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  transform-origin: 50% 100%;
+  animation: grow 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  transition: filter 0.2s ease;
+}
+.column:hover .bar {
+  filter: brightness(1.06) saturate(1.1);
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.barLabel {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 1.2;
+  opacity: 0.78;
+}
+.barValue {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  z-index: 5;
+  transform: translateX(-50%);
+  padding: 9px 14px;
+  border-radius: 14px;
+  background: #040a0a;
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.ring {
+  position: relative;
+  flex: none;
+}
+.ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+.ringTrack,
+.arc {
+  fill: none;
+  stroke-width: 11;
+}
+.ringTrack {
+  stroke: var(--chart-track, var(--c-surface-subtle));
+}
+.arc {
+  stroke-linecap: round;
+  transform-origin: 50% 50%;
+  animation: turn 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.arc[data-tone="main"] {
+  stroke: var(--c-teal);
+}
+.arc[data-tone="lime"] {
+  stroke: var(--c-lime, #bcf74f);
+}
+.arc[data-tone="green"] {
+  stroke: var(--c-green, #84f75e);
+}
+.arc[data-tone="ink"] {
+  stroke: var(--c-ink);
+}
+.arc[data-tone="soft"] {
+  stroke: var(--c-teal-soft);
+}
+.arc[data-tone="pink"] {
+  stroke: var(--chart-pink, #e2338b);
+}
+.arc[data-tone="violet"] {
+  stroke: var(--chart-violet, #7a4dff);
+}
+.arc[data-tone="teal"] {
+  stroke: var(--chart-teal, #0e9fd8);
+}
+.arc[data-tone="high"] {
+  stroke: var(--chart-red, #f2364a);
+}
+.arc[data-tone="critical"] {
+  stroke: var(--chart-crimson, #c0142f);
+}
+.arc[data-tone="medium"] {
+  stroke: var(--chart-orange, #ff8a00);
+}
+.arc[data-tone="low"] {
+  stroke: var(--chart-green, #12b76a);
+}
+.arc[data-tone="none"] {
+  stroke: var(--risk-none);
+}
+@keyframes turn {
+  from {
+    opacity: 0;
+    transform: rotate(-70deg);
+  }
+}
+.ringMiddle {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.key {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 9px;
+}
+.key:has(button) {
+  gap: 0;
+}
+.keyRow {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14.5px;
+  text-align: left;
+}
+button.keyRow {
+  margin: 0 -10px;
+  width: calc(100% + 20px);
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+button.keyRow:hover,
+button.keyRow[aria-pressed="true"] {
+  background: var(--c-surface-subtle);
+}
+.key b {
+  margin-left: auto;
+  padding-left: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dot {
+  width: 11px;
+  height: 11px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.rank {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 15px;
+}
+.rank li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px 14px;
+  align-items: center;
+}
+.rankLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14.5px;
+}
+.rankValue {
+  font-size: 14.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.rankTrack {
+  grid-column: 1 / -1;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--chart-track, var(--c-surface-subtle));
+}
+.rankTrack > span {
+  display: block;
+  height: 100%;
+  min-width: 12px;
+  border-radius: 999px;
+  transform-origin: 0 50%;
+  animation: stretch 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes stretch {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bar,
+  .arc,
+  .rankTrack > span {
+    animation: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .bars {
+    gap: 4px;
+  }
+  .barLabel {
+    overflow: visible;
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* ── Bars on an axis ── */
+.plot {
+  margin: 0;
+  min-width: 0;
+  --bar-gap: var(--chart-bar-gap, clamp(4px, 1.2vw, 18px));
+}
+.plotHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  font-size: var(--chart-head-size, 13.5px);
+  color: var(--c-body);
+}
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.legend .dot {
+  width: var(--chart-key-dot, 10px);
+  height: var(--chart-key-dot, 10px);
+}
+.plotBody {
+  display: flex;
+  min-height: var(--chart-plot-min, 0px);
+}
+/* Room above a full-height bar for its tag. */
+.plotBody[data-tag="true"] {
+  padding-top: 34px;
+}
+.yAxis {
+  position: relative;
+  flex: none;
+  width: 30px;
+}
+.yAxis span {
+  position: absolute;
+  right: 10px;
+  transform: translateY(50%);
+  font-size: var(--chart-axis-size, 12.5px);
+  line-height: 1;
+  color: var(--c-faint);
+  font-variant-numeric: tabular-nums;
+}
+.plotArea {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+/* Quiet lines, the baseline a little firmer. */
+.gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--chart-grid, var(--c-border-soft));
+}
+.gridline[data-base="true"] {
+  background: var(--c-border);
+}
+.axisBars,
+.xAxis {
+  display: flex;
+  gap: var(--bar-gap);
+  padding: 0 calc(var(--bar-gap) / 2);
+}
+.axisBars[data-dense="true"],
+.xAxis[data-dense="true"] {
+  --bar-gap: clamp(1px, 0.3vw, 5px);
+}
+.axisBars {
+  position: absolute;
+  inset: 0;
+  align-items: stretch;
+}
+.axisBar {
+  --bar-width: var(--chart-bar-width, 62%);
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  transition: opacity 0.2s ease;
+}
+.axisBars[data-dense="true"] .axisBar {
+  --bar-width: var(--chart-bar-width, 78%);
+}
+button.axisBar {
+  cursor: pointer;
+}
+/* A faint band behind the bar under the pointer or keyboard. */
+.axisBar::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(var(--bar-gap) / -2);
+  border-radius: 12px;
+  background: var(--c-ink);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.axisBar:hover::before,
+.axisBar:focus-visible::before {
+  opacity: 0.04;
+}
+.axisBar[data-dim="true"] {
+  opacity: 0.32;
+}
+/* Rounded tops on the baseline; stacked parts keep 2px of card between them. */
+.stack {
+  position: relative;
+  width: var(--bar-width);
+  max-width: var(--chart-bar-max, 52px);
+  min-height: 4px;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 12px 12px 3px 3px;
+  background: var(--c-card, #ffffff);
+  transform-origin: 50% 100%;
+  animation: grow 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.stack > span {
+  min-height: 2px;
+}
+/* The bar that stands out has its number in a dark tag just above it. */
+.barTag {
+  position: absolute;
+  left: 50%;
+  z-index: 2;
+  margin-bottom: 11px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  background: #040a0a;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: appear 0.45s ease backwards;
+}
+.barTag::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 8px;
+  height: 8px;
+  margin: -5px 0 0 -4px;
+  border-radius: 2px;
+  background: inherit;
+  transform: rotate(45deg);
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.axisTip {
+  position: absolute;
+  left: 50%;
+  z-index: 6;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 5px;
+  min-width: 152px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: #040a0a;
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: left;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.axisTip[data-side="start"] {
+  left: 0;
+  transform: none;
+}
+.axisTip[data-side="end"] {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.axisTip b {
+  font-weight: 600;
+}
+.axisTip span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.axisTip i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.axisTip em {
+  margin-left: auto;
+  padding-left: 16px;
+  font-style: normal;
+  font-weight: 600;
+}
+.xAxis {
+  margin: 9px 0 0 30px;
+}
+.xAxis span {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: var(--chart-axis-size, 12.5px);
+  line-height: 1.2;
+  text-align: center;
+  color: var(--c-faint);
+}
+.xAxis span {
+  display: flex;
+  justify-content: center;
+  word-break: keep-all;
+}
+.xAxis[data-dense="true"] span,
+.xAxis[data-words="false"] span {
+  white-space: nowrap;
+}
+.xAxis span[data-picked="true"] {
+  color: var(--c-ink);
+  font-weight: 600;
+}
+.xName {
+  margin: 7px 0 0 30px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--c-body);
+}
+
+/* ── One bar by share ── */
+.shareBar {
+  display: flex;
+  gap: 3px;
+  height: 22px;
+}
+.shareBar span {
+  min-width: 5px;
+  border-radius: 5px;
+  transition: opacity 0.2s ease;
+}
+.shareBar span:first-child {
+  border-radius: 11px 5px 5px 11px;
+}
+.shareBar span:last-child {
+  border-radius: 5px 11px 11px 5px;
+}
+.shareBar span:only-child {
+  border-radius: 11px;
+}
+.shareBar span[data-dim="true"] {
+  opacity: 0.3;
+}
+.shareRows {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.shareRows li + li {
+  border-top: 1px solid var(--c-border-soft);
+}
+.shareRow {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 48px;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+}
+button.shareRow {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+button.shareRow:hover,
+button.shareRow[aria-pressed="true"] {
+  background: var(--c-surface-subtle);
+}
+.shareRow b {
+  font-size: 18px;
+  font-weight: 600;
+}
+.sharePercent {
+  text-align: right;
+  font-size: 13.5px;
+  color: var(--c-faint);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 520px) {
+  .xAxis span {
+    font-size: 11px;
+    letter-spacing: -0.02em;
+  }
+  .barTag {
+    margin-bottom: 9px;
+    padding: 4px 7px;
+    font-size: 11.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stack,
+  .barTag {
+    animation: none;
+  }
+}

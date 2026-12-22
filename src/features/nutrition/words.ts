@@ -3,6 +3,7 @@ import { addDays, formatDay, todayIn } from "@/shared/lib/zoned";
 
 import type {
   ComponentStatus,
+  DayScore,
   ConditionKey,
   EntrySource,
   MealSlot,
@@ -79,7 +80,7 @@ export function nutrientText(e: NutritionEntry): string {
       (k) =>
         `${NUTRIENT_SHORT[k].label} ${num(e.nutrients[k] as number)} ${NUTRIENT_SHORT[k].unit}`
     )
-    .join(" · ");
+    .join(", ");
 }
 
 /** "1.5 × 1 roti (40 g)", or just the serving when the count is not known. */
@@ -101,12 +102,16 @@ export const STATUS_TEXT: Record<ComponentStatus, string> = {
   not_measurable: "Not over the limit",
 };
 
-export const STATUS_BADGE: Record<ComponentStatus, string> = {
-  met: "mc-badge-stable",
-  below: "mc-badge-medium",
-  over: "mc-badge-high",
-  above_range: "mc-badge-high",
-  not_measurable: "mc-badge-neutral",
+/** The colour beside each state's words: reached is good, short is a care, over is a concern. */
+export const STATUS_TONE: Record<
+  ComponentStatus,
+  "ok" | "medium" | "high" | "none"
+> = {
+  met: "ok",
+  below: "medium",
+  over: "high",
+  above_range: "high",
+  not_measurable: "none",
 };
 
 /**
@@ -118,7 +123,7 @@ export function componentText(c: ScoreComponent): string {
     return `${c.kind === "limit" ? "At most" : "Target"} ${num(c.target)} ${c.unit}`;
   const lead = c.lower_bound ? "At least " : "";
   if (c.kind === "limit")
-    return `${lead}${num(c.counted)} ${c.unit} counted · limit ${num(c.target)} ${c.unit}`;
+    return `${lead}${num(c.counted)} ${c.unit} counted, limit ${num(c.target)} ${c.unit}`;
   return `${lead}${num(c.counted)} of ${num(c.target)} ${c.unit}`;
 }
 
@@ -141,3 +146,29 @@ export const trimesterText = (t: 1 | 2 | 3 | null) =>
       : t === 2
         ? "second trimester"
         : "third trimester";
+
+const shortDay = (date: string) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+  });
+
+/** One bar a day, oldest first: the score a logged day earned. A day with nothing logged has no bar, never a zero. */
+export function scoreBars(days: DayScore[]) {
+  const sorted = [...days].sort((a, b) => a.date.localeCompare(b.date));
+  const step = sorted.length <= 16 ? 1 : 4;
+  return sorted.map((d, i) => ({
+    key: d.date,
+    label: (sorted.length - 1 - i) % step ? "" : shortDay(d.date),
+    title:
+      d.status === "scored"
+        ? d.score === null
+          ? `${dayTitle(d.date)}: no score`
+          : dayTitle(d.date)
+        : `${dayTitle(d.date)}: nothing logged`,
+    parts: [
+      { key: "score", value: d.status === "scored" ? (d.score ?? 0) : 0 },
+    ],
+  }));
+}

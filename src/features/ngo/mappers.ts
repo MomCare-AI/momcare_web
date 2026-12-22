@@ -5,6 +5,7 @@ import type {
   NgoBand,
   NgoBandApplication,
   NgoBandSummary,
+  NgoCounts,
   NgoDashboardSummary,
 } from "./types";
 
@@ -79,10 +80,27 @@ export interface ApiDashboard {
     needs_attention: number;
     pending_applications: number;
   };
-  applications: { pending: number; awaiting_band: number };
-  loans: { open: number; due_back_this_week: number };
-  tasks: { open: number; overdue: number };
+  /** Bands per status, and `total`. */
+  bands?: Partial<Record<BandStatus | "total", number>>;
+  applications: {
+    pending: number;
+    awaiting_band: number;
+    approved?: number;
+    rejected?: number;
+  };
+  loans: {
+    open: number;
+    due_back_this_week: number;
+    to_mothers?: number;
+    to_hospitals?: number;
+  };
+  tasks: { open: number; overdue: number; unassigned?: number };
   members: { active: number; invites_pending: number };
+  emergencies?: { incoming: number; open: number };
+  ambulances?: { available: number; busy: number; off: number };
+  camps?: { upcoming: number };
+  programmes?: { active: number };
+  beneficiaries?: { active: number };
 }
 
 export function toBandSummary(d: ApiDashboard): NgoBandSummary {
@@ -103,5 +121,35 @@ export function toDashboard(d: ApiDashboard): NgoDashboardSummary {
     membersActive: d.members.active,
     invitesPending: d.members.invites_pending,
     applicationsAwaitingBand: d.applications.awaiting_band,
+  };
+}
+
+/** The rest of the same answer, for the dashboard's charts and lists. */
+export function toCounts(d: ApiDashboard): NgoCounts {
+  // The total is not a status: every other key is.
+  const byStatus = Object.fromEntries(
+    Object.entries(d.bands ?? {}).filter(([key]) => key !== "total")
+  ) as NgoCounts["bands"];
+  const approved = d.applications.approved ?? 0;
+  return {
+    bands: byStatus,
+    applications: {
+      pending: d.applications.pending,
+      awaitingBand: d.applications.awaiting_band,
+      // "Approved" counts both the ones still waiting and the ones served.
+      bandGiven: Math.max(0, approved - d.applications.awaiting_band),
+      rejected: d.applications.rejected ?? 0,
+    },
+    lentToMothers: d.loans.to_mothers ?? 0,
+    lentToHospitals: d.loans.to_hospitals ?? 0,
+    loansDueThisWeek: d.loans.due_back_this_week,
+    tasksOverdue: d.tasks.overdue,
+    tasksUnassigned: d.tasks.unassigned ?? 0,
+    emergenciesIncoming: d.emergencies?.incoming ?? 0,
+    emergenciesOpen: d.emergencies?.open ?? 0,
+    ambulances: d.ambulances ?? null,
+    campsUpcoming: d.camps?.upcoming ?? null,
+    programsActive: d.programmes?.active ?? null,
+    beneficiariesActive: d.beneficiaries?.active ?? null,
   };
 }

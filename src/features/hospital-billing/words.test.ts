@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { USAGE } from "./testing/billing";
 import {
+  aiCost,
   SOURCE_LABEL,
   STATUS_FILTERS,
   dayOn,
@@ -126,5 +127,16 @@ describe("where a reading came from", () => {
       device: "From a band",
       lab_report: "From a verified lab report",
     });
+  });
+});
+
+describe("the AI cost", () => {
+  it("drops trailing zeros the way the console does", () => {
+    expect(aiCost("0.02400000")).toBe("US$ 0.024");
+    expect(aiCost("0.1234")).toBe("US$ 0.1234");
+    expect(aiCost("12.5")).toBe("US$ 12.50");
+  });
+  it("keeps a very small amount from reading as nothing", () => {
+    expect(aiCost("0.00004000")).toBe("US$ 0.00004");
   });
 });

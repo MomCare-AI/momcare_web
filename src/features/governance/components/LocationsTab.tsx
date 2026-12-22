@@ -5,11 +5,11 @@ import { MapPin } from "lucide-react";
 
 import { usePortal } from "@/app/(portal)/dashboard/portal";
 import { useStaffList } from "@/features/staff/hooks/useStaff";
+import { Panel } from "@/features/reports/components/Panel";
 import { useLocations } from "@/features/locations/hooks/useLocations";
 import { LocationsTable } from "@/features/locations/components/LocationsTable";
-import { Card, CardBody } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { Loader } from "@/shared/ui/Loader";
 import { CreateLocationModal } from "./CreateLocationModal";
 
 const MANAGER_ROLE_CODES = new Set([
@@ -33,33 +33,26 @@ export function LocationsTab() {
 
   return (
     <>
-      <Card>
-        {locationsQuery.isPending && (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={3} variant="plain" />
-            </div>
-          </CardBody>
-        )}
+      {locationsQuery.isPending && <Loader label="Loading the locations" />}
 
-        {locationsQuery.isError && (
-          <CardBody>
-            <EmptyState
-              icon={<MapPin size={20} strokeWidth={1.9} aria-hidden />}
-              title="Couldn't load locations"
-              text="This is a problem reaching the server, not an empty hospital. Refresh to try again."
-            />
-          </CardBody>
-        )}
-
-        {locationsQuery.isSuccess && (
-          <LocationsTable
-            locations={locations}
-            canAddLocation={isHospitalAdmin}
-            onAddLocation={() => setShowForm(true)}
+      {locationsQuery.isError && (
+        <Panel title="Locations">
+          <EmptyState
+            icon={<MapPin size={20} strokeWidth={1.9} aria-hidden />}
+            title="Couldn't load locations"
+            text="This is a problem reaching the server, not an empty hospital. Refresh to try again."
           />
-        )}
-      </Card>
+        </Panel>
+      )}
+
+      {locationsQuery.isSuccess && (
+        <LocationsTable
+          locations={locations}
+          staff={staffQuery.data}
+          canAddLocation={isHospitalAdmin}
+          onAddLocation={() => setShowForm(true)}
+        />
+      )}
 
       {isHospitalAdmin && (
         <CreateLocationModal

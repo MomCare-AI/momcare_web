@@ -1,10 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { Hospital, LockKeyhole, Pencil } from "lucide-react";
 
 import { AdminAreaPicker } from "@/features/geo/components/AdminAreaPicker";
 import { useNgoMembers } from "../../account/hooks";
-import { Drawer } from "../../components/Drawer";
+import { DayLeaf, Dot, Facts, Item } from "../../components/blocks";
+import { Drawer, DrawerPart } from "../../components/Drawer";
+import { day } from "../../components/when";
+import { monthWord } from "../numbers";
+import { Face } from "@/shared/faces/Face";
+import { Loader } from "@/shared/ui/Loader";
 import {
   ErrorNote,
   InfoNote,
@@ -123,7 +129,7 @@ function Detail({ member }: { member: MemberDetail }) {
     change?.purpose === "community_outreach" && change.status === "withdrawn";
 
   return (
-    <div className="space-y-6 px-5 pb-8">
+    <>
       {gone && (
         <InfoNote>
           She withdrew her consent, so her details were removed. Only counts are
@@ -131,55 +137,56 @@ function Detail({ member }: { member: MemberDetail }) {
         </InfoNote>
       )}
 
-      <section>
-        <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Details
-          </h3>
-          {!gone && form === null && (
+      <DrawerPart
+        title="Details"
+        aside={
+          !gone &&
+          form === null && (
             <button
               type="button"
               className={btnSmall}
               onClick={() => setForm(toForm(member))}
             >
+              <Pencil size={15} strokeWidth={1.9} aria-hidden />
               Edit details
             </button>
-          )}
-        </div>
+          )
+        }
+      >
         {/* Never once she is de-identified (review batch 46): the drawer is keyed
             by her id, so the edit form outlived the reload and its inputs still
             held her old name and phone. */}
         {form && !gone ? (
-          <form onSubmit={saveEdit} className="mt-3 grid gap-3 sm:grid-cols-2">
-            <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+          <form onSubmit={saveEdit} className="ngo-form">
+            <label className="ngo-field ngo-wide">
               Name
               <input
                 maxLength={60}
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className={`${field} mt-1`}
+                className={field}
               />
             </label>
-            <label className="text-sm font-medium text-slate-700">
+            <label className="ngo-field">
               Phone
               <input
                 maxLength={20}
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className={`${field} mt-1`}
+                className={field}
               />
             </label>
-            <label className="text-sm font-medium text-slate-700">
+            <label className="ngo-field">
               Village or street
               <input
                 maxLength={80}
                 value={form.village}
                 onChange={(e) => setForm({ ...form, village: e.target.value })}
-                className={`${field} mt-1`}
+                className={field}
               />
             </label>
-            <label className="text-sm font-medium text-slate-700">
+            <label className="ngo-field">
               Age
               <input
                 type="number"
@@ -188,10 +195,10 @@ function Detail({ member }: { member: MemberDetail }) {
                 onChange={(e) =>
                   setForm({ ...form, age_years: e.target.value })
                 }
-                className={`${field} mt-1`}
+                className={field}
               />
             </label>
-            <label className="text-sm font-medium text-slate-700">
+            <label className="ngo-field">
               Date of birth
               <input
                 type="date"
@@ -200,10 +207,10 @@ function Detail({ member }: { member: MemberDetail }) {
                 onChange={(e) =>
                   setForm({ ...form, date_of_birth: e.target.value })
                 }
-                className={`${field} mt-1`}
+                className={field}
               />
             </label>
-            <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+            <label className="ngo-field ngo-wide">
               Month the baby is due
               <input
                 type="month"
@@ -214,10 +221,10 @@ function Detail({ member }: { member: MemberDetail }) {
                     expected_delivery_month: e.target.value,
                   })
                 }
-                className={`${field} mt-1`}
+                className={field}
               />
             </label>
-            <div className="sm:col-span-2">
+            <div className="ngo-wide">
               <AdminAreaPicker
                 country={member.area.country_code}
                 idPrefix="member"
@@ -227,9 +234,9 @@ function Detail({ member }: { member: MemberDetail }) {
                 }
               />
             </div>
-            <div className="sm:col-span-2">
+            <div className="ngo-wide ngo-stackgap">
               <ErrorNote error={update.error} />
-              <div className="mt-3 flex gap-2">
+              <div className="ngo-actions">
                 <button
                   type="submit"
                   className={btnPrimary}
@@ -248,12 +255,12 @@ function Detail({ member }: { member: MemberDetail }) {
             </div>
           </form>
         ) : (
-          <dl className="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-            {(
-              [
-                ["Phone", member.phone || "—"],
-                [
-                  "Area",
+          <Facts
+            items={[
+              { label: "Phone", value: member.phone || "—" },
+              {
+                label: "Area",
+                value:
                   [
                     member.area.village,
                     member.area.admin2?.name,
@@ -261,32 +268,34 @@ function Detail({ member }: { member: MemberDetail }) {
                   ]
                     .filter(Boolean)
                     .join(", ") || "—",
-                ],
-                ["Age", member.age_years ?? "—"],
-                ["Date of birth", member.date_of_birth ?? "—"],
-                ["Baby due", member.expected_delivery_month ?? "—"],
-                [
-                  "Home location",
-                  member.home_location
-                    ? `${member.home_location.latitude}, ${member.home_location.longitude}`
-                    : "Not kept",
-                ],
-                ["Her app", member.app_linked ? "Linked" : "Not linked"],
-              ] as const
-            ).map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-3">
-                <dt className="text-slate-500">{k}</dt>
-                <dd className="text-right font-medium text-slate-900">{v}</dd>
-              </div>
-            ))}
-          </dl>
+              },
+              { label: "Age", value: member.age_years ?? "—" },
+              {
+                label: "Date of birth",
+                value: day(member.date_of_birth) || "—",
+              },
+              {
+                label: "Baby due",
+                value: member.expected_delivery_month
+                  ? monthWord(member.expected_delivery_month)
+                  : "—",
+              },
+              {
+                label: "Home location",
+                value: member.home_location
+                  ? `${member.home_location.latitude}, ${member.home_location.longitude}`
+                  : "Not kept",
+              },
+              {
+                label: "Her app",
+                value: member.app_linked ? "Linked" : "Not linked",
+              },
+            ]}
+          />
         )}
-      </section>
+      </DrawerPart>
 
-      <section>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Looked after by
-        </h3>
+      <DrawerPart title="Looked after by">
         <SelectField
           aria-label="Assigned to"
           disabled={gone || assign.isPending}
@@ -294,7 +303,7 @@ function Detail({ member }: { member: MemberDetail }) {
           onChange={(e) =>
             assign.mutate({ id: member.id, worker: e.target.value || null })
           }
-          className={`${field} mt-2`}
+          className={field}
         >
           <option value="">Nobody yet</option>
           {team.data
@@ -306,29 +315,21 @@ function Detail({ member }: { member: MemberDetail }) {
             ))}
         </SelectField>
         <ErrorNote error={assign.error} />
-      </section>
+      </DrawerPart>
 
-      <section>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Her consent
-        </h3>
-        <ul className="mt-2 space-y-2">
+      <DrawerPart title="Her consent">
+        <ul className="ngo-boxes">
           {(Object.keys(PURPOSE_LABEL) as ConsentPurpose[]).map((p) => {
             const s = member.consents[p];
             return (
-              <li
-                key={p}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm"
-              >
+              <li key={p} className="ngo-box ngo-line">
                 <span>{PURPOSE_LABEL[p]}</span>
-                <span className="flex items-center gap-2">
+                <span className="ngo-line-end">
                   <Pill tone={CONSENT_TONE[s.status]}>
                     {CONSENT_TEXT[s.status]}
                   </Pill>
                   {s.changed_at && (
-                    <span className="text-xs text-slate-500">
-                      {new Date(s.changed_at).toLocaleDateString()}
-                    </span>
+                    <span className="ngo-hint">{day(s.changed_at)}</span>
                   )}
                 </span>
               </li>
@@ -338,7 +339,7 @@ function Detail({ member }: { member: MemberDetail }) {
         {!gone && change === null && (
           <button
             type="button"
-            className={`${btnSmall} mt-3`}
+            className={`${btnSmall} ngo-gaptop`}
             onClick={() =>
               setChange({
                 purpose: "community_outreach",
@@ -352,11 +353,8 @@ function Detail({ member }: { member: MemberDetail }) {
           </button>
         )}
         {change && (
-          <form
-            onSubmit={saveConsent}
-            className="mt-3 space-y-3 rounded-xl border border-slate-200 p-3"
-          >
-            <label className="block text-sm font-medium text-slate-700">
+          <form onSubmit={saveConsent} className="ngo-box ngo-form ngo-gaptop">
+            <label className="ngo-field">
               About
               <SelectField
                 value={change.purpose}
@@ -367,7 +365,7 @@ function Detail({ member }: { member: MemberDetail }) {
                     confirmed: false,
                   })
                 }
-                className={`${field} mt-1`}
+                className={field}
               >
                 {(Object.keys(PURPOSE_LABEL) as ConsentPurpose[]).map((p) => (
                   <option key={p} value={p}>
@@ -376,7 +374,7 @@ function Detail({ member }: { member: MemberDetail }) {
                 ))}
               </SelectField>
             </label>
-            <label className="block text-sm font-medium text-slate-700">
+            <label className="ngo-field">
               She now
               <SelectField
                 value={change.status}
@@ -387,13 +385,13 @@ function Detail({ member }: { member: MemberDetail }) {
                     confirmed: false,
                   })
                 }
-                className={`${field} mt-1`}
+                className={field}
               >
                 <option value="granted">Agrees</option>
                 <option value="withdrawn">Withdraws</option>
               </SelectField>
             </label>
-            <label className="block text-sm font-medium text-slate-700">
+            <label className="ngo-field">
               How she told you
               <SelectField
                 value={change.method}
@@ -403,7 +401,7 @@ function Detail({ member }: { member: MemberDetail }) {
                     method: e.target.value as "verbal",
                   })
                 }
-                className={`${field} mt-1`}
+                className={field}
               >
                 {(
                   Object.keys(METHOD_LABEL) as (keyof typeof METHOD_LABEL)[]
@@ -415,10 +413,9 @@ function Detail({ member }: { member: MemberDetail }) {
               </SelectField>
             </label>
             {wipes && (
-              <label className="flex items-start gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-800">
+              <label className="ngo-check ngo-wide ngo-warn" data-top="true">
                 <input
                   type="checkbox"
-                  className="mt-0.5 h-4 w-4 accent-red-600"
                   checked={change.confirmed}
                   onChange={(e) =>
                     setChange({ ...change, confirmed: e.target.checked })
@@ -428,8 +425,12 @@ function Detail({ member }: { member: MemberDetail }) {
                 location and visit notes at once, and cannot be undone.
               </label>
             )}
-            <ErrorNote error={consent.error} />
-            <div className="flex gap-2">
+            {!!consent.error && (
+              <div className="ngo-wide">
+                <ErrorNote error={consent.error} />
+              </div>
+            )}
+            <div className="ngo-actions ngo-wide">
               <button
                 type="submit"
                 className={btnPrimary}
@@ -447,62 +448,56 @@ function Detail({ member }: { member: MemberDetail }) {
             </div>
           </form>
         )}
-      </section>
+      </DrawerPart>
 
-      <section>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Recent home visits
-        </h3>
+      <DrawerPart title="Recent home visits">
         {member.visits.length === 0 ? (
-          <p className="mt-2 text-sm text-slate-500">No visits yet.</p>
+          <p className="ngo-text">No visits yet.</p>
         ) : (
-          <ul className="mt-2 space-y-2">
+          <ul className="ngo-list">
             {member.visits.map((v) => (
-              <li
+              <Item
                 key={v.id}
-                className="rounded-xl bg-slate-50 px-3 py-2 text-sm"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium">
-                    {new Date(v.visited_at).toLocaleDateString()} ·{" "}
-                    {v.worker.name}
-                  </span>
-                  {v.danger_signs.length > 0 && (
-                    <Pill
-                      tone={v.danger_severity === "emergency" ? "red" : "amber"}
-                    >
-                      {v.danger_signs.length} danger sign
-                      {v.danger_signs.length === 1 ? "" : "s"}
-                    </Pill>
-                  )}
-                </div>
-              </li>
+                lead={<DayLeaf iso={v.visited_at} />}
+                title={day(v.visited_at)}
+                sub={v.worker.name}
+                end={
+                  <>
+                    {v.danger_signs.length > 0 && (
+                      <Pill
+                        tone={
+                          v.danger_severity === "emergency" ? "red" : "amber"
+                        }
+                      >
+                        {v.danger_signs.length} danger sign
+                        {v.danger_signs.length === 1 ? "" : "s"}
+                      </Pill>
+                    )}
+                  </>
+                }
+              />
             ))}
           </ul>
         )}
-      </section>
+      </DrawerPart>
 
-      <section>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Referrals to hospitals
-        </h3>
+      <DrawerPart title="Referrals to hospitals">
         {member.referrals.length === 0 ? (
-          <p className="mt-2 text-sm text-slate-500">None sent.</p>
+          <p className="ngo-text">None sent.</p>
         ) : (
-          <ul className="mt-2 space-y-2">
+          <ul className="ngo-list">
             {member.referrals.map((r) => (
-              <li
+              <Item
                 key={r.id}
-                className="rounded-xl bg-slate-50 px-3 py-2 text-sm"
-              >
-                <p className="font-medium">{r.hospital.name}</p>
-                <p className="text-slate-600">{r.outcome}</p>
-              </li>
+                lead={<Dot icon={Hospital} tone="soft" size={19} />}
+                title={r.hospital.name}
+                sub={r.outcome}
+              />
             ))}
           </ul>
         )}
-      </section>
-    </div>
+      </DrawerPart>
+    </>
   );
 }
 
@@ -517,6 +512,14 @@ export function MemberDrawer({
   return (
     <Drawer
       label="Community member"
+      lead={
+        data &&
+        (data.deidentified ? (
+          <Dot icon={LockKeyhole} />
+        ) : (
+          <Face id={data.id} size={64} palette="ngo" />
+        ))
+      }
       title={data ? memberName(data) : "Community member"}
       badges={
         data && (
@@ -531,12 +534,8 @@ export function MemberDrawer({
       }
       onClose={onClose}
     >
-      {isLoading && (
-        <p className="px-5 pb-5 text-sm text-slate-500">Loading…</p>
-      )}
-      <div className="px-5">
-        <ErrorNote error={error} />
-      </div>
+      {isLoading && <Loader kind="water" label="Loading her details" />}
+      <ErrorNote error={error} />
       {/* Keyed by id, not updated_at: a reload after a conflict must keep the
           coordinator's typed edit, now made on the newer copy. */}
       {data && <Detail key={data.id} member={data} />}

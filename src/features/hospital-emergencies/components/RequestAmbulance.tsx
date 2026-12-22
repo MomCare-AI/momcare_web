@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Ambulance } from "lucide-react";
 
 import { ApiError, refusalMessages } from "@/core/api/request";
 import { useLocations } from "@/features/locations/hooks/useLocations";
@@ -319,9 +320,11 @@ export function RequestAmbulanceButton({
     <>
       <button
         type="button"
-        className="mc-btn-ghost mc-btn-sm"
+        className="mc-btn-ghost mc-btn-sm mc-record-action"
+        data-kind="ambulance"
         onClick={() => setOpen(true)}
       >
+        <Ambulance size={17} strokeWidth={1.9} aria-hidden />
         Request an ambulance
       </button>
       {open && (

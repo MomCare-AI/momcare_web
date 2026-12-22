@@ -28,16 +28,12 @@ describe("security overview", () => {
 
     expect(await screen.findByText("480")).toBeTruthy();
     expect(screen.getByText("42")).toBeTruthy();
-    const amna = screen
-      .getByText("Amna Khan")
-      .closest(".mc-row") as HTMLElement;
+    const amna = screen.getByText("Amna Khan").closest("li") as HTMLElement;
     expect(
       within(amna).getByText(/Hospital admin · Noor Mother & Child Hospital/)
     ).toBeTruthy();
     expect(within(amna).getByText("12 failed")).toBeTruthy();
-    const bilal = screen
-      .getByText("Bilal Ahmed")
-      .closest(".mc-row") as HTMLElement;
+    const bilal = screen.getByText("Bilal Ahmed").closest("li") as HTMLElement;
     expect(within(bilal).getByText("Inactive")).toBeTruthy();
     expect(
       screen.getByText(
@@ -57,14 +53,12 @@ describe("security overview", () => {
     stubNgoApi({ [OVERVIEW_ROUTE]: { body: OVERVIEW } });
     renderWithClient(<SecurityPage />);
     const hospital = (await screen.findByText("Hospital portal")).closest(
-      ".mc-row"
+      "li"
     ) as HTMLElement;
     expect(
       within(hospital).getByText("20 on the web · 0 on a phone")
     ).toBeTruthy();
-    const app = screen
-      .getByText("Patient app")
-      .closest(".mc-row") as HTMLElement;
+    const app = screen.getByText("Patient app").closest("li") as HTMLElement;
     expect(within(app).getByText("130")).toBeTruthy();
 
     expect(
@@ -72,7 +66,7 @@ describe("security overview", () => {
     ).toBeTruthy();
     const admins = screen
       .getByText("Hospital admins")
-      .closest(".mc-row") as HTMLElement;
+      .closest("li") as HTMLElement;
     expect(within(admins).getByText("3 of 14")).toBeTruthy();
   });
 

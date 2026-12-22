@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -126,6 +126,10 @@ const COMMON = {
   "GET /api/ngo/community-members/": { body: page([MEMBER]) },
 };
 
+/** The table row among the places a name appears. */
+const rowOf = (found: HTMLElement[]) =>
+  found.map((e) => e.closest("tr")).find(Boolean)!;
+
 describe("Community: home visits", () => {
   it("lists visits with the woman's name, danger signs and the far-from-home flag", async () => {
     stubNgoApi({
@@ -134,10 +138,11 @@ describe("Community: home visits", () => {
       "GET /api/ngo/visit-checklists/": { body: page([CHECKLIST]) },
     });
     renderWithClient(<VisitsTab />);
-    expect(await screen.findByText("Rabia Noor")).toBeTruthy();
-    expect(screen.getByText("Imran Ali")).toBeTruthy();
-    expect(screen.getByText("1 danger sign")).toBeTruthy();
-    expect(screen.getByText("Far from home")).toBeTruthy();
+    // Her name is also in the danger-sign list beside the chart: read the row.
+    const row = rowOf(await screen.findAllByText("Rabia Noor"));
+    expect(within(row).getByText("Imran Ali")).toBeTruthy();
+    expect(within(row).getByText("1 danger sign")).toBeTruthy();
+    expect(within(row).getByText("Far from home")).toBeTruthy();
   });
 
   it("shows answers under the checklist's own question, and says the screening is not a diagnosis", async () => {
@@ -147,7 +152,7 @@ describe("Community: home visits", () => {
       "GET /api/ngo/visit-checklists/": { body: page([CHECKLIST]) },
     });
     renderWithClient(<VisitsTab />);
-    await screen.findByText("Rabia Noor");
+    await screen.findAllByText("Rabia Noor");
     fireEvent.click(screen.getByRole("button", { name: "Details" }));
     expect(await screen.findByText("Is she taking iron tablets?")).toBeTruthy();
     expect(screen.getByText("Yes")).toBeTruthy();
@@ -196,12 +201,11 @@ describe("Community: referrals", () => {
       "GET /api/ngo/referrals/": { body: page([REFERRAL]) },
     });
     renderWithClient(<ReferralsTab />);
-    expect(await screen.findByText("City Hospital")).toBeTruthy();
+    // The hospital is also in the chart of where women were sent: read the row.
+    const row = rowOf(await screen.findAllByText("City Hospital"));
     expect(screen.getAllByText("Urgent").length).toBeGreaterThan(0);
     // "Sent" is also a filter choice, so read the referral's own row.
-    expect(
-      screen.getByText("City Hospital").closest("tr")!.textContent
-    ).toContain("Sent");
+    expect(row.textContent).toContain("Sent");
   });
 
   it("shows the history and the note that nothing clinical comes back", async () => {
@@ -227,7 +231,7 @@ describe("Community: referrals", () => {
       },
     });
     renderWithClient(<ReferralsTab />);
-    await screen.findByText("City Hospital");
+    await screen.findAllByText("City Hospital");
     fireEvent.click(screen.getByRole("button", { name: "History" }));
     expect(await screen.findByText(/She feels dizzy/)).toBeTruthy();
     expect(screen.getByText(/Nothing clinical comes back/)).toBeTruthy();

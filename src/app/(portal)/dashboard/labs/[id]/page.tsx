@@ -5,6 +5,7 @@ import { use } from "react";
 import { LabReviewScreen } from "@/features/labs/components/LabReviewScreen";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { BackButton } from "@/shared/ui/BackButton";
+import { PageBack } from "@/shared/ui/PageTitle";
 
 import { usePortal } from "../../portal";
 
@@ -18,7 +19,9 @@ export default function LabReportPage({
   usePageTitle("Lab report");
   return (
     <>
-      <BackButton label="Lab reports" />
+      <PageBack>
+        <BackButton label="Lab reports" />
+      </PageBack>
       <LabReviewScreen id={id} canDecide={isClinician || isHospitalAdmin} />
     </>
   );

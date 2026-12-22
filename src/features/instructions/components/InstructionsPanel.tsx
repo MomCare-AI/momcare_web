@@ -4,10 +4,11 @@ import { useState } from "react";
 
 import { Pager } from "@/features/platform-admin/components/Pager";
 import { formatDateTime } from "@/shared/lib/formatDateTime";
-import { Card, CardBody } from "@/shared/ui/Card";
+import { Check, CheckCheck, Plus, Undo2 } from "lucide-react";
+
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { Loader } from "@/shared/ui/Loader";
 import { Modal } from "@/shared/ui/Modal";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
 import {
   useInstructions,
@@ -17,6 +18,7 @@ import {
 import type { Instruction, InstructionCategory } from "../types";
 import { CATEGORIES, TEXT_MAX, TEXT_MIN } from "../words";
 import { SelectField } from "@/shared/ui/SelectField";
+import s from "./instructions.module.css";
 
 function WriteModal({
   pregnancyId,
@@ -191,112 +193,129 @@ export function InstructionsPanel({
     page
   );
 
+  const list = data?.results ?? [];
+  const opened = list.filter((i) => i.is_active && i.read_at).length;
+  const waiting = list.filter((i) => i.is_active && !i.read_at).length;
+
   return (
     <>
-      <Card>
-        <CardBody>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: 12,
-            }}
-          >
-            <p className="mc-hint" style={{ margin: 0 }}>
+      <section className={s.panel} aria-label="Instructions">
+        <header className={s.head}>
+          <div>
+            <h2>Instructions</h2>
+            <p>
               One-way notes to her. She reads them in her app and cannot reply.
             </p>
-            {canWrite && (
-              <button
-                type="button"
-                className="mc-btn"
-                onClick={() => setWriting(true)}
-              >
-                Write an instruction
-              </button>
-            )}
           </div>
-        </CardBody>
-      </Card>
+          {canWrite && (
+            <button
+              type="button"
+              className="mc-btn"
+              onClick={() => setWriting(true)}
+            >
+              <Plus size={16} strokeWidth={2} aria-hidden />
+              Write an instruction
+            </button>
+          )}
+        </header>
 
-      <div style={{ marginTop: 12 }}>
-        <Card>
-          <CardBody>
-            {isPending ? (
-              <RowSkeleton count={3} variant="plain" />
-            ) : isError ? (
-              <EmptyState
-                title="Could not load the instructions"
-                text={
-                  error instanceof Error
-                    ? error.message
-                    : "Try again in a moment."
-                }
-              />
-            ) : data.results.length === 0 ? (
-              <EmptyState
-                title="No instructions yet"
-                text="Nothing has been written to her for this pregnancy."
-              />
-            ) : (
-              <div className="mc-rows">
-                {data.results.map((i) => (
-                  <div
-                    key={i.id}
-                    className="mc-row"
-                    style={{ alignItems: "flex-start" }}
-                  >
-                    <div className="mc-row-main">
-                      <div
-                        className="mc-row-title"
-                        style={{ whiteSpace: "pre-wrap" }}
-                      >
-                        {i.text}
-                      </div>
-                      <div className="mc-row-meta">
-                        {[
-                          i.category_display,
-                          i.created_by_name ? `by ${i.created_by_name}` : null,
-                          formatDateTime(i.created_at),
-                          !i.is_active
-                            ? `Withdrawn ${formatDateTime(i.deactivated_at)}`
-                            : i.read_at
-                              ? `She opened it ${formatDateTime(i.read_at)}`
-                              : "Not opened yet",
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </div>
+        {data && data.count > 0 && (
+          <dl className={s.figures}>
+            <div>
+              <dt>Written</dt>
+              <dd className="mc-kpi-number">{data.count}</dd>
+            </div>
+            {data.total_pages <= 1 && (
+              <>
+                <div>
+                  <dt>She opened</dt>
+                  <dd className="mc-kpi-number">{opened}</dd>
+                </div>
+                <div>
+                  <dt>Still unopened</dt>
+                  <dd className="mc-kpi-number">{waiting}</dd>
+                </div>
+              </>
+            )}
+          </dl>
+        )}
+
+        {isPending ? (
+          <Loader kind="chat" label="Opening the instructions" />
+        ) : isError ? (
+          <EmptyState
+            title="Could not load the instructions"
+            text={
+              error instanceof Error ? error.message : "Try again in a moment."
+            }
+          />
+        ) : list.length === 0 ? (
+          <EmptyState
+            title="No instructions yet"
+            text="Nothing has been written to her for this pregnancy."
+          />
+        ) : (
+          <ol className={s.list}>
+            {list.map((i) => {
+              const state = !i.is_active ? "off" : i.read_at ? "read" : "sent";
+              return (
+                <li key={i.id} className={s.item} data-state={state}>
+                  <div className={s.bubble}>
+                    <div className={s.top}>
+                      <span className={s.kind}>{i.category_display}</span>
+                      <span className={s.word}>
+                        {state === "off"
+                          ? "Withdrawn"
+                          : state === "read"
+                            ? "Read"
+                            : "Sent"}
+                      </span>
                     </div>
-                    <span
-                      className={`mc-badge ${i.is_active ? (i.read_at ? "mc-badge-stable" : "mc-badge-info") : "mc-badge-neutral"}`}
-                    >
-                      {!i.is_active ? "Withdrawn" : i.read_at ? "Read" : "Sent"}
-                    </span>
-                    {canWrite && i.is_active && (
-                      <button
-                        type="button"
-                        className="mc-btn-ghost mc-btn-sm"
-                        onClick={() => setWithdrawing(i)}
-                      >
-                        Withdraw
-                      </button>
-                    )}
+                    <p className={s.text}>{i.text}</p>
+                    <div className={s.meta}>
+                      <span>
+                        {i.created_by_name ? `By ${i.created_by_name}, ` : ""}
+                        {formatDateTime(i.created_at)}
+                      </span>
+                      <span className={s.state}>
+                        {state === "read" ? (
+                          <CheckCheck size={16} strokeWidth={2.2} aria-hidden />
+                        ) : state === "sent" ? (
+                          <Check size={16} strokeWidth={2.2} aria-hidden />
+                        ) : (
+                          <Undo2 size={15} strokeWidth={2} aria-hidden />
+                        )}
+                        {state === "off"
+                          ? `Withdrawn ${formatDateTime(i.deactivated_at)}`
+                          : state === "read"
+                            ? `She opened it ${formatDateTime(i.read_at)}`
+                            : "Not opened yet"}
+                      </span>
+                    </div>
                   </div>
-                ))}
-              </div>
-            )}
-            {data && (
-              <Pager
-                page={page}
-                totalPages={data.total_pages}
-                count={data.count}
-                onPage={setPage}
-              />
-            )}
-          </CardBody>
-        </Card>
-      </div>
+                  {canWrite && i.is_active && (
+                    <button
+                      type="button"
+                      className={`mc-btn-ghost mc-btn-sm ${s.withdraw}`}
+                      onClick={() => setWithdrawing(i)}
+                    >
+                      Withdraw
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        )}
+        {data && (
+          <Pager
+            page={page}
+            totalPages={data.total_pages}
+            count={data.count}
+            onPage={setPage}
+          />
+        )}
+      </section>
 
       {writing && (
         <WriteModal

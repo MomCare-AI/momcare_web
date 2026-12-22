@@ -1,0 +1,419 @@
+/* The Pregnancy page of the record: dating, obstetric history and the
+   clinician she sees outside this hospital. */
+
+.dating {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(0, 1.5fr);
+  gap: 16px;
+  margin-top: 18px;
+}
+.dating[data-opening="true"] {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 0;
+}
+.card {
+  min-width: 0;
+  padding: 22px 24px;
+  border-radius: 28px;
+  background: var(--c-card);
+}
+.card + .card,
+.dating + .card,
+.history,
+.outside {
+  margin-top: 16px;
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-bottom: 18px;
+}
+.head h2,
+.due h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--c-ink);
+}
+.head p {
+  margin: 4px 0 0;
+  max-width: 70ch;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+
+/* ── The due date and the 40 weeks ── */
+.due {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 22px 24px;
+  border-radius: 28px;
+}
+.due h2 {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--c-body);
+}
+.dueDate {
+  margin: 0;
+  font-size: 44px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+}
+.dueHow {
+  margin: 0;
+  font-size: 14px;
+  color: var(--c-body);
+}
+.figs {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.figs li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 13.5px;
+}
+.figs li:first-child {
+  background: var(--c-lime);
+  color: #040a0a;
+}
+.figs b {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+.figs small {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.term {
+  position: relative;
+  margin: 28px 0 0;
+}
+.rail {
+  position: relative;
+  height: 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+.gone {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--c-lime);
+  transform-origin: 0 50%;
+  animation: fill 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.mark {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 14px;
+  margin-left: -1px;
+  background: rgba(4, 10, 10, 0.35);
+}
+.today {
+  position: absolute;
+  top: -6px;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  border: 5px solid #ffffff;
+  border-radius: 50%;
+  background: #040a0a;
+}
+.thirds {
+  display: grid;
+  grid-template-columns: 13fr 14fr 13fr;
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--c-body);
+}
+.thirds span:nth-child(2) {
+  text-align: center;
+}
+.thirds span:last-child {
+  text-align: right;
+}
+
+/* ── Fields ── */
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 14px;
+}
+.fields label {
+  display: block;
+  min-width: 0;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 18px;
+}
+.foot :global(.mc-alert) {
+  flex: 1 1 260px;
+  margin: 0;
+}
+.hint {
+  margin: 10px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--c-faint);
+}
+
+/* ── Obstetric history: one card per question ── */
+.tally {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tally li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px 0 6px;
+  border-radius: 999px;
+  background: var(--fill);
+  font-size: 13.5px;
+  color: #040a0a;
+}
+.tally b {
+  display: grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ffffff;
+  font-weight: 600;
+}
+.questions [data-answer],
+.tally [data-answer] {
+  --fill: var(--c-ground);
+  --tone: #8a9696;
+}
+.questions [data-answer="yes"],
+.tally [data-answer="yes"] {
+  /* A yes is a risk factor she has: the risk colour, never lime (which
+     reads as good), and the word Yes beside it. */
+  --fill: color-mix(in srgb, var(--risk-high) 10%, #ffffff);
+  --tone: var(--risk-high);
+}
+.questions [data-answer="no"],
+.tally [data-answer="no"] {
+  --fill: var(--c-soft-card);
+  --tone: var(--c-teal);
+}
+.questions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  height: 100%;
+  padding: 12px 12px 12px 18px;
+  border-radius: 20px;
+  background: var(--fill);
+  transition: background-color 0.2s ease;
+}
+.question > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: #040a0a;
+}
+.question > span::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.answers {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #ffffff;
+}
+.answers button {
+  height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--c-body);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+.answers button:hover:enabled {
+  color: #040a0a;
+}
+.answers button[aria-pressed="true"] {
+  background: #040a0a;
+  color: #ffffff;
+}
+/* The chosen answer takes its row's colour; Unknown stays quiet so ten of
+   them do not shout. */
+.question[data-answer="yes"] .answers button[aria-pressed="true"] {
+  background: var(--risk-high);
+}
+.question[data-answer="no"] .answers button[aria-pressed="true"] {
+  background: var(--c-teal);
+}
+.question[data-answer="unknown"] .answers button[aria-pressed="true"] {
+  background: #e4e9e9;
+  color: #040a0a;
+}
+.answers button:disabled {
+  cursor: default;
+}
+.measures {
+  margin-top: 18px;
+  padding: 18px 20px;
+  border-radius: 22px;
+  background: var(--c-ground);
+}
+.measures h3 {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+
+/* ── The clinician outside this hospital ── */
+.outside {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(260px, 420px) auto;
+  align-items: center;
+  gap: 14px 18px;
+}
+.outside h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--c-ink);
+}
+.outside p {
+  margin: 3px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.outside :global(.mc-alert) {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.outside .pick :global(.mc-label) {
+  margin-bottom: 5px;
+}
+
+@keyframes fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (max-width: 1100px) {
+  .dating {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .outside {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .outside .pick {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 859px) {
+  .dating {
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .card,
+  .due {
+    padding: 18px;
+    border-radius: 24px;
+  }
+  .card + .card,
+  .dating + .card {
+    margin-top: 12px;
+  }
+  .dueDate {
+    font-size: 36px;
+  }
+  .questions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .answers button {
+    height: 40px;
+  }
+  .question {
+    padding: 12px;
+  }
+  .measures {
+    padding: 16px;
+  }
+  .foot :global(.mc-btn) {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gone {
+    animation: none;
+  }
+  .question,
+  .answers button {
+    transition: none;
+  }
+}

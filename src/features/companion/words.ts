@@ -93,10 +93,10 @@ export function moneyText(v: BirthPlan["money_set_aside"]): string {
   }
 }
 
-/** "Sana · 0300 1234567", whichever of the two she gave, or null when she gave neither. */
+/** "Sana, 0300 1234567", whichever of the two she gave, or null when she gave neither. */
 export function personText(name: string, phone: string): string | null {
   const parts = [name.trim(), phone.trim()].filter(Boolean);
-  return parts.length ? parts.join(" · ") : null;
+  return parts.length ? parts.join(", ") : null;
 }
 
 /** The place she plans to give birth, with the facility's name when she gave one. */
@@ -104,7 +104,7 @@ export function placeText(
   plan: Pick<BirthPlan, "planned_place_display" | "planned_facility_name">
 ): string {
   return plan.planned_facility_name.trim()
-    ? `${plan.planned_place_display} · ${plan.planned_facility_name.trim()}`
+    ? `${plan.planned_place_display}, ${plan.planned_facility_name.trim()}`
     : plan.planned_place_display;
 }
 
@@ -128,4 +128,68 @@ export function reviewProblem(note: string): string | null {
 export function buildReview(note: string): { note?: string } {
   const n = note.trim();
   return n ? { note: n } : {};
+}
+
+/** The day a moment falls on, on the hospital's clock: `2026-12-07`. */
+export function dayOn(iso: string, zone: string | null): string {
+  return new Date(iso).toLocaleDateString("en-CA", {
+    timeZone: zone ?? undefined,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+}
+
+const dayName = (date: string) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+  });
+
+export const PATTERNS: MovementLog["pattern"][] = [
+  "as_usual",
+  "less_than_usual",
+  "none",
+];
+
+/** One bar for each day from her first log to her last, oldest first: how many logs said each pattern. */
+export function movementBars(logs: MovementLog[], zone: string | null) {
+  const days = new Map<string, MovementLog[]>();
+  for (const l of logs) {
+    const day = dayOn(l.started_at, zone);
+    days.set(day, [...(days.get(day) ?? []), l]);
+  }
+  const keys = [...days.keys()].sort();
+  if (keys.length === 0) return [];
+  // Every day from the first log to the last, so a day she logged nothing keeps its place, empty.
+  const out = [];
+  const end = new Date(`${keys[keys.length - 1]}T00:00:00Z`).getTime();
+  for (
+    let t = new Date(`${keys[0]}T00:00:00Z`).getTime();
+    t <= end;
+    t += 86_400_000
+  ) {
+    const day = new Date(t).toISOString().slice(0, 10);
+    const list = days.get(day) ?? [];
+    out.push({
+      key: day,
+      label: dayName(day),
+      parts: PATTERNS.map((p) => ({
+        key: p,
+        value: list.filter((l) => l.pattern === p).length,
+      })),
+    });
+  }
+  return out;
+}
+
+/** One bar for each gap in a session: minutes from the start of one contraction to the start of the next. */
+export function intervalBars(n: ContractionSession["numbers"]) {
+  return n.intervals_seconds.map((seconds, i) => ({
+    key: String(i),
+    label: `${i + 1} to ${i + 2}`,
+    title: secondsText(seconds) ?? undefined,
+    parts: [{ key: "gap", value: Math.round((seconds / 60) * 10) / 10 }],
+  }));
 }

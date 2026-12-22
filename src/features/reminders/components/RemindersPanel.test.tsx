@@ -57,9 +57,10 @@ describe("the reminder list", () => {
     stubNgoApi(base);
     panel();
     await rowOf(GDM_ROW);
+    expect(screen.getByText("28w 5d")).toBeTruthy();
     expect(
       screen.getByText(
-        /28w 5d · Reminders are worked out from her dates and history\. They never prescribe, never order a test and never close themselves; they do not change her risk score\. Not reviewed by an obstetrician\./
+        /^Reminders are worked out from her dates and history\. They never prescribe, never order a test and never close themselves; they do not change her risk score\. Not reviewed by an obstetrician\.$/
       )
     ).toBeTruthy();
   });
@@ -186,8 +187,11 @@ describe("the reminder list", () => {
     const td = await rowOf(TD_ROW);
     expect(
       within(td).getByText(
-        "Recorded: Done on 1 Dec 2026, dose 1, next dose 5 Jan 2027: Left arm. · by Dr Sana Malik · Tue 1 Dec, 10:00"
+        "Recorded: Done on 1 Dec 2026, dose 1, next dose 5 Jan 2027: Left arm."
       )
+    ).toBeTruthy();
+    expect(
+      within(td).getByText("Dr Sana Malik, Tue 1 Dec, 10:00")
     ).toBeTruthy();
     // Only the earlier entry is listed under History: the current one is already shown above.
     const history = within(td)
@@ -195,7 +199,7 @@ describe("the reminder list", () => {
       .closest("details")!;
     expect(
       within(history).getByText(
-        "Deferred until 30 Nov 2026 · Fri 20 Nov, 10:00"
+        "Deferred until 30 Nov 2026 (recorded Fri 20 Nov, 10:00)"
       )
     ).toBeTruthy();
     expect(
@@ -270,6 +274,26 @@ describe("the reminder list", () => {
       screen.queryByRole("button", { name: "Record what was done" })
     ).toBeNull();
     expect(screen.queryByRole("button", { name: "Make a task" })).toBeNull();
+  });
+
+  it("groups the reminders by what they ask now, with counts that filter the page", async () => {
+    stubNgoApi(base);
+    panel();
+    await rowOf(GDM_ROW);
+    const act = screen.getByRole("region", { name: "Overdue or missed" });
+    expect(
+      within(act).getByRole("article", { name: ASPIRIN.label })
+    ).toBeTruthy();
+    expect(within(act).getByRole("article", { name: IFA_ROW })).toBeTruthy();
+    const tiles = within(screen.getByRole("group", { name: "Show reminders" }));
+    const overdue = tiles.getByRole("button", { name: /Overdue or missed/ });
+    expect(overdue.textContent).toContain("2");
+    fireEvent.click(overdue);
+    expect(overdue.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("article", { name: GDM_ROW })).toBeNull();
+    expect(screen.getByRole("article", { name: IFA_ROW })).toBeTruthy();
+    fireEvent.click(overdue);
+    expect(screen.getByRole("article", { name: GDM_ROW })).toBeTruthy();
   });
 
   it("says plainly when nothing applies", async () => {

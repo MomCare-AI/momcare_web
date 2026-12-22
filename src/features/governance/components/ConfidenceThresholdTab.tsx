@@ -1,12 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Gauge } from "lucide-react";
 
 import { usePortal } from "@/app/(portal)/dashboard/portal";
 import { useUpdateConfidenceThreshold } from "@/features/portal/hooks/usePortalData";
-import { Card, CardHeader } from "@/shared/ui/Card";
-import { Pair } from "@/shared/ui/Pair";
+import { Panel } from "@/features/reports/components/Panel";
+import s from "./manage.module.css";
 
 /**
  * How sure the model has to be before its answer is accepted without a second
@@ -35,41 +34,44 @@ export function ConfidenceThresholdTab() {
     update.mutate(percent / 100);
   };
 
-  return (
-    <Card>
-      <CardHeader>
-        <div>
-          <h2 className="mc-card-title">
-            <Gauge
-              size={17}
-              strokeWidth={1.9}
-              aria-hidden
-              style={{
-                verticalAlign: "-3px",
-                marginRight: 2,
-                color: "var(--c-faint)",
-              }}
-            />{" "}
-            Model confidence threshold
-          </h2>
-          <p className="mc-card-sub">
-            An assessment the model is less sure of than this is flagged for a
-            clinician to look again — whatever risk level it landed on.
-          </p>
-        </div>
-      </CardHeader>
+  const typed = Number(value);
+  const line =
+    value !== "" && Number.isFinite(typed) && typed >= 0 && typed <= 100
+      ? typed
+      : effectivePercent;
 
-      <form onSubmit={submit} className="mc-card-body">
-        <div className="mc-pairs" style={{ marginBottom: 16 }}>
-          <Pair label="Currently in use" value={`${effectivePercent}%`} />
-          <Pair
-            label="Source"
-            value={
-              hasOverride
-                ? `${org.name}'s own setting`
-                : "Platform default (this hospital has not set one)"
-            }
-          />
+  return (
+    <Panel
+      title="Model confidence threshold"
+      note="An assessment the model is less sure of than this is flagged for a clinician to look again — whatever risk level it landed on."
+    >
+      <form onSubmit={submit} className={s.threshold}>
+        <div className={s.gauge}>
+          <strong className="mc-kpi-number">{effectivePercent}%</strong>
+          <span>
+            Currently in use ·{" "}
+            {hasOverride
+              ? `${org.name}'s own setting`
+              : "Platform default (this hospital has not set one)"}
+          </span>
+          <div className={s.scale} aria-hidden>
+            {line > 0 && (
+              <span data-part="flagged" style={{ flexGrow: line }} />
+            )}
+            {line < 100 && (
+              <span data-part="accepted" style={{ flexGrow: 100 - line }} />
+            )}
+          </div>
+          <div className={s.ends}>
+            <span>
+              <b>Below {line}%</b>
+              Flagged for another look
+            </span>
+            <span>
+              <b>{line}% and above</b>
+              Accepted as it is
+            </span>
+          </div>
         </div>
 
         <div>
@@ -83,42 +85,51 @@ export function ConfidenceThresholdTab() {
             min="0"
             max="100"
             step="1"
-            style={{ maxWidth: 160, fontVariantNumeric: "tabular-nums" }}
+            style={{ maxWidth: 200 }}
             value={value}
             onChange={(e) => setValue(e.target.value)}
           />
-        </div>
-
-        {update.isError && (
-          <p className="mc-alert mc-alert-error">
-            {update.error instanceof Error
-              ? update.error.message
-              : "Could not save this threshold."}
+          <p className="mc-hint">
+            A higher line flags more assessments for a clinician.
           </p>
-        )}
-        {update.isSuccess && !update.isPending && (
-          <p className="mc-alert mc-alert-success">Threshold saved.</p>
-        )}
 
-        <div className="mc-actions" style={{ marginTop: 16 }}>
-          <button type="submit" className="mc-btn" disabled={update.isPending}>
-            {update.isPending ? "Saving…" : "Save threshold"}
-          </button>
-          {hasOverride && (
-            <button
-              type="button"
-              className="mc-btn-ghost"
-              disabled={update.isPending}
-              // Clearing is not the same as setting the default's current
-              // number: it follows the platform default from now on, including
-              // any later change to it.
-              onClick={() => update.mutate(null)}
-            >
-              Follow the platform default instead
-            </button>
+          {update.isError && (
+            <p className="mc-alert mc-alert-error" role="alert">
+              {update.error instanceof Error
+                ? update.error.message
+                : "Could not save this threshold."}
+            </p>
           )}
+          {update.isSuccess && !update.isPending && (
+            <p className="mc-alert mc-alert-success" role="status">
+              Threshold saved.
+            </p>
+          )}
+
+          <div className="mc-actions" style={{ marginTop: 16 }}>
+            <button
+              type="submit"
+              className="mc-btn"
+              disabled={update.isPending}
+            >
+              {update.isPending ? "Saving…" : "Save threshold"}
+            </button>
+            {hasOverride && (
+              <button
+                type="button"
+                className="mc-btn-ghost"
+                disabled={update.isPending}
+                // Clearing is not the same as setting the default's current
+                // number: it follows the platform default from now on, including
+                // any later change to it.
+                onClick={() => update.mutate(null)}
+              >
+                Follow the platform default instead
+              </button>
+            )}
+          </div>
         </div>
       </form>
-    </Card>
+    </Panel>
   );
 }

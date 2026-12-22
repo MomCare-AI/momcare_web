@@ -7,6 +7,8 @@ import {
   type PrefillPatch,
 } from "@/features/document-prefill/apply";
 import { PrefillPanel } from "@/features/document-prefill/components/PrefillPanel";
+import { Face } from "@/shared/faces/Face";
+import { formatDate } from "@/shared/lib/formatDateTime";
 import type { PrefillPurpose } from "@/features/document-prefill/types";
 import { useJoinRequest } from "@/features/join-requests/hooks/useJoinRequests";
 import {
@@ -34,7 +36,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   AlertTriangle,
-  ArrowLeft,
   Check,
   HeartPulse,
   ShieldCheck,
@@ -62,6 +63,8 @@ import { usePortal } from "../../portal";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { todayInput } from "@/shared/lib/inputDates";
 import { SelectField } from "@/shared/ui/SelectField";
+
+import ui from "./enrol.module.css";
 
 /** LMP + 280 days — mirrors the backend so the nurse sees the due date as she
  *  types, rather than after saving. The server remains authoritative. */
@@ -231,10 +234,10 @@ function validateForm(
 }
 
 const STEPS = [
-  { label: "Identity & Contact", sub: "Who is the patient", Icon: User },
+  { label: "Identity and contact", sub: "Who the patient is", Icon: User },
   {
-    label: "Pregnancy & Care Team",
-    sub: "Dates, history & who's responsible",
+    label: "Pregnancy and care team",
+    sub: "Dates, history and who is responsible",
     Icon: HeartPulse,
   },
   { label: "Consent", sub: "Before monitoring begins", Icon: ShieldCheck },
@@ -537,19 +540,8 @@ export default function EnrolPatientPage() {
 
   return (
     <>
-      <div
-        className="mc-head"
-        style={{ justifyContent: "flex-start", alignItems: "center", gap: 14 }}
-      >
-        <button
-          type="button"
-          className="mc-iconbtn"
-          style={{ borderRadius: "var(--r-pill)" }}
-          onClick={() => router.back()}
-          aria-label="Back"
-        >
-          <ArrowLeft size={16} strokeWidth={2.2} aria-hidden />
-        </button>
+      {/* The way back is the shell's own pill above the page. */}
+      <div className="mc-head">
         <h1 className="mc-h1">Enrol a patient</h1>
       </div>
       {requestId && (
@@ -594,57 +586,36 @@ export default function EnrolPatientPage() {
         </p>
       )}
 
-      <div
-        className="mc-wizard-steps"
-        role="tablist"
-        aria-label="Enrollment steps"
-      >
-        {STEPS.map(({ label, sub, Icon }, i) => {
+      <ol className={ui.steps} aria-label="Enrollment steps">
+        {STEPS.map(({ label, sub }, i) => {
           const active = i === step;
           const done = i < step;
           return (
-            <button
-              key={label}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              className={
-                "mc-wizard-step" +
-                (active ? " mc-wizard-step-active" : "") +
-                (done ? " mc-wizard-step-done" : "")
-              }
-              onClick={() => setStep(i)}
-            >
-              <span className="mc-wizard-step-icon">
-                {done ? (
-                  <Check size={14} strokeWidth={2.4} aria-hidden />
-                ) : (
-                  <Icon size={15} strokeWidth={1.9} aria-hidden />
-                )}
-              </span>
-              <span>
-                <div className="mc-wizard-step-label">{label}</div>
-                <div className="mc-wizard-step-sub">{sub}</div>
-              </span>
-            </button>
+            <li key={label}>
+              <button
+                type="button"
+                className={ui.step}
+                aria-current={active ? "step" : undefined}
+                data-state={active ? "active" : done ? "done" : undefined}
+                onClick={() => setStep(i)}
+              >
+                <span className={ui.number} aria-hidden>
+                  {done ? <Check size={16} strokeWidth={2.4} /> : i + 1}
+                </span>
+                <span className={ui.stepText}>
+                  <b>{label}</b>
+                  <small>{sub}</small>
+                </span>
+              </button>
+            </li>
           );
         })}
-      </div>
+      </ol>
 
       <form onSubmit={submit}>
-        <div
-          style={{
-            display: "flex",
-            gap: 20,
-            alignItems: "flex-start",
-            flexWrap: "wrap",
-          }}
-        >
-          <div
-            data-testid="enroll-form-panel"
-            style={{ flex: "2 1 480px", minWidth: 0 }}
-          >
-            <div hidden={step !== 0} style={{ marginBottom: 18 }}>
+        <div className={ui.layout}>
+          <div data-testid="enroll-form-panel" className={ui.form}>
+            <div hidden={step !== 0}>
               <PrefillPanel
                 purpose="id_document"
                 current={prefillCurrent}
@@ -656,7 +627,7 @@ export default function EnrolPatientPage() {
                 }
               />
             </div>
-            <div hidden={step !== 1} style={{ marginBottom: 18 }}>
+            <div hidden={step !== 1}>
               <PrefillPanel
                 purpose="pregnancy_record"
                 current={prefillCurrent}
@@ -673,8 +644,8 @@ export default function EnrolPatientPage() {
               <section className="mc-card">
                 <div className="mc-card-head">
                   <div>
-                    <div className="mc-card-title">Identity & Contact</div>
-                    <div className="mc-card-sub">Who is the patient</div>
+                    <div className="mc-card-title">Identity and contact</div>
+                    <div className="mc-card-sub">Who the patient is</div>
                   </div>
                 </div>
                 <div className="mc-card-body">
@@ -1199,7 +1170,7 @@ export default function EnrolPatientPage() {
                 </section>
 
                 {recordPregnancy && (
-                  <section className="mc-card" style={{ marginTop: 18 }}>
+                  <section className="mc-card">
                     <div className="mc-card-head">
                       <div>
                         <div className="mc-card-title">Care team</div>
@@ -1338,13 +1309,16 @@ export default function EnrolPatientPage() {
             )}
 
             {error && (
-              <p className="mc-alert mc-alert-error" style={{ marginTop: 18 }}>
+              <p className="mc-alert mc-alert-error">
                 <AlertCircle size={15} strokeWidth={2} aria-hidden />
                 {error}
               </p>
             )}
 
-            <div className="mc-actions" style={{ marginTop: 18 }}>
+            <div className={ui.actions}>
+              <span className={ui.where}>
+                Step {step + 1} of {STEPS.length}
+              </span>
               {step > 0 && (
                 <button
                   type="button"
@@ -1375,7 +1349,7 @@ export default function EnrolPatientPage() {
             </div>
           </div>
 
-          <div style={{ flex: "1 1 300px", minWidth: 280 }}>
+          <div className={ui.side}>
             <LivePreview
               form={form}
               recordPregnancy={recordPregnancy}
@@ -1454,14 +1428,6 @@ function Field({
   );
 }
 
-function PreviewValue({ value }: { value?: string | null }) {
-  return value ? (
-    <div className="mc-preview-field-value">{value}</div>
-  ) : (
-    <div className="mc-preview-field-value mc-preview-field-empty">—</div>
-  );
-}
-
 function PreviewField({
   label,
   value,
@@ -1470,9 +1436,27 @@ function PreviewField({
   value?: string | null;
 }) {
   return (
-    <div>
-      <div className="mc-preview-field-label">{label}</div>
-      <PreviewValue value={value} />
+    <div className={ui.previewField}>
+      <dt>{label}</dt>
+      <dd data-empty={value ? undefined : "true"}>{value || "—"}</dd>
+    </div>
+  );
+}
+
+function PreviewSection({
+  title,
+  children,
+  after,
+}: {
+  title: string;
+  children?: React.ReactNode;
+  after?: React.ReactNode;
+}) {
+  return (
+    <div className={ui.previewSection}>
+      <h3>{title}</h3>
+      {children ? <dl>{children}</dl> : null}
+      {after}
     </div>
   );
 }
@@ -1513,96 +1497,67 @@ function LivePreview({
     .filter(Boolean)
     .join(" ")
     .trim();
-  const initials =
-    [form.first_name[0], form.last_name[0]].filter(Boolean).join("") || "?";
   const presentFactors = RISK_FACTORS.filter(
     ({ field }) => risk[field] === "yes"
   );
 
   return (
-    <div className="mc-preview">
-      <div className="mc-preview-flag">
-        <span className="mc-preview-flag-dot" aria-hidden />
-        LIVE PREVIEW
-      </div>
-      <div className="mc-preview-card">
-        <div className="mc-preview-head">
-          <span className="mc-preview-avatar" aria-hidden>
-            {initials.toUpperCase()}
-          </span>
-          <span>
-            <div className="mc-preview-name">{fullName || "New Patient"}</div>
+    <section className={ui.preview} aria-label="Live preview">
+      <div className={ui.previewHead}>
+        <span className={ui.stage} aria-hidden>
+          <Face id="new-enrolment" crop="bust" size={150} />
+        </span>
+        <div>
+          <span className={ui.flag}>Live preview</span>
+          <b className={ui.previewName}>{fullName || "New patient"}</b>
+          <span className={ui.previewSub}>
+            {form.date_of_birth
+              ? `Born ${formatDate(form.date_of_birth)}`
+              : "Fills in as you type"}
           </span>
         </div>
+      </div>
 
-        <div className="mc-preview-body">
-          <div className="mc-preview-section-title">Identity & Contact</div>
-          <div className="mc-preview-grid">
-            <PreviewField label="First name" value={form.first_name} />
-            <PreviewField label="Last name" value={form.last_name} />
-            <PreviewField label="Date of birth" value={form.date_of_birth} />
-            <PreviewField label="Phone" value={form.phone} />
-            <PreviewField label="National ID" value={form.national_id} />
-            <PreviewField label="Blood group" value={form.blood_group} />
-          </div>
+      <PreviewSection title="Identity and contact">
+        <PreviewField label="First name" value={form.first_name} />
+        <PreviewField label="Last name" value={form.last_name} />
+        <PreviewField label="Date of birth" value={form.date_of_birth} />
+        <PreviewField label="Phone" value={form.phone} />
+        <PreviewField label="National ID" value={form.national_id} />
+        <PreviewField label="Blood group" value={form.blood_group} />
+      </PreviewSection>
 
-          <div className="mc-preview-section-title">Emergency contact</div>
-          <div className="mc-preview-grid">
-            <PreviewField label="Name" value={form.emergency_contact_name} />
-            <PreviewField
-              label="Relationship"
-              value={form.emergency_contact_relation}
-            />
-            <PreviewField label="Phone" value={form.emergency_contact_phone} />
-            <PreviewField label="Email" value={form.emergency_contact_email} />
-          </div>
+      <PreviewSection title="Emergency contact">
+        <PreviewField label="Name" value={form.emergency_contact_name} />
+        <PreviewField
+          label="Relationship"
+          value={form.emergency_contact_relation}
+        />
+        <PreviewField label="Phone" value={form.emergency_contact_phone} />
+        <PreviewField label="Email" value={form.emergency_contact_email} />
+      </PreviewSection>
 
-          <div className="mc-preview-section-title">Address</div>
-          <div className="mc-preview-grid">
-            <PreviewField label="Line 1" value={form.address_line1} />
-            <PreviewField label="Line 2" value={form.address_line2} />
-            <PreviewField label="City" value={form.city} />
-            <PreviewField label="State" value={form.state} />
-            <PreviewField label="Postal code" value={form.postal_code} />
-            <PreviewField label="Country" value={form.country} />
-          </div>
+      <PreviewSection title="Address">
+        <PreviewField label="Line 1" value={form.address_line1} />
+        <PreviewField label="Line 2" value={form.address_line2} />
+        <PreviewField label="City" value={form.city} />
+        <PreviewField label="State" value={form.state} />
+        <PreviewField label="Postal code" value={form.postal_code} />
+        <PreviewField label="Country" value={form.country} />
+      </PreviewSection>
 
-          <div className="mc-preview-section-title">Pregnancy</div>
-          {recordPregnancy ? (
+      {recordPregnancy ? (
+        <PreviewSection
+          title="Pregnancy"
+          after={
             <>
-              <div className="mc-preview-grid">
-                <PreviewField label="LMP" value={pregnancy.lmp} />
-                <PreviewField
-                  label="EDD"
-                  value={
-                    derivedEdd
-                      ? new Date(derivedEdd).toLocaleDateString()
-                      : null
-                  }
-                />
-                <PreviewField label="Gravida" value={pregnancy.gravida} />
-                <PreviewField label="Para" value={pregnancy.para} />
-                <PreviewField label="Hemoglobin" value={labs.hemoglobin} />
-                <PreviewField label="Glucose" value={labs.blood_glucose} />
-              </div>
               {derivedAge && (
-                <p className="mc-hint" style={{ marginTop: 8 }}>
-                  Currently {derivedAge}
-                </p>
+                <p className={ui.previewNote}>Currently {derivedAge}</p>
               )}
               {presentFactors.length > 0 && (
-                <div style={{ marginTop: 10 }}>
-                  <div className="mc-preview-field-label">
-                    Risk factors present
-                  </div>
-                  <div
-                    style={{
-                      display: "flex",
-                      flexWrap: "wrap",
-                      gap: 6,
-                      marginTop: 6,
-                    }}
-                  >
+                <div className={ui.factors}>
+                  <span>Risk factors present</span>
+                  <div>
                     {presentFactors.map(({ field, label }) => (
                       <span key={field} className="mc-badge mc-badge-high">
                         {label}
@@ -1612,24 +1567,41 @@ function LivePreview({
                 </div>
               )}
             </>
-          ) : (
-            <p className="mc-hint">Not being recorded at enrollment.</p>
-          )}
-
-          <div className="mc-preview-section-title">Care team</div>
-          <div className="mc-preview-grid">
-            <PreviewField label="Provider" value={providerName} />
-            <PreviewField label="Nurse" value={nurseName} />
-            <PreviewField label="Care manager" value={careManagerName} />
-            <PreviewField label="Location" value={orgName} />
-          </div>
-
-          <div className="mc-preview-section-title">Consent</div>
-          <PreviewValue
-            value={consentGiven ? "Given today" : "Not yet recorded"}
+          }
+        >
+          <PreviewField label="LMP" value={pregnancy.lmp} />
+          <PreviewField
+            label="EDD"
+            value={derivedEdd ? formatDate(derivedEdd) : null}
           />
-        </div>
+          <PreviewField label="Gravida" value={pregnancy.gravida} />
+          <PreviewField label="Para" value={pregnancy.para} />
+          <PreviewField label="Hemoglobin" value={labs.hemoglobin} />
+          <PreviewField label="Glucose" value={labs.blood_glucose} />
+        </PreviewSection>
+      ) : (
+        <PreviewSection
+          title="Pregnancy"
+          after={
+            <p className={ui.previewNote}>Not being recorded at enrollment.</p>
+          }
+        />
+      )}
+
+      <PreviewSection title="Care team">
+        <PreviewField label="Provider" value={providerName} />
+        <PreviewField label="Nurse" value={nurseName} />
+        <PreviewField label="Care manager" value={careManagerName} />
+        <PreviewField label="Location" value={orgName} />
+      </PreviewSection>
+
+      <div
+        className={ui.consent}
+        data-given={consentGiven ? "true" : undefined}
+      >
+        <span>Consent</span>
+        <b>{consentGiven ? "Given today" : "Not yet recorded"}</b>
       </div>
-    </div>
+    </section>
   );
 }

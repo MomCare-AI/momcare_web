@@ -85,14 +85,20 @@ describe("the announcements banner", () => {
     stubNgoApi({ "GET /api/announcements/": { body: page([WARNING, INFO]) } });
     banner();
     const warning = (await screen.findByText("Warning: Slow sync")).closest(
-      ".mc-alert"
+      ".mc-notice"
     );
     const info = screen
       .getByText("Information: New report")
-      .closest(".mc-alert");
-    expect(warning?.className).toContain("mc-alert-error");
-    expect(info?.className).toContain("mc-alert-notice");
-    expect(info?.className).not.toContain("mc-alert-error");
+      .closest(".mc-notice");
+    // The severity colours the notice, and its icon turns red for a warning only.
+    expect(warning?.getAttribute("data-severity")).toBe("warning");
+    expect(warning?.querySelector(".mc-dot")?.getAttribute("data-tone")).toBe(
+      "high"
+    );
+    expect(info?.getAttribute("data-severity")).toBe("info");
+    expect(info?.querySelector(".mc-dot")?.getAttribute("data-tone")).toBe(
+      "lime"
+    );
   });
 
   it("hides one for good when dismissed, naming it in the request", async () => {

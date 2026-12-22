@@ -7,7 +7,13 @@
  * a clinical act, not an administrative one.
  */
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 let openParam: string | null = null;
@@ -18,6 +24,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 import AlertsPage from "./page";
+
 import { usePortal } from "../portal";
 import {
   useAcknowledgeAlert,
@@ -30,6 +37,9 @@ import type {
   CurrentUser,
   OrgSummary,
 } from "@/features/portal/hooks/usePortalData";
+
+/** The list itself: the card beside the chart names the longest-waiting patients too. */
+const inList = () => within(screen.getByRole("region", { name: "Alerts" }));
 
 vi.mock("../portal", () => ({ usePortal: vi.fn() }));
 vi.mock("@/features/alerts/hooks/useAlerts", () => ({
@@ -236,7 +246,7 @@ describe("AlertsPage", () => {
     } as unknown as ReturnType<typeof useAlerts>);
 
     render(<AlertsPage />);
-    screen.getByText("Ayesha Bibi");
+    inList().getByText("Ayesha Bibi");
     screen.getByText("Dr. Sana Iqbal");
     screen.getByText(/assigned clinician/);
   });
@@ -270,7 +280,7 @@ describe("AlertsPage", () => {
       isSuccess: true,
     } as unknown as ReturnType<typeof useAlerts>);
     render(<AlertsPage />);
-    fireEvent.click(screen.getByText("Ayesha Bibi"));
+    fireEvent.click(inList().getByText("Ayesha Bibi"));
     screen.getByRole("button", { name: /Resolve — handled/ });
     expect(
       screen.queryByRole("button", { name: /pregnancy ended/i })
@@ -327,7 +337,7 @@ describe("AlertsPage", () => {
     } as unknown as ReturnType<typeof useAlerts>);
 
     render(<AlertsPage />);
-    fireEvent.click(screen.getByText("Ayesha Bibi"));
+    fireEvent.click(inList().getByText("Ayesha Bibi"));
     expect(screen.queryByText("Acknowledge")).toBeNull();
   });
 
@@ -357,7 +367,7 @@ describe("AlertsPage", () => {
     } as unknown as ReturnType<typeof useAlerts>);
 
     render(<AlertsPage />);
-    fireEvent.click(screen.getByText("Ayesha Bibi"));
+    fireEvent.click(inList().getByText("Ayesha Bibi"));
     fireEvent.click(screen.getByText("Acknowledge"));
     expect(mutate).toHaveBeenCalledWith("a1");
   });
@@ -378,7 +388,7 @@ describe("AlertsPage", () => {
     } as unknown as ReturnType<typeof useAlerts>);
 
     render(<AlertsPage />);
-    fireEvent.click(screen.getByText("Ayesha Bibi"));
+    fireEvent.click(inList().getByText("Ayesha Bibi"));
     expect(screen.queryByText("Acknowledge")).toBeNull();
     screen.getByText("Resolve — recovered");
   });
@@ -405,7 +415,7 @@ describe("AlertsPage", () => {
       stubMutations();
       listing(alert({ ambulance_suggested: false }));
       const { unmount } = render(<AlertsPage />);
-      fireEvent.click(screen.getByText("Ayesha Bibi"));
+      fireEvent.click(inList().getByText("Ayesha Bibi"));
       expect(screen.queryByText("Ambulance may be needed")).toBeNull();
       expect(screen.queryByText(/Request an ambulance/)).toBeNull();
       expect(screen.queryByText(/An ambulance may be needed./)).toBeNull();
@@ -415,7 +425,7 @@ describe("AlertsPage", () => {
       unmount();
       listing(alert());
       render(<AlertsPage />);
-      fireEvent.click(screen.getByText("Ayesha Bibi"));
+      fireEvent.click(inList().getByText("Ayesha Bibi"));
       expect(screen.queryByText("Ambulance may be needed")).toBeNull();
       expect(screen.queryByText(/Request an ambulance/)).toBeNull();
       expect(screen.queryByText(/An ambulance may be needed./)).toBeNull();
@@ -427,7 +437,7 @@ describe("AlertsPage", () => {
       listing(alert({ ambulance_suggested: true }));
       render(<AlertsPage />);
       expect(screen.queryByText(/Request an ambulance/)).toBeNull();
-      fireEvent.click(screen.getByText("Ayesha Bibi"));
+      fireEvent.click(inList().getByText("Ayesha Bibi"));
       screen.getByText("Request an ambulance (p1, Ayesha Bibi, a1)");
       screen.getByText(/Nothing is sent unless a person requests it./);
     });
@@ -437,7 +447,7 @@ describe("AlertsPage", () => {
       stubMutations();
       listing(alert({ ambulance_suggested: true }));
       render(<AlertsPage />);
-      fireEvent.click(screen.getByText("Ayesha Bibi"));
+      fireEvent.click(inList().getByText("Ayesha Bibi"));
       screen.getByText("Request an ambulance (p1, Ayesha Bibi, a1)");
     });
   });

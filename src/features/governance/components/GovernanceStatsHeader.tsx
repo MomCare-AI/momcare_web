@@ -1,11 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { Building2, Pencil } from "lucide-react";
+import {
+  BadgeCheck,
+  Building2,
+  MapPin,
+  Pencil,
+  Stethoscope,
+  Users,
+} from "lucide-react";
 
 import { usePortal } from "@/app/(portal)/dashboard/portal";
-import { Card } from "@/shared/ui/Card";
+import { Tile, Tiles } from "@/features/reports/components/Panel";
 import { EditOrganizationModal } from "./EditOrganizationModal";
+import s from "./manage.module.css";
 
 function formatEstablished(value: string | null): string | null {
   if (!value) return null;
@@ -13,96 +21,68 @@ function formatEstablished(value: string | null): string | null {
   return Number.isFinite(year) ? `Est. ${year}` : null;
 }
 
-/**
- * The persistent header atop System Governance, above the tab strip — one
- * compact row (icon, name, established date, inline counts, status/edit),
- * matching the reference platform's own header bar rather than a taller
- * stacked card + separate KPI-tile grid.
- */
+/** The hospital itself, above the tabs: its name and state, then how much it holds. */
 export function GovernanceStatsHeader() {
   const { org, isHospitalAdmin } = usePortal();
   const established = formatEstablished(org.established_date);
   const [editOpen, setEditOpen] = useState(false);
+  const icon = { size: 21, strokeWidth: 1.9 } as const;
 
   return (
-    <Card style={{ marginBottom: 16 }}>
-      <div className="mc-card-head" style={{ alignItems: "center" }}>
-        <span className="mc-empty-icon" style={{ flexShrink: 0 }}>
-          <Building2 size={17} strokeWidth={1.9} aria-hidden />
+    <div className={s.header}>
+      <section className={s.hospital} aria-label="Hospital">
+        <span className="mc-dot" data-tone="lime" aria-hidden>
+          <Building2 size={23} strokeWidth={1.9} />
         </span>
-
-        <div style={{ minWidth: 0 }}>
-          <div className="mc-card-title" style={{ fontSize: 15 }}>
-            {org.name}
-          </div>
-          {established && (
-            <div className="mc-card-sub" style={{ fontSize: 12 }}>
-              {established}
-            </div>
-          )}
-        </div>
-
-        <div className="mc-gov-stats-group">
-          <InlineStat value={org.location_count} label="Locations" />
-          <StatDivider />
-          <InlineStat value={org.staff_count} label="Staff" />
-          <StatDivider />
-          <InlineStat value={org.patient_count} label="Patients" />
-
-          {isHospitalAdmin && (
-            <>
-              <StatDivider />
-              <span
-                className={`mc-badge mc-badge-${org.status === "approved" ? "stable" : "neutral"}`}
-              >
+        <div>
+          <h2>{org.name}</h2>
+          <p>
+            {isHospitalAdmin && (
+              <span>
+                <BadgeCheck size={16} strokeWidth={1.9} aria-hidden />
                 {org.status_display}
               </span>
-              <button
-                type="button"
-                className="mc-btn-ghost mc-btn-sm"
-                onClick={() => setEditOpen(true)}
-              >
-                <Pencil size={13} strokeWidth={2} aria-hidden />
-                Edit organization
-              </button>
-              <EditOrganizationModal
-                open={editOpen}
-                onClose={() => setEditOpen(false)}
-              />
-            </>
-          )}
+            )}
+            {established && <span>{established}</span>}
+          </p>
         </div>
-      </div>
-    </Card>
-  );
-}
-
-function StatDivider() {
-  return (
-    <span
-      aria-hidden
-      style={{
-        width: 1,
-        height: 26,
-        background: "var(--c-border-soft)",
-        flexShrink: 0,
-      }}
-    />
-  );
-}
-
-function InlineStat({ value, label }: { value: number; label: string }) {
-  return (
-    <div style={{ textAlign: "center", lineHeight: 1.2 }}>
-      <div
-        className="mc-kpi-value"
-        style={{ fontSize: 18, fontVariantNumeric: "tabular-nums" }}
-      >
-        {value}
-      </div>
-      <div className="mc-kpi-label" style={{ fontSize: 10.5 }}>
-        {label}
-      </div>
+        {isHospitalAdmin && (
+          <>
+            <button
+              type="button"
+              className="mc-btn-ghost mc-btn-sm"
+              onClick={() => setEditOpen(true)}
+            >
+              <Pencil size={15} strokeWidth={1.9} aria-hidden />
+              Edit organization
+            </button>
+            <EditOrganizationModal
+              open={editOpen}
+              onClose={() => setEditOpen(false)}
+            />
+          </>
+        )}
+      </section>
+      <Tiles>
+        <Tile
+          icon={<MapPin {...icon} />}
+          tone="soft"
+          label="Locations"
+          value={org.location_count}
+        />
+        <Tile
+          icon={<Stethoscope {...icon} />}
+          tone="soft"
+          label="Staff"
+          value={org.staff_count}
+        />
+        <Tile
+          icon={<Users {...icon} />}
+          tone="soft"
+          label="Patients"
+          value={org.patient_count}
+        />
+      </Tiles>
     </div>
   );
 }

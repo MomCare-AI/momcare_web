@@ -51,7 +51,7 @@ describe("band model page", () => {
         name: "Aurora Wearables MamaBand 2",
       })
     ).toBeTruthy();
-    expect(screen.getByText("2.4.1", { selector: "div" })).toBeTruthy();
+    expect(screen.getByText("2.4.1", { selector: "dd" })).toBeTruthy();
     expect(screen.getByText("12 across all hospitals")).toBeTruthy();
 
     // Evidence: one standing approval, one withdrawn with its reason.
@@ -64,11 +64,13 @@ describe("band model page", () => {
 
     // The report: counts and statistics, pooled over every version at first.
     expect(await screen.findByText("Passes the screening")).toBeTruthy();
-    expect(
-      screen.getByText(
-        /320 checks from 4 hospitals \(300 matched, 15 not yet matched, 5 voided\)/
-      )
-    ).toBeTruthy();
+    const figure = (label: string) =>
+      screen.getByText(label, { selector: ".mc-figs span" }).parentElement
+        ?.textContent;
+    expect(figure("checks")).toBe("320checks");
+    expect(figure("matched")).toBe("300matched");
+    expect(figure("hospitals")).toBe("4hospitals");
+    expect(screen.getByText("15 not yet matched, 5 voided")).toBeTruthy();
     expect(screen.getByText(/Every firmware version pooled/)).toBeTruthy();
     expect(screen.getByText(/not a formal validation/)).toBeTruthy();
     expect(screen.getByText("Reported, not judged")).toBeTruthy();

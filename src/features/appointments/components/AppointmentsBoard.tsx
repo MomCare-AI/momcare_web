@@ -1,23 +1,50 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarPlus } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, X } from "lucide-react";
 
+import {
+  Figures,
+  Filter,
+  Foot,
+  Panel,
+  Queue,
+  Side,
+  Split,
+  Toggle,
+  showRow,
+} from "@/features/daily-work/parts";
+import { useWide } from "@/features/daily-work/useWide";
 import { useLocations } from "@/features/locations/hooks/useLocations";
 import { useStaffList } from "@/features/staff/hooks/useStaff";
-import { addDays, todayIn } from "@/shared/lib/zoned";
+import { Face } from "@/shared/faces/Face";
+import { addDays, formatClock, todayIn } from "@/shared/lib/zoned";
+import { AxisBars, ShareRows } from "@/shared/ui/charts";
 import { PageHeader } from "@/shared/ui/PageHeader";
 
 import { useAppointments, useTodaysAppointments } from "../hooks";
+import {
+  datesBetween,
+  dateOf,
+  dayWords,
+  kindShare,
+  nextUp,
+  overUnmarked,
+  MODE_SERIES,
+  visitBars,
+} from "../schedule";
 import type {
+  Appointment,
   AppointmentFilters,
   AppointmentStatus,
   AppointmentType,
 } from "../types";
-import { HOSTING_ROLES, TYPES } from "../words";
+import { HOSTING_ROLES, TYPES, zoneFor } from "../words";
 import { AppointmentList } from "./AppointmentList";
 import { BookModal } from "./BookModal";
 import { SlotsPanel } from "./SlotsPanel";
+import { VisitSchedule } from "./VisitSchedule";
+import s from "./visits.module.css";
 import { SelectField } from "@/shared/ui/SelectField";
 
 type TabId = "today" | "calendar" | "availability";
@@ -36,6 +63,49 @@ const STATUSES: { value: AppointmentStatus | ""; label: string }[] = [
   { value: "cancelled", label: "Cancelled" },
   { value: "rescheduled", label: "Moved" },
 ];
+
+/** Wide enough for hours down the side and a column for each day. */
+const SCHEDULE = 860;
+/** Days drawn side by side; a longer range is read in the bars and the list. */
+const WEEK = 7;
+/** Days a bar is drawn for: about two months. */
+const BARS = 62;
+
+/** How far the day has got, in words that differ from the badges on the rows. */
+const progress = (visits: Appointment[]) => {
+  const count = (...states: AppointmentStatus[]) =>
+    visits.filter((a) => states.includes(a.status)).length;
+  return [
+    {
+      key: "booked",
+      label: "Not seen yet",
+      value: count("booked"),
+      // Soft blue for still to come, full blue once seen: the two were the
+      // same blue, so the bar could not tell them apart.
+      tone: "soft" as const,
+    },
+    {
+      key: "completed",
+      label: "Seen",
+      value: count("completed"),
+      tone: "main" as const,
+    },
+    {
+      key: "no_show",
+      label: "Did not come",
+      value: count("no_show"),
+      tone: "ink" as const,
+    },
+    {
+      key: "off",
+      label: "Cancelled or moved",
+      value: count("cancelled", "rescheduled"),
+      tone: "none" as const,
+    },
+  ];
+};
+const progressKey = (a: Appointment) =>
+  a.status === "cancelled" || a.status === "rescheduled" ? "off" : a.status;
 
 /** The hospital's appointments: today's list, a date-range calendar, and the slots people can be booked into. */
 export function AppointmentsBoard({
@@ -75,8 +145,8 @@ export function AppointmentsBoard({
   const staff = useMemo(
     () =>
       (staffQuery.data ?? [])
-        .filter((s) => s.is_active && HOSTING_ROLES.includes(s.role_code))
-        .map((s) => ({ id: s.id, name: s.full_name })),
+        .filter((x) => x.is_active && HOSTING_ROLES.includes(x.role_code))
+        .map((x) => ({ id: x.id, name: x.full_name })),
     [staffQuery.data]
   );
   const zone = { hospitalZone, locations: allLocations };
@@ -91,155 +161,374 @@ export function AppointmentsBoard({
     page,
   };
   const todays = useTodaysAppointments(mine, todayPage);
-  const calendar = useAppointments(filters, tab === "calendar");
+  const calendar = useAppointments(filters, tab === "calendar", true);
   const canWriteSlots = isClinician || isAdmin;
+
+  const wide = useWide(SCHEDULE);
+  // One visit opened on the schedule, and what the charts beside a list have picked from it.
+  const [open, setOpen] = useState<string | null>(null);
+  const [state, setState] = useState<string | null>(null);
+  const [day, setDay] = useState<string | null>(null);
+  const [kind, setKind] = useState<string | null>(null);
+  const clear = () => {
+    setOpen(null);
+    setState(null);
+    setDay(null);
+    setKind(null);
+  };
+
+  const todayRows = todays.data?.results ?? [];
+  // Beside today's list: who comes next, or else who still needs marking.
+  const upcoming = nextUp(todayRows, 3);
+  const unmarked = overUnmarked(todayRows, 3);
+  const todayShown = state
+    ? todayRows.filter((a) => progressKey(a) === state)
+    : todayRows;
+
+  const rows = calendar.data?.results ?? [];
+  const zoneOf = (a: { location_id: string }) =>
+    zoneFor(allLocations, a.location_id, hospitalZone);
+  const inKind = kind ? rows.filter((a) => a.appointment_type === kind) : rows;
+  const inDay = day
+    ? rows.filter((a) => dateOf(a.starts_at, zoneOf(a)) === day)
+    : rows;
+  const shown = inKind.filter((a) => inDay.includes(a));
+  const dates = datesBetween(from, to || addDays(from, WEEK - 1), WEEK);
+  const longer = !to || to > addDays(from, WEEK - 1);
+  const partial =
+    calendar.data && calendar.data.count > rows.length
+      ? `This page: ${rows.length} of ${calendar.data.count}`
+      : undefined;
+  /** The same stretch of days, that many weeks on or back; 0 starts it today again. */
+  const move = (weeks: number) => {
+    const first = weeks === 0 ? today : addDays(from, weeks * WEEK);
+    setFrom(first);
+    setTo(addDays(first, WEEK - 1));
+    setPage(1);
+    clear();
+  };
+  const refilter = (change: () => void) => {
+    change();
+    setPage(1);
+    clear();
+  };
+  const range = (() => {
+    if (!from) return "Any date";
+    const first = dayWords(from);
+    const last = to ? dayWords(to) : null;
+    return `${first.weekday} ${first.day}${last ? ` to ${last.weekday} ${last.day}` : " onwards"}`;
+  })();
+
+  const onlyMine = (
+    <Toggle
+      label="Only mine"
+      checked={mine}
+      onChange={(checked) => {
+        setMine(checked);
+        setPage(1);
+        setTodayPage(1);
+        clear();
+      }}
+    />
+  );
+  const showing = (some: number, all: number) => (
+    <button type="button" className="mc-picked" onClick={clear}>
+      Showing {some} of {all}
+      <X size={16} strokeWidth={1.9} aria-hidden />
+      <span className="sr-only">Show every visit</span>
+    </button>
+  );
+
+  const todayList = () => (
+    <AppointmentList
+      title="Today's visits"
+      aside={
+        <>
+          {state && showing(todayShown.length, todayRows.length)}
+          {onlyMine}
+        </>
+      }
+      query={todays}
+      items={todayShown}
+      zone={zone}
+      myStaffId={myStaffId}
+      empty="Nobody is booked for today."
+      page={todayPage}
+      onPage={(n) => {
+        setTodayPage(n);
+        clear();
+      }}
+    />
+  );
+  const calendarList = () => (
+    <AppointmentList
+      title="Every visit"
+      aside={(day || kind) && showing(shown.length, rows.length)}
+      query={calendar}
+      items={shown}
+      zone={zone}
+      myStaffId={myStaffId}
+      empty="Nothing matches these dates and filters."
+      page={page}
+      onPage={(n) => {
+        setPage(n);
+        clear();
+      }}
+    />
+  );
 
   return (
     <>
-      <PageHeader
-        title="Appointments"
-        description="Book patients into the slots your clinicians have opened, see who is coming today, and keep the notes for each visit. Dates and times are on the clock of the branch."
-        actions={
-          (isClinician || isAdmin) && (
+      <PageHeader title="Appointments" />
+
+      <div className="mc-tabs-bar">
+        <nav className="mc-tabs" aria-label="Appointment views">
+          {TAB_LIST.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className="mc-tab"
+              aria-current={tab === t.id ? "page" : undefined}
+              onClick={() => {
+                setTab(t.id);
+                clear();
+              }}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+        {(isClinician || isAdmin) && (
+          <div className="mc-tabs-actions">
             <button
               type="button"
               className="mc-btn"
               onClick={() => setBooking(true)}
             >
-              <CalendarPlus size={15} strokeWidth={2.1} aria-hidden="true" />
+              <CalendarPlus size={17} strokeWidth={1.9} aria-hidden="true" />
               Book an appointment
             </button>
-          )
-        }
-      />
-
-      <nav
-        className="mc-tabs"
-        aria-label="Appointment views"
-        style={{ marginBottom: 12 }}
-      >
-        {TAB_LIST.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            className="mc-tab"
-            aria-current={tab === t.id ? "page" : undefined}
-            onClick={() => setTab(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </nav>
-
-      {tab !== "availability" && (
-        <label className="mc-check" style={{ marginBottom: 14 }}>
-          <input
-            type="checkbox"
-            checked={mine}
-            onChange={(e) => {
-              setMine(e.target.checked);
-              setPage(1);
-              setTodayPage(1);
-            }}
-          />
-          <span>Only mine</span>
-        </label>
-      )}
+          </div>
+        )}
+      </div>
 
       {tab === "today" && (
-        <AppointmentList
-          query={todays}
-          zone={zone}
-          myStaffId={myStaffId}
-          empty="Nobody is booked for today."
-          page={todayPage}
-          onPage={setTodayPage}
-        />
+        <>
+          {wide && todayRows.length > 0 && (
+            <Panel
+              title="Today by clinician"
+              note="On the clock of each branch. Press a visit to work on it."
+            >
+              <VisitSchedule
+                visits={todayRows}
+                dates={[today]}
+                by="clinician"
+                zone={zone}
+                myStaffId={myStaffId}
+                picked={open}
+                onPick={setOpen}
+              />
+            </Panel>
+          )}
+          {todayRows.length > 0 ? (
+            <Split wide="list" filterFirst>
+              {todayList()}
+              <Panel title="How today is going" sticky>
+                <ShareRows
+                  label="Today's visits by how far they have got"
+                  slices={progress(todayRows)}
+                  picked={state}
+                  onPick={(key) => setState(state === key ? null : key)}
+                />
+                <Queue
+                  title={
+                    upcoming.length > 0 || unmarked.length === 0
+                      ? "Next up"
+                      : "Over, not marked seen or missed"
+                  }
+                  empty="Nobody else is booked for today."
+                  items={(upcoming.length > 0 ? upcoming : unmarked).map(
+                    (a) => ({
+                      key: a.id,
+                      face: <Face id={a.patient_id} size={38} />,
+                      name: a.patient_name,
+                      detail: `${a.appointment_type_display} · ${
+                        a.mode === "video" ? "Video call" : "In person"
+                      } · ${a.staff_name}`,
+                      time: formatClock(a.starts_at, zoneOf(a)),
+                      onOpen: () => showRow(`visit-${a.id}`),
+                      openLabel: `Show the visit of ${a.patient_name} in the list`,
+                    })
+                  )}
+                />
+                <Foot>
+                  <Figures
+                    items={[
+                      {
+                        label: "By video",
+                        value: todayRows.filter((a) => a.mode === "video")
+                          .length,
+                      },
+                      {
+                        label: "Clinicians",
+                        value: new Set(todayRows.map((a) => a.staff_id)).size,
+                      },
+                    ]}
+                  />
+                </Foot>
+              </Panel>
+            </Split>
+          ) : (
+            todayList()
+          )}
+        </>
       )}
 
       {tab === "calendar" && (
         <>
-          <div className="mc-grid-even">
-            <div>
-              <label className="mc-label" htmlFor="cal-from">
-                From
-              </label>
-              <input
-                id="cal-from"
-                type="date"
-                className="mc-input"
-                value={from}
-                onChange={(e) => {
-                  setFrom(e.target.value);
-                  setPage(1);
-                }}
+          <Panel
+            title={range}
+            note={
+              wide
+                ? `${partial ? `${partial} are drawn. ` : ""}${
+                    longer
+                      ? `The first ${WEEK} days are drawn. The list below has them all.`
+                      : "On the clock of each branch. Press a visit to work on it."
+                  }`
+                : undefined
+            }
+            aside={
+              <>
+                <div className={s.arrows}>
+                  <button
+                    type="button"
+                    aria-label="Week before"
+                    onClick={() => move(-1)}
+                  >
+                    <ChevronLeft size={18} strokeWidth={1.9} aria-hidden />
+                  </button>
+                  <button type="button" onClick={() => move(0)}>
+                    This week
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Week after"
+                    onClick={() => move(1)}
+                  >
+                    <ChevronRight size={18} strokeWidth={1.9} aria-hidden />
+                  </button>
+                </div>
+                <Filter label="From" htmlFor="cal-from">
+                  <input
+                    id="cal-from"
+                    type="date"
+                    className="mc-input"
+                    value={from}
+                    onChange={(e) => refilter(() => setFrom(e.target.value))}
+                  />
+                </Filter>
+                <Filter label="To" htmlFor="cal-to">
+                  <input
+                    id="cal-to"
+                    type="date"
+                    className="mc-input"
+                    value={to}
+                    onChange={(e) => refilter(() => setTo(e.target.value))}
+                  />
+                </Filter>
+                <Filter label="Status" htmlFor="cal-status">
+                  <SelectField
+                    id="cal-status"
+                    className="mc-input"
+                    value={status}
+                    onChange={(e) =>
+                      refilter(() =>
+                        setStatus(e.target.value as AppointmentStatus | "")
+                      )
+                    }
+                  >
+                    {STATUSES.map((x) => (
+                      <option key={x.value} value={x.value}>
+                        {x.label}
+                      </option>
+                    ))}
+                  </SelectField>
+                </Filter>
+                <Filter label="Kind" htmlFor="cal-type">
+                  <SelectField
+                    id="cal-type"
+                    className="mc-input"
+                    value={type}
+                    onChange={(e) =>
+                      refilter(() =>
+                        setType(e.target.value as AppointmentType | "")
+                      )
+                    }
+                  >
+                    <option value="">Any kind</option>
+                    {TYPES.map((t) => (
+                      <option key={t.value} value={t.value}>
+                        {t.label}
+                      </option>
+                    ))}
+                  </SelectField>
+                </Filter>
+                {onlyMine}
+              </>
+            }
+          >
+            {wide && from && rows.length > 0 && (
+              <VisitSchedule
+                visits={rows}
+                dates={dates}
+                by="day"
+                zone={zone}
+                myStaffId={myStaffId}
+                picked={open}
+                onPick={setOpen}
               />
-            </div>
-            <div>
-              <label className="mc-label" htmlFor="cal-to">
-                To
-              </label>
-              <input
-                id="cal-to"
-                type="date"
-                className="mc-input"
-                value={to}
-                onChange={(e) => {
-                  setTo(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </div>
-            <div>
-              <label className="mc-label" htmlFor="cal-status">
-                Status
-              </label>
-              <SelectField
-                id="cal-status"
-                className="mc-input"
-                value={status}
-                onChange={(e) => {
-                  setStatus(e.target.value as AppointmentStatus | "");
-                  setPage(1);
-                }}
-              >
-                {STATUSES.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </SelectField>
-            </div>
-            <div>
-              <label className="mc-label" htmlFor="cal-type">
-                Kind
-              </label>
-              <SelectField
-                id="cal-type"
-                className="mc-input"
-                value={type}
-                onChange={(e) => {
-                  setType(e.target.value as AppointmentType | "");
-                  setPage(1);
-                }}
-              >
-                <option value="">Any kind</option>
-                {TYPES.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </SelectField>
-            </div>
-          </div>
-          <AppointmentList
-            query={calendar}
-            zone={zone}
-            myStaffId={myStaffId}
-            empty="Nothing matches these dates and filters."
-            page={page}
-            onPage={setPage}
-          />
+            )}
+          </Panel>
+          {rows.length > 0 ? (
+            <Split wide="list" filterFirst>
+              {calendarList()}
+              <Side>
+                <Panel title="Visits by day" note={partial}>
+                  <AxisBars
+                    label="Visits by day"
+                    yLabel="Visits"
+                    height={150}
+                    bars={visitBars(
+                      inKind,
+                      datesBetween(
+                        from || dateOf(rows[0].starts_at, zoneOf(rows[0])),
+                        to ||
+                          dateOf(
+                            rows[rows.length - 1].starts_at,
+                            zoneOf(rows[rows.length - 1])
+                          ),
+                        BARS
+                      ),
+                      zoneOf
+                    )}
+                    series={MODE_SERIES}
+                    picked={day}
+                    onPick={(key) => setDay(day === key ? null : key)}
+                  />
+                </Panel>
+                <Panel title="What they are for" note={partial}>
+                  <ShareRows
+                    label="Visits by kind"
+                    slices={kindShare(inDay)}
+                    picked={kind}
+                    onPick={(key) => setKind(kind === key ? null : key)}
+                  />
+                </Panel>
+              </Side>
+            </Split>
+          ) : (
+            calendarList()
+          )}
         </>
       )}
 

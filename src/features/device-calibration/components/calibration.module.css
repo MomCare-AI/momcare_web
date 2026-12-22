@@ -1,0 +1,328 @@
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.filter :global(.mc-label) {
+  margin: 0;
+  white-space: nowrap;
+  font-size: 14px;
+  color: var(--c-body);
+}
+.filter :global(.mc-input) {
+  width: auto;
+  min-width: 160px;
+}
+.filter input:global(.mc-input) {
+  width: 160px;
+}
+
+.checks {
+  display: grid;
+  margin: 0 -24px;
+  border-top: 1px solid var(--c-border-soft);
+}
+.check {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(0, 2fr) auto;
+  gap: 16px 28px;
+  align-items: center;
+  padding: 18px 24px;
+  transition: background-color 0.18s ease;
+}
+.check + .check {
+  border-top: 1px solid var(--c-border-soft);
+}
+.check:hover {
+  background: var(--c-ground);
+}
+.check[data-voided="true"] .values dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--c-body);
+}
+.values dt::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--c-ink);
+}
+.values > div[data-tone="soft"] dt::before {
+  background: var(--c-teal);
+}
+/* Lime cannot be seen on white, so the difference takes the soft blue. */
+.values > div[data-tone="leaf"] dt::before {
+  background: var(--c-teal-soft);
+}
+.values dd {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--c-ink);
+}
+.values dd.small {
+  font-size: 13.5px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--c-faint);
+}
+.values dd.small::first-letter {
+  text-transform: uppercase;
+}
+.small {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--c-body);
+}
+p.small {
+  margin-top: 10px;
+}
+.statement {
+  margin: 18px 0 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--c-ink);
+}
+.said {
+  grid-column: span 2;
+  align-self: center;
+  margin: 0;
+  padding: 0 4px;
+  max-width: 56ch;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.check[data-voided="true"] .said {
+  grid-column: 1 / -1;
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  width: 224px;
+}
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+.problem {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* The agreement plot */
+.verdict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 0 0 22px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--c-ink);
+}
+.verdict > span:last-child {
+  flex: 1 1 320px;
+}
+.plot {
+  margin: 0;
+}
+.plot + .plot {
+  margin-top: 26px;
+}
+.plotHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 20px;
+  margin-bottom: 12px;
+  font-size: 13.5px;
+  color: var(--c-body);
+}
+.plotKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+}
+.plotKey > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.plotKey > span::before {
+  content: "";
+  width: 20px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--c-teal-soft);
+}
+.plotKey > span[data-key="dot"]::before {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--c-teal);
+}
+.plotKey > span[data-key="zone"]::before {
+  background: var(--c-teal-wash);
+  box-shadow: inset 0 0 0 1px var(--c-info-border);
+}
+.plotGrid {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+}
+.names {
+  display: grid;
+}
+.names span {
+  display: flex;
+  align-items: center;
+  height: 58px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.lanes {
+  position: relative;
+  border-bottom: 1px solid var(--c-border-strong);
+}
+/* The agreed limits: a soft blue band, the blue dots read on top of it. */
+.zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--c-teal-wash);
+}
+.tick {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--c-border);
+}
+.tick[data-zero="true"] {
+  background: var(--c-ink);
+}
+.lane {
+  position: relative;
+  height: 58px;
+}
+.range {
+  position: absolute;
+  top: 23px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--c-teal-soft);
+}
+.mean {
+  position: absolute;
+  top: 29px;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: var(--c-teal);
+}
+.mean b {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 1px);
+  transform: translateX(-50%);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--c-ink);
+}
+.noPairs {
+  position: absolute;
+  left: 12px;
+  top: 19px;
+  font-size: 14px;
+  color: var(--c-faint);
+}
+.axis {
+  position: relative;
+  height: 18px;
+  margin: 8px 0 0 84px;
+}
+.axis span {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 12.5px;
+  color: var(--c-faint);
+  font-variant-numeric: tabular-nums;
+}
+.measures :global(.mc-pairs) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.measures :global(.mc-pairs) > :last-child {
+  grid-column: 1 / -1;
+}
+.measures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 1240px) {
+  .check {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .values {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 859px) {
+  .checks {
+    margin: 0 -16px;
+  }
+  .measures {
+    gap: 12px;
+  }
+  .filter {
+    flex: 1 1 100%;
+  }
+  .filter :global(.mc-input),
+  .filter input:global(.mc-input) {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+  }
+  .check {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+  .values {
+    grid-row: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .said {
+    grid-column: auto;
+  }
+  .actions {
+    align-items: stretch;
+    width: auto;
+  }
+  .actions > :global(.mc-badge) {
+    align-self: flex-start;
+  }
+  .buttons > * {
+    flex: 1;
+    min-height: 44px;
+  }
+  .plotGrid {
+    grid-template-columns: 70px minmax(0, 1fr);
+  }
+  .axis {
+    margin-left: 70px;
+  }
+}

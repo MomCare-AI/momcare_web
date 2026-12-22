@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useStickyColumns } from "@/shared/ui/useStickyColumns";
 import { useRouter } from "next/navigation";
 import { usePathname } from "next/navigation";
 import {
@@ -12,6 +13,7 @@ import { clearQueryCache } from "@/core/query/queryClient";
 import { useUnreadNotifications } from "@/features/notifications/hooks";
 import { useDashboardKpis } from "@/features/patients/hooks/usePatients";
 import { LocationScopeProvider } from "@/features/locations/LocationScopeContext";
+import { LocationSwitcher } from "@/features/locations/components/LocationSwitcher";
 import { useLocations } from "@/features/locations/hooks/useLocations";
 import {
   useCurrentUser,
@@ -24,11 +26,16 @@ import { useIdleTimeout } from "@/shared/hooks/useIdleTimeout";
 import { IdleWarning } from "./components/IdleWarning";
 import { DashboardSkeleton } from "./components/DashboardSkeleton";
 import { MobileSidebarDrawer } from "./components/MobileSidebarDrawer";
+import { PageHead } from "./components/PageHead";
 import { Sidebar } from "./components/Sidebar";
 import { HubTabs } from "./components/HubTabs";
 import { OverviewPrefetch } from "./components/OverviewPrefetch";
 import { HubAsideContext } from "@/shared/ui/HubAside";
-import { hubNavItems, hubTabRowFor } from "./hubs";
+import { PageTitleContext } from "@/shared/ui/PageTitle";
+import { StaffFace } from "@/features/staff/components/StaffFace";
+import { TableLabels } from "@/shared/ui/TableLabels";
+import { AlertBell } from "@/features/alerts/components/AlertBell";
+import { hubNavItems, hubTabRowFor, pageHeadFor } from "./hubs";
 import "../../portal.css";
 import {
   PortalContext,
@@ -45,7 +52,9 @@ const IDLE_WARNING_MS = 60 * 1000;
 
 const CLINICAL_ROLES = new Set(["provider", "nurse", "care_manager"]);
 
-const COLLAPSE_STORAGE_KEY = "mc-sidebar-collapsed";
+/** The menu starts closed (icons only). A new name, so a choice remembered for
+ *  the old open menu does not carry over. */
+const COLLAPSE_STORAGE_KEY = "momcare-menu-closed";
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
 /**
@@ -84,12 +93,12 @@ function getIsDesktopTierServer() {
 }
 
 function readStoredCollapsed(): boolean {
-  if (typeof window === "undefined") return false;
+  if (typeof window === "undefined") return true;
   try {
-    return localStorage.getItem(COLLAPSE_STORAGE_KEY) === "1";
+    return localStorage.getItem(COLLAPSE_STORAGE_KEY) !== "0";
   } catch {
-    // Private browsing, storage disabled - default (expanded) stands.
-    return false;
+    // Private browsing, storage disabled - default (closed) stands.
+    return true;
   }
 }
 
@@ -155,6 +164,9 @@ export default function DashboardLayout({
         : "Could not reach the server."
       : null;
 
+  // In two-column pages the shorter column stays in view.
+  useStickyColumns();
+
   useEffect(() => {
     if (queryError instanceof SessionExpiredError)
       router.replace("/login?expired=1");
@@ -166,6 +178,8 @@ export default function DashboardLayout({
   // The spot beside the hub's tabs where a page may put a few things of its
   // own (the Overview's patient counts and bell): see shared/ui/HubAside.
   const [hubAsideNode, setHubAsideNode] = useState<HTMLDivElement | null>(null);
+  // The spot in the top bar where a page's own title lands.
+  const [titleNode, setTitleNode] = useState<HTMLElement | null>(null);
   if (menuPath !== pathname) {
     setMenuPath(pathname);
     setMenuOpen(false);
@@ -248,7 +262,22 @@ export default function DashboardLayout({
   return (
     <PortalContext.Provider value={value}>
       <LocationScopeProvider>
-        <div className="mc-portal">
+        <div className="mc-portal mc-frame">
+          <AppHeader
+            menuOpen={menuOpen}
+            onToggleMenu={() => setMenuOpen((v) => !v)}
+            homeHref="/dashboard"
+            place={<LocationSwitcher collapsed={false} orgName={org.name} />}
+            person={{
+              name: identity.userDisplayName,
+              role: identity.roleLabel,
+              picture: <StaffFace userId={user.id} />,
+              href: "/dashboard/settings",
+            }}
+          >
+            <AlertBell />
+          </AppHeader>
+
           <Sidebar
             variant="desktop"
             collapsed={effectiveCollapsed}
@@ -256,6 +285,9 @@ export default function DashboardLayout({
             pathname={pathname}
             onSignOut={signOut}
             onToggleCollapse={isDesktopTier ? toggleCollapse : undefined}
+            onDark
+            showBrand={false}
+            showIdentity={false}
             {...identity}
           />
 
@@ -265,29 +297,28 @@ export default function DashboardLayout({
             navItems={visibleNav}
             pathname={pathname}
             onSignOut={signOut}
+            onDark
             {...identity}
           />
 
           <div className="mc-shell">
-            <AppHeader
-              showMenuTrigger
-              menuOpen={menuOpen}
-              onToggleMenu={() => setMenuOpen((v) => !v)}
-            />
             <div className="mc-page">
+              <PageHead titleSpot={setTitleNode} {...pageHeadFor(pathname)}>
+                {tabRow && <HubTabs row={tabRow} pathname={pathname} />}
+                <div className="mc-hubrow-aside" ref={setHubAsideNode} />
+              </PageHead>
               <AnnouncementsBanner zone={org.timezone || null} />
-              <HubAsideContext.Provider
-                value={{ present: tabRow !== null, node: hubAsideNode }}
+              <PageTitleContext.Provider
+                value={{ present: true, node: titleNode }}
               >
-                {tabRow && (
-                  <div className="mc-hubrow">
-                    <HubTabs row={tabRow} pathname={pathname} />
-                    <div className="mc-hubrow-aside" ref={setHubAsideNode} />
-                  </div>
-                )}
-                {/* Keyed by the address, so each page you open eases in. */}
-                <CountUpNumbers key={pathname}>{children}</CountUpNumbers>
-              </HubAsideContext.Provider>
+                <HubAsideContext.Provider
+                  value={{ present: true, node: hubAsideNode }}
+                >
+                  {/* Keyed by the address, so each page you open eases in. */}
+                  <TableLabels />
+                  <CountUpNumbers key={pathname}>{children}</CountUpNumbers>
+                </HubAsideContext.Provider>
+              </PageTitleContext.Provider>
             </div>
             <IdleWarning
               secondsLeft={idle.secondsLeft}

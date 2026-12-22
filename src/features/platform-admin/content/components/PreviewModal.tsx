@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { usePreviewVersion } from "@/features/platform-admin/content/hooks";
 import type { ContentVersion } from "@/features/platform-admin/content/types";
+import { Loader } from "@/shared/ui/Loader";
 import { Modal } from "@/shared/ui/Modal";
 
 import { PayloadView } from "./PayloadView";
@@ -73,7 +74,7 @@ export function PreviewModal({
         </div>
       )}
       {preview.isPending ? (
-        <p className="mc-hint">Rendering…</p>
+        <Loader size="sm" label="Rendering" />
       ) : preview.isError ? (
         <div className="mc-alert mc-alert-error" role="alert">
           {preview.error.message}

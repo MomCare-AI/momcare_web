@@ -119,14 +119,37 @@ describe("platform features", () => {
       [DIRECTORY]: { body: page([DIRECTORY_ROW]) },
     });
     renderWithClient(<FeaturesPage />);
-    expect(await screen.findByText("Nutrition log")).toBeTruthy();
+    const list = await screen.findByRole("list", {
+      name: "Features that can be switched off",
+    });
+    expect(within(list).getByText("Nutrition log")).toBeTruthy();
     expect(screen.getByText("Off at 2 hospitals")).toBeTruthy();
     expect(screen.getByText("Off at 1 hospital")).toBeTruthy();
-    // A locked feature is "Always on", with no count.
-    expect(screen.getByText("Always on")).toBeTruthy();
+    // A locked feature is listed as always on, with no count.
+    const locked = screen.getByRole("list", {
+      name: "Features that are always on",
+    });
+    expect(within(locked).getAllByRole("listitem")).toHaveLength(1);
+    expect(within(locked).queryByText(/Off at|On everywhere/)).toBeNull();
     // Dependencies and the app switch are said in words.
     expect(screen.getByText(/Needs Nutrition log\./)).toBeTruthy();
     expect(screen.getByText(/Also needs the app switch/)).toBeTruthy();
+  });
+
+  it("draws the features that are off somewhere, the most often off first", async () => {
+    stubNgoApi({
+      [CATALOGUE]: { body: { count: 4, results: defs } },
+      [DIRECTORY]: { body: page([DIRECTORY_ROW]) },
+    });
+    renderWithClient(<FeaturesPage />);
+    const chart = await screen.findByRole("group", {
+      name: "Hospitals with each feature off",
+    });
+    expect(
+      within(chart)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent)
+    ).toEqual(["Nutrition log2", "Report exports1"]);
   });
 
   it("chooses a hospital, and keeps the choice in the URL", async () => {
@@ -289,7 +312,9 @@ describe("platform features", () => {
       [DIRECTORY]: { body: page([DIRECTORY_ROW]) },
     });
     renderWithClient(<FeaturesPage />);
-    await screen.findByText("Nutrition log");
+    await screen.findByRole("list", {
+      name: "Features that can be switched off",
+    });
     fireEvent.change(await screen.findByLabelText("Search hospitals"), {
       target: { value: "noor" },
     });

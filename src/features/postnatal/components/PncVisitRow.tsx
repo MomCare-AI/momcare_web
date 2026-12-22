@@ -1,5 +1,8 @@
 "use client";
 
+import { MapPin } from "lucide-react";
+
+import { Face } from "@/shared/faces/Face";
 import { formatZoned } from "@/shared/lib/zoned";
 
 import type { Newborn, PncVisit } from "../types";
@@ -17,19 +20,46 @@ import {
   perineumLabel,
   uterusLabel,
 } from "../words";
+import s from "./postnatal.module.css";
 
-function findings(v: PncVisit): string[] {
-  const out: string[] = [];
-  if (v.weight_kg) out.push(`Weight ${Number(v.weight_kg)} kg`);
-  if (v.uterus) out.push(`Womb: ${uterusLabel(v.uterus).toLowerCase()}`);
-  if (v.lochia) out.push(`Lochia: ${lochiaLabel(v.lochia).toLowerCase()}`);
-  if (v.perineum)
-    out.push(`Perineum: ${perineumLabel(v.perineum).toLowerCase()}`);
-  if (v.breasts) out.push(`Breasts: ${breastsLabel(v.breasts).toLowerCase()}`);
-  if (v.breastfeeding)
-    out.push(`Feeding: ${feedingLabel(v.breastfeeding).toLowerCase()}`);
-  if (v.mood) out.push(`Mood: ${moodLabel(v.mood).toLowerCase()}`);
+interface Fact {
+  label: string;
+  value: string;
+}
+
+/** What was measured and found at the visit; a finding nobody recorded is left out, never called normal. */
+export function findings(v: PncVisit): Fact[] {
+  const out: Fact[] = [];
+  const add = (label: string, value: string) => out.push({ label, value });
+  const r = v.reading;
+  if (r && r.systolic_bp !== null && r.diastolic_bp !== null)
+    add("Blood pressure", `${Number(r.systolic_bp)}/${Number(r.diastolic_bp)}`);
+  if (r && r.heart_rate !== null && r.heart_rate !== undefined)
+    add("Heart rate", `${Number(r.heart_rate)} bpm`);
+  if (r && r.body_temp_f !== null && r.body_temp_f !== undefined)
+    add("Temperature", `${Number(r.body_temp_f)} °F`);
+  if (r && r.spo2 !== null && r.spo2 !== undefined)
+    add("Oxygen", `${Number(r.spo2)}%`);
+  if (v.weight_kg) add("Weight", `${Number(v.weight_kg)} kg`);
+  if (v.uterus) add("Womb", uterusLabel(v.uterus));
+  if (v.lochia) add("Lochia", lochiaLabel(v.lochia));
+  if (v.perineum) add("Perineum", perineumLabel(v.perineum));
+  if (v.breasts) add("Breasts", breastsLabel(v.breasts));
+  if (v.breastfeeding) add("Feeding", feedingLabel(v.breastfeeding));
+  if (v.mood) add("Mood", moodLabel(v.mood));
   return out;
+}
+
+function Facts({ list, label }: { list: Fact[]; label: string }) {
+  return (
+    <ul className={s.facts} aria-label={label}>
+      {list.map((f) => (
+        <li key={f.label}>
+          <span>{f.label}</span> <b>{f.value}</b>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export function PncVisitRow({
@@ -50,93 +80,100 @@ export function PncVisitRow({
 }) {
   const when = formatZoned(v.visited_at, zone);
   const list = findings(v);
-  const bp =
-    v.reading &&
-    v.reading.systolic_bp !== null &&
-    v.reading.diastolic_bp !== null
-      ? `BP ${Number(v.reading.systolic_bp)}/${Number(v.reading.diastolic_bp)}`
-      : null;
+  const after = afterBirth(v.postnatal);
   return (
-    <article
-      className="mc-row"
-      aria-label={`Postnatal visit on ${when}`}
-      style={{ alignItems: "flex-start" }}
-    >
-      <div className="mc-main">
-        <div className="mc-title tabular-nums">
-          {when}
-          {v.contact_number ? ` · Contact ${v.contact_number}` : ""}
-        </div>
-        <div className="mc-meta">
-          {afterBirth(v.postnatal)}
-          {v.location ? ` · ${v.location.name}` : ""}
-          {bp ? ` · ${bp}` : ""}
-        </div>
-        {list.length > 0 && (
-          <div className="mc-meta" style={{ color: "var(--c-body)" }}>
-            {list.join(" · ")}
-          </div>
+    <article className={s.visit} aria-label={`Postnatal visit on ${when}`}>
+      <div className={s.visitHead}>
+        <h3>{when}</h3>
+        <ul className={s.pills}>
+          {v.contact_number ? <li>Contact {v.contact_number}</li> : null}
+          {after && <li>{after}</li>}
+          {v.location && (
+            <li>
+              <MapPin size={14} strokeWidth={1.9} aria-hidden />
+              {v.location.name}
+            </li>
+          )}
+        </ul>
+        {canCorrect && (
+          <span className={s.visitEnd}>
+            <button
+              type="button"
+              className="mc-btn-ghost mc-btn-sm"
+              onClick={onCorrect}
+            >
+              Correct
+            </button>
+          </span>
         )}
-        {v.newborn_checks.map((c) => {
-          const baby = babies.find((b) => b.id === c.newborn);
-          const who = baby ? babyName(baby, babies.length) : "Baby";
-          const parts = [
-            c.weight_g !== null ? `${c.weight_g} g` : null,
-            c.feeding !== "not_assessed"
-              ? `feeding ${newbornFeedingLabel(c.feeding).toLowerCase()}`
-              : null,
-            c.cord !== "not_checked"
-              ? `cord ${newbornCordLabel(c.cord).toLowerCase()}`
-              : null,
-            c.jaundice !== "not_checked"
-              ? `jaundice ${newbornJaundiceLabel(c.jaundice).toLowerCase()}`
-              : null,
-            c.danger_signs_checked
-              ? c.danger_signs_found.length > 0
-                ? `signs found: ${c.danger_signs_found.map((s) => signLabels[s] ?? s).join(", ")}`
-                : "no danger signs found"
-              : null,
-          ].filter(Boolean);
-          return (
-            <div key={c.newborn} className="mc-meta">
-              {who}: {parts.length > 0 ? parts.join(" · ") : "examined"}
-            </div>
-          );
-        })}
-        {v.fp_counselling_done && (
-          <div className="mc-meta">
-            Family-planning counselling given
-            {v.fp_method_chosen
-              ? `: she chose ${fpLabel(v.fp_method_chosen).toLowerCase()}`
-              : ""}
-          </div>
-        )}
-        {v.flags.map((fl) => (
-          <div
-            key={fl.code}
-            className="mc-meta"
-            style={{ color: "var(--c-moderate-text)", fontWeight: 500 }}
-          >
-            {fl.detail}
-          </div>
-        ))}
-        {v.notes && <div className="mc-meta">{v.notes}</div>}
-        <div className="mc-hint">
-          {v.recorded_by ? `Recorded by ${v.recorded_by.name}` : "Recorded"}
-          {v.updated_by ? ` · corrected by ${v.updated_by.name}` : ""}
-        </div>
       </div>
-      {canCorrect && (
-        <div className="mc-row-actions">
-          <button
-            type="button"
-            className="mc-btn-ghost mc-btn-sm"
-            onClick={onCorrect}
-          >
-            Correct
-          </button>
-        </div>
+      {list.length > 0 ? (
+        <Facts list={list} label="Her findings" />
+      ) : (
+        <p className={s.line}>Nothing about her was recorded.</p>
       )}
+      {v.newborn_checks.map((c) => {
+        const baby = babies.find((b) => b.id === c.newborn);
+        const who = baby ? babyName(baby, babies.length) : "Baby";
+        const checks: Fact[] = [];
+        if (c.weight_g !== null)
+          checks.push({ label: "Weight", value: `${c.weight_g} g` });
+        if (c.feeding !== "not_assessed")
+          checks.push({
+            label: "Feeding",
+            value: newbornFeedingLabel(c.feeding),
+          });
+        if (c.cord !== "not_checked")
+          checks.push({ label: "Cord", value: newbornCordLabel(c.cord) });
+        if (c.jaundice !== "not_checked")
+          checks.push({
+            label: "Jaundice",
+            value: newbornJaundiceLabel(c.jaundice),
+          });
+        if (c.danger_signs_checked)
+          checks.push({
+            label: "Danger signs",
+            value:
+              c.danger_signs_found.length > 0
+                ? `Found: ${c.danger_signs_found.map((x) => signLabels[x] ?? x).join(", ")}`
+                : "None found",
+          });
+        return (
+          <section
+            key={c.newborn}
+            className={s.check}
+            aria-label={`${who}'s check`}
+          >
+            <h4>{who}</h4>
+            {checks.length > 0 ? (
+              <Facts list={checks} label={`${who}'s findings`} />
+            ) : (
+              <p className={s.line}>Examined</p>
+            )}
+          </section>
+        );
+      })}
+      {v.fp_counselling_done && (
+        <p className={s.line}>
+          Family-planning counselling given
+          {v.fp_method_chosen
+            ? `: she chose ${fpLabel(v.fp_method_chosen).toLowerCase()}`
+            : ""}
+        </p>
+      )}
+      {v.flags.map((fl) => (
+        <p key={fl.code} className={s.flag} role="note">
+          {fl.detail}
+        </p>
+      ))}
+      {v.notes && <p className={s.line}>{v.notes}</p>}
+      <p className={s.by}>
+        {v.recorded_by && <Face kind="staff" id={v.recorded_by.id} size={26} />}
+        <span>
+          {v.recorded_by ? `Recorded by ${v.recorded_by.name}` : "Recorded"}
+          {v.updated_by ? `, corrected by ${v.updated_by.name}` : ""}
+        </span>
+      </p>
     </article>
   );
 }

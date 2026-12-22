@@ -3,14 +3,15 @@
 import type { ReactNode } from "react";
 import { CalendarDays } from "lucide-react";
 
+import { Panel } from "@/features/daily-work/parts";
 import { Pager } from "@/features/platform-admin/components/Pager";
-import { Card, CardBody } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
 import type { Appointment } from "../types";
 import { FEATURE_OFF_TEXT, isFeatureOff } from "../words";
 import { AppointmentRows } from "./AppointmentRows";
+import s from "./visits.module.css";
 
 type Zone = {
   hospitalZone: string | null;
@@ -26,6 +27,10 @@ export function AppointmentList({
   empty,
   page,
   onPage,
+  title,
+  note,
+  aside,
+  items,
 }: {
   query: {
     isPending: boolean;
@@ -39,55 +44,54 @@ export function AppointmentList({
   empty: ReactNode;
   page?: number;
   onPage?: (n: number) => void;
+  title?: ReactNode;
+  note?: ReactNode;
+  aside?: ReactNode;
+  /** Only these of the page's rows, when a chart beside the list has picked some. */
+  items?: Appointment[];
 }) {
   const { isPending, isError, error, data } = query;
   return (
-    <Card>
+    <Panel
+      flush
+      title={title}
+      count={title ? data?.count : undefined}
+      note={note}
+      aside={aside}
+    >
       {isPending ? (
-        <CardBody>
-          <RowSkeleton count={4} variant="plain" />
-        </CardBody>
+        <RowSkeleton count={4} variant="plain" />
       ) : isError ? (
-        <CardBody>
-          <EmptyState
-            title={
-              isFeatureOff(error)
-                ? "Appointments are switched off"
-                : "Could not load the appointments"
-            }
-            text={
-              isFeatureOff(error)
-                ? FEATURE_OFF_TEXT
-                : error instanceof Error
-                  ? error.message
-                  : "Try again in a moment."
-            }
-          />
-        </CardBody>
+        <EmptyState
+          title={
+            isFeatureOff(error)
+              ? "Appointments are switched off"
+              : "Could not load the appointments"
+          }
+          text={
+            isFeatureOff(error)
+              ? FEATURE_OFF_TEXT
+              : error instanceof Error
+                ? error.message
+                : "Try again in a moment."
+          }
+        />
       ) : data && data.results.length === 0 ? (
-        <CardBody>
-          <EmptyState
-            icon={<CalendarDays size={20} strokeWidth={1.9} aria-hidden />}
-            title="No appointments"
-            text={empty}
-          />
-        </CardBody>
+        <EmptyState
+          icon={<CalendarDays size={20} strokeWidth={1.9} aria-hidden />}
+          title="No appointments"
+          text={empty}
+        />
       ) : (
-        // Rows sit straight in the card (each row brings its own padding),
-        // so the list lines up with every other card list in the portal.
-        <div className="mc-rows">
-          <AppointmentRows
-            items={data?.results ?? []}
-            zone={zone}
-            myStaffId={myStaffId}
-            showPatient={showPatient}
-          />
-        </div>
+        <AppointmentRows
+          items={items ?? data?.results ?? []}
+          zone={zone}
+          myStaffId={myStaffId}
+          showPatient={showPatient}
+        />
       )}
       {data && page && onPage && data.total_pages > 1 && (
-        // The pager brings its own top margin; the rule and side padding
-        // match the card's other edges.
-        <div className="border-t border-[var(--c-border-soft)] px-5 pb-3.5">
+        <div className={s.pages}>
           <Pager
             page={page}
             totalPages={data.total_pages}
@@ -96,6 +100,6 @@ export function AppointmentList({
           />
         </div>
       )}
-    </Card>
+    </Panel>
   );
 }

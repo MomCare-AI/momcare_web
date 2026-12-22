@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import Link from "next/link";
+import { CircleAlert, FileText, History, Mic, PencilLine } from "lucide-react";
 
 import { PlatformApiError } from "@/features/platform-admin/api";
+import { BackTo } from "@/features/platform-admin/components/BackTo";
 import { DecisionModal } from "@/features/platform-admin/components/DecisionModal";
 import {
   DecisionNotice,
@@ -23,11 +24,20 @@ import type {
   ContentVersion,
   VersionStatus,
 } from "@/features/platform-admin/content/types";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import { Lead } from "@/features/platform-admin/ui/Lead";
+import {
+  LoadError,
+  NoChart,
+  Nothing,
+  Panel,
+  Row,
+  RowsWait,
+  type DotTone,
+} from "@/features/platform-admin/ui/parts";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { Loader } from "@/shared/ui/Loader";
 
+import s from "./content.module.css";
 import { PayloadView } from "./PayloadView";
 import { PreviewModal } from "./PreviewModal";
 import { VersionEditor } from "./VersionEditor";
@@ -39,6 +49,15 @@ const STATUS_BADGE: Record<VersionStatus, string> = {
   rejected: "mc-badge mc-badge-high",
   published: "mc-badge mc-badge-stable",
   retired: "mc-badge mc-badge-neutral",
+};
+
+const STATUS_TONE: Record<VersionStatus, DotTone> = {
+  draft: "soft",
+  submitted: "lime",
+  approved: "main",
+  rejected: "high",
+  published: "green",
+  retired: "none",
 };
 
 type Step = "submit" | "publish" | "retire";
@@ -82,33 +101,24 @@ function Version({
   const hasAudio = kind.has_audio && Boolean(v.payload.audio_ur);
 
   return (
-    <div className="mc-row" style={{ alignItems: "flex-start" }}>
-      <div className="mc-row-main">
-        <div
-          className="mc-row-title"
-          style={{
-            display: "flex",
-            gap: 10,
-            alignItems: "center",
-            flexWrap: "wrap",
-          }}
-        >
-          Version {v.number}
+    <li className={s.version}>
+      <span className="mc-dot" data-tone={STATUS_TONE[v.status]}>
+        <span className={s.number} aria-hidden>
+          {v.number}
+        </span>
+      </span>
+      <div>
+        <p className={s.versionName}>
+          <span>Version {v.number}</span>
           <span className={STATUS_BADGE[v.status]}>{v.status_display}</span>
           {hasAudio && (
             <span className="mc-badge mc-badge-info">Recording attached</span>
           )}
-        </div>
-        <div className="mc-row-meta">{history.join(" · ")}</div>
-        {v.note && (
-          <div className="mc-row-meta" style={{ marginTop: 4 }}>
-            Note: {v.note}
-          </div>
-        )}
+        </p>
+        <p className={s.meta}>{history.join(" · ")}</p>
+        {v.note && <p className={s.meta}>Note: {v.note}</p>}
         {v.rejection_reason && (
-          <div className="mc-row-meta" style={{ marginTop: 4 }}>
-            Rejected because: {v.rejection_reason}
-          </div>
+          <p className={s.meta}>Rejected because: {v.rejection_reason}</p>
         )}
         <button
           type="button"
@@ -120,30 +130,31 @@ function Version({
           {open ? "Hide wording" : "Show wording"}
         </button>
         {open && (
-          <div style={{ marginTop: 10 }}>
+          <div className={s.wording}>
             <PayloadView payload={v.payload} skip={["audio_ur"]} />
           </div>
         )}
       </div>
-      <div
-        style={{
-          display: "flex",
-          gap: 8,
-          flexWrap: "wrap",
-          justifyContent: "flex-end",
-        }}
-      >
-        <button type="button" className="mc-btn-ghost" onClick={onPreview}>
+      <div className={s.buttons}>
+        <button
+          type="button"
+          className="mc-btn-ghost mc-btn-sm"
+          onClick={onPreview}
+        >
           Preview
         </button>
         {v.status === "draft" && (
           <>
-            <button type="button" className="mc-btn-ghost" onClick={onEdit}>
+            <button
+              type="button"
+              className="mc-btn-ghost mc-btn-sm"
+              onClick={onEdit}
+            >
               Edit
             </button>
             <button
               type="button"
-              className="mc-btn"
+              className="mc-btn mc-btn-sm"
               disabled={busy}
               onClick={() => onStep("submit")}
             >
@@ -154,7 +165,7 @@ function Version({
         {v.status === "submitted" && (
           <button
             type="button"
-            className="mc-btn"
+            className="mc-btn mc-btn-sm"
             disabled={busy}
             onClick={onApprove}
           >
@@ -164,7 +175,7 @@ function Version({
         {(v.status === "approved" || v.status === "retired") && (
           <button
             type="button"
-            className="mc-btn"
+            className="mc-btn mc-btn-sm"
             disabled={busy}
             onClick={() => onStep("publish")}
           >
@@ -174,7 +185,7 @@ function Version({
         {v.status === "published" && kind.retirable && (
           <button
             type="button"
-            className="mc-btn-ghost mc-btn-danger"
+            className="mc-btn-ghost mc-btn-danger mc-btn-sm"
             disabled={busy}
             onClick={() => onStep("retire")}
           >
@@ -184,14 +195,14 @@ function Version({
         {(v.status === "draft" || v.status === "submitted") && (
           <button
             type="button"
-            className="mc-btn-ghost mc-btn-danger"
+            className="mc-btn-ghost mc-btn-danger mc-btn-sm"
             onClick={onReject}
           >
             Reject
           </button>
         )}
       </div>
-    </div>
+    </li>
   );
 }
 
@@ -224,11 +235,21 @@ export function ContentKeyDetail({
   const kind = kinds.data?.results.find((k) => k.type === type);
   const keyRow = keys.data?.results.find((r) => r.key === keyName);
 
+  const back = (
+    <BackTo
+      label={kind?.label ?? "All keys"}
+      href={`/platform/content/${type}`}
+    />
+  );
+
   if (detail.isPending || kinds.isPending) {
     return (
-      <div className="mc-rows">
-        <RowSkeleton count={4} variant="plain" />
-      </div>
+      <>
+        {back}
+        <Panel>
+          <Loader label="Opening the content" />
+        </Panel>
+      </>
     );
   }
   if (detail.isError || !detail.data || !kind) {
@@ -236,19 +257,25 @@ export function ContentKeyDetail({
       detail.error instanceof PlatformApiError && detail.error.status === 404;
     return (
       <>
-        <Link href={`/platform/content/${type}`} className="mc-link">
-          All keys
-        </Link>
-        <EmptyState
-          title={notFound ? "Nothing here yet" : "Could not load this content"}
-          text={
-            notFound
-              ? "There is no such content. Check the name, or add it from the list."
-              : (detail.error?.message ??
-                kinds.error?.message ??
-                "Try again in a moment.")
-          }
-        />
+        {back}
+        <Panel>
+          {notFound ? (
+            <Nothing
+              Icon={FileText}
+              title="Nothing here yet"
+              text="There is no such content. Check the name, or add it from the list."
+            />
+          ) : (
+            <LoadError
+              title="Could not load this content"
+              message={detail.error?.message ?? kinds.error?.message}
+              onRetry={() => {
+                void detail.refetch();
+                void kinds.refetch();
+              }}
+            />
+          )}
+        </Panel>
       </>
     );
   }
@@ -300,151 +327,114 @@ export function ContentKeyDetail({
 
   return (
     <>
-      <Link href={`/platform/content/${type}`} className="mc-link">
-        {kind.label}
-      </Link>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          gap: 12,
-          flexWrap: "wrap",
-          margin: "10px 0 14px",
-        }}
-      >
-        <div>
-          <h1 className="mc-h1" style={{ marginBottom: 6 }}>
-            {keyRow?.label ?? keyName}
-          </h1>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <span className="mc-hint" style={{ margin: 0 }}>
-              {keyName}
-            </span>
-            <span
-              className={
-                d.effective_source === "published"
-                  ? "mc-badge mc-badge-stable"
-                  : "mc-badge mc-badge-neutral"
-              }
-            >
-              {source}
-            </span>
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {kind.has_audio && (
-            <>
-              <input
-                ref={fileRef}
-                type="file"
-                hidden
-                aria-label="Urdu recording file"
-                accept=".mp3,.m4a,.ogg,audio/mpeg,audio/mp4,audio/ogg"
-                onChange={(e) => void upload(e.target.files?.[0])}
-              />
-              <button
-                type="button"
-                className="mc-btn-ghost"
-                disabled={actions.audio.isPending}
-                onClick={() => fileRef.current?.click()}
-              >
-                {actions.audio.isPending
-                  ? "Uploading…"
-                  : "Upload Urdu recording"}
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            className="mc-btn"
-            onClick={() => setWriting(true)}
-          >
-            Write a new version
-          </button>
-        </div>
-      </div>
-
+      {back}
       <DecisionNotice message={notice} onClose={clear} />
       {problem && (
         <div
           className="mc-alert mc-alert-error"
           role="alert"
-          style={{ marginBottom: 14 }}
+          style={{ marginBottom: 16 }}
         >
+          <CircleAlert size={18} strokeWidth={1.9} aria-hidden />
           {problem}
         </div>
       )}
-      {kind.multiple_published && (
-        <p className="mc-hint" style={{ marginBottom: 14 }}>
-          Consent wording is never edited or retired once it is published. A
-          change is a new version, and every published version stays on record.
-        </p>
-      )}
 
-      <div className="mc-grid-even">
-        <Card>
-          <CardHeader>
-            <h2 className="mc-card-title">Built-in text</h2>
-          </CardHeader>
-          <CardBody>
-            {d.default ? (
-              <PayloadView payload={d.default} skip={["audio_ur"]} />
-            ) : (
-              <p className="mc-hint" style={{ margin: 0 }}>
-                None. This only exists as content written here.
-              </p>
+      <Lead
+        Icon={FileText}
+        title={keyRow?.label ?? keyName}
+        sub={keyName}
+        badges={
+          <span
+            className={
+              d.effective_source === "published"
+                ? "mc-badge mc-badge-stable"
+                : "mc-badge mc-badge-neutral"
+            }
+          >
+            {source}
+          </span>
+        }
+        actions={
+          <>
+            {kind.has_audio && (
+              <>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  hidden
+                  aria-label="Urdu recording file"
+                  accept=".mp3,.m4a,.ogg,audio/mpeg,audio/mp4,audio/ogg"
+                  onChange={(e) => void upload(e.target.files?.[0])}
+                />
+                <button
+                  type="button"
+                  className="mc-btn-ghost"
+                  disabled={actions.audio.isPending}
+                  onClick={() => fileRef.current?.click()}
+                >
+                  <Mic size={17} strokeWidth={1.9} aria-hidden />
+                  {actions.audio.isPending
+                    ? "Uploading…"
+                    : "Upload Urdu recording"}
+                </button>
+              </>
             )}
-          </CardBody>
-        </Card>
-        <Card>
-          <CardHeader>
-            <h2 className="mc-card-title">Shown now</h2>
-          </CardHeader>
-          <CardBody>
-            {d.effective ? (
-              <PayloadView payload={d.effective} skip={["audio_ur"]} />
-            ) : (
-              <p className="mc-hint" style={{ margin: 0 }}>
-                Nothing is shown.
-              </p>
-            )}
-          </CardBody>
-        </Card>
-      </div>
+            <button
+              type="button"
+              className="mc-btn"
+              onClick={() => setWriting(true)}
+            >
+              <PencilLine size={17} strokeWidth={1.9} aria-hidden />
+              Write a new version
+            </button>
+          </>
+        }
+      >
+        {kind.multiple_published &&
+          "Consent wording is never edited or retired once it is published. A change is a new version, and every published version stays on record."}
+      </Lead>
 
-      <Card>
-        <CardHeader>
-          <div>
-            <h2 className="mc-card-title">Versions</h2>
-            <p className="mc-card-sub">
-              Draft, submit, approve, publish. A submitted version never
-              changes.
-            </p>
-          </div>
-        </CardHeader>
+      <Row split="even">
+        <Panel title="Shown now">
+          {d.effective ? (
+            <PayloadView payload={d.effective} skip={["audio_ur"]} />
+          ) : (
+            <NoChart>Nothing is shown.</NoChart>
+          )}
+        </Panel>
+        <Panel title="Built-in text">
+          {d.default ? (
+            <PayloadView payload={d.default} skip={["audio_ur"]} />
+          ) : (
+            <NoChart>None. This only exists as content written here.</NoChart>
+          )}
+        </Panel>
+      </Row>
+
+      <Panel
+        title="Versions"
+        count={versions.data?.count}
+        sub="Draft, submit, approve, publish. A submitted version never changes."
+        flush
+      >
         {versions.isPending ? (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={2} variant="plain" />
-            </div>
-          </CardBody>
+          <RowsWait count={2} />
         ) : versions.isError ? (
-          <CardBody>
-            <div className="mc-alert mc-alert-error" role="alert">
-              {versions.error.message}
-            </div>
-          </CardBody>
+          <LoadError
+            title="Could not load the versions"
+            message={versions.error.message}
+            onRetry={() => void versions.refetch()}
+          />
         ) : versions.data.results.length === 0 ? (
-          <CardBody>
-            <EmptyState
-              title="No versions yet"
-              text="Write a new version to change what is shown."
-            />
-          </CardBody>
+          <Nothing
+            Icon={History}
+            title="No versions yet"
+            text="Write a new version to change what is shown."
+          />
         ) : (
-          <div
-            className="mc-rows"
+          <ul
+            className={s.versions}
             aria-busy={versions.isPlaceholderData}
             style={{ opacity: versions.isPlaceholderData ? 0.55 : 1 }}
           >
@@ -461,9 +451,9 @@ export function ContentKeyDetail({
                 onReject={() => setRejecting(v)}
               />
             ))}
-          </div>
+          </ul>
         )}
-      </Card>
+      </Panel>
       {versions.data && (
         <Pager
           page={versions.data.page}

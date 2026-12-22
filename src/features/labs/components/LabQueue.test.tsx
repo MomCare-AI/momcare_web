@@ -40,7 +40,7 @@ describe("lab report queue", () => {
     expect(within(first).getByText("Waiting for review")).toBeTruthy();
 
     const second = screen
-      .getAllByText(/Ayesha Bibi/)[1]
+      .getAllByText(/Ayesha Bibi · MRN/)[1]
       .closest("a") as HTMLElement;
     expect(
       within(second).getByText(/Uploaded by staff by Nurse Hina/)
@@ -54,7 +54,7 @@ describe("lab report queue", () => {
   it("asks for the status she picks, and for every status under All", async () => {
     const { calls } = stubNgoApi({ [LIST]: { body: page([ROW]) } });
     renderWithClient(<LabQueue />);
-    await screen.findByText(/Ayesha Bibi/);
+    await screen.findByText(/Ayesha Bibi · MRN/);
 
     fireEvent.click(screen.getByRole("button", { name: "Verified" }));
     await waitFor(() =>
@@ -71,7 +71,7 @@ describe("lab report queue", () => {
   it("narrows to the patients she looks after", async () => {
     const { calls } = stubNgoApi({ [LIST]: { body: page([ROW]) } });
     renderWithClient(<LabQueue />);
-    await screen.findByText(/Ayesha Bibi/);
+    await screen.findByText(/Ayesha Bibi · MRN/);
     fireEvent.click(screen.getByLabelText("Only patients I look after"));
     await waitFor(() =>
       expect(calls.some((c) => c.search.get("assigned_to") === "me")).toBe(true)

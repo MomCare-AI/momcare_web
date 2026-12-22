@@ -1,20 +1,48 @@
 "use client";
 
 import { useState } from "react";
+import {
+  Ambulance as AmbulanceIcon,
+  Plus,
+  ShieldCheck,
+  UserPlus,
+  Users,
+} from "lucide-react";
 
 import { HubAside } from "@/shared/ui/HubAside";
 import { useNgoMembers } from "../../account/hooks";
 import {
   ErrorNote,
-  Panel,
   btnGhost,
   btnPrimary,
   btnSmall,
   btnSmallDanger,
   field,
 } from "../../components/ui";
+import {
+  Card,
+  Choices,
+  Dot,
+  Empty,
+  EmptyRow,
+  Figures,
+  FormCard,
+  Item,
+  Person,
+  TableCard,
+  useSteps,
+} from "../../components/blocks";
+import { TableRowsSkeleton } from "../../components/NgoSkeletons";
+import { ReasonForm } from "../../components/ReasonForm";
+import { baseOf, roleBars } from "../numbers";
+import { AxisBars } from "@/shared/ui/charts";
 import { useAmbulances, useCrew, useCrewMutations } from "../hooks";
-import { CREW_ROLES, type CrewInput, type CrewMember } from "../types";
+import {
+  CREW_ROLES,
+  type Ambulance,
+  type CrewInput,
+  type CrewMember,
+} from "../types";
 import { SelectField } from "@/shared/ui/SelectField";
 
 const BLANK: CrewInput = {
@@ -33,7 +61,6 @@ export function CrewTab() {
   const [editing, setEditing] = useState<null | "new" | string>(null);
   const [form, setForm] = useState<CrewInput>(BLANK);
   const [removing, setRemoving] = useState<string | null>(null);
-  const [reason, setReason] = useState("");
 
   const close = () => {
     setEditing(null);
@@ -54,9 +81,13 @@ export function CrewTab() {
     });
     setEditing(m.id);
   };
+  const [show, setShow] = useState<"all" | "free">("all");
+  const steps = useSteps(
+    show === "all" ? crew.data : crew.data?.filter((m) => !m.ambulance_id)
+  );
   const saving = add.isPending || update.isPending;
   const plate = (id: string | null) =>
-    ambulances.data?.find((a) => a.id === id)?.registration_number ?? "—";
+    ambulances.data?.find((a) => a.id === id)?.registration_number;
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,7 +97,7 @@ export function CrewTab() {
   };
 
   return (
-    <div className="mt-6 space-y-4">
+    <>
       {editing === null && (
         <HubAside>
           <button
@@ -77,214 +108,284 @@ export function CrewTab() {
               setEditing("new");
             }}
           >
+            <Plus size={17} strokeWidth={1.9} aria-hidden />
             Add a crew member
           </button>
         </HubAside>
       )}
 
       {editing !== null && (
-        <Panel
+        <FormCard
+          icon={UserPlus}
           title={editing === "new" ? "Add a crew member" : "Edit crew member"}
+          text="A sign-in account lets their phone send the ambulance's position."
+          onSubmit={submit}
         >
-          <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-            <label className="text-sm font-medium text-slate-700">
-              Name
-              <input
-                maxLength={120}
-                required
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                className={`${field} mt-1`}
-              />
-            </label>
-            <label className="text-sm font-medium text-slate-700">
-              Phone
-              <input
-                required
-                type="tel"
-                value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className={`${field} mt-1`}
-              />
-            </label>
-            <label className="text-sm font-medium text-slate-700">
-              Role
-              <SelectField
-                value={form.role}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    role: e.target.value as CrewInput["role"],
-                  })
-                }
-                className={`${field} mt-1`}
-              >
-                {CREW_ROLES.map((r) => (
-                  <option key={r.value} value={r.value}>
-                    {r.label}
+          <label className="ngo-field">
+            Name
+            <input
+              maxLength={120}
+              required
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              className={field}
+            />
+          </label>
+          <label className="ngo-field">
+            Phone
+            <input
+              required
+              type="tel"
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              className={field}
+            />
+          </label>
+          <label className="ngo-field">
+            Role
+            <SelectField
+              value={form.role}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  role: e.target.value as CrewInput["role"],
+                })
+              }
+              className={field}
+            >
+              {CREW_ROLES.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </SelectField>
+          </label>
+          <label className="ngo-field">
+            Ambulance
+            <SelectField
+              value={form.ambulance ?? ""}
+              onChange={(e) =>
+                setForm({ ...form, ambulance: e.target.value || null })
+              }
+              className={field}
+            >
+              <option value="">Not assigned</option>
+              {ambulances.data?.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.registration_number}
+                </option>
+              ))}
+            </SelectField>
+          </label>
+          <label className="ngo-field ngo-wide">
+            Sign-in account (the app that sends the ambulance&apos;s position)
+            <SelectField
+              value={form.user ?? ""}
+              onChange={(e) =>
+                setForm({ ...form, user: e.target.value || null })
+              }
+              className={field}
+            >
+              <option value="">No account</option>
+              {members.data
+                ?.filter((m) => m.is_active)
+                .map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {`${m.first_name} ${m.last_name}`.trim() || m.email}
                   </option>
                 ))}
-              </SelectField>
-            </label>
-            <label className="text-sm font-medium text-slate-700">
-              Ambulance
-              <SelectField
-                value={form.ambulance ?? ""}
-                onChange={(e) =>
-                  setForm({ ...form, ambulance: e.target.value || null })
-                }
-                className={`${field} mt-1`}
-              >
-                <option value="">Not assigned</option>
-                {ambulances.data?.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.registration_number}
-                  </option>
-                ))}
-              </SelectField>
-            </label>
-            <label className="text-sm font-medium text-slate-700 sm:col-span-2">
-              Sign-in account (the app that sends the ambulance&apos;s position)
-              <SelectField
-                value={form.user ?? ""}
-                onChange={(e) =>
-                  setForm({ ...form, user: e.target.value || null })
-                }
-                className={`${field} mt-1`}
-              >
-                <option value="">No account</option>
-                {members.data
-                  ?.filter((m) => m.is_active)
-                  .map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {`${m.first_name} ${m.last_name}`.trim() || m.email}
-                    </option>
-                  ))}
-              </SelectField>
-            </label>
-            <div className="sm:col-span-2">
-              <ErrorNote error={add.error ?? update.error} />
-              <div className="mt-3 flex gap-2">
-                <button type="submit" className={btnPrimary} disabled={saving}>
-                  {saving ? "Saving…" : "Save"}
-                </button>
-                <button type="button" className={btnGhost} onClick={close}>
-                  Cancel
-                </button>
-              </div>
+            </SelectField>
+          </label>
+          <div className="ngo-wide ngo-stackgap">
+            <ErrorNote error={add.error ?? update.error} />
+            <div className="ngo-actions">
+              <button type="submit" className={btnPrimary} disabled={saving}>
+                {saving ? "Saving…" : "Save"}
+              </button>
+              <button type="button" className={btnGhost} onClick={close}>
+                Cancel
+              </button>
             </div>
-          </form>
-        </Panel>
+          </div>
+        </FormCard>
       )}
 
-      <ErrorNote error={deactivate.error} />
+      <ErrorNote error={crew.error} />
 
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-            <tr>
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Role</th>
-              <th className="px-4 py-3">Phone</th>
-              <th className="px-4 py-3">Ambulance</th>
-              <th className="px-4 py-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {crew.isLoading && (
-              <tr>
-                <td className="px-4 py-6 text-slate-500" colSpan={5}>
-                  Loading the crew…
-                </td>
-              </tr>
-            )}
-            {crew.data?.length === 0 && (
-              <tr>
-                <td className="px-4 py-6 text-slate-500" colSpan={5}>
-                  No crew members yet.
-                </td>
-              </tr>
-            )}
-            {crew.data?.map((m) => (
-              <tr key={m.id} className="align-top">
-                <td className="px-4 py-3 font-medium text-slate-900">
-                  {m.name}
-                </td>
-                <td className="px-4 py-3 text-slate-600">{m.role_label}</td>
-                <td className="px-4 py-3 text-slate-600">{m.phone}</td>
-                <td className="px-4 py-3 text-slate-600">
-                  {plate(m.ambulance_id)}
-                </td>
-                <td className="px-4 py-3">
-                  {removing === m.id ? (
-                    <form
-                      className="flex flex-col gap-2"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        deactivate.mutate(
-                          { id: m.id, reason },
-                          {
-                            onSuccess: () => {
-                              setRemoving(null);
-                              setReason("");
-                            },
-                          }
-                        );
-                      }}
+      {!!crew.data?.length && (
+        <Overview crew={crew.data} fleet={ambulances.data} />
+      )}
+
+      <TableCard
+        title="Crew"
+        count={crew.data?.length}
+        more={steps.more}
+        tools={
+          !!crew.data?.length && (
+            <Choices
+              size="sm"
+              label="Which crew"
+              value={show}
+              onChange={setShow}
+              options={[
+                { value: "all", label: "Everyone" },
+                { value: "free", label: "Without an ambulance" },
+              ]}
+            />
+          )
+        }
+      >
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Role</th>
+            <th>Phone</th>
+            <th>Ambulance</th>
+            <th>Sign-in account</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {crew.isLoading && <TableRowsSkeleton cols={6} rows={5} />}
+          {crew.data && !steps.rows?.length && (
+            <EmptyRow
+              cols={6}
+              icon={Users}
+              title={
+                crew.data.length
+                  ? "Everyone has an ambulance."
+                  : "No crew members yet."
+              }
+              text={
+                crew.data.length
+                  ? undefined
+                  : "Add the drivers, nurses and medics who go out with your ambulances."
+              }
+            />
+          )}
+          {steps.rows?.map((m) => (
+            <tr key={m.id}>
+              <td className="mc-dtable-primary">
+                <Person staff id={m.user?.id ?? m.id} name={m.name} />
+              </td>
+              <td>{m.role_label}</td>
+              <td>
+                <a className="ngo-rowlink" href={`tel:${m.phone}`}>
+                  {m.phone}
+                </a>
+              </td>
+              <td>
+                {plate(m.ambulance_id) ?? (
+                  <span className="ngo-hint">Not assigned</span>
+                )}
+              </td>
+              <td>
+                {m.user?.name || <span className="ngo-hint">No account</span>}
+              </td>
+              <td>
+                {removing === m.id ? (
+                  <ReasonForm
+                    label="Why are they leaving the crew?"
+                    busy={deactivate.isPending}
+                    error={deactivate.error}
+                    onBack={() => setRemoving(null)}
+                    onConfirm={(reason) =>
+                      deactivate.mutate(
+                        { id: m.id, reason },
+                        { onSuccess: () => setRemoving(null) }
+                      )
+                    }
+                  />
+                ) : (
+                  <div className="ngo-actions">
+                    <button
+                      type="button"
+                      className={btnSmall}
+                      onClick={() => edit(m)}
                     >
-                      <label className="text-xs font-medium text-slate-700">
-                        Why are they leaving the crew?
-                        <input
-                          maxLength={500}
-                          value={reason}
-                          onChange={(e) => setReason(e.target.value)}
-                          className={`${field} mt-1 py-1.5 text-xs`}
-                        />
-                      </label>
-                      <div className="flex gap-2">
-                        <button
-                          type="submit"
-                          className={btnSmallDanger}
-                          disabled={!reason.trim() || deactivate.isPending}
-                        >
-                          Confirm
-                        </button>
-                        <button
-                          type="button"
-                          className={btnSmall}
-                          onClick={() => setRemoving(null)}
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </form>
-                  ) : (
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        className={btnSmall}
-                        onClick={() => edit(m)}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className={btnSmallDanger}
-                        onClick={() => {
-                          setRemoving(m.id);
-                          setReason("");
-                        }}
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  )}
-                </td>
-              </tr>
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className={btnSmallDanger}
+                      onClick={() => setRemoving(m.id)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </TableCard>
+    </>
+  );
+}
+
+/** Who goes out with the fleet, and which ambulances nobody goes out with. */
+function Overview({
+  crew,
+  fleet,
+}: {
+  crew: CrewMember[];
+  fleet: Ambulance[] | undefined;
+}) {
+  const assigned = crew.filter((m) => m.ambulance_id).length;
+  const empty = fleet?.filter(
+    (a) => !crew.some((m) => m.ambulance_id === a.id)
+  );
+  return (
+    <div className="ngo-split">
+      <Card title="Crew by role">
+        <div className="ngo-plot">
+          <Figures
+            items={[
+              { label: "people in the crew", value: crew.length },
+              { label: "on an ambulance", value: assigned },
+              {
+                label: "with a sign-in",
+                value: crew.filter((m) => m.user).length,
+              },
+            ]}
+          />
+          <AxisBars
+            label="Crew by role"
+            yLabel="People"
+            height={214}
+            bars={roleBars(crew)}
+            series={[
+              { key: "on", label: "On an ambulance", tone: "main" },
+              { key: "free", label: "Free", tone: "lime" },
+            ]}
+          />
+        </div>
+      </Card>
+      <Card
+        title="Ambulances without a crew"
+        count={empty?.length || undefined}
+      >
+        {empty?.length === 0 ? (
+          <Empty
+            icon={ShieldCheck}
+            tone="lime"
+            title="Every ambulance has a crew"
+          />
+        ) : (
+          <ul className="ngo-list">
+            {empty?.map((a) => (
+              <Item
+                key={a.id}
+                lead={<Dot icon={AmbulanceIcon} size={18} />}
+                title={a.registration_number}
+                sub={[a.vehicle_type_label, baseOf(a)]
+                  .filter(Boolean)
+                  .join(" · ")}
+              />
             ))}
-          </tbody>
-        </table>
-      </div>
+          </ul>
+        )}
+      </Card>
     </div>
   );
 }

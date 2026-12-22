@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Download } from "lucide-react";
 
 import { complianceApi } from "@/features/platform-admin/compliance/api";
 import type {
@@ -51,6 +52,7 @@ export function ExportActivity({
         disabled={state.kind === "working"}
         onClick={() => void run()}
       >
+        <Download size={16} strokeWidth={2} aria-hidden />
         {state.kind === "working" ? "Making the file…" : "Export as CSV"}
       </button>
       {state.kind === "ready" && (

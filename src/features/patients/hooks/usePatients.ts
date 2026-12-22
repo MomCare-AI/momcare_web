@@ -143,10 +143,17 @@ export function useWorklist(assignedToMe = false) {
   });
 }
 
-export function useDashboardKpis(location: string | null = null) {
+export function useDashboardKpis(
+  location: string | null = null,
+  assignedToMe = false
+) {
   return useQuery({
-    queryKey: [...patientKeys.dashboardKpis, location ?? "all"],
-    queryFn: () => getDashboardKpis(location),
+    queryKey: [
+      ...patientKeys.dashboardKpis,
+      location ?? "all",
+      assignedToMe ? "mine" : "everyone",
+    ],
+    queryFn: () => getDashboardKpis(location, assignedToMe),
     retry: retryUnlessSessionExpired,
   });
 }

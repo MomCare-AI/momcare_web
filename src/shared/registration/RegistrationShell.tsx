@@ -3,10 +3,19 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion, useReducedMotion } from "motion/react";
-import { Check } from "lucide-react";
+import {
+  ArrowLeft,
+  Building2,
+  ClipboardCheck,
+  FileText,
+  MapPin,
+  Phone,
+  UserRound,
+} from "lucide-react";
 
 import { AuthStage } from "@/shared/auth/AuthStage";
-import stage from "@/shared/auth/authStage.module.css";
+import type { SceneStation } from "@/shared/auth/LifelineScene";
+import styles from "./registration.module.css";
 import type { RegistrationStep } from "./RegistrationStepper";
 
 /** Every step's <form> uses this id so the shell's bar can submit it. */
@@ -28,79 +37,17 @@ interface Props {
   children: React.ReactNode;
 }
 
-const ROW = 56;
-const SWING = 60;
-const DOT = 32;
-
-/** The steps, each on its own bend of a zig-zag line that fills in as the
- *  application moves along it (a heartbeat trace, the thing MomCare watches). */
-function StepPath({
-  steps,
-  step,
-  isDone,
-  reduce,
-}: {
-  steps: RegistrationStep[];
-  step: number;
-  isDone: boolean;
-  reduce: boolean;
-}) {
-  const xs = steps.map((_, i) => DOT / 2 + (i % 2) * SWING);
-  const points = steps.map((_, i) => `${xs[i]} ${ROW / 2 + i * ROW}`);
-  const d = `M${points.join(" L")}`;
-  const progress =
-    steps.length < 2 ? 1 : isDone ? 1 : Math.min(1, step / (steps.length - 1));
-
-  return (
-    <ol
-      className={stage.steps}
-      aria-label="Application steps"
-      style={{ height: steps.length * ROW }}
-    >
-      <svg
-        className={stage.stepsLine}
-        width={DOT + SWING + 4}
-        height={steps.length * ROW}
-        aria-hidden
-      >
-        <path className={stage.stepsBase} d={d} />
-        <motion.path
-          className={stage.stepsDone}
-          d={d}
-          pathLength={1}
-          strokeDasharray={1}
-          initial={false}
-          animate={{ strokeDashoffset: 1 - progress }}
-          transition={{ duration: reduce ? 0 : 0.7, ease: [0.16, 1, 0.3, 1] }}
-        />
-      </svg>
-      {steps.map((s, i) => {
-        const done = isDone || i < step;
-        const active = !isDone && i === step;
-        return (
-          <li
-            key={s.id}
-            className={`${stage.step} ${done ? stage.stepDone : ""} ${active ? stage.stepActive : ""}`}
-            style={{ paddingLeft: xs[i] - DOT / 2 }}
-            aria-current={active ? "step" : undefined}
-          >
-            <span className={stage.stepDot}>
-              {done ? <Check size={15} strokeWidth={3} aria-hidden /> : s.id}
-            </span>
-            {s.label}
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
+/** The picture for each step on the line, in order. */
+const ICONS = {
+  hospital: [UserRound, Building2, Phone, MapPin],
+  ngo: [Building2, FileText, UserRound, ClipboardCheck],
+};
 
 /**
  * Shared chrome for MomCare's multi-step registration flows (hospital, NGO),
- * on the same animated stage as sign-in: the steps are listed on the brand
- * panel (the current one pulses, finished ones tick), the form sits on the
- * white side with a progress bar above it, the step you open slides in from
- * the direction you are travelling, and a fixed Back / Continue bar sits
+ * on the same page as sign-in: the steps are the stations on the line, and
+ * each one you finish sends the "o" on to the next. The step you open slides
+ * in from the direction you are travelling, and Back / Continue stay in reach
  * below. Steps own their own forms and validation.
  */
 export function RegistrationShell({
@@ -121,51 +68,37 @@ export function RegistrationShell({
   // Which way the user just moved, so the next step slides in from there.
   // Adjusted while rendering (React's own pattern for state derived from a
   // changing prop) rather than read from a ref.
-  const [seen, setSeen] = useState({ step, direction: 1 });
+  const [seen, setSeen] = useState({ step, direction: 1, first: true });
   if (seen.step !== step) {
-    setSeen({ step, direction: step > seen.step ? 1 : -1 });
+    setSeen({ step, direction: step > seen.step ? 1 : -1, first: false });
   }
   const direction = seen.direction;
 
-  const percent = isDone ? 100 : ((step + 1) / steps.length) * 100;
+  const stations: SceneStation[] = steps.map((s, i) => ({
+    label: s.label,
+    Icon: ICONS[ngo ? "ngo" : "hospital"][i % 4],
+    tone: "white",
+  }));
 
   return (
-    <div className={className}>
+    <div className={`${className ?? ""} ${styles.stage}`}>
       <AuthStage
-        tall
         theme={ngo ? "ngo" : "hospital"}
-        eyebrow={ngo ? "Apply" : "Get started"}
+        steps={stations}
+        step={step}
         headline={
-          ngo ? (
-            <>
-              Join as a verified <span>NGO</span>.
-            </>
-          ) : (
-            <>
-              Bring MomCare to <span>your hospital</span>.
-            </>
-          )
-        }
-        body={
           ngo
-            ? "Tell us about your organisation. The MomCare team reviews every application and its documents before an account opens."
-            : "Apply in a few short steps. The MomCare team reviews every application before an account opens."
-        }
-        aside={
-          <StepPath
-            steps={steps}
-            step={step}
-            isDone={isDone}
-            reduce={!!reduce}
-          />
+            ? ["Join as a verified NGO", "and reach more mothers"]
+            : ["Bring MomCare to your", "hospital in four steps"]
         }
       >
-        <div className={stage.wizardBody}>
+        <div className={styles.wizard} data-first={seen.first ? "" : undefined}>
           {/* ── Progress ── */}
-          <div className={stage.wizardTop}>
-            <div className={stage.wizardTopRow}>
-              <Link href="/" className="hover:underline">
-                ← MomCare home
+          <div className={styles.top}>
+            <div className={styles.topRow}>
+              <Link href="/" className={styles.home}>
+                <ArrowLeft size={16} strokeWidth={1.9} aria-hidden />
+                MomCare home
               </Link>
               {!isDone && (
                 <span>
@@ -173,16 +106,14 @@ export function RegistrationShell({
                 </span>
               )}
             </div>
-            <div className={stage.progress} aria-hidden>
-              <motion.div
-                className={stage.progressFill}
-                initial={false}
-                animate={{ scaleX: percent / 100 }}
-                transition={{
-                  duration: reduce ? 0 : 0.6,
-                  ease: [0.16, 1, 0.3, 1],
-                }}
-              />
+            <div className={styles.bars} aria-hidden>
+              {steps.map((s, i) => (
+                <span
+                  key={s.id}
+                  className={styles.bar}
+                  data-on={i <= step ? "" : undefined}
+                />
+              ))}
             </div>
           </div>
 
@@ -199,7 +130,11 @@ export function RegistrationShell({
               <motion.div
                 key={step}
                 className="hw-content"
-                initial={reduce ? false : { opacity: 0, x: 36 * direction }}
+                initial={
+                  reduce || seen.first
+                    ? false
+                    : { opacity: 0, x: 36 * direction }
+                }
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
               >

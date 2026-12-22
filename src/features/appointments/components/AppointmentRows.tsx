@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { Check, Video } from "lucide-react";
 
 import { ApiError } from "@/core/api/request";
+import { Face } from "@/shared/faces/Face";
 import { useNow } from "@/shared/lib/useNow";
 import { formatClock, formatZoned } from "@/shared/lib/zoned";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
@@ -26,6 +28,8 @@ import {
   zoneFor,
 } from "../words";
 import { SlotPicker } from "./SlotPicker";
+import { StaffFace } from "./StaffFace";
+import s from "./visits.module.css";
 
 type Zone = {
   hospitalZone: string | null;
@@ -345,6 +349,16 @@ function JoinModal({
   );
 }
 
+/** In person or by video, said in words; a video call also stands out. */
+export function Mode({ video }: { video: boolean }) {
+  return (
+    <span className={s.mode} data-video={video || undefined}>
+      {video && <Video size={15} strokeWidth={1.9} aria-hidden />}
+      {video ? "Video call" : "In person"}
+    </span>
+  );
+}
+
 type Dialog =
   "cancel" | "notes" | "move" | "join" | "no-show" | "complete" | null;
 
@@ -383,59 +397,68 @@ export function AppointmentRow({
     close();
   };
 
+  const when = formatZoned(a.starts_at, tz);
+
   return (
-    <div className="mc-row" style={{ alignItems: "flex-start" }}>
-      <div className="mc-row-main">
-        <div className="mc-row-title tabular-nums">
-          {formatZoned(a.starts_at, tz)} – {formatClock(a.ends_at, tz)}
+    <div className={s.row} id={`visit-${a.id}`}>
+      <div className={s.time}>
+        <b>{when.split(", ")[1]}</b>
+        <span>to {formatClock(a.ends_at, tz)}</span>
+        <span>{when.split(", ")[0]}</span>
+      </div>
+      <div className={s.who}>
+        {showPatient && <Face id={a.patient_id} size={46} />}
+        <div>
           {showPatient && (
-            <>
-              {" · "}
+            <div>
               <Link
                 href={`/dashboard/patients/${a.patient_id}`}
-                className="rounded-sm text-[var(--c-ink)] underline decoration-[var(--c-border-strong)] underline-offset-[3px] transition-colors duration-150 hover:text-[var(--c-teal)] hover:decoration-current"
+                className={s.name}
               >
                 {a.patient_name}
-              </Link>
-              {a.mrn ? ` · MRN ${a.mrn}` : ""}
-            </>
+              </Link>{" "}
+              {a.mrn && <span className={s.quiet}>MRN {a.mrn}</span>}
+            </div>
+          )}
+          <div className={s.kind}>
+            {a.appointment_type_display}
+            <Mode video={a.mode === "video"} />
+          </div>
+          {a.reason && <div className={s.said}>“{a.reason}”</div>}
+          {a.status === "cancelled" && a.cancel_reason && (
+            <div className={s.said}>Cancelled: {a.cancel_reason}</div>
+          )}
+          {a.staff_notes && (
+            <div className={s.quiet}>Notes: {a.staff_notes}</div>
+          )}
+          {error && (
+            <div className="mc-field-error" role="alert">
+              {error}
+            </div>
           )}
         </div>
-        <div className="mc-row-meta">
-          {[
-            a.appointment_type_display,
-            a.mode === "video" ? "Video call" : "In person",
-            a.staff_name,
-            a.location_name,
-            a.reason ? `“${a.reason}”` : null,
-            a.status === "cancelled" && a.cancel_reason
-              ? `Cancelled: ${a.cancel_reason}`
-              : null,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </div>
-        {a.staff_notes && (
-          <div className="mc-row-meta" style={{ marginTop: 4 }}>
-            Notes: {a.staff_notes}
-          </div>
-        )}
-        {error && (
-          <div className="mc-field-error" role="alert">
-            {error}
-          </div>
-        )}
       </div>
-      <span className={`mc-badge ${STATUS_BADGE[a.status]}`}>
+      <div className={s.facts}>
+        <StaffFace staffId={a.staff_id} name={a.staff_name} size={36} />
+        <span>
+          <b>{a.staff_name}</b>
+          {a.location_name}
+        </span>
+      </div>
+      <span
+        className={`mc-badge ${STATUS_BADGE[a.status]} ${s.state}`}
+        data-status={a.status}
+      >
         {a.status_display}
       </span>
-      <div className="flex w-full flex-wrap justify-end gap-1.5">
+      <div className={s.buttons}>
         {canJoin && (
           <button
             type="button"
             className="mc-btn mc-btn-sm"
             onClick={() => setDialog("join")}
           >
+            <Video size={16} strokeWidth={1.9} aria-hidden />
             Join call
           </button>
         )}
@@ -443,13 +466,14 @@ export function AppointmentRow({
           <>
             <button
               type="button"
-              className="mc-btn mc-btn-sm"
+              className={`mc-btn mc-btn-sm ${s.done}`}
               disabled={complete.isPending}
               onClick={() => {
                 setError(null);
                 complete.mutate(a.id, { onError: onFail });
               }}
             >
+              <Check size={16} strokeWidth={1.9} aria-hidden />
               Mark done
             </button>
             <button

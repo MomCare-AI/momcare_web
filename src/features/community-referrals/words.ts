@@ -48,7 +48,7 @@ export const STATUS_BADGE: Record<ReferralStatus, string> = {
   sent: "mc-badge-info",
   received: "mc-badge-info",
   contacted: "mc-badge-info",
-  enrolled: "mc-badge-stable",
+  enrolled: "mc-badge-info",
   not_enrolled: "mc-badge-neutral",
   did_not_attend: "mc-badge-medium",
   closed: "mc-badge-neutral",

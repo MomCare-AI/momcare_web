@@ -43,6 +43,221 @@ Live targets: web `https://momcare.solutions`, API `https://api.momcare.solution
 
 ## Entries (newest first)
 
+### 99. Owner's afternoon review: committed designs back where asked, flat 2D faces by age, columns that stay in view, a colour rule for every page (not committed), 22 Dec
+
+The owner reviewed the portal in their own browser against the private copy (entry 97) and asked for the following.
+Done by me and helpers in separate folders; nothing committed or pushed.
+
+**Brought back to the committed design, in the new colours ("make things a bit perfect, not totally change them")**
+
+- Monitoring: Readings and Risk are two pages again (Readings, Risk, Devices, Symptoms), as at HEAD; `?tab=readings`
+  and `?tab=risk` each open their own page. This corrects entry 97 and entry 98, which describe a joined "Readings &
+  risk" page with a body figure: that page is gone. Readings has its line graph and category bar back. Each reading now
+  ends with a Risk level column: the AI model's level where the model scored that reading, otherwise its most serious
+  vital against her ranges marked "ranges", otherwise "Not assessed"; "Checking…" and "Ranges unavailable" while the
+  ranges load or fail. The CSV gained the column. Toolbar controls 44 px, graph 320 px tall, the small per-vital graphs
+  two to a row at 200 px with their line names inside the plot.
+- Visits: HEAD's intro card, plan list, weight gain and visit list; status chips in brand colours with words ("Missed"
+  was in risk red); check-up items named from her plan. Last night's next-contact panel, timeline and contact cards
+  removed.
+- Care plan: HEAD's layout and its text list of meals (HEAD never had meal pictures); the 40-week strip, picture tiles
+  and moving pictures removed. Kept from last night: the line saying why the "Right now" card is shown and the
+  "contact your care team" message.
+
+**New, each asked for by the owner**
+
+- Characters: the 3D pictures replaced by flat 2D faces drawn in code (`shared/faces/flat.tsx`, `looks.ts`): six women
+  in each age group (under 20, 20s, 30s, 40 and over) and six women and six men in white coats for staff. A patient's
+  face comes from her age group and stays the same everywhere; rows that only carry her id learn her birth date from
+  what the app has loaded. In the two patient lists, two neighbours never share a face (the second takes the next face
+  of her group in that list only). The NGO portal never shows the hospital's blue.
+- Patient header: about 188 px tall instead of about 260 at 1900 px, the character filling its height, the facts in
+  three columns, the timer as tall as the facts with even sides. Opening a patient (or the next one in the list)
+  starts at the top with the full header; before, a scrolled list could open her folded. Her due date and weeks to go
+  sit at the right end of the record's tabs, from the pregnancy's own due date ("Not recorded" without one). The top
+  actions have icons, the ambulance request in ink, and the previous/next pager is one control.
+- Tabs: a group's pages (Readings / Risk / Devices / Symptoms and the rest), a hub's pages and System governance's tabs
+  share the full width equally; a row that cannot fit scrolls sideways.
+- Columns that stay in view (`shared/ui/useStickyColumns.ts`): in a row marked `data-twocol`, the shorter column sticks
+  under the bars at the top while the longer one scrolls, and both meet at the top again; stacked on a narrow screen
+  nothing sticks. On the shared Split layout (Notifications and the other Care work pages), Readings, the care plan,
+  lab review, settings and the console's split rows.
+- Overview: Reading activity's bars wider and taller, today in lime with a key. Sidebar counts blue instead of lime.
+- A colour distribution rule added to `docs/redesign-rules.md` section 8 ("Where each colour goes, on every page"),
+  after the owner found System governance mixing blue, lime, green and ink fills; helpers then went page by page.
+
+**Tests fixed on the way**
+
+- `reviews.test.tsx` "licence scan": a helper had changed the test to its own capitalised wording; restored to the
+  committed test ("link works for 5 min"), which the component says again (entry 98).
+- `stylesheets.test.ts`: three classes without a style (a dead overnight file `patients/components/OverviewCharts.tsx`,
+  removed; a storage key spelled like a class, renamed `momcare-menu-closed`; `mc-preg-week`, now styled) and one class
+  styled only in a doubled selector (`mc-sidebar-iconcount`, now a plain rule with the lifting rule leaving it out).
+
+**Later the same afternoon**
+
+- Readings: the "Each vital" small graphs replaced by **By category** under the main graph, one row per vital from the
+  backend's statistics endpoint (average, a coloured line of the share in each clinical band, each band named with its
+  rule and the guideline): every vital with readings on All vitals, only the chosen one otherwise. An error says so, a
+  load says so. Graph: an All vitals option drawing every vital in its own colour (VITAL_COLOURS), tick boxes per line.
+- Due date chip: a blue pill with a lime ring for how far through forty weeks, "8 weeks to go" and the date; it opens
+  her Pregnancy page. New test DueDateChip.test.tsx.
+- Charts portal-wide (owner: calm colours are "dull"): vivid `--chart-*` tokens in portal.css for every graph; badges
+  keep the calm `--risk-*` tokens. Bars have no grey tracks; one highlighted bar with a value tag. Patients enrolled is
+  one row per month. Rule written in redesign-rules section 8. This departs from CLAUDE.md's "colour is reserved"
+  hexes for graphs only, at the owner's request.
+- Colour pass (one lead, soft circles, grey figures): administration pages, patient record pages, Pregnancy history
+  (a yes to a risk factor in red, never lime), clinical notes, documents, NGO dashboard, platform console tiles and
+  figure boxes (shared `.mc-figs` now one grey). NGO: chart label "Deployed, sending"; report charts only with two
+  counts above zero; "withheld" reads "Hidden"; inbox groups 3+ identical notices into one row.
+- AI check (read-only, a helper): the risk model works (200 of 200 model tests, scored two readings); 353 of 353
+  offline AI tests pass. On the private copy the AI key is blanked on purpose, so summaries, care plans, advice,
+  insight and meal recognition show their fallbacks. Live /health/ said configured and the last call ok
+  (00:27 UTC 22 Dec). The private copy's "test copy" summary on 67682c85 was typed into the database, not written
+  by the AI (INFERRED from the log and the code; the script was not found). Not removed: the owner was asked, no answer.
+- 78 unused 3D character pictures and `shared/faces/cast.ts` moved out of the repository to the scratch folder (not
+  deleted). Still in the tree, unused: BodyMap, VitalFocus, planPictures, visits/plan.ts, VitalTrendGrid.
+
+- TESTED: `tsc --noEmit` exit 0 (three runs, the last after the NGO fixes). Vitest: src/app, src/core, src/shared 91
+  files 623 passed (the stylesheet test included); src/app/ngo 12 files 77 passed; src/features/ngo 31 files 183
+  passed; PatientReadingsPanel 6, DueDateChip 4 (new), RiskHistoryEditor 5. Helpers: administration 24 files 298;
+  patient record 33 files 598; readings 6 + 19; reports and every AxisBars user 10 files 140 + 31 files 405. Sticky
+  columns in the pane at 1500x860 on Notifications. The pre-commit hook then ran the whole suite (see the commit).
+- SEEN by photograph from the private copy: Readings with By category, the due chip, Pregnancy, Clinical notes,
+  the executive dashboard, Tasks, governance, the nine NGO pages (and the dashboard, inbox and reports after the fixes,
+  in the pane), eight hospital administration pages and ten platform console pages, all at 1600 or 1900 wide.
+- NOT DONE: the care-work helper stopped when the app restarted: its changes are in the tree, its report never came and
+  its pages were not reviewed one by one (Tasks was seen). The console colour change was not photographed after.
+  Phone widths of today's changes, a production build, the governance tabs wrap and the billing usage figures (both
+  asked for) are not done.
+
+### 98. Overview made plainer on the owner's review; one patient list style; brand colours for ordinary states (not committed), 22 Dec
+
+The owner, after the night (entry 97): keep the new layout and the sidebar, but "it does not give a simple understanding
+of what is being done", and the red/amber/green was on every chart. Changed this morning, each point asked for by them:
+
+- Overview: the Pregnancy-by-week and Alerts-to-answer cards removed, then the whole chart row (Alerts per day, Risk
+  levels, Visits today), so the patient list sits right under the filters. Population insight moved under the list.
+  The pick-a-bar-to-filter-the-list feature went with the charts. `PatientsChart`, `AlertsNowCard` and the chart
+  components are left in place, unused, so they can come back.
+- Filters: one white strip in one row, dashed dividers, each name on one line; the filter in use is a lime pill with a
+  blue ring. Below 1700 px they tighten; on a phone the strip scrolls sideways. A blue band of one line sits above it
+  (`OverviewBand.tsx`): "N patients under monitoring · N waiting for a risk review" ("in your care" for a clinician),
+  from the same counts as the filters, with the date on the hospital's clock; it says so while loading and if the
+  counts fail. (The owner tried the filters themselves on blue first and preferred this.)
+- Dropdowns in dialogs were cut off at the dialog's bottom edge (Advanced filters: the field list lost its last rows).
+  `shared/ui/Select.tsx` now draws its list at the top of the page, placed under (or over) its field, and closes when
+  the page scrolls or resizes. SEEN in the browser pane: the list reaches 69 px past the dialog and its last row is the
+  one under the pointer; picking "Latest risk" fills the field and opens Condition and Value. Its compact form (in
+  `.mc-actions-compact`) keeps its own sizes through a class.
+- Patient record: the timer is a compact block (label, then clock and buttons on one line) instead of the header's full
+  height. The Overview tab is back to the first design's three boxes in one row: AI summary, Vitals snapshot (last value
+  of each vital with its level) and Reading activity (last 24 hours, the 14-day bars, her band), then Recent notes and
+  Monitoring time as before. The vital tiles row, the chart over time, Monthly average and Risk now left the Overview;
+  the chart and the averages are on Monitoring › Readings & risk.
+- Patient list (Overview and Quick lookup share `patientCells.tsx`): face ringed in the latest risk colour (the Risk
+  column says it in words), latest risk as the one pill with this month as quiet text under it, months plus a 40-week
+  bar and "Week N", care team with initials (hidden below 1700 px), bold monitoring time, dark headers, dashed row lines,
+  a thin edge round the card. Search box and its two buttons share one height and corner.
+- Quick lookup: the Latest-risk and Weeks-of-pregnancy column removed at the owner's request, and with it the filter by
+  risk level; the list is full width with the Overview's rows. Its pregnancy text is now "7 months" like the Overview
+  (was "7 months 2 weeks 1 day"). Devices and Staff tabs unchanged.
+- Sidebar open/close: moved from beside the logo to the top of the black bar, in the hospital portal, NGO portal and
+  admin console. Same button name ("Expand sidebar" / "Collapse sidebar").
+- Colours: risk tokens set to CLAUDE.md's calm values (#D9685F, #D99A32, #17866F). Risk colours kept where the subject is
+  clinical (risk levels, emergency and symptom severity, fetal movement, danger signs, mood screening above threshold).
+  Ordinary states moved to brand colours, done or on target blue, waiting lime, missed or a concern black: 22 rules in
+  eight page styles (medicines, companion, mood, nutrition, postnatal, reminders, visits, pregnancy questions) and the
+  series in appointments, labs, tasks, handovers, devices, billing, AI usage and bulk import. Visit calendar: "Did not
+  attend" black. NGO pages not touched (their own scheme).
+- Two test files broken by last night's helpers, found by this morning's runs and fixed: `AppointmentsBoard.test.tsx`
+  (5 failing) now finds her row by its link and reads the time inside that row, because the redesigned page also lists
+  the next visits beside the list; `SignedFileLink.tsx` says "link works for 5 min" again, the wording its tests check
+  (a helper had capitalised it). 19 of 19 and 75 of 75 (billing and account) after.
+- TESTED: a split run of the whole suite before noon. `src/features` q to z: 26 files, 346 tests passed. `src/app`,
+  `src/shared` and `src/core`: 3 failures, all fixed in entry 99 (an old `?tab=` value, four classes the stylesheet test
+  found without a style, one modifier styled only in a doubled selector). `src/features` m to p: the part ran out of
+  time and printed nothing, so it is NOT DONE here and is rerun in entry 99.
+- SEEN by photograph from the private copy: Overview at 1900x900 and 1600x900 (all ten filters and all columns fit),
+  Quick lookup at 1600x900, Overview at 390x844, NGO dashboard and platform overview at 1502x860 (toggle in the bar).
+- NOT DONE: the eight restyled pages and the changed charts were not photographed after the colour change; the full
+  suite and a production build were not run.
+
+### 97. Overnight redesign of the clinical portal, NGO portal and admin console (not committed), 22 Dec
+
+The owner's brief of 22 Dec (closed black menu, the marketing page's colours with more lime, proper clinical charts,
+one readings-and-risk page with a body figure, characters for patients and staff, motion on the care plan, NGO in its
+own greens, admin side too, phones). Done overnight by me and six helpers working in separate folders. Nothing was
+committed or pushed.
+
+Tested against a private copy: database `momcare_night` (a copy; the real local database untouched) served by the
+backend on 127.0.0.1:8000, the dev server on port 3000 pointed at it. Test writes went to that copy only.
+
+- Shell: closed black menu, the selected entry a lime circle inside the bar; name top left; branch picker, bell,
+  person top right.
+- Overview: counters as boxes at the top, charts with axes, legends, filters and headline numbers, the patient table at
+  full width with 12 columns.
+- Patient record: header with her character; Overview tab (vitals, trend 7/30/90 days, monthly average, reading
+  activity, AI summary); "Readings & risk" joined (`?tab=risk` still works); care plan with the 40-week strip, picture
+  tiles and moving pictures; clinical notes by day; documents, printouts, instructions, consents, contacts, history and
+  care team restyled. What moved is in `docs/redesign-step3-checklist.md`.
+- Helpers: lookup, alerts, tasks, symptoms, labs, appointments, emergencies, transfers, referrals, notifications,
+  support (chat); devices, reports, account insights, governance, bulk import, billing, closures, settings, enrol form;
+  pregnancy-care and birth tabs; NGO portal; platform console; 3D characters and the care plan's moving pictures.
+
+TESTED / SEEN / NOT DONE: filled in at the end from the real results.
+
+Notes for the final entry (from the night):
+
+- Incident, 04:27-04:40: a helper's edit script ran Python `t.replace("", block)` on `src/app/ngo/ngo-theme.css`
+  twice, which puts the block between every character. The file reached 1,959,061,755 bytes and every page failed to
+  compile ("RangeError: Invalid string length"). Rebuilt exactly by removing the two blocks layer by layer (streamed):
+  54,915 bytes, 2,551 lines, braces balanced; the helper's own independent rebuild is byte-identical (md5 33d4ce77...).
+  The two blocks it meant to add were re-added once afterwards. The file had been locked by another reader for a
+  minute; the dev server was restarted. The helper's script now refuses an empty anchor.
+- The closed menu hid the unread and referrals counts from sight (only screen readers had them). A small lime count
+  now sits on the icon while the menu is closed. TESTED: SidebarNavItem.test.tsx 4 of 4 (2 new).
+- Shared charts print 12,480-style numbers (axis, tooltips, share rows). DecisionModal's danger button uses the shared
+  danger style instead of a hard-coded red. NGO session-error screen restyled in NGO colours.
+- Care plan "Right now" card says why it is there ("After a high risk reading on <date>") and shows the advice's
+  "contact your care team" message; tinted by the level. The original never showed either field.
+- PopulationInsightCard wording restored word for word after my change broke its test (6 of 6 pass).
+- The private copy has every hospital, branch and user on UTC, so times read 5 hours behind Karachi there. Not a code
+  fault; check the time zone set on the live hospitals.
+
+### 96. Sign-in, sign-up and password pages redesigned (not committed), 22 Dec
+
+The owner chose this from live drafts: the logo's mother and child on a line that runs to the form ("Lifeline"), with
+eyes that follow the form, on the logo's blue.
+
+- One page, `AuthStage`, is behind `/login` (hospital and NGO), `/register`, `/register/ngo` and the four forgot and
+  reset password pages. Three drawings (`lifeline.ts`): wide window, squarer window, phone. CSS shows the one that fits.
+- The child kicks the "o" along the line; each station beats as it passes. On sign-up the stations are the steps and the
+  line stops at the current one. Eyes (`watchForm.ts`): look at the selected box, close and turn left on a password box.
+  A hop on submit, a shake of the head when an error appears. All of it stops for reduced motion, except the look itself.
+- Kept: every field, link, message, the two-step code, "remember me", the signed-out notices, all requests. Moved: sign-up
+  steps from a list to the line. Reworded: headings and some hints. Removed: the three facts and the paragraph beside each
+  form, the small capitals above titles, the teal NGO colour, `login.module.css`. Added: "Register your NGO" on NGO sign-in.
+- TESTED: 164 of 164 in the 25 files for these pages, types and lint clean. New: `lifeline.test.ts`, `watchForm.test.ts`.
+- SEEN in Chrome on the dev server: login at 1900x869, 1502x917, 1280x720, 820x1180, 390x844 and 360x640; hospital
+  sign-up steps 1 to 4 at 1502x917 with made-up details, not submitted; NGO sign-up step 1; forgot password. A wrong
+  password against the live API shows "Invalid credentials.".
+- Entrance, after the owner said it did not come up properly from the homepage. It is CSS, so it runs on a click and on a
+  reload: heading word by word, mother and child rise, line draws, stations pop, card and rows arrive; the "o" waits
+  1.7 s for it. Two faults, both MEASURED on the dev server. (1) The scene started 8 times with 104 cancelled animations:
+  the drawing was shown by an `@container` rule. Forcing it visible gave 1 start and 0 cancelled, so it is now picked by
+  a media query; after that, 1 and 0 on `/login` and `/register`. (2) The body's cream showed for about 0.3 s while the
+  page loaded; the group's layout now paints blue. SEEN frame by frame: home to login and home to sign-up at 1502x917,
+  home to login at 390x844 with the processor slowed 4 times, reload of login at 1900x869 and of NGO sign-up. With reduced
+  motion nothing moves and nothing stays hidden.
+- The pair stands further left, as the owner asked: level with the logo and heading, clear of the third station. The
+  stations and heartbeats did not move; the line reaches back to the child's heel (`reachBack`). In squarer windows the
+  pair is 12% smaller to make the gap. MEASURED gap to the third station: 167 px at 1912x835, 73 at 1366x640, 42 at
+  1920x950, 30 at 1502x917 (they overlapped before). SEEN: login and sign-up at 1912x835, login at 1502x917, 1920x950 and
+  390x844.
+- NOT DONE: a successful sign-in (the owner has the password), the two-step code screen, NGO steps 2 to 4, the "application
+  submitted" and reset password screens by eye, real phones, Safari, speed compared with the old page, the full suite.
+
 ### 95. Live site: menu stuck on Platform, slowness, the opening screen on phones, 21 Dec
 
 Entries 93 and 94 went to `main` as commit 616cdb4 at the owner's word; SEEN on momcare.solutions the same afternoon.

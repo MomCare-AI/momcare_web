@@ -1,21 +1,152 @@
 "use client";
 
 import { useState } from "react";
+import { ShieldCheck } from "lucide-react";
 
-import { fmtDateTime } from "@/features/platform-admin/components/format";
+import {
+  fmtDate,
+  fmtDateTime,
+} from "@/features/platform-admin/components/format";
 import { Pager } from "@/features/platform-admin/components/Pager";
-import { SecurityTabs } from "@/features/platform-admin/securitycentre/components/SecurityTabs";
 import { useAuthEvents } from "@/features/platform-admin/securitycentre/hooks";
-import type { EventKind } from "@/features/platform-admin/securitycentre/types";
+import type {
+  AuthEvent,
+  EventKind,
+} from "@/features/platform-admin/securitycentre/types";
 import {
   KIND_LABEL,
   portal,
   role,
 } from "@/features/platform-admin/securitycentre/words";
-import { Card, CardBody } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { partial } from "@/features/platform-admin/ui/chartData";
+import {
+  DataTable,
+  FilterBar,
+  LoadError,
+  Nothing,
+  Panel,
+  Row,
+  RowsWait,
+  type Column,
+  type DotTone,
+} from "@/features/platform-admin/ui/parts";
+import { RankBars, ShareRows } from "@/shared/ui/charts";
+import { Loader } from "@/shared/ui/Loader";
+import { PageHeader } from "@/shared/ui/PageHeader";
 import { SelectField } from "@/shared/ui/SelectField";
+
+/** A failed or refused event is marked; a plain sign-in is not. */
+const TONE: Partial<Record<EventKind, DotTone>> = {
+  login_failed: "medium",
+  login_locked_out: "high",
+  mfa_failed: "medium",
+  refresh_replay: "high",
+  ip_refused: "high",
+  login_succeeded: "green",
+};
+
+const columns: Column<AuthEvent>[] = [
+  {
+    key: "event",
+    label: "Event",
+    width: "minmax(0, 1.6fr)",
+    cell: (e) => (
+      <span className="inline-flex flex-wrap items-center gap-2.5">
+        <span
+          className="mc-dot"
+          data-tone={TONE[e.kind] ?? "soft"}
+          style={{ width: 12, height: 12 }}
+          aria-hidden
+        />
+        <b style={{ fontWeight: 500, color: "var(--c-ink)" }}>{e.kind_label}</b>
+        {e.reason && (
+          <span className="mc-badge mc-badge-neutral">{e.reason}</span>
+        )}
+      </span>
+    ),
+  },
+  {
+    key: "who",
+    label: "Account and where from",
+    width: "minmax(0, 2.2fr)",
+    full: true,
+    cell: (e) =>
+      [
+        e.role ? role(e.role).replace(/s$/, "") : "Unknown account",
+        e.portal ? portal(e.portal) : null,
+        e.client_type === "mobile"
+          ? "Phone"
+          : e.client_type === "web"
+            ? "Web"
+            : null,
+        e.ip_prefix ? `Network ${e.ip_prefix}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+  },
+  {
+    key: "when",
+    label: "When",
+    width: "minmax(0, 1fr)",
+    end: true,
+    cell: (e) => fmtDateTime(e.created_at),
+  },
+];
+
+/** What the events on this page are, and which portals they came through. */
+function EventCharts({ rows, total }: { rows: AuthEvent[]; total: number }) {
+  const kinds = new Map<
+    string,
+    { label: string; kind: EventKind; n: number }
+  >();
+  for (const e of rows) {
+    const k = kinds.get(e.kind) ?? { label: e.kind_label, kind: e.kind, n: 0 };
+    k.n += 1;
+    kinds.set(e.kind, k);
+  }
+  const portals = new Map<string, number>();
+  for (const e of rows)
+    portals.set(
+      e.portal || "unknown",
+      (portals.get(e.portal || "unknown") ?? 0) + 1
+    );
+  const TONES = ["main", "lime", "ink", "soft", "green", "medium"] as const;
+  return (
+    <Row>
+      <Panel title="What happened" sub={partial(rows.length, total)}>
+        <div role="group" aria-label="Events by kind">
+          <RankBars
+            items={[...kinds.values()]
+              .sort((a, b) => b.n - a.n)
+              .slice(0, 8)
+              .map((k) => ({
+                key: k.kind,
+                label: k.label,
+                value: k.n,
+                tone:
+                  TONE[k.kind] === "high" || TONE[k.kind] === "medium"
+                    ? "medium"
+                    : "main",
+              }))}
+          />
+        </div>
+      </Panel>
+      <Panel title="Through which portal" sub={partial(rows.length, total)}>
+        <ShareRows
+          label="Events by portal"
+          slices={[...portals]
+            .sort((a, b) => b[1] - a[1])
+            .map(([p, n], i) => ({
+              key: p,
+              label: portal(p),
+              value: n,
+              tone: TONES[i % TONES.length],
+            }))}
+        />
+      </Panel>
+    </Row>
+  );
+}
 
 const FAILED = "login_failed,login_locked_out";
 
@@ -25,12 +156,13 @@ export function AuthEvents() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [page, setPage] = useState(1);
-  const { data, isPending, isError, error, isFetching } = useAuthEvents({
-    kind,
-    from,
-    to,
-    page,
-  });
+  const { data, isPending, isError, error, isFetching, refetch } =
+    useAuthEvents({
+      kind,
+      from,
+      to,
+      page,
+    });
   const today = new Date().toISOString().slice(0, 10);
   const reset =
     <T,>(set: (v: T) => void) =>
@@ -41,64 +173,36 @@ export function AuthEvents() {
 
   return (
     <>
-      <div className="mc-head">
-        <div style={{ minWidth: 0 }}>
-          <h1 className="mc-h1">Security</h1>
-          <p className="mc-sub">
-            Every sign-in event in the period, newest first. They are kept for
-            90 days unless the retention setting says otherwise.
-          </p>
-        </div>
-      </div>
-      <SecurityTabs />
+      <PageHeader title="Sign-in events" />
 
-      <div
-        style={{
-          display: "flex",
-          gap: 12,
-          flexWrap: "wrap",
-          alignItems: "flex-end",
-          marginBottom: 16,
-        }}
-      >
-        <div>
-          <label className="mc-label" htmlFor="ev-kind">
-            Kind
-          </label>
-          <SelectField
-            id="ev-kind"
-            className="mc-input"
-            value={kind}
-            onChange={(e) => reset(setKind)(e.target.value)}
-          >
-            <option value="">All events</option>
-            <option value={FAILED}>Failed sign-ins and lock-outs</option>
-            {(Object.keys(KIND_LABEL) as EventKind[]).map((k) => (
-              <option key={k} value={k}>
-                {KIND_LABEL[k]}
-              </option>
-            ))}
-          </SelectField>
-        </div>
-        <div>
-          <label className="mc-label" htmlFor="ev-from">
-            From
-          </label>
+      <FilterBar>
+        <SelectField
+          className="mc-input"
+          aria-label="Kind"
+          value={kind}
+          onChange={(e) => reset(setKind)(e.target.value)}
+        >
+          <option value="">All events</option>
+          <option value={FAILED}>Failed sign-ins and lock-outs</option>
+          {(Object.keys(KIND_LABEL) as EventKind[]).map((k) => (
+            <option key={k} value={k}>
+              {KIND_LABEL[k]}
+            </option>
+          ))}
+        </SelectField>
+        <label>
+          From
           <input
-            id="ev-from"
             type="date"
             className="mc-input"
             max={to || today}
             value={from}
             onChange={(e) => reset(setFrom)(e.target.value)}
           />
-        </div>
-        <div>
-          <label className="mc-label" htmlFor="ev-to">
-            To
-          </label>
+        </label>
+        <label>
+          To
           <input
-            id="ev-to"
             type="date"
             className="mc-input"
             min={from || undefined}
@@ -106,89 +210,60 @@ export function AuthEvents() {
             value={to}
             onChange={(e) => reset(setTo)(e.target.value)}
           />
-        </div>
-      </div>
-
-      <Card>
-        {isPending ? (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={6} variant="plain" />
-            </div>
-          </CardBody>
-        ) : isError ? (
-          <CardBody>
-            <EmptyState
-              title="Could not load the events"
-              text={error?.message ?? "Try again in a moment."}
-            />
-          </CardBody>
-        ) : data.results.length === 0 ? (
-          <CardBody>
-            <EmptyState
-              title="No events"
-              text="Nothing matches these filters."
-            />
-          </CardBody>
-        ) : (
-          <div className="mc-rows">
-            {data.results.map((e) => (
-              <div key={e.id} className="mc-row">
-                <div className="mc-row-main">
-                  <div
-                    className="mc-row-title"
-                    style={{
-                      display: "flex",
-                      gap: 10,
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                    }}
-                  >
-                    {e.kind_label}
-                    {e.reason && (
-                      <span className="mc-badge mc-badge-neutral">
-                        {e.reason}
-                      </span>
-                    )}
-                  </div>
-                  <div className="mc-row-meta">
-                    {[
-                      e.role
-                        ? role(e.role).replace(/s$/, "")
-                        : "Unknown account",
-                      e.portal ? portal(e.portal) : null,
-                      e.client_type === "mobile"
-                        ? "Phone"
-                        : e.client_type === "web"
-                          ? "Web"
-                          : null,
-                      e.ip_prefix ? `Network ${e.ip_prefix}` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </div>
-                </div>
-                <span className="mc-hint" style={{ margin: 0 }}>
-                  {fmtDateTime(e.created_at)}
-                </span>
-              </div>
-            ))}
-          </div>
+        </label>
+        {data && (
+          <span>
+            {fmtDate(data.period.from)} to {fmtDate(data.period.to)} (UTC days).
+          </span>
         )}
-      </Card>
-      {data && (
-        <>
-          <p className="mc-hint" style={{ marginTop: 10 }}>
-            {data.period.from} to {data.period.to} (UTC days).
-          </p>
-          <Pager
-            page={data.page}
-            totalPages={data.total_pages}
-            count={data.count}
-            onPage={setPage}
+      </FilterBar>
+
+      {isPending ? (
+        <Panel title="What happened">
+          <Loader kind="pulse" label="Reading the sign-in log" />
+        </Panel>
+      ) : data && data.results.length > 0 ? (
+        <EventCharts rows={data.results} total={data.count} />
+      ) : null}
+
+      <Panel
+        title="Every event"
+        count={data?.count}
+        sub="Newest first. Kept for 90 days unless the retention setting says otherwise."
+        flush
+      >
+        {isPending ? (
+          <RowsWait count={6} />
+        ) : isError ? (
+          <LoadError
+            title="Could not load the events"
+            message={error?.message}
+            onRetry={() => void refetch()}
+          />
+        ) : data.results.length === 0 ? (
+          <Nothing
+            Icon={ShieldCheck}
+            title="No events"
+            text="Nothing matches these filters."
+          />
+        ) : (
+          <DataTable
+            label="Sign-in events"
+            columns={columns}
+            rows={data.results}
+            keyOf={(e) => e.id}
             busy={isFetching}
           />
-        </>
+        )}
+      </Panel>
+      {data && (
+        <Pager
+          page={data.page}
+          totalPages={data.total_pages}
+          count={data.count}
+          onPage={setPage}
+          busy={isFetching}
+        />
       )}
     </>
   );

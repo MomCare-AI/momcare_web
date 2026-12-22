@@ -1,5 +1,7 @@
 import { QueryClient, isServer } from "@tanstack/react-query";
 
+import { forgetBorn, learnBorn } from "@/shared/faces/born";
+
 function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
@@ -19,6 +21,13 @@ export function getQueryClient() {
 
   if (!browserQueryClient) {
     browserQueryClient = makeQueryClient();
+    // Birth dates in whatever loads, so a patient's character is her age on
+    // every page, even where a row only carries her id.
+    browserQueryClient.getQueryCache().subscribe((event) => {
+      if (event.type === "updated" && event.action.type === "success") {
+        learnBorn(event.query.state.data);
+      }
+    });
   }
   return browserQueryClient;
 }
@@ -36,4 +45,5 @@ export function getQueryClient() {
  */
 export function clearQueryCache(): void {
   browserQueryClient?.clear();
+  forgetBorn();
 }

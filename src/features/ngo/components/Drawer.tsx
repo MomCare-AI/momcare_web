@@ -7,13 +7,16 @@ import { X } from "lucide-react";
 export function Drawer({
   label,
   title,
+  lead,
   badges,
   onClose,
   children,
 }: {
   /** Accessible name of the dialog. */
   label: string;
-  title: string;
+  title: ReactNode;
+  /** A face or an icon before the title. */
+  lead?: ReactNode;
   badges?: ReactNode;
   onClose: () => void;
   children: ReactNode;
@@ -27,38 +30,54 @@ export function Drawer({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div
-        className="mc-ngo-backdrop absolute inset-0"
-        onClick={onClose}
-        aria-hidden
-      />
+    <div className="ngo-drawer-wrap">
+      <div className="mc-ngo-backdrop" onClick={onClose} aria-hidden />
       <aside
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className="relative flex h-full w-full max-w-xl flex-col overflow-y-auto bg-white mc-ngo-drawer-panel"
+        className="ngo-drawer mc-ngo-drawer-panel"
       >
-        <div className="flex items-start justify-between p-5">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">{title}</h2>
-            {badges && (
-              <div className="mt-1 flex flex-wrap items-center gap-2">
-                {badges}
-              </div>
-            )}
+        <div className="ngo-drawer-head">
+          {lead}
+          <div className="ngo-item-main">
+            <h2>{title}</h2>
+            {badges && <div className="ngo-badges">{badges}</div>}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close details"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 active:bg-slate-200"
+            className="mc-iconbtn"
           >
-            <X size={18} aria-hidden />
+            <X size={18} strokeWidth={1.9} aria-hidden />
           </button>
         </div>
-        {children}
+        <div className="ngo-drawer-body">{children}</div>
       </aside>
     </div>
+  );
+}
+
+/** One part of a drawer, under its own heading. */
+export function DrawerPart({
+  title,
+  aside,
+  children,
+}: {
+  title?: ReactNode;
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section>
+      {title && (
+        <div className="ngo-part-head">
+          <h3 className="ngo-h3">{title}</h3>
+          {aside}
+        </div>
+      )}
+      {children}
+    </section>
   );
 }

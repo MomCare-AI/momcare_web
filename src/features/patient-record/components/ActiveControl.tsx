@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { UserX } from "lucide-react";
 
 import { refusalMessages } from "@/core/api/request";
 import { Modal } from "@/shared/ui/Modal";
@@ -88,9 +89,10 @@ export function DeactivateButton({
     <>
       <button
         type="button"
-        className="mc-btn-ghost mc-btn-sm"
+        className="mc-btn-ghost mc-btn-sm mc-record-action"
         onClick={() => setOpen(true)}
       >
+        <UserX size={17} strokeWidth={1.9} aria-hidden />
         Deactivate
       </button>
       {open && (

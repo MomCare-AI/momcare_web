@@ -1,0 +1,414 @@
+.page {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px 24px;
+  border-radius: 28px;
+  background: var(--c-card);
+}
+.taken {
+  grid-column: span 8;
+}
+.days {
+  grid-column: span 4;
+}
+.taken[data-alone="true"] {
+  grid-column: 1 / -1;
+}
+.meds {
+  grid-column: span 7;
+}
+.exercise {
+  grid-column: span 5;
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin-bottom: 18px;
+}
+.head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--c-ink);
+}
+.head p {
+  margin: 4px 0 0;
+  max-width: 60ch;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.card :global(.mc-alert) {
+  margin: 0 0 14px;
+}
+
+/* ── Colours that carry a state, always beside its word ── */
+.page [data-dose] {
+  --tone: #8a9696;
+  --fill: var(--c-ground);
+}
+.page [data-dose="taken"] {
+  --tone: var(--c-teal);
+  --fill: var(--c-soft-card);
+}
+.page [data-dose="skipped"] {
+  --tone: var(--c-teal-soft);
+  --fill: var(--c-surface-subtle);
+}
+.page [data-dose="missed"] {
+  --tone: #040a0a;
+  --fill: var(--c-surface-subtle);
+}
+.page [data-dose="pending"] {
+  --fill: #ffffff;
+  --tone: var(--risk-none, #8a9696);
+}
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: #040a0a;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.state::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+/* ── The figures above a chart ── */
+.figs {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.figs li {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--c-ground);
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--c-body);
+}
+.figs li > span:first-of-type {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.figs li[data-dose] > span:first-of-type::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.figs b {
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  color: var(--c-ink);
+}
+.figs .lead {
+  background: var(--c-teal);
+  color: rgba(255, 255, 255, 0.9);
+}
+.figs .lead b {
+  font-size: 40px;
+  color: #ffffff;
+}
+.figs .lead[data-empty="true"] b {
+  font-size: 22px;
+}
+.quiet {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--c-ground);
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.quiet b {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.failed {
+  display: grid;
+  gap: 3px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--c-high-soft);
+  color: var(--c-high-text);
+  font-size: 14px;
+}
+.failed b {
+  font-size: 15.5px;
+  font-weight: 600;
+}
+
+/* ── Day by day ── */
+.dayList {
+  list-style: none;
+  margin: 0;
+  padding: 0 4px 0 0;
+  display: grid;
+  gap: 8px;
+  max-height: 520px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.day {
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--c-ground);
+}
+.dayHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.dayHead b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.doses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.doses li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--c-ink);
+}
+.time {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--c-ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.doses li > span:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Her medicines and their times ── */
+.medList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.med {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 22px;
+  background: var(--c-ground);
+}
+.med h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--c-ink);
+}
+.med p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--c-body);
+}
+.times {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.times li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  color: #040a0a;
+  font-variant-numeric: tabular-nums;
+}
+.times li svg {
+  color: var(--c-teal);
+}
+.gone {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--c-ink);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.medActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.medActions :global(.mc-btn-ghost) {
+  background: #ffffff;
+}
+
+/* ── Exercise ── */
+.exLead {
+  margin: 0 0 14px;
+  font-size: 15px;
+  color: var(--c-body);
+}
+.exLead b {
+  margin-right: 4px;
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: var(--c-ink);
+}
+.logs {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  max-height: 204px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.logs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--c-ground);
+  font-size: 14px;
+  color: var(--c-ink);
+}
+.logs small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--c-faint);
+}
+
+@media (max-width: 1240px) {
+  .taken,
+  .days,
+  .meds,
+  .exercise {
+    grid-column: 1 / -1;
+  }
+  .dayList {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    max-height: 420px;
+  }
+}
+@media (max-width: 1000px) {
+  .figs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .figs .lead {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 859px) {
+  .page {
+    gap: 12px;
+  }
+  .card {
+    padding: 18px;
+    border-radius: 24px;
+  }
+  .med {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .medActions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+  .medActions :global(.mc-btn-ghost) {
+    min-height: 44px;
+  }
+  .figs b {
+    font-size: 24px;
+  }
+}
+
+/* ── Inside a dialog: on a phone, field text at 16px (no zoom on focus) and every button 44px tall ── */
+.dialog {
+  display: contents;
+}
+@media (max-width: 859px) {
+  .dialog :global(.mc-input) {
+    font-size: 16px;
+  }
+  .dialog :global(.mc-btn),
+  .dialog :global(.mc-btn-ghost),
+  .dialog :global(.mc-btn-danger) {
+    min-height: 44px;
+  }
+  /* The shared dialog's Close button, 34px tall, in this feature's dialogs only. */
+  :global(.mc-modal-panel):has(.dialog) :global(.mc-modal-close) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

@@ -1,0 +1,322 @@
+/* One task: who it is about, what to do, when, who has it, and its buttons. */
+.task {
+  display: grid;
+  grid-template-columns:
+    46px minmax(0, 1.7fr) minmax(150px, 0.8fr) minmax(170px, 0.9fr)
+    minmax(276px, auto);
+  align-items: center;
+  gap: 6px 18px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--c-border-soft);
+  transition: background-color 0.18s ease;
+}
+.task:hover {
+  background: var(--c-ground);
+}
+.what {
+  min-width: 0;
+}
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--c-ink);
+}
+.title :global(.mc-badge) {
+  padding: 3px 11px;
+  font-size: 12.5px;
+}
+.line {
+  margin-top: 3px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.quiet {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--c-faint);
+}
+.when {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.late {
+  color: var(--c-high-text);
+}
+.when :global(.mc-badge) {
+  margin-top: 5px;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 14.5px;
+  color: var(--c-ink);
+}
+.nobody {
+  color: var(--c-body);
+}
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+/* The one that finishes the work stands out in soft blue; the other two stay
+   white. Lime is kept for "where you are" and today, not for a row action. */
+.done {
+  border-color: var(--c-info-border);
+  background: var(--c-teal-wash);
+  color: var(--c-info-text);
+}
+.done:hover:not(:disabled) {
+  border-color: var(--c-teal);
+  background: var(--c-teal);
+  color: #ffffff;
+}
+/* Section 8: the small figures in a chart card are grey with ink numbers.
+   Only a figure that carries a state stands out, with a red dot and its word
+   (Late), never with a coloured tile. Overrides the shared tile colours on
+   this page only. */
+.quietFigs :global(.mc-figs) > li:nth-child(n) {
+  background: var(--c-surface-subtle);
+  color: var(--c-ink);
+}
+.quietFigs :global(.mc-figs) > li:nth-child(n) b {
+  color: var(--c-ink);
+}
+.quietFigs :global(.mc-figs) > li:nth-child(n) span {
+  color: var(--c-body);
+}
+.quietFigs :global(.mc-figs) > li[data-tone]:nth-child(n) span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.quietFigs :global(.mc-figs) > li[data-tone]:nth-child(n) span::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--chart-red, var(--c-high));
+}
+.quietFigs
+  :global(.mc-figs)
+  > li[data-tone="medium"]:nth-child(n)
+  span::before {
+  background: var(--chart-orange, var(--c-moderate));
+}
+.pages {
+  padding: 0 24px 16px;
+  border-top: 1px solid var(--c-border-soft);
+}
+
+/* ── A handover: from one person to the next ── */
+.handover {
+  display: grid;
+  grid-template-columns: minmax(250px, 1.3fr) minmax(0, 1.2fr) auto auto auto;
+  align-items: center;
+  gap: 8px 22px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--c-border-soft);
+  transition: background-color 0.18s ease;
+}
+.handover:hover {
+  background: var(--c-ground);
+}
+.pass {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.pair {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+.pair > * + * {
+  margin-left: -12px;
+  box-shadow: 0 0 0 3px var(--c-card);
+}
+.anyone {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--c-teal-wash);
+  color: var(--c-teal);
+}
+.shift {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--c-ink);
+}
+.patients {
+  min-width: 74px;
+  font-size: 13px;
+  line-height: 1.25;
+  text-align: center;
+  color: var(--c-body);
+}
+.patients b {
+  display: block;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--c-ink);
+}
+
+/* ── One handover, opened ── */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.facts > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 18px;
+  background: var(--c-ground);
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.facts span span {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--c-body);
+}
+.note {
+  margin: 0 0 14px;
+  padding: 13px 16px;
+  border-radius: 18px;
+  background: var(--c-surface-subtle);
+  font-size: 15px;
+  color: var(--c-ink);
+}
+.patient {
+  margin-bottom: 12px;
+  padding: 16px;
+  border: 1px solid var(--c-border);
+  border-radius: 20px;
+}
+.patientName {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 15.5px;
+  font-weight: 600;
+}
+.parts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.part {
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: var(--c-ground);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-ink);
+}
+.part b {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-body);
+}
+.openTasks {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  color: var(--c-body);
+}
+.openTasks li {
+  display: flex;
+  gap: 8px;
+}
+.openTasks svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+@media (max-width: 1240px) {
+  .task {
+    grid-template-columns: 46px minmax(0, 1.4fr) minmax(150px, 0.8fr) minmax(
+        150px,
+        0.8fr
+      );
+  }
+  .buttons {
+    grid-column: 2 / -1;
+    justify-content: flex-start;
+    margin-top: 6px;
+  }
+  .handover {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .handover > :nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 859px) {
+  .task {
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 10px 13px;
+    padding: 16px;
+  }
+  .when,
+  .who {
+    grid-column: 2;
+  }
+  .buttons {
+    grid-column: 1 / -1;
+  }
+  .buttons button {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding-inline: 8px;
+  }
+  .pages {
+    padding: 0 16px 14px;
+  }
+  .handover {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 16px;
+  }
+  .handover > :nth-child(2) {
+    grid-row: 2;
+  }
+  .handover > :last-child {
+    grid-column: 1 / -1;
+    min-height: 44px;
+  }
+  .facts,
+  .parts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

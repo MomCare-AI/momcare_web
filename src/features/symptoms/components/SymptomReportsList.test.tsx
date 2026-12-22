@@ -32,11 +32,13 @@ describe("symptom reports", () => {
     expect(
       screen.getByText(/She wrote: “It started this morning”/)
     ).toBeTruthy();
-    expect(
-      screen.getByText(
-        /Systolic BP 152 mmHg, Diastolic BP 98 mmHg, Heart rate 88 bpm, Temperature 99.1 °F/
-      )
-    ).toBeTruthy();
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(
+      expect.arrayContaining([
+        "Blood pressure152/98 mmHg",
+        "Heart rate88 bpm",
+        "Temperature99.1 °F",
+      ])
+    );
     expect(screen.getByText(/from her band/)).toBeTruthy();
     expect(screen.getByText(/scored High/)).toBeTruthy();
     expect(

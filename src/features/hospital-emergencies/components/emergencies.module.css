@@ -1,0 +1,123 @@
+/* One case: who, how serious, where it stands, and what is on the way. */
+.case {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) minmax(200px, 0.6fr) auto;
+  align-items: start;
+  gap: 6px 18px;
+  padding: 18px 24px;
+  border-top: 1px solid var(--c-border-soft);
+  transition: background-color 0.18s ease;
+}
+.case:hover {
+  background: var(--c-ground);
+}
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.line {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.waiting {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-moderate-text);
+}
+.eta {
+  width: fit-content;
+  margin-top: 8px;
+  padding: 7px 14px;
+  border-radius: 14px;
+  background: var(--c-soft-card);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+/* Where it stands: one dot for each step, filled up to this one. */
+.steps {
+  align-self: center;
+}
+.dots {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.dots i {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--c-border);
+}
+.dots i[data-done="true"] {
+  background: var(--c-teal);
+}
+.dots[data-critical="true"] i[data-done="true"] {
+  background: var(--chart-red, var(--c-high));
+}
+.stepText {
+  font-size: 13px;
+  color: var(--c-body);
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-self: center;
+}
+.pages {
+  padding: 0 24px 16px;
+  border-top: 1px solid var(--c-border-soft);
+}
+.busy {
+  transition: opacity 0.2s ease;
+}
+
+@media (max-width: 1240px) {
+  .case {
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+  }
+  .steps {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+}
+@media (max-width: 859px) {
+  .case {
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 10px 13px;
+    padding: 16px;
+  }
+  .steps,
+  .buttons {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .buttons > * {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+  .pages {
+    padding: 0 16px 14px;
+  }
+}
+
+/* On a tablet the buttons sit under the words, at their own width, not as bars across the card. */
+@media (min-width: 600px) and (max-width: 859px) {
+  .buttons {
+    grid-column: 2 / -1;
+    justify-content: flex-start;
+  }
+  .buttons > * {
+    flex: 0 0 auto;
+    min-width: 132px;
+  }
+}

@@ -28,16 +28,22 @@ const panel = () =>
   renderWithClient(<NutritionPanel pregnancyId="pg1" zone={ZONE} />);
 const day = (name: string) => screen.findByRole("article", { name });
 const logOf = (d: DayScore) => ({ ...LOG, days: [d], days_logged: 1 });
+/** The summary figures, each as she would read it. */
+const figures = async () =>
+  within(await screen.findByRole("list", { name: "Her food log in figures" }))
+    .getAllByRole("listitem")
+    .map((li) => li.textContent);
 
 describe("the summary", () => {
   it("says the range, how many days were logged and the average score", async () => {
     stubNgoApi(base);
     panel();
-    expect(
-      await screen.findByText(
-        "Tue 1 Dec 2026 to Mon 7 Dec 2026 · logged on 2 of 3 days · average score 36 out of 100"
-      )
-    ).toBeTruthy();
+    expect(await figures()).toEqual([
+      "Average score36out of 100",
+      "Days logged2 of 3",
+      "FromTue 1 Dec 2026",
+      "ToMon 7 Dec 2026",
+    ]);
   });
 
   it("says there is no score yet rather than showing zero", async () => {
@@ -45,9 +51,9 @@ describe("the summary", () => {
       [`GET ${URL}`]: { body: { ...LOG, average_score: null, days_logged: 1 } },
     });
     panel();
-    expect(
-      await screen.findByText(/logged on 1 of 3 days · no score yet/)
-    ).toBeTruthy();
+    const [average, logged] = await figures();
+    expect(average).toBe("Average scoreNo score yet");
+    expect(logged).toBe("Days logged1 of 3");
   });
 
   it("says how far on she is and which conditions were counted, each with its evidence", async () => {
@@ -99,16 +105,16 @@ describe("a day", () => {
     expect(within(d).getByText("Score 72 out of 100")).toBeTruthy();
     const breakfast = within(d).getByRole("region", { name: "Breakfast" });
     expect(within(breakfast).getByText("Roti (chapati)")).toBeTruthy();
+    expect(within(breakfast).getByText("2 × 1 roti (40 g)")).toBeTruthy();
+    expect(within(breakfast).getByText("Picked from food search")).toBeTruthy();
     expect(
-      within(breakfast).getByText("2 × 1 roti (40 g) · Picked from food search")
-    ).toBeTruthy();
-    expect(
-      within(breakfast).getByText(/Energy 240 kcal · Protein 7\.5 g/)
+      within(breakfast).getByText(/Energy 240 kcal, Protein 7\.5 g/)
     ).toBeTruthy();
     expect(within(breakfast).getByText("Her note: With tea.")).toBeTruthy();
     const dinner = within(d).getByRole("region", { name: "Dinner" });
+    expect(within(dinner).getByText("1 × 1 bowl")).toBeTruthy();
     expect(
-      within(dinner).getByText("1 × 1 bowl · From a meal photo she confirmed")
+      within(dinner).getByText("From a meal photo she confirmed")
     ).toBeTruthy();
     expect(within(d).queryByRole("region", { name: "Lunch" })).toBeNull();
   });
@@ -192,7 +198,7 @@ describe("a day", () => {
     const sodium = screen.getAllByLabelText("Sodium")[0];
     expect(within(sodium).getByText("Not over the limit")).toBeTruthy();
     expect(
-      within(sodium).getByText("8 mg counted · limit 2300 mg")
+      within(sodium).getByText("8 mg counted, limit 2300 mg")
     ).toBeTruthy();
     expect(within(sodium).queryByText(/Reached|safe|good/i)).toBeNull();
     fireEvent.click(
@@ -203,7 +209,7 @@ describe("a day", () => {
     const over = within(await day("Sat 5 Dec 2026")).getByLabelText("Sodium");
     expect(within(over).getByText("Over the limit")).toBeTruthy();
     expect(
-      within(over).getByText("At least 3100 mg counted · limit 2300 mg")
+      within(over).getByText("At least 3100 mg counted, limit 2300 mg")
     ).toBeTruthy();
   });
 
@@ -240,13 +246,15 @@ describe("the range", () => {
     const { calls } = stubNgoApi(base);
     panel();
     await day("Mon 7 Dec 2026");
-    const select = screen.getByLabelText("Show") as HTMLSelectElement;
+    const range = screen.getByRole("group", { name: "Show" });
     expect(
-      within(select)
-        .getAllByRole("option")
+      within(range)
+        .getAllByRole("button")
         .map((o) => o.textContent)
     ).toEqual(["Last 7 days", "Last 14 days", "Last 30 days"]);
-    fireEvent.change(select, { target: { value: "14" } });
+    fireEvent.click(
+      within(range).getByRole("button", { name: "Last 14 days" })
+    );
     await screen.findByRole("article", { name: "Mon 7 Dec 2026" });
     const asked = calls.at(-1)?.search.get("from");
     expect(asked).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -280,9 +288,12 @@ describe("when nothing can be shown", () => {
       },
     });
     panel();
-    expect((await screen.findByRole("status")).textContent).toMatch(
-      /switched off for this hospital/
-    );
+    // Said as a notice (a status), not as an alert or a load still running.
+    expect(
+      (await screen.findByText(/switched off for this hospital/)).getAttribute(
+        "role"
+      )
+    ).toBe("status");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByLabelText("Show")).toBeNull();
   });
@@ -325,12 +336,10 @@ describe("the meals of a day", () => {
     stubNgoApi({ [`GET ${URL}`]: { body: logOf(PRECISE_DAY) } });
     panel();
     const d = await day("Mon 7 Dec 2026");
-    expect(
-      within(d).getByText("2.3 servings · Picked from food search")
-    ).toBeTruthy();
+    expect(within(d).getByText("2.3 servings")).toBeTruthy();
     expect(
       within(d).getByText(
-        /Energy 123\.5 kcal · Protein 12\.3 g · Carbohydrate 40 g · Fat 0 g/
+        /Energy 123\.5 kcal, Protein 12\.3 g, Carbohydrate 40 g, Fat 0 g/
       )
     ).toBeTruthy();
   });
@@ -351,25 +360,19 @@ describe("how each nutrient counted", () => {
 
   it("says each state in words, with a colour that matches how much it matters", async () => {
     const d = await open();
-    expect(badge(d, "Iron", "Reached").className).toContain("mc-badge-stable");
-    expect(badge(d, "Protein", "Below the target").className).toContain(
-      "mc-badge-medium"
-    );
-    expect(badge(d, "Sodium", "Over the limit").className).toContain(
-      "mc-badge-high"
-    );
+    expect(badge(d, "Iron", "Reached").dataset.tone).toBe("ok");
+    expect(badge(d, "Protein", "Below the target").dataset.tone).toBe("medium");
+    expect(badge(d, "Sodium", "Over the limit").dataset.tone).toBe("high");
     expect(
-      badge(d, "Carbohydrate", "Above the advised share of energy").className
-    ).toContain("mc-badge-high");
-    expect(badge(d, "Fibre", "Not over the limit").className).toContain(
-      "mc-badge-neutral"
-    );
+      badge(d, "Carbohydrate", "Above the advised share of energy").dataset.tone
+    ).toBe("high");
+    expect(badge(d, "Fibre", "Not over the limit").dataset.tone).toBe("none");
   });
 
   it("shows no state for a nutrient the server did not judge", async () => {
     const d = await open();
     const calcium = within(d).getByLabelText("Calcium");
-    expect(calcium.querySelector(".mc-badge")).toBeNull();
+    expect(calcium.querySelector("[data-tone]")).toBeNull();
     expect(within(calcium).getByText("Target 1000 mg")).toBeTruthy();
   });
 
@@ -401,8 +404,9 @@ describe("the summary, more closely", () => {
   it("says an average of zero, which is a score, and not 'no score yet'", async () => {
     stubNgoApi({ [`GET ${URL}`]: { body: { ...LOG, average_score: 0 } } });
     panel();
-    expect(await screen.findByText(/average score 0 out of 100/)).toBeTruthy();
-    expect(screen.queryByText(/no score yet/)).toBeNull();
+    const [average] = await figures();
+    expect(average).toBe("Average score0out of 100");
+    expect(screen.queryByText(/no score yet/i)).toBeNull();
   });
 
   it("leads into the list of conditions it counted", async () => {
@@ -419,11 +423,13 @@ describe("the range and the pregnancy, more closely", () => {
     const { calls } = stubNgoApi(base);
     panel();
     await day("Mon 7 Dec 2026");
-    const select = screen.getByLabelText("Show") as HTMLSelectElement;
-    fireEvent.change(select, { target: { value: "14" } });
+    const range = screen.getByRole("group", { name: "Show" });
+    fireEvent.click(
+      within(range).getByRole("button", { name: "Last 14 days" })
+    );
     await screen.findByRole("article", { name: "Mon 7 Dec 2026" });
     expect(calls.at(-1)?.search.get("from")).not.toBeNull();
-    fireEvent.change(select, { target: { value: "7" } });
+    fireEvent.click(within(range).getByRole("button", { name: "Last 7 days" }));
     await screen.findByRole("article", { name: "Mon 7 Dec 2026" });
     expect(calls.at(-1)?.search.get("from")).toBeNull();
   });
@@ -446,8 +452,9 @@ describe("the range and the pregnancy, more closely", () => {
       );
     }
     renderWithClient(<Switch />);
-    expect(await screen.findByText(/average score 36 out of 100/)).toBeTruthy();
+    expect((await figures())[0]).toBe("Average score36out of 100");
     fireEvent.click(screen.getByRole("button", { name: "Switch" }));
-    expect(await screen.findByText(/average score 91 out of 100/)).toBeTruthy();
+    expect(await screen.findByText("91")).toBeTruthy();
+    expect((await figures())[0]).toBe("Average score91out of 100");
   });
 });

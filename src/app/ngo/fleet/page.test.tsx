@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -61,9 +61,10 @@ describe("NGO fleet page", () => {
   it("shows a busy ambulance with its crew, and will not offer to remove it", async () => {
     stubNgoApi(ROUTES);
     renderWithClient(<NgoFleetPage />);
-    expect(await screen.findByText("ISB-101")).toBeTruthy();
-    expect(screen.getByText("On a case")).toBeTruthy();
-    expect(screen.getByText("Imran")).toBeTruthy();
+    // The fleet chart's key says "On a case" too: read it from the ambulance.
+    const card = (await screen.findByText("ISB-101")).closest("li")!;
+    expect(within(card).getByText("On a case")).toBeTruthy();
+    expect(within(card).getByText("Imran")).toBeTruthy();
     expect(
       (screen.getByRole("button", { name: "Remove" }) as HTMLButtonElement)
         .disabled

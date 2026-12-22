@@ -1,7 +1,8 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ArrowLeftRight, Blocks, Lock } from "lucide-react";
 
 import { HospitalPicker } from "@/features/platform-admin/components/HospitalPicker";
 import { DecisionModal } from "@/features/platform-admin/components/DecisionModal";
@@ -20,98 +21,215 @@ import type {
   FeatureDef,
   HospitalFeature,
 } from "@/features/platform-admin/switches/types";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import s from "@/features/platform-admin/ui/lines.module.css";
+import {
+  LoadError,
+  NoChart,
+  OrgDot,
+  Panel,
+  Row,
+  RowsWait,
+  Who,
+} from "@/features/platform-admin/ui/parts";
+import { Toggle } from "@/features/platform-admin/ui/Toggle";
+import { RankBars, ShareRows } from "@/shared/ui/charts";
+import { PageHeader } from "@/shared/ui/PageHeader";
 
-function Catalogue() {
-  const { data, isPending, isError, error } = useFeatureCatalogue();
-  const label = (key: string) =>
-    data?.results.find((f) => f.key === key)?.label ?? key;
-
+/** Which features are off somewhere, and at how many hospitals. */
+function OffChart({ features }: { features: FeatureDef[] }) {
+  const own = features.filter((f) => !f.locked);
+  const off = own
+    .filter((f) => f.hospitals_switched_off > 0)
+    .sort((a, b) => b.hospitals_switched_off - a.hospitals_switched_off);
   return (
-    <Card style={{ marginBottom: 18 }}>
-      <CardHeader>
-        <div>
-          <h2 className="mc-card-title">Catalogue</h2>
-          <p className="mc-card-sub">
-            Every feature a hospital can have, and how many have it off. Safety
-            features are always on.
-          </p>
-        </div>
-      </CardHeader>
-      {isPending ? (
-        <CardBody>
-          <div className="mc-rows">
-            <RowSkeleton count={4} variant="plain" />
-          </div>
-        </CardBody>
-      ) : isError ? (
-        <CardBody>
-          <div className="mc-alert mc-alert-error" role="alert">
-            {error?.message ?? "The catalogue could not be loaded."}
-          </div>
-        </CardBody>
+    <Panel title="Switched off at">
+      <ShareRows
+        label="Features by state"
+        slices={[
+          {
+            key: "on",
+            label: "On everywhere",
+            value: own.length - off.length,
+            tone: "main",
+          },
+          {
+            key: "off",
+            label: "Off somewhere",
+            value: off.length,
+            tone: "medium",
+          },
+          {
+            key: "locked",
+            label: "Always on",
+            value: features.length - own.length,
+            tone: "ink",
+          },
+        ]}
+      />
+      <h3 className={s.subhead}>Hospitals with it off</h3>
+      {off.length === 0 ? (
+        <NoChart>Every feature is on at every hospital.</NoChart>
       ) : (
-        <div className="mc-rows">
-          {data.results.map((f: FeatureDef) => (
-            <div key={f.key} className="mc-row">
-              <div className="mc-row-main">
-                <div
-                  className="mc-row-title"
-                  style={{
-                    display: "flex",
-                    gap: 10,
-                    alignItems: "center",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  {f.label}
-                  {f.locked && (
-                    <span className="mc-badge mc-badge-neutral">Always on</span>
-                  )}
-                </div>
-                <div className="mc-row-meta">{f.description}</div>
-                {(f.depends_on.length > 0 || f.app_key) && (
-                  <div className="mc-row-meta" style={{ marginTop: 4 }}>
-                    {f.depends_on.length > 0 && (
-                      <>Needs {f.depends_on.map(label).join(", ")}. </>
-                    )}
-                    {f.app_key && (
-                      <>
-                        Also needs the app switch &ldquo;{f.app_key}&rdquo; in
-                        her app.
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-              {!f.locked && (
-                <span
-                  className={
-                    f.hospitals_switched_off > 0
-                      ? "mc-badge mc-badge-medium"
-                      : "mc-badge mc-badge-stable"
-                  }
-                >
-                  {f.hospitals_switched_off === 0
-                    ? "On everywhere"
-                    : `Off at ${f.hospitals_switched_off} ${
-                        f.hospitals_switched_off === 1
-                          ? "hospital"
-                          : "hospitals"
-                      }`}
-                </span>
-              )}
-            </div>
-          ))}
+        <div role="group" aria-label="Hospitals with each feature off">
+          <RankBars
+            items={off.slice(0, 7).map((f) => ({
+              key: f.key,
+              label: f.label,
+              value: f.hospitals_switched_off,
+            }))}
+          />
         </div>
       )}
-    </Card>
+    </Panel>
+  );
+}
+
+function FeatureLine({
+  f,
+  label,
+}: {
+  f: FeatureDef;
+  label: (key: string) => string;
+}) {
+  return (
+    <li>
+      <span
+        className="mc-dot"
+        data-tone={
+          f.locked ? "ink" : f.hospitals_switched_off > 0 ? "medium" : "soft"
+        }
+      >
+        {f.locked ? (
+          <Lock size={17} strokeWidth={2} aria-hidden />
+        ) : (
+          <Blocks size={18} strokeWidth={1.9} aria-hidden />
+        )}
+      </span>
+      <div className={s.text}>
+        <p className={s.name}>{f.label}</p>
+        <p className={s.about}>{f.description}</p>
+        {(f.depends_on.length > 0 || f.app_key) && (
+          <p className={s.about}>
+            {f.depends_on.length > 0 && (
+              <>Needs {f.depends_on.map(label).join(", ")}. </>
+            )}
+            {f.app_key && (
+              <>
+                Also needs the app switch &ldquo;{f.app_key}&rdquo; in her app.
+              </>
+            )}
+          </p>
+        )}
+      </div>
+      {!f.locked && (
+        <span className={s.end}>
+          <span
+            className={
+              f.hospitals_switched_off > 0
+                ? "mc-badge mc-badge-medium"
+                : "mc-badge mc-badge-stable"
+            }
+          >
+            {f.hospitals_switched_off === 0
+              ? "On everywhere"
+              : `Off at ${f.hospitals_switched_off} ${
+                  f.hospitals_switched_off === 1 ? "hospital" : "hospitals"
+                }`}
+          </span>
+        </span>
+      )}
+    </li>
+  );
+}
+
+/**
+ * Every feature: the ones a hospital can have off, and the safety ones that
+ * never are. Without a chosen hospital the picker sits beside the chart.
+ */
+function Catalogue({ picker }: { picker: ReactNode }) {
+  const { data, isPending, isError, error, refetch } = useFeatureCatalogue();
+  const label = (key: string) =>
+    data?.results.find((f) => f.key === key)?.label ?? key;
+  const own = data?.results.filter((f) => !f.locked) ?? [];
+  const locked = data?.results.filter((f) => f.locked) ?? [];
+
+  if (isPending || isError) {
+    const waiting = (
+      <Panel title="Every feature" flush>
+        {isPending ? (
+          <RowsWait count={4} />
+        ) : (
+          <LoadError
+            title="Could not load the catalogue"
+            message={error?.message}
+            onRetry={() => void refetch()}
+          />
+        )}
+      </Panel>
+    );
+    return picker ? (
+      <Row>
+        {picker}
+        {waiting}
+      </Row>
+    ) : (
+      waiting
+    );
+  }
+
+  const chart = <OffChart features={data.results} />;
+  const alwaysOn = (
+    <Panel
+      title="Always on"
+      count={locked.length}
+      sub="Safety features (sign-in, readings, risk, alerts, emergencies, consents) can never be switched off."
+      flush
+    >
+      <ul
+        className={`${s.lines} ${s.cols}`}
+        aria-label="Features that are always on"
+      >
+        {locked.map((f) => (
+          <FeatureLine key={f.key} f={f} label={label} />
+        ))}
+      </ul>
+    </Panel>
+  );
+
+  return (
+    <>
+      {picker && (
+        <Row>
+          {picker}
+          {chart}
+        </Row>
+      )}
+      <Panel
+        title="Can be switched off"
+        count={own.length}
+        sub="One hospital at a time. Her app follows the hospital's switch."
+        flush
+      >
+        <ul className={s.lines} aria-label="Features that can be switched off">
+          {own.map((f) => (
+            <FeatureLine key={f.key} f={f} label={label} />
+          ))}
+        </ul>
+      </Panel>
+      {picker ? (
+        alwaysOn
+      ) : (
+        <Row>
+          {alwaysOn}
+          {chart}
+        </Row>
+      )}
+    </>
   );
 }
 
 function HospitalSwitches({ id, onBack }: { id: string; onBack: () => void }) {
-  const { data, isPending, isError, error } = useHospitalFeatures(id);
+  const { data, isPending, isError, error, refetch } = useHospitalFeatures(id);
   const set = useSetFeature(id);
   const { notice, show, clear } = useDecisionNotice();
   const [dialog, setDialog] = useState<{
@@ -122,99 +240,89 @@ function HospitalSwitches({ id, onBack }: { id: string; onBack: () => void }) {
   const label = (key: string) =>
     data?.features.find((f) => f.key === key)?.label ?? key;
 
+  const another = (
+    <button type="button" className="mc-btn-ghost" onClick={onBack}>
+      <ArrowLeftRight size={16} strokeWidth={2} aria-hidden />
+      Choose another hospital
+    </button>
+  );
+
   if (isPending) {
     return (
-      <div className="mc-rows">
-        <RowSkeleton count={4} variant="plain" />
-      </div>
+      <Panel title="One hospital" tools={another} flush>
+        <RowsWait count={4} />
+      </Panel>
     );
   }
   if (isError || !data) {
     return (
-      <>
-        <div className="mc-alert mc-alert-error" role="alert">
-          {error?.message ?? "This hospital's switches could not be loaded."}
-        </div>
-        <button
-          type="button"
-          className="mc-btn-ghost"
-          style={{ marginTop: 12 }}
-          onClick={onBack}
-        >
-          Choose another hospital
-        </button>
-      </>
+      <Panel title="One hospital" tools={another}>
+        <LoadError
+          title="Could not load this hospital's switches"
+          message={error?.message}
+          onRetry={() => void refetch()}
+        />
+      </Panel>
     );
   }
 
   return (
     <>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: 12,
-          marginBottom: 12,
-          flexWrap: "wrap",
-        }}
-      >
-        <strong>{data.organization_name}</strong>
-        <button type="button" className="mc-btn-ghost" onClick={onBack}>
-          Choose another hospital
-        </button>
-      </div>
       <DecisionNotice message={notice} onClose={clear} />
-      <div className="mc-rows">
-        {data.features.map((f) => {
-          const blockedBy = f.depends_on.filter(
-            (k) => !data.features.find((x) => x.key === k)?.effective
-          );
-          return (
-            <div key={f.key} className="mc-row">
-              <div className="mc-row-main">
-                <div
-                  className="mc-row-title"
-                  style={{
-                    display: "flex",
-                    gap: 10,
-                    alignItems: "center",
-                    flexWrap: "wrap",
-                  }}
-                >
-                  {f.label}
-                  {f.locked ? (
-                    <span className="mc-badge mc-badge-neutral">Always on</span>
-                  ) : f.enabled && !f.effective ? (
-                    <span className="mc-badge mc-badge-medium">
-                      Off: needs {blockedBy.map(label).join(", ")}
-                    </span>
-                  ) : null}
+      <Panel
+        title={
+          <Who
+            picture={<OrgDot type="hospital" />}
+            name={data.organization_name}
+            sub={`${data.features.filter((f) => f.effective).length} of ${data.features.length} features on`}
+          />
+        }
+        tools={another}
+        flush
+      >
+        <ul
+          className={`${s.lines} ${s.cols}`}
+          aria-label="This hospital's switches"
+        >
+          {data.features.map((f) => {
+            const blockedBy = f.depends_on.filter(
+              (k) => !data.features.find((x) => x.key === k)?.effective
+            );
+            return (
+              <li key={f.key}>
+                <div className={s.text}>
+                  <p className={s.name}>
+                    {f.label}
+                    {f.locked ? (
+                      <span className="mc-badge mc-badge-neutral">
+                        Always on
+                      </span>
+                    ) : f.enabled && !f.effective ? (
+                      <span className="mc-badge mc-badge-medium">
+                        Off: needs {blockedBy.map(label).join(", ")}
+                      </span>
+                    ) : null}
+                  </p>
+                  <p className={s.about}>{f.description}</p>
+                  {f.changed_at && (
+                    <p className={s.about}>
+                      Last changed {fmtDateTime(f.changed_at)}
+                      {f.changed_by && <> by {f.changed_by}</>}
+                      {f.reason && <> · {f.reason}</>}
+                    </p>
+                  )}
                 </div>
-                <div className="mc-row-meta">{f.description}</div>
-                {f.changed_at && (
-                  <div className="mc-row-meta" style={{ marginTop: 4 }}>
-                    Last changed {fmtDateTime(f.changed_at)}
-                    {f.changed_by && <> by {f.changed_by}</>}
-                    {f.reason && <> · {f.reason}</>}
-                  </div>
-                )}
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={f.enabled}
-                aria-label={f.label}
-                disabled={f.locked || set.isPending}
-                className={f.enabled ? "mc-btn" : "mc-btn-ghost"}
-                onClick={() => setDialog({ feature: f, enabled: !f.enabled })}
-              >
-                {f.enabled ? "On" : "Off"}
-              </button>
-            </div>
-          );
-        })}
-      </div>
+                <Toggle
+                  label={f.label}
+                  on={f.enabled}
+                  disabled={f.locked || set.isPending}
+                  onClick={() => setDialog({ feature: f, enabled: !f.enabled })}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      </Panel>
 
       {dialog && (
         <DecisionModal
@@ -264,37 +372,23 @@ function Features() {
 
   return (
     <>
-      <div className="mc-head">
-        <div style={{ minWidth: 0 }}>
-          <h1 className="mc-h1">Features</h1>
-          <p className="mc-sub">
-            Switch optional features on or off for one hospital at a time.
-            Safety features (sign-in, readings, risk, alerts, emergencies,
-            consents) can never be switched off.
-          </p>
-        </div>
-      </div>
-      <Catalogue />
-      <Card>
-        <CardHeader>
-          <div>
-            <h2 className="mc-card-title">One hospital</h2>
-            <p className="mc-card-sub">
-              Choose a hospital to see and change its switches.
-            </p>
-          </div>
-        </CardHeader>
-        <CardBody>
-          {hospital ? (
-            <HospitalSwitches id={hospital} onBack={() => pick(null)} />
-          ) : (
-            <HospitalPicker
-              onPick={(h) => pick(h.id)}
-              emptyText="Only approved or suspended hospitals have switches."
-            />
-          )}
-        </CardBody>
-      </Card>
+      <PageHeader title="Features" />
+      {hospital && <HospitalSwitches id={hospital} onBack={() => pick(null)} />}
+      <Catalogue
+        picker={
+          hospital ? null : (
+            <Panel
+              title="One hospital"
+              sub="Choose a hospital to see and change its switches."
+            >
+              <HospitalPicker
+                onPick={(h) => pick(h.id)}
+                emptyText="Only approved or suspended hospitals have switches."
+              />
+            </Panel>
+          )
+        }
+      />
     </>
   );
 }

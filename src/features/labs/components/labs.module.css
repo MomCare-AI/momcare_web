@@ -1,0 +1,426 @@
+/* ── One report in the queue ── */
+.row {
+  display: grid;
+  grid-template-columns:
+    46px minmax(0, 1fr) minmax(150px, auto) minmax(150px, auto)
+    40px;
+  align-items: center;
+  gap: 4px 18px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--c-border-soft);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.18s ease;
+}
+.row:hover {
+  background: var(--c-ground);
+}
+.row > :global(.mc-badge) {
+  justify-self: start;
+}
+.main {
+  min-width: 0;
+}
+.name {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.meta {
+  margin-top: 2px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.when {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--c-body);
+}
+.when b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.go {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--c-ground);
+  color: var(--c-ink);
+  transition:
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+/* Pointing at a report turns its arrow blue, the colour of every link here. */
+.row:hover .go {
+  background: var(--c-teal-wash);
+  color: var(--c-teal);
+}
+.next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--c-soft-card);
+}
+.next > :nth-child(2) {
+  flex: 1 1 150px;
+}
+.pages {
+  padding: 0 24px 16px;
+  border-top: 1px solid var(--c-border-soft);
+}
+
+/* ── One report, opened: the photo beside its values ── */
+.her {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 40px;
+  margin-bottom: 16px;
+  padding: 18px 24px;
+  border-radius: 28px;
+  background: var(--c-card);
+}
+.fact {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--c-ink);
+}
+.fact span {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--c-body);
+}
+.her > :global(.mc-badge) {
+  margin-left: auto;
+}
+.sides {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: 16px;
+}
+.sides > * {
+  margin-bottom: 0;
+}
+.sides > :last-child {
+  container-type: inline-size;
+}
+.photo {
+  position: sticky;
+  top: 16px;
+}
+/* A page of paper: framed, so its white margins read as the page, not as an empty card. */
+.picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(78vh, 900px);
+  object-fit: contain;
+  object-position: top center;
+  border: 1px solid var(--c-border);
+  border-radius: 18px;
+  background: var(--c-ground);
+}
+
+/* ── The values, one line each ── */
+.cols,
+.value {
+  display: grid;
+  grid-template-columns:
+    minmax(150px, 1.1fr) 88px 108px 146px minmax(120px, 1fr)
+    36px;
+  gap: 6px 14px;
+  align-items: center;
+}
+.cols {
+  padding: 0 0 8px;
+  font-size: 13px;
+  color: var(--c-body);
+}
+.value {
+  padding: 12px 0;
+  border-top: 1px solid var(--c-border-soft);
+}
+.test {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--c-ink);
+}
+.printed {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--c-body);
+}
+.check {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-moderate-text);
+}
+.value :global(.mc-input) {
+  height: 42px;
+  padding: 0 12px;
+  font-size: 14.5px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 8px minmax(0, 1fr);
+  gap: 5px;
+  align-items: center;
+  text-align: center;
+  color: var(--c-body);
+}
+.remove {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--c-body);
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+.remove:hover {
+  background: var(--c-high-soft);
+  color: var(--c-high-text);
+}
+.wrong {
+  grid-column: 1 / -1;
+}
+
+/* A value against the range printed beside it. */
+.range {
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--c-body);
+}
+.line {
+  position: relative;
+  display: block;
+  height: 8px;
+  margin-bottom: 7px;
+  border-radius: 999px;
+  background: var(--c-border);
+}
+.line i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--chart-green, var(--c-stable));
+  opacity: 0.55;
+}
+.line b {
+  position: absolute;
+  top: -4px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border: 3px solid var(--c-card);
+  border-radius: 50%;
+  background: var(--c-ink);
+}
+.range[data-side="below"],
+.range[data-side="above"] {
+  color: var(--c-moderate-text);
+}
+.range[data-side="below"] b,
+.range[data-side="above"] b {
+  background: var(--chart-orange, var(--c-moderate));
+}
+
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+
+/* ── Verified results ── */
+.result {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(130px, 0.8fr) minmax(
+      200px,
+      auto
+    );
+  align-items: center;
+  gap: 6px 20px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--c-border-soft);
+}
+.result > :last-child {
+  justify-self: end;
+}
+
+/* ── One test over time ── */
+.trend {
+  padding: 26px 8px 34px 44px;
+}
+.trend svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.trend text {
+  font-family: inherit;
+  font-size: 12px;
+  fill: var(--c-body);
+}
+.trend .figure {
+  font-size: 13.5px;
+  font-weight: 600;
+  fill: var(--c-ink);
+}
+.past {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.past li {
+  padding: 12px 15px;
+  border-radius: 16px;
+  background: var(--c-ground);
+  font-size: 13.5px;
+  color: var(--c-body);
+}
+.past b {
+  display: block;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.past :global(.mc-badge) {
+  margin-top: 6px;
+}
+
+/* The values card decides by its own width, not the window's. */
+@container (max-width: 740px) {
+  .cols {
+    display: none;
+  }
+  .value {
+    grid-template-columns: 88px 108px minmax(0, 1fr) 36px;
+  }
+  .value > :first-child {
+    grid-column: 1 / 4;
+  }
+  .remove {
+    grid-column: 4;
+    grid-row: 1;
+  }
+  .range,
+  .value > :last-child:not(.remove):not(.wrong) {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 1023px) {
+  .sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .photo {
+    position: static;
+  }
+  .row {
+    grid-template-columns: 46px minmax(0, 1fr) auto;
+  }
+  .when {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .when b {
+    display: inline;
+    margin-right: 8px;
+    font-size: 13px;
+  }
+  .row > :global(.mc-badge) {
+    grid-column: 2;
+    grid-row: 3;
+    margin-top: 4px;
+  }
+  .go {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+@media (max-width: 859px) {
+  .row {
+    gap: 4px 13px;
+    padding: 16px;
+  }
+  .pages {
+    padding: 0 16px 14px;
+  }
+  .her {
+    gap: 12px 24px;
+    padding: 16px;
+    border-radius: 24px;
+  }
+  .her > :global(.mc-badge) {
+    margin-left: 0;
+  }
+  .value :global(.mc-input) {
+    height: 46px;
+    font-size: 16px;
+  }
+  .remove {
+    width: 44px;
+    height: 44px;
+  }
+  .value {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+  }
+  .value > :first-child {
+    grid-column: 1 / 3;
+  }
+  .remove {
+    grid-column: 3;
+  }
+  .pair {
+    grid-column: 1 / -1;
+  }
+  .add > *,
+  .actions > button {
+    flex: 1 1 100%;
+  }
+  .actions > button {
+    min-height: 46px;
+  }
+  .result {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 16px;
+  }
+  .result > :last-child {
+    justify-self: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .go {
+    transition: none;
+  }
+}

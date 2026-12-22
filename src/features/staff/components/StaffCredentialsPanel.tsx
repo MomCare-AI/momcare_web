@@ -9,11 +9,14 @@ import {
   useFieldChecks,
 } from "@/shared/lib/validation";
 import Image from "next/image";
-import { GraduationCap } from "lucide-react";
+import { Pencil } from "lucide-react";
 
 import { useUpdateStaffProfile, type StaffMember } from "../hooks/useStaff";
+import { FilePick } from "@/features/document-prefill/components/FilePick";
+import { Face } from "@/shared/faces/Face";
 import { Pair } from "@/shared/ui/Pair";
 import { todayInput } from "@/shared/lib/inputDates";
+import s from "./staffCredentials.module.css";
 
 /**
  * A person's credentialing profile — qualification, specialty, registration,
@@ -28,9 +31,12 @@ import { todayInput } from "@/shared/lib/inputDates";
 export function StaffCredentialsPanel({
   member,
   canEdit,
+  plain,
 }: {
   member: StaffMember;
   canEdit: boolean;
+  /** Leaves the picture out where the page already shows the person. */
+  plain?: boolean;
 }) {
   const updateProfile = useUpdateStaffProfile();
   const [editing, setEditing] = useState(false);
@@ -116,12 +122,7 @@ export function StaffCredentialsPanel({
 
   if (editing) {
     return (
-      <form
-        onSubmit={submit}
-        className="mc-card"
-        // Sits inside another card: a hairline, no second shadow.
-        style={{ padding: 16, boxShadow: "none" }}
-      >
+      <form onSubmit={submit} className={s.form}>
         <div className="mc-formgrid">
           <div>
             <label className="mc-label" htmlFor={`qual-${member.id}`}>
@@ -222,22 +223,17 @@ export function StaffCredentialsPanel({
               </span>
             )}
           </div>
-          <div>
-            <label className="mc-label" htmlFor={`photo-${member.id}`}>
-              Photo
-            </label>
-            <input
-              id={`photo-${member.id}`}
-              className="mc-input"
-              type="file"
-              accept="image/*"
-              onChange={(e) => {
-                const file = e.target.files?.[0] ?? null;
-                setPhotoFile(file);
-                setPhotoProblem(checkPhoto(file));
-              }}
-            />
-          </div>
+          <FilePick
+            id={`photo-${member.id}`}
+            label="Photo"
+            accept="image/*"
+            file={photoFile}
+            prompt="Choose a photo"
+            onFile={(file) => {
+              setPhotoFile(file);
+              setPhotoProblem(checkPhoto(file));
+            }}
+          />
         </div>
 
         {photoProblem && (
@@ -280,35 +276,18 @@ export function StaffCredentialsPanel({
   }
 
   return (
-    <div
-      className="mc-card"
-      style={{
-        padding: 16,
-        display: "flex",
-        gap: 16,
-        alignItems: "flex-start",
-        boxShadow: "none",
-      }}
-    >
-      {member.photo ? (
-        <Image
-          src={member.photo}
-          alt=""
-          width={56}
-          height={56}
-          style={{ borderRadius: 12, objectFit: "cover", flex: "none" }}
-        />
-      ) : (
-        <span
-          className="mc-empty-icon"
-          style={{ width: 56, height: 56, flex: "none" }}
-          aria-hidden
-        >
-          <GraduationCap size={22} strokeWidth={1.9} />
+    <div className={s.panel} data-plain={plain ? "true" : undefined}>
+      {plain ? null : (
+        <span className={s.picture}>
+          {member.photo ? (
+            <Image src={member.photo} alt="" width={132} height={132} />
+          ) : (
+            <Face kind="staff" id={member.user_id} crop="bust" size={150} />
+          )}
         </span>
       )}
 
-      <div style={{ flex: 1, minWidth: 0 }}>
+      <div className={s.facts}>
         {hasAnyDetail ? (
           <div className="mc-pairs">
             {member.qualifications && (
@@ -336,7 +315,7 @@ export function StaffCredentialsPanel({
             )}
           </div>
         ) : (
-          <p className="mc-hint">
+          <p className="mc-hint" style={{ margin: 0 }}>
             {canEdit
               ? "No credentialing details added yet."
               : "This person hasn't added their credentialing details yet."}
@@ -347,9 +326,9 @@ export function StaffCredentialsPanel({
           <button
             type="button"
             className="mc-btn-ghost mc-btn-sm"
-            style={{ marginTop: 10 }}
             onClick={startEditing}
           >
+            <Pencil size={15} strokeWidth={1.9} aria-hidden />
             {hasAnyDetail ? "Edit details" : "Add details"}
           </button>
         )}

@@ -1,208 +1,169 @@
 "use client";
 
+import { Fragment, useEffect, useRef, type CSSProperties } from "react";
 import Link from "next/link";
+import { useReducedMotion } from "motion/react";
 import {
-  AnimatePresence,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-  useTransform,
-} from "motion/react";
+  Ambulance,
+  Gauge,
+  HandHeart,
+  HeartPulse,
+  Hospital,
+  Siren,
+  Stethoscope,
+  Watch,
+} from "lucide-react";
 
-import styles from "./authStage.module.css";
 import { LogoWordmark } from "@/core/brand/Logo";
+import { SLIM, TALL, WIDE, type Lifeline } from "./lifeline";
+import {
+  ARRIVE,
+  INTRO,
+  LifelineScene,
+  LOOP,
+  type SceneStation,
+} from "./LifelineScene";
+import { watchForm } from "./watchForm";
+import styles from "./authStage.module.css";
 
-export interface AuthPillar {
-  k: string;
-  v: string;
-}
+const STATIONS: Record<"hospital" | "ngo", SceneStation[]> = {
+  hospital: [
+    { label: "Reading", Icon: HeartPulse, tone: "white" },
+    { label: "Risk graded", Icon: Gauge, tone: "lime" },
+    { label: "Nurse", Icon: HandHeart, tone: "white" },
+    { label: "Doctor", Icon: Stethoscope, tone: "ink" },
+  ],
+  ngo: [
+    { label: "Band", Icon: Watch, tone: "white" },
+    { label: "Emergency", Icon: Siren, tone: "lime" },
+    { label: "Ambulance", Icon: Ambulance, tone: "white" },
+    { label: "Hospital", Icon: Hospital, tone: "ink" },
+  ],
+};
+
+const DRAWINGS: ["wide" | "tall" | "slim", Lifeline][] = [
+  ["wide", WIDE],
+  ["tall", TALL],
+  ["slim", SLIM],
+];
 
 interface Props {
-  /** Blue for hospitals, teal for NGOs. Changing it recolours the panel in place. */
   theme?: "hospital" | "ngo";
-  /** The small word above the headline. */
-  eyebrow?: string;
-  headline: React.ReactNode;
-  /** One calm sentence under the headline. */
-  body?: React.ReactNode;
-  pillars?: AuthPillar[];
-  /** Extra content under the copy on the brand panel (the sign-up step list). */
-  aside?: React.ReactNode;
-  /** A fixed-height card whose form side manages its own scrolling (sign-up). */
-  tall?: boolean;
-  /** Everything on the white side: the form, its portal switch, its footer. */
+  /** Two lines of about 22 letters fill the space above the drawing. */
+  headline: [string, string];
+  /** Sign-up: its steps take the place of the stations. */
+  steps?: SceneStation[];
+  /** 0-based; past the last one, the line is complete. */
+  step?: number;
+  /** Everything on the white card: the form, its portal switch, its footer. */
   children: React.ReactNode;
 }
 
-const EASE = [0.16, 1, 0.3, 1] as const;
-
 /**
- * The sign-in and account-recovery stage: a floating card whose left side is
- * a living brand panel (gradient that drifts, glass orbs that float and lean
- * toward the pointer, a heartbeat line that draws itself) and whose right
- * side is the form. All of the motion is decoration: it is hidden from
- * assistive technology and stops for anyone who asked their device for
- * less motion.
+ * The page behind sign-in, sign-up and account recovery. The mother and child
+ * from the logo stand on a line that runs through the people who look after
+ * them and into the form; they watch whichever box is being filled in.
  */
 export function AuthStage({
   theme = "hospital",
-  eyebrow = "Welcome",
   headline,
-  body,
-  pillars,
-  aside,
-  tall = false,
+  steps,
+  step,
   children,
 }: Props) {
-  const reduce = useReducedMotion();
+  const stage = useRef<HTMLDivElement>(null);
+  const card = useRef<HTMLElement>(null);
+  const still = !!useReducedMotion();
+  const signUp = !!steps;
 
-  // Pointer position across the whole stage, -1 … 1, eased by a spring so the
-  // orbs drift toward it instead of snapping.
-  const px = useMotionValue(0);
-  const py = useMotionValue(0);
-  const sx = useSpring(px, { stiffness: 60, damping: 18, mass: 0.6 });
-  const sy = useSpring(py, { stiffness: 60, damping: 18, mass: 0.6 });
-  const bigX = useTransform(sx, (v) => v * -26);
-  const bigY = useTransform(sy, (v) => v * -20);
-  const midX = useTransform(sx, (v) => v * 38);
-  const midY = useTransform(sy, (v) => v * 30);
-  const smallX = useTransform(sx, (v) => v * -54);
-  const smallY = useTransform(sy, (v) => v * -42);
+  useEffect(() => {
+    if (!stage.current || !card.current) return;
+    return watchForm(stage.current, card.current, still);
+  }, [still]);
 
-  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (reduce) return;
-    // The stage fills the window, so the window size is the box: no layout
-    // read on every move.
-    px.set((e.clientX / window.innerWidth - 0.5) * 2);
-    py.set((e.clientY / window.innerHeight - 0.5) * 2);
-  };
+  // The "o" arrives at the button, unless someone is busy typing.
+  useEffect(() => {
+    if (signUp || still) return;
+    const beat = () => {
+      const box = card.current;
+      if (!box || document.hidden || box.querySelector("input:focus")) return;
+      box
+        .querySelector("form:not([inert] *) button[type=submit]:enabled")
+        ?.animate?.(
+          [1, 1.03, 1.008, 1.02, 1].map((k) => ({ transform: `scale(${k})` })),
+          { duration: 800, easing: "ease-out" }
+        );
+    };
+    let every: ReturnType<typeof setInterval>;
+    const first = setTimeout(() => {
+      beat();
+      every = setInterval(beat, LOOP);
+    }, INTRO + ARRIVE);
+    return () => {
+      clearTimeout(first);
+      clearInterval(every);
+    };
+  }, [signUp, still, theme]);
+
+  const stations = steps ?? STATIONS[theme];
 
   return (
     <div
+      ref={stage}
       className={styles.stage}
       data-theme={theme}
-      data-tall={tall ? "" : undefined}
-      onPointerMove={onPointerMove}
+      data-tall={signUp ? "" : undefined}
     >
-      {/* The page behind the card: soft colour that slowly breathes. */}
-      <div className={styles.aurora} aria-hidden>
-        <span className={styles.blobA} />
-        <span className={styles.blobB} />
-        <span className={styles.blobC} />
+      <div className={styles.art}>
+        <Link href="/" className={styles.logo} aria-label="MomCare home">
+          <LogoWordmark tone="onBlue" labelled={false} />
+        </Link>
+        <p key={theme} className={styles.headline}>
+          {headline.map((line, l) => (
+            <span key={line} className={styles.headlineLine}>
+              {line.split(" ").map((word, w) => (
+                <Fragment key={w}>
+                  <span className={styles.mask}>
+                    <span
+                      className={styles.word}
+                      style={
+                        {
+                          "--i": w + (l ? headline[0].split(" ").length : 0),
+                        } as CSSProperties
+                      }
+                    >
+                      {word}
+                    </span>
+                  </span>{" "}
+                </Fragment>
+              ))}
+            </span>
+          ))}
+        </p>
+        {steps && (
+          <ol className="sr-only" aria-label="Application steps">
+            {steps.map(({ label }, i) => (
+              <li key={label} aria-current={i === step ? "step" : undefined}>
+                {label}
+              </li>
+            ))}
+          </ol>
+        )}
+        {/* One of the three shows, whichever fits the window's shape. */}
+        {DRAWINGS.map(([shape, line]) => (
+          <div key={shape} className={styles[shape]}>
+            <LifelineScene
+              line={line}
+              stations={stations}
+              step={signUp ? step : undefined}
+            />
+          </div>
+        ))}
       </div>
 
-      <motion.div
-        className={styles.card}
-        initial={reduce ? false : { opacity: 0, y: 28, scale: 0.97 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.7, ease: EASE }}
-      >
-        {/* ── Left: the brand panel ── */}
-        <aside className={styles.brand}>
-          <div className={styles.brandLayers} aria-hidden>
-            <span className={`${styles.layer} ${styles.layerHospital}`} />
-            <span className={`${styles.layer} ${styles.layerNgo}`} />
-            <span className={styles.grain} />
-          </div>
-
-          {/* Orbs: the outer element is moved by the pointer, the inner one
-              floats on its own CSS loop, so the two never fight over the
-              same transform. */}
-          <div className={styles.orbs} aria-hidden>
-            <motion.div
-              className={styles.orbBig}
-              style={reduce ? undefined : { x: bigX, y: bigY }}
-            >
-              <span />
-            </motion.div>
-            <motion.div
-              className={styles.orbMid}
-              style={reduce ? undefined : { x: midX, y: midY }}
-            >
-              <span />
-            </motion.div>
-            <motion.div
-              className={styles.orbSmall}
-              style={reduce ? undefined : { x: smallX, y: smallY }}
-            >
-              <span />
-            </motion.div>
-          </div>
-
-          {/* A heartbeat that draws itself, forever. */}
-          <svg
-            className={styles.ecg}
-            viewBox="0 0 400 60"
-            preserveAspectRatio="none"
-            aria-hidden
-          >
-            <path
-              className={styles.ecgGhost}
-              d="M0 30 H110 L128 30 L142 8 L160 52 L176 14 L190 30 H400"
-            />
-            <path
-              className={styles.ecgLine}
-              d="M0 30 H110 L128 30 L142 8 L160 52 L176 14 L190 30 H400"
-              pathLength={1}
-            />
-          </svg>
-
-          <div className={styles.brandContent}>
-            <Link href="/" className={styles.logo} aria-label="MomCare home">
-              <LogoWordmark tone="onBlue" labelled={false} />
-            </Link>
-
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={theme}
-                className={styles.copy}
-                initial={reduce ? false : { opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduce ? undefined : { opacity: 0, y: -8 }}
-                transition={{ duration: 0.28, ease: EASE }}
-              >
-                <span className={styles.eyebrow}>{eyebrow}</span>
-                <h2 className={styles.headline}>{headline}</h2>
-                {body && <p className={styles.body}>{body}</p>}
-                {aside}
-                {pillars && pillars.length > 0 && (
-                  <div className={styles.pillars}>
-                    {pillars.map((item, i) => (
-                      <motion.div
-                        key={item.k}
-                        className={styles.pillar}
-                        initial={reduce ? false : { opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{
-                          delay: 0.25 + i * 0.09,
-                          duration: 0.5,
-                          ease: EASE,
-                        }}
-                      >
-                        <span className={styles.pillarKey}>{item.k}</span>
-                        <span className={styles.pillarValue}>{item.v}</span>
-                      </motion.div>
-                    ))}
-                  </div>
-                )}
-              </motion.div>
-            </AnimatePresence>
-          </div>
-        </aside>
-
-        {/* One more sphere poking out of the card's bottom-right corner. */}
-        <motion.div
-          className={styles.cornerOrb}
-          style={reduce ? undefined : { x: bigX, y: bigY }}
-          aria-hidden
-        >
-          <span />
-        </motion.div>
-
-        {/* ── Right: the form ── */}
-        <section className={styles.formSide}>{children}</section>
-      </motion.div>
+      <section ref={card} className={styles.card}>
+        {children}
+      </section>
     </div>
   );
 }

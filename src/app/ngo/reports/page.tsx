@@ -1,15 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Download } from "lucide-react";
 
+import { Card, Choices } from "@/features/ngo/components/blocks";
 import {
   ErrorNote,
   PageHeader,
-  Panel,
   Tabs,
-  btnSmall,
+  btnDark,
+  btnGhost,
   field,
 } from "@/features/ngo/components/ui";
+import { day } from "@/features/ngo/components/when";
 import { dayString } from "@/features/ngo/outreach/dates";
 import {
   useImpact,
@@ -18,11 +21,20 @@ import {
 } from "@/features/ngo/outreach/hooks";
 import { outreachRepository } from "@/features/ngo/outreach/repository";
 import { ReportTree } from "@/features/ngo/outreach/components/ReportTree";
+import { Loader } from "@/shared/ui/Loader";
 import { SelectField } from "@/shared/ui/SelectField";
 
 type Kind = "activity" | "impact";
 
 const MAX_DAYS = 366;
+
+/** Days before today that a period starts at, by the button that sets it. */
+const PERIODS = [
+  { value: "29", label: "30 days" },
+  { value: "89", label: "90 days" },
+  { value: "364", label: "1 year" },
+] as const;
+type Period = (typeof PERIODS)[number]["value"] | "";
 
 function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
@@ -53,6 +65,11 @@ export default function NgoReportsPage() {
   const report = useReport(range, ok && kind === "activity");
   const impact = useImpact(range, ok && kind === "impact");
   const active = kind === "activity" ? report : impact;
+  const period: Period =
+    to === dayString(today)
+      ? (PERIODS.find((p) => from === dayString(today, Number(p.value)))
+          ?.value ?? "")
+      : "";
 
   const download = async (job: () => Promise<void>) => {
     setBusy(true);
@@ -66,11 +83,13 @@ export default function NgoReportsPage() {
     }
   };
 
+  const downloadIcon = <Download size={16} strokeWidth={1.9} aria-hidden />;
+
   return (
-    <>
+    <div className="ngo-stack">
       <PageHeader
         title="Reports"
-        subtitle="Counts only. No name or contact detail appears in any report, and small numbers (1 to 4) are shown as “<5”."
+        subtitle="Counts only. No name or contact detail appears in any report."
       />
 
       <Tabs<Kind>
@@ -82,111 +101,126 @@ export default function NgoReportsPage() {
         onChange={setKind}
       />
 
-      <div className="mt-6">
-        <Panel>
-          <div className="flex flex-wrap items-end gap-4">
-            <label className="text-sm font-medium text-slate-700">
-              From
-              <input
-                type="date"
-                value={from}
-                max={to || undefined}
-                onChange={(e) => setFrom(e.target.value)}
-                className={`${field} mt-1`}
-              />
+      <Card>
+        <div className="ngo-report-bar">
+          <Choices<Period>
+            label="Period"
+            options={[...PERIODS]}
+            value={period}
+            onChange={(p) => {
+              setFrom(dayString(today, Number(p)));
+              setTo(dayString(today));
+            }}
+          />
+          <label className="ngo-field">
+            From
+            <input
+              type="date"
+              value={from}
+              max={to || undefined}
+              onChange={(e) => setFrom(e.target.value)}
+              className={field}
+            />
+          </label>
+          <label className="ngo-field">
+            To
+            <input
+              type="date"
+              value={to}
+              min={from || undefined}
+              onChange={(e) => setTo(e.target.value)}
+              className={field}
+            />
+          </label>
+          {kind === "impact" && (
+            <label className="ngo-field ngo-select">
+              Program
+              <SelectField
+                value={programme}
+                onChange={(e) => setProgramme(e.target.value)}
+                className={field}
+              >
+                <option value="">Whole organisation</option>
+                {programmes.data?.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </SelectField>
             </label>
-            <label className="text-sm font-medium text-slate-700">
-              To
-              <input
-                type="date"
-                value={to}
-                min={from || undefined}
-                onChange={(e) => setTo(e.target.value)}
-                className={`${field} mt-1`}
-              />
-            </label>
-            {kind === "impact" && (
-              <label className="text-sm font-medium text-slate-700">
-                Program
-                <SelectField
-                  value={programme}
-                  onChange={(e) => setProgramme(e.target.value)}
-                  className={`${field} mt-1`}
-                >
-                  <option value="">Whole organisation</option>
-                  {programmes.data?.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </SelectField>
-              </label>
-            )}
-            <div className="ml-auto flex gap-2">
-              {kind === "activity" ? (
+          )}
+          <div className="ngo-actions">
+            {kind === "activity" ? (
+              <button
+                type="button"
+                className={btnDark}
+                disabled={!ok || busy}
+                onClick={() =>
+                  download(() => outreachRepository.downloadReport(range))
+                }
+              >
+                {downloadIcon}
+                Download CSV
+              </button>
+            ) : (
+              <>
                 <button
                   type="button"
-                  className={btnSmall}
+                  className={btnDark}
                   disabled={!ok || busy}
                   onClick={() =>
-                    download(() => outreachRepository.downloadReport(range))
+                    download(() =>
+                      outreachRepository.downloadImpact(range, "pdf")
+                    )
                   }
                 >
+                  {downloadIcon}
+                  Download PDF
+                </button>
+                <button
+                  type="button"
+                  className={btnGhost}
+                  disabled={!ok || busy}
+                  onClick={() =>
+                    download(() =>
+                      outreachRepository.downloadImpact(range, "csv")
+                    )
+                  }
+                >
+                  {downloadIcon}
                   Download CSV
                 </button>
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className={btnSmall}
-                    disabled={!ok || busy}
-                    onClick={() =>
-                      download(() =>
-                        outreachRepository.downloadImpact(range, "pdf")
-                      )
-                    }
-                  >
-                    Download PDF
-                  </button>
-                  <button
-                    type="button"
-                    className={btnSmall}
-                    disabled={!ok || busy}
-                    onClick={() =>
-                      download(() =>
-                        outreachRepository.downloadImpact(range, "csv")
-                      )
-                    }
-                  >
-                    Download CSV
-                  </button>
-                </>
-              )}
-            </div>
+              </>
+            )}
           </div>
-          {problem && (
-            <p role="alert" className="mt-3 text-sm text-red-700">
-              {problem}
-            </p>
-          )}
-        </Panel>
-      </div>
+        </div>
+        {problem && (
+          <p role="alert" className="ngo-warn ngo-gaptop">
+            {problem}
+          </p>
+        )}
+      </Card>
 
       <ErrorNote error={downloadError ?? (ok ? active.error : null)} />
 
-      <div className="mt-6">
-        {ok && active.isLoading && (
-          <p className="text-sm text-slate-500">Building the report…</p>
-        )}
-        {ok && active.data && (
-          <>
-            <p className="mb-3 text-sm text-slate-500">
-              {active.data.period.from} to {active.data.period.to}
+      {ok && active.isLoading && (
+        <div className="ngo-waiting">
+          <Loader kind="report" label="Building the report" />
+        </div>
+      )}
+      {ok && active.data && (
+        <>
+          <div className="ngo-report-top">
+            <p>
+              {day(active.data.period.from)} to {day(active.data.period.to)}
             </p>
-            <ReportTree report={active.data} />
-          </>
-        )}
-      </div>
-    </>
+            {typeof active.data.suppression === "string" && (
+              <span>{active.data.suppression}</span>
+            )}
+          </div>
+          <ReportTree report={active.data} />
+        </>
+      )}
+    </div>
   );
 }

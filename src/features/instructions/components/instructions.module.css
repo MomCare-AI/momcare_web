@@ -1,0 +1,149 @@
+.panel {
+  padding: 22px 24px 24px;
+  border-radius: 28px;
+  background: var(--c-card);
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--c-ink);
+}
+.head p {
+  margin: 4px 0 0;
+  font-size: 14.5px;
+  color: var(--c-body);
+}
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 4px;
+}
+.figures > div {
+  flex: 1 1 140px;
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: var(--c-ground);
+}
+.figures dt {
+  font-size: 13px;
+  color: var(--c-faint);
+}
+.figures dd {
+  margin: 4px 0 0;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  color: var(--c-ink);
+}
+
+/* The care team's notes sit on the right, like messages they sent. */
+.list {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.item {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.bubble {
+  max-width: min(680px, 100%);
+  padding: 14px 18px 12px;
+  border-radius: 22px 22px 6px 22px;
+  background: #0358ff;
+  color: #ffffff;
+}
+.item[data-state="read"] .bubble {
+  background: #040a0a;
+}
+.item[data-state="off"] .bubble {
+  background: var(--c-ground);
+  color: var(--c-faint);
+}
+.kind {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.item[data-state="off"] .kind {
+  background: #ffffff;
+}
+.text {
+  margin: 8px 0 0;
+  font-size: 15.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.item[data-state="off"] .text {
+  text-decoration: line-through;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-top: 10px;
+  font-size: 12.5px;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+}
+.item[data-state="read"] .state {
+  color: var(--c-lime);
+}
+.withdraw {
+  flex: none;
+}
+
+@media (max-width: 859px) {
+  .panel {
+    padding: 18px;
+    border-radius: 24px;
+  }
+  .head {
+    flex-wrap: wrap;
+  }
+  .item {
+    flex-direction: column;
+    align-items: flex-end;
+  }
+  .withdraw {
+    min-height: 44px;
+  }
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.word {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.item[data-state="read"] .word {
+  color: var(--c-lime);
+}

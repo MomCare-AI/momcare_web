@@ -36,6 +36,13 @@ const dialog = () => within(screen.getByRole("dialog"));
 const posts = (calls: { method: string; pathname: string; body: unknown }[]) =>
   calls.filter((c) => c.method === "POST");
 const row = (name: string) => screen.findByRole("article", { name });
+/** What a check says under one of its headings (Cuff, Band, Difference). */
+const value = (check: HTMLElement, heading: string) =>
+  Array.from(
+    within(check).getByText(heading).parentElement!.querySelectorAll("dd")
+  )
+    .map((dd) => dd.textContent)
+    .join(" | ");
 
 describe("the checks", () => {
   it("shows each check with the band, the wearer, the cuff, the band's own values, the difference and the gap", async () => {
@@ -47,16 +54,15 @@ describe("the checks", () => {
     expect(
       within(r).getByText("Mon 7 Dec, 13:00 · Acme Band A1 · firmware 2.4.1")
     ).toBeTruthy();
-    expect(
-      within(r).getByText(
-        "Cuff: 128/82 mmHg, pulse 78 · Omron M7 · Automated upper-arm cuff"
-      )
-    ).toBeTruthy();
-    expect(
-      within(r).getByText(
-        "Band: 130/80.5 mmHg, pulse 76 · difference +2 / -1.5 mmHg, pulse -2 · band measured 45 seconds after the cuff"
-      )
-    ).toBeTruthy();
+    expect(value(r, "Cuff")).toBe(
+      "128/82 mmHg, pulse 78 | Omron M7 · Automated upper-arm cuff"
+    );
+    expect(value(r, "Band")).toBe(
+      "130/80.5 mmHg, pulse 76 | band measured 45 seconds after the cuff"
+    );
+    expect(value(r, "Difference")).toBe(
+      "+2 / -1.5 mmHg, pulse -2 | Band minus cuff"
+    );
     expect(within(r).getByText("Notes: Seated, left arm.")).toBeTruthy();
     expect(within(r).getByText("Recorded by Dr Sana Malik")).toBeTruthy();
   });
@@ -69,12 +75,11 @@ describe("the checks", () => {
     expect(
       within(r).getByText(/has not uploaded readings for this time yet/)
     ).toBeTruthy();
-    expect(within(r).queryByText(/^Band:/)).toBeNull();
-    expect(
-      within(r).getByText(
-        "Cuff: 128/82 mmHg · Omron M7 · Auscultation (manual cuff and stethoscope)"
-      )
-    ).toBeTruthy();
+    expect(within(r).queryByText("Band")).toBeNull();
+    expect(within(r).queryByText("Difference")).toBeNull();
+    expect(value(r, "Cuff")).toBe(
+      "128/82 mmHg | Omron M7 · Auscultation (manual cuff and stethoscope)"
+    );
     expect(within(r).getByText(/Model not named/)).toBeTruthy();
   });
 
@@ -108,14 +113,11 @@ describe("the checks", () => {
     stubNgoApi({ ...base, [`GET ${BASE}`]: { body: page([PULSE_ONLY]) } });
     view();
     const r = await row("Check on Sat 5 Dec, 13:00 for BAND-001");
-    expect(
-      within(r).getByText(
-        "Cuff: pulse 78 · Omron M7 · Automated upper-arm cuff"
-      )
-    ).toBeTruthy();
-    expect(
-      within(r).getByText("Band: pulse 76 · difference pulse -2")
-    ).toBeTruthy();
+    expect(value(r, "Cuff")).toBe(
+      "pulse 78 | Omron M7 · Automated upper-arm cuff"
+    );
+    expect(value(r, "Band")).toBe("pulse 76");
+    expect(value(r, "Difference")).toBe("pulse -2 | Band minus cuff");
   });
 
   it("leaves a voided check on the list, marked, with its reason and no actions", async () => {
@@ -780,6 +782,18 @@ describe("the agreement report", () => {
     ).toHaveLength(2);
     expect(screen.getByText("Reported, not judged")).toBeTruthy();
     expect(screen.getAllByText("1.2 mmHg").length).toBeGreaterThan(0);
+  });
+
+  it("draws each measure's average difference and range in words too", async () => {
+    await open();
+    expect(
+      screen.getByRole("img", {
+        name: "Systolic: average difference +1.2 mmHg, 95% of differences between -6.8 and 9.2",
+      })
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("img", { name: /^Pulse: average difference \+0\.3/ })
+    ).toBeTruthy();
   });
 
   it("says the screening is not a validation, in the report as well", async () => {

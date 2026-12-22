@@ -27,13 +27,37 @@ const VITAL_WORDS: Record<string, { label: string; unit: string }> = {
   age: { label: "Age", unit: "years" },
 };
 
-/** The values she had when she reported, one phrase each; unknown keys keep their own name. */
-export function snapshotValues(s: VitalsSnapshot): string[] {
-  return Object.entries(s.values).map(([key, value]) => {
+/** The server keeps two decimals ("97.00"); the zeros were never measured. */
+const figure = (value: string | number) =>
+  /^-?\d+\.\d+$/.test(String(value)) ? String(Number(value)) : String(value);
+
+/**
+ * The values she had when she reported, name and figure apart. The two halves of a blood pressure are one
+ * value, as staff read it; unknown keys keep their own name.
+ */
+export function snapshotValues(
+  s: VitalsSnapshot
+): { key: string; label: string; value: string }[] {
+  const { systolic_bp: high, diastolic_bp: low } = s.values;
+  const pair = high !== undefined && low !== undefined;
+  return Object.entries(s.values).flatMap(([key, value]) => {
+    if (pair && key === "diastolic_bp") return [];
+    if (pair && key === "systolic_bp")
+      return [
+        {
+          key: "blood_pressure",
+          label: "Blood pressure",
+          value: `${figure(high)}/${figure(low)} mmHg`,
+        },
+      ];
     const w = VITAL_WORDS[key];
-    return w
-      ? `${w.label} ${value} ${w.unit}`
-      : `${key.replace(/_/g, " ")} ${value}`;
+    return [
+      {
+        key,
+        label: w?.label ?? key.replace(/_/g, " "),
+        value: w ? `${figure(value)} ${w.unit}` : figure(value),
+      },
+    ];
   });
 }
 

@@ -1,0 +1,6 @@
+/* The section tabs keep their full width; when the period picker does not
+   fit beside them it moves to the next line instead of hiding tabs. */
+.bar > :global(.mc-tabs) {
+  flex: 1 0 auto;
+  max-width: 100%;
+}

@@ -1,0 +1,222 @@
+.page {
+  display: grid;
+  gap: 16px;
+}
+.panel {
+  padding: 22px 24px 24px;
+  border-radius: 28px;
+  background: var(--c-card);
+}
+.panel > :global(.mc-alert) {
+  margin: 14px 0 0;
+}
+.head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--c-ink);
+}
+.head p {
+  margin: 4px 0 0;
+  font-size: 14.5px;
+  color: var(--c-body);
+}
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+.kind {
+  display: flex;
+  gap: 22px;
+  padding: 22px;
+  border-radius: 24px;
+  background: var(--c-ground);
+}
+.kindMain {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.kindMain h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: #040a0a;
+}
+.kindMain p {
+  margin: 6px 0 18px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: #040a0a;
+  opacity: 0.78;
+}
+.kindMain button {
+  margin-top: auto;
+  background: #040a0a;
+}
+
+/* A sheet of paper drawn in CSS, so the two printouts read apart at a glance. */
+.paper {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 104px;
+  height: 140px;
+  padding: 14px 12px;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 10px 24px -14px rgba(4, 10, 10, 0.4);
+  rotate: -3deg;
+  transition: rotate 0.3s ease;
+}
+.kind:hover .paper {
+  rotate: 0deg;
+}
+.paper > span {
+  height: 5px;
+  border-radius: 3px;
+  background: #e4e8e8;
+}
+.paper > span[data-short] {
+  width: 60%;
+}
+.paper > .paperHead {
+  height: 12px;
+  width: 70%;
+  background: #040a0a;
+}
+.paper > .paperBand {
+  height: 22px;
+  margin-bottom: 4px;
+  border-radius: 5px;
+  background: #0358ff;
+}
+.kind[data-kind="discharge_summary"] .paperBand {
+  background: var(--c-teal-soft);
+}
+
+/* ── Asked on this page ── */
+.madeList {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+.made {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: var(--c-ground);
+}
+.fileIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #040a0a;
+}
+.made[data-status="ready"] .fileIcon {
+  background: var(--c-teal-wash);
+  color: var(--c-teal);
+}
+.madeMain {
+  flex: 1;
+  min-width: 0;
+}
+.madeTop {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.madeTop b {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.meta {
+  margin-top: 3px;
+  font-size: 13.5px;
+  color: var(--c-body);
+  font-variant-numeric: tabular-nums;
+}
+.failed {
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: var(--c-critical-text);
+}
+.building {
+  display: block;
+  height: 6px;
+  margin-top: 10px;
+  border-radius: 3px;
+  background: #ffffff;
+  overflow: hidden;
+}
+.building span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: 3px;
+  background: #0358ff;
+  animation: build 1.4s ease-in-out infinite;
+}
+@keyframes build {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+.madeActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .building span {
+    animation: none;
+    width: 100%;
+    opacity: 0.4;
+  }
+  .paper {
+    transition: none;
+  }
+}
+@media (max-width: 859px) {
+  .panel {
+    padding: 18px;
+    border-radius: 24px;
+  }
+  .kind {
+    flex-direction: column;
+    gap: 16px;
+  }
+  .paper {
+    width: 84px;
+    height: 112px;
+  }
+  .made {
+    flex-wrap: wrap;
+  }
+  .madeActions {
+    width: 100%;
+  }
+  .madeActions > * {
+    flex: 1;
+    justify-content: center;
+  }
+}

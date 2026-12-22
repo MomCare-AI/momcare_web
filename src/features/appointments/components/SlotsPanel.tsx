@@ -1,20 +1,39 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarClock, Plus } from "lucide-react";
+import { CalendarClock, Plus, Video, X } from "lucide-react";
 
+import {
+  Filter,
+  Panel,
+  Side,
+  Split,
+  Toggle,
+} from "@/features/daily-work/parts";
+import { useWide } from "@/features/daily-work/useWide";
 import { Pager } from "@/features/platform-admin/components/Pager";
 import { addDays, formatClock, formatZoned, todayIn } from "@/shared/lib/zoned";
-import { Card, CardBody } from "@/shared/ui/Card";
+import { AxisBars, ShareRows, type Slice } from "@/shared/ui/charts";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
 import { useSlots, useWithdrawSlot } from "../hooks";
+import { datesBetween, dateOf, dayWords } from "../schedule";
 import type { Slot } from "../types";
 import { FEATURE_OFF_TEXT, isFeatureOff, zoneFor } from "../words";
+import { Mode } from "./AppointmentRows";
+import { isToday, Schedule } from "./Schedule";
 import { SlotModal, type LocationChoice, type StaffChoice } from "./SlotModal";
+import { StaffFace } from "./StaffFace";
 import { SelectField } from "@/shared/ui/SelectField";
+import s from "./visits.module.css";
+
+/** Wide enough for hours down the side and a column for each day. */
+const SCHEDULE = 860;
+const WEEK = 7;
+const BARS = 62;
+const TONES = ["main", "soft", "ink", "none"] as const;
 
 /** Every slot in a date range, for adding, changing and withdrawing availability. */
 export function SlotsPanel({
@@ -45,192 +64,336 @@ export function SlotsPanel({
     isPending,
     isError,
     error: loadError,
-  } = useSlots({
-    from,
-    to,
-    staff: who,
-    availableOnly: freeOnly,
-    page,
-  });
+  } = useSlots(
+    { from, to, staff: who, availableOnly: freeOnly, page },
+    true,
+    true
+  );
 
-  return (
-    <>
-      <div className="mc-grid-even">
-        <div>
-          <label className="mc-label" htmlFor="slots-from">
-            From
-          </label>
-          <input
-            id="slots-from"
-            type="date"
-            className="mc-input"
-            value={from}
-            onChange={(e) => {
-              setFrom(e.target.value);
-              setPage(1);
-            }}
-          />
+  const wide = useWide(SCHEDULE);
+  const [open, setOpen] = useState<string | null>(null);
+  const [day, setDay] = useState<string | null>(null);
+  const [person, setPerson] = useState<string | null>(null);
+  const clear = () => {
+    setOpen(null);
+    setDay(null);
+    setPerson(null);
+  };
+  const refilter = (change: () => void) => {
+    change();
+    setPage(1);
+    clear();
+  };
+
+  const rows = data?.results ?? [];
+  const zoneOf = (x: Slot) => zoneFor(locations, x.location_id, hospitalZone);
+  const ofPerson = person ? rows.filter((x) => x.staff_id === person) : rows;
+  const onDay = day
+    ? rows.filter((x) => dateOf(x.starts_at, zoneOf(x)) === day)
+    : rows;
+  const shown = ofPerson.filter((x) => onDay.includes(x));
+  const chosen = rows.find((x) => x.id === open);
+  const dates = datesBetween(from, to || addDays(from, BARS), BARS);
+  const partial =
+    data && data.count > rows.length
+      ? `This page: ${rows.length} of ${data.count}`
+      : undefined;
+  const people: Slice[] = [
+    ...new Map(rows.map((x) => [x.staff_id, x.staff_name])),
+  ].map(([key, label], i) => ({
+    key,
+    label,
+    value: onDay.filter((x) => x.staff_id === key).length,
+    tone: TONES[i % TONES.length],
+  }));
+
+  const row = (x: Slot) => {
+    const tz = zoneOf(x);
+    const [date, clock] = formatZoned(x.starts_at, tz).split(", ");
+    return (
+      <div key={x.id} className={s.row}>
+        <div className={s.time}>
+          <b>{clock}</b>
+          <span>to {formatClock(x.ends_at, tz)}</span>
+          <span>{date}</span>
         </div>
-        <div>
-          <label className="mc-label" htmlFor="slots-to">
-            To
-          </label>
-          <input
-            id="slots-to"
-            type="date"
-            className="mc-input"
-            value={to}
-            onChange={(e) => {
-              setTo(e.target.value);
-              setPage(1);
-            }}
-          />
+        <div className={s.facts}>
+          <StaffFace staffId={x.staff_id} name={x.staff_name} size={42} />
+          <span>
+            <b>{x.staff_name}</b>
+            {x.location_name}
+          </span>
         </div>
-        {askWho && (
-          <div>
-            <label className="mc-label" htmlFor="slots-staff">
-              Clinician
-            </label>
-            <SelectField
-              id="slots-staff"
-              className="mc-input"
-              value={who}
-              onChange={(e) => {
-                setWho(e.target.value);
-                setPage(1);
-              }}
+        <div className={s.kind}>
+          {x.appointment_type ? x.appointment_type_display : "Any kind"}
+          <Mode video={x.mode === "video"} />
+          {x.notes && <span className={s.quiet}>{x.notes}</span>}
+        </div>
+        <span
+          className={`mc-badge ${x.is_booked ? "mc-badge-info" : "mc-badge-stable"} ${s.state}`}
+        >
+          {x.is_booked ? "Booked" : "Free"}
+        </span>
+        {canWrite && !x.is_booked && (
+          <div className={s.buttons}>
+            <button
+              type="button"
+              className="mc-btn-ghost mc-btn-sm"
+              onClick={() => setEditing(x)}
             >
-              <option value="">Everyone</option>
-              {staff.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </SelectField>
+              Edit
+            </button>
+            <button
+              type="button"
+              className="mc-btn-ghost mc-btn-sm"
+              onClick={() => setWithdrawing(x)}
+            >
+              Withdraw
+            </button>
           </div>
         )}
       </div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <label className="mc-check">
-          <input
-            type="checkbox"
-            checked={freeOnly}
-            onChange={(e) => {
-              setFreeOnly(e.target.checked);
-              setPage(1);
-            }}
-          />
-          <span>Only free slots</span>
-        </label>
-        {canWrite && (
-          <button
-            type="button"
-            className="mc-btn"
-            onClick={() => setEditing("new")}
-          >
-            <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
-            Add availability
-          </button>
-        )}
-      </div>
+    );
+  };
+
+  return (
+    <>
       {error && (
         <div className="mc-alert mc-alert-error" role="alert">
           {error}
         </div>
       )}
-
-      <Card>
-        {isPending && (
-          <CardBody>
-            <RowSkeleton count={4} />
-          </CardBody>
-        )}
-        {isError && (
-          <CardBody>
-            <div className="mc-alert mc-alert-error" role="alert">
-              {isFeatureOff(loadError)
-                ? FEATURE_OFF_TEXT
-                : loadError instanceof Error
-                  ? loadError.message
-                  : "Could not load the slots."}
-            </div>
-          </CardBody>
-        )}
-        {data && data.results.length === 0 && (
-          <CardBody>
-            <EmptyState
-              icon={<CalendarClock size={20} strokeWidth={1.9} aria-hidden />}
-              title="No slots in this range"
-              text={
-                canWrite
-                  ? "Add availability so patients can be booked."
-                  : "Nobody has added availability here yet."
-              }
-            />
-          </CardBody>
-        )}
-        <div className="mc-rows">
-          {data?.results.map((s) => {
-            const tz = zoneFor(locations, s.location_id, hospitalZone);
-            return (
-              <div key={s.id} className="mc-row">
-                <div className="mc-row-main">
-                  <div className="mc-row-title tabular-nums">
-                    {formatZoned(s.starts_at, tz)} –{" "}
-                    {formatClock(s.ends_at, tz)}
-                  </div>
-                  <div className="mc-row-meta">
-                    {[
-                      s.staff_name,
-                      s.location_name,
-                      s.appointment_type
-                        ? s.appointment_type_display
-                        : "Any kind",
-                      s.mode === "video" ? "Video call" : "In person",
-                      s.notes || null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </div>
-                </div>
-                <span
-                  className={`mc-badge ${s.is_booked ? "mc-badge-info" : "mc-badge-stable"}`}
+      <Panel
+        title="Open for booking"
+        note={
+          wide && rows.length > 0
+            ? [
+                partial ? `${partial} are drawn.` : null,
+                dates.length > WEEK
+                  ? `The first ${WEEK} days are drawn. The list below has them all.`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" ") || undefined
+            : undefined
+        }
+        aside={
+          <>
+            <Filter label="From" htmlFor="slots-from">
+              <input
+                id="slots-from"
+                type="date"
+                className="mc-input"
+                value={from}
+                onChange={(e) => refilter(() => setFrom(e.target.value))}
+              />
+            </Filter>
+            <Filter label="To" htmlFor="slots-to">
+              <input
+                id="slots-to"
+                type="date"
+                className="mc-input"
+                value={to}
+                onChange={(e) => refilter(() => setTo(e.target.value))}
+              />
+            </Filter>
+            {askWho && (
+              <Filter label="Clinician" htmlFor="slots-staff">
+                <SelectField
+                  id="slots-staff"
+                  className="mc-input"
+                  value={who}
+                  onChange={(e) => refilter(() => setWho(e.target.value))}
                 >
-                  {s.is_booked ? "Booked" : "Free"}
-                </span>
-                {canWrite && !s.is_booked && (
-                  <div className="flex gap-1.5">
-                    <button
-                      type="button"
-                      className="mc-btn-ghost mc-btn-sm"
-                      onClick={() => setEditing(s)}
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="mc-btn-ghost mc-btn-sm"
-                      onClick={() => setWithdrawing(s)}
-                    >
-                      Withdraw
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-        {data && data.total_pages > 1 && (
-          <div className="border-t border-[var(--c-border-soft)] px-5 pb-3.5">
-            <Pager
-              page={page}
-              totalPages={data.total_pages}
-              count={data.count}
-              onPage={setPage}
+                  <option value="">Everyone</option>
+                  {staff.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.name}
+                    </option>
+                  ))}
+                </SelectField>
+              </Filter>
+            )}
+            <Toggle
+              label="Only free slots"
+              checked={freeOnly}
+              onChange={(checked) => refilter(() => setFreeOnly(checked))}
             />
+            {canWrite && (
+              <button
+                type="button"
+                className="mc-btn"
+                onClick={() => setEditing("new")}
+              >
+                <Plus size={17} strokeWidth={1.9} aria-hidden="true" />
+                Add availability
+              </button>
+            )}
+          </>
+        }
+      >
+        {isPending && <RowSkeleton count={4} variant="plain" />}
+        {isError && (
+          <div className="mc-alert mc-alert-error" role="alert">
+            {isFeatureOff(loadError)
+              ? FEATURE_OFF_TEXT
+              : loadError instanceof Error
+                ? loadError.message
+                : "Could not load the slots."}
           </div>
         )}
-      </Card>
+        {data && rows.length === 0 && (
+          <EmptyState
+            icon={<CalendarClock size={20} strokeWidth={1.9} aria-hidden />}
+            title="No slots in this range"
+            text={
+              canWrite
+                ? "Add availability so patients can be booked."
+                : "Nobody has added availability here yet."
+            }
+          />
+        )}
+        {wide && from && rows.length > 0 && (
+          <>
+            <ul className={s.key}>
+              <li>
+                <i data-tone="soft" aria-hidden />
+                Can be booked
+              </li>
+              <li>
+                <i aria-hidden />
+                Taken
+              </li>
+            </ul>
+            <Schedule
+              label="Slots by day"
+              zone={hospitalZone}
+              zoneOf={zoneOf}
+              picked={open}
+              onPick={(id) => setOpen(open === id ? null : id)}
+              columns={dates.slice(0, WEEK).map((date) => {
+                const items = rows.filter(
+                  (x) => dateOf(x.starts_at, zoneOf(x)) === date
+                );
+                const words = dayWords(date);
+                return {
+                  key: date,
+                  today: isToday(date, hospitalZone),
+                  items,
+                  head: (
+                    <>
+                      <span>
+                        <b>{words.weekday}</b>
+                        {words.day}
+                      </span>
+                      {items.length > 0 && <em>{items.length}</em>}
+                    </>
+                  ),
+                };
+              })}
+              block={(x) => {
+                const start = formatClock(x.starts_at, zoneOf(x));
+                return {
+                  name: `${x.staff_name}, ${start} to ${formatClock(x.ends_at, zoneOf(x))}, ${x.mode === "video" ? "video call" : "in person"}, ${x.is_booked ? "booked" : "free"}`,
+                  title: x.staff_name,
+                  line: `${start} · ${x.appointment_type ? x.appointment_type_display : "Any kind"}`,
+                  tone: x.is_booked ? "main" : "soft",
+                  icon:
+                    x.mode === "video" ? (
+                      <Video size={16} strokeWidth={1.9} aria-hidden />
+                    ) : undefined,
+                };
+              }}
+            />
+            {chosen && <div className={s.chosen}>{row(chosen)}</div>}
+          </>
+        )}
+      </Panel>
+
+      {rows.length > 0 && data && (
+        <Split wide="list" filterFirst>
+          <Panel
+            flush
+            title="Every slot"
+            count={data.count}
+            aside={
+              (day || person) && (
+                <button type="button" className="mc-picked" onClick={clear}>
+                  Showing {shown.length} of {rows.length}
+                  <X size={16} strokeWidth={1.9} aria-hidden />
+                  <span className="sr-only">Show every slot</span>
+                </button>
+              )
+            }
+          >
+            {shown.map(row)}
+            {data.total_pages > 1 && (
+              <div className={s.pages}>
+                <Pager
+                  page={page}
+                  totalPages={data.total_pages}
+                  count={data.count}
+                  onPage={(n) => {
+                    setPage(n);
+                    clear();
+                  }}
+                />
+              </div>
+            )}
+          </Panel>
+          <Side>
+            <Panel title="Slots by day" note={partial}>
+              <AxisBars
+                label="Slots by day"
+                yLabel="Slots"
+                height={150}
+                bars={dates.map((date, i) => {
+                  const words = dayWords(date);
+                  const here = ofPerson.filter(
+                    (x) => dateOf(x.starts_at, zoneOf(x)) === date
+                  );
+                  const every =
+                    dates.length <= 8 ? 1 : dates.length <= 16 ? 3 : 7;
+                  return {
+                    key: date,
+                    label:
+                      i % every === 0
+                        ? dates.length <= 8
+                          ? words.weekday
+                          : words.day
+                        : "",
+                    title: `${words.weekday} ${words.day}`,
+                    parts: [
+                      {
+                        key: "taken",
+                        value: here.filter((x) => x.is_booked).length,
+                      },
+                      {
+                        key: "open",
+                        value: here.filter((x) => !x.is_booked).length,
+                      },
+                    ],
+                  };
+                })}
+                series={[
+                  { key: "open", label: "Can be booked", tone: "soft" },
+                  { key: "taken", label: "Taken", tone: "main" },
+                ]}
+                picked={day}
+                onPick={(key) => setDay(day === key ? null : key)}
+              />
+            </Panel>
+            <Panel title="By clinician" note={partial}>
+              <ShareRows
+                label="Slots by clinician"
+                slices={people}
+                picked={person}
+                onPick={(key) => setPerson(person === key ? null : key)}
+              />
+            </Panel>
+          </Side>
+        </Split>
+      )}
 
       {editing && (
         <SlotModal

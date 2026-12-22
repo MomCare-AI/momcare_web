@@ -1,6 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import {
+  CircleDollarSign,
+  Gauge,
+  Info,
+  MessageSquareText,
+  Sparkles,
+  Type,
+  X,
+} from "lucide-react";
 
 import { useAiUsage } from "@/features/platform-admin/aiusage/hooks";
 import type {
@@ -16,42 +25,24 @@ import {
   usd,
 } from "@/features/platform-admin/aiusage/words";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { fmtDate } from "@/features/platform-admin/components/format";
+import {
+  Counters,
+  DataTable,
+  FilterBar,
+  LoadError,
+  NoteCard,
+  Nothing,
+  Panel,
+  Row,
+  Segments,
+  type Column,
+} from "@/features/platform-admin/ui/parts";
+import { Loader } from "@/shared/ui/Loader";
+import { PageHeader } from "@/shared/ui/PageHeader";
 import { SelectField } from "@/shared/ui/SelectField";
 
-function Tile({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-}) {
-  return (
-    <div
-      style={{
-        border: "1px solid var(--c-border, #e2e8f0)",
-        borderRadius: 12,
-        padding: "12px 14px",
-        minWidth: 150,
-        flex: "1 1 150px",
-      }}
-    >
-      <div className="mc-hint" style={{ margin: 0 }}>
-        {label}
-      </div>
-      <div style={{ fontSize: 22, fontWeight: 700, marginTop: 2 }}>{value}</div>
-      {hint && (
-        <div className="mc-hint" style={{ margin: "2px 0 0" }}>
-          {hint}
-        </div>
-      )}
-    </div>
-  );
-}
+import { AiUsageChart } from "./AiUsageChart";
 
 const costText = (f: AiFigures) =>
   f.cost_usd === null
@@ -59,6 +50,62 @@ const costText = (f: AiFigures) =>
     : f.calls_without_cost > 0
       ? `${usd(f.cost_usd)} (${num(f.calls_without_cost)} reported none)`
       : usd(f.cost_usd);
+
+const columns = (first: string): Column<AiGroup>[] => [
+  {
+    key: "name",
+    label: first,
+    width: "minmax(0, 1.8fr)",
+    cell: (g) => (
+      <b style={{ fontWeight: 500, color: "var(--c-ink)" }}>
+        {first === "Day" && g.key ? fmtDate(g.key) : g.label}
+      </b>
+    ),
+  },
+  {
+    key: "calls",
+    label: "Calls",
+    width: "minmax(0, 0.7fr)",
+    end: true,
+    cell: (g) => num(g.calls),
+  },
+  {
+    key: "failed",
+    label: "Failed",
+    width: "minmax(0, 0.7fr)",
+    end: true,
+    cell: (g) => num(g.failures),
+  },
+  {
+    key: "tokens",
+    label: "Tokens",
+    width: "minmax(0, 0.9fr)",
+    end: true,
+    cell: (g) => num(g.total_tokens),
+  },
+  {
+    key: "cost",
+    label: "Cost",
+    width: "minmax(0, 1.4fr)",
+    end: true,
+    full: true,
+    cell: costText,
+  },
+  {
+    key: "typical",
+    label: "Typical time",
+    width: "minmax(0, 0.9fr)",
+    end: true,
+    cell: (g) => ms(g.latency_ms_p50),
+  },
+  {
+    key: "slowest",
+    label: "Slowest tenth",
+    width: "minmax(0, 0.9fr)",
+    end: true,
+    cell: (g) => ms(g.latency_ms_p90),
+  },
+];
 
 /** AI calls, tokens, the provider's reported cost and speed, by day, hospital, feature or model. */
 export function AiUsageDashboard() {
@@ -73,7 +120,7 @@ export function AiUsageDashboard() {
   );
   const debouncedModel = useDebouncedValue(model, 300);
 
-  const { data, isPending, isError, error, isFetching } = useAiUsage({
+  const { data, isPending, isError, error, isFetching, refetch } = useAiUsage({
     from,
     to,
     organization: scope?.id ?? "",
@@ -88,48 +135,33 @@ export function AiUsageDashboard() {
     setGroupBy("day");
   };
 
+  const totals = data?.totals;
+  const group = GROUPS.find((g) => g.value === data?.group_by);
+
   return (
     <>
-      <div className="mc-head">
-        <div style={{ minWidth: 0 }}>
-          <h1 className="mc-h1">AI usage</h1>
-          <p className="mc-sub">
-            How much the platform asks the AI provider, what it reported
-            charging, and how long it took. Only counts are kept: no prompt and
-            no answer is ever stored. Days are UTC days; the default is the last
-            30.
-          </p>
-        </div>
-      </div>
+      <PageHeader title="AI usage" />
 
-      <div
-        style={{
-          display: "flex",
-          gap: 12,
-          flexWrap: "wrap",
-          alignItems: "flex-end",
-          marginBottom: 16,
-        }}
-      >
-        <div>
-          <label className="mc-label" htmlFor="ai-from">
-            From
-          </label>
+      <FilterBar>
+        <Segments
+          label="Group by"
+          options={[...GROUPS]}
+          value={groupBy}
+          onChange={setGroupBy}
+        />
+        <label>
+          From
           <input
-            id="ai-from"
             type="date"
             className="mc-input"
             max={to || today}
             value={from}
             onChange={(e) => setFrom(e.target.value)}
           />
-        </div>
-        <div>
-          <label className="mc-label" htmlFor="ai-to">
-            To
-          </label>
+        </label>
+        <label>
+          To
           <input
-            id="ai-to"
             type="date"
             className="mc-input"
             min={from || undefined}
@@ -137,55 +169,29 @@ export function AiUsageDashboard() {
             value={to}
             onChange={(e) => setTo(e.target.value)}
           />
-        </div>
-        <div>
-          <label className="mc-label" htmlFor="ai-group">
-            Group by
-          </label>
-          <SelectField
-            id="ai-group"
-            className="mc-input"
-            value={groupBy}
-            onChange={(e) => setGroupBy(e.target.value as AiGroupBy)}
-          >
-            {GROUPS.map((g) => (
-              <option key={g.value} value={g.value}>
-                {g.label}
-              </option>
-            ))}
-          </SelectField>
-        </div>
-        <div>
-          <label className="mc-label" htmlFor="ai-feature">
-            Feature
-          </label>
-          <SelectField
-            id="ai-feature"
-            className="mc-input"
-            value={feature}
-            onChange={(e) => setFeature(e.target.value)}
-          >
-            <option value="">All features</option>
-            {FEATURES.map((f) => (
-              <option key={f.value} value={f.value}>
-                {f.label}
-              </option>
-            ))}
-          </SelectField>
-        </div>
-        <div>
-          <label className="mc-label" htmlFor="ai-model">
-            Model
-          </label>
-          <input
-            maxLength={200}
-            id="ai-model"
-            className="mc-input"
-            placeholder="All models"
-            value={model}
-            onChange={(e) => setModel(e.target.value)}
-          />
-        </div>
+        </label>
+        <SelectField
+          className="mc-input"
+          aria-label="Feature"
+          value={feature}
+          onChange={(e) => setFeature(e.target.value)}
+        >
+          <option value="">All features</option>
+          {FEATURES.map((f) => (
+            <option key={f.value} value={f.value}>
+              {f.label}
+            </option>
+          ))}
+        </SelectField>
+        <input
+          maxLength={200}
+          size={16}
+          className="mc-input"
+          aria-label="Model"
+          placeholder="All models"
+          value={model}
+          onChange={(e) => setModel(e.target.value)}
+        />
         {(from || to || feature || model || scope) && (
           <button
             type="button"
@@ -198,130 +204,111 @@ export function AiUsageDashboard() {
               setScope(null);
             }}
           >
+            <X size={16} strokeWidth={2} aria-hidden />
             Clear filters
           </button>
         )}
-      </div>
+      </FilterBar>
 
       {scope && (
-        <p className="mc-hint" style={{ marginBottom: 12 }}>
+        <p style={{ margin: "0 0 14px" }}>
           Showing only <strong>{scope.label}</strong>.
         </p>
       )}
 
+      {!isError && (
+        <Counters
+          columns={4}
+          items={[
+            {
+              label: "Calls",
+              value: totals && num(totals.calls),
+              note: totals && `${num(totals.failures)} failed`,
+              Icon: MessageSquareText,
+              tone: "main",
+            },
+            {
+              label: "Tokens",
+              value: totals && num(totals.total_tokens),
+              note:
+                totals &&
+                `${num(totals.prompt_tokens)} in, ${num(totals.completion_tokens)} out`,
+              Icon: Type,
+              tone: "lime",
+            },
+            {
+              label: "Cost the provider reported",
+              value: totals && usd(totals.cost_usd),
+              note:
+                totals && totals.calls_without_cost > 0
+                  ? `${num(totals.calls_without_cost)} calls reported none`
+                  : undefined,
+              Icon: CircleDollarSign,
+              tone: "ink",
+            },
+            {
+              label: "Typical time",
+              value: totals && ms(totals.latency_ms_p50),
+              note: totals && `9 in 10 within ${ms(totals.latency_ms_p90)}`,
+              Icon: Gauge,
+              tone: "soft",
+            },
+          ]}
+        />
+      )}
+
       {isPending ? (
-        <Card>
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={4} variant="plain" />
-            </div>
-          </CardBody>
-        </Card>
+        <Panel>
+          <Loader kind="report" label="Adding up the AI calls" />
+        </Panel>
       ) : isError ? (
-        <Card>
-          <CardBody>
-            <EmptyState
-              title="Could not load the AI usage"
-              text={error?.message ?? "Try again in a moment."}
-            />
-          </CardBody>
-        </Card>
+        <Panel>
+          <LoadError
+            title="Could not load the AI usage"
+            message={error?.message}
+            onRetry={() => void refetch()}
+          />
+        </Panel>
+      ) : data.groups.length === 0 ? (
+        <Panel>
+          <Nothing
+            Icon={Sparkles}
+            title="No AI calls"
+            text="Nothing was recorded for these filters."
+          />
+        </Panel>
       ) : (
         <div style={{ opacity: isFetching ? 0.7 : 1 }}>
-          <div
-            style={{
-              display: "flex",
-              gap: 12,
-              flexWrap: "wrap",
-              marginBottom: 18,
-            }}
+          <Row split="side">
+            <AiUsageChart data={data} />
+            <NoteCard
+              title="How this is counted"
+              items={data.notes.map((text) => ({ Icon: Info, text }))}
+            />
+          </Row>
+          <Panel
+            title={`By ${group?.label.toLowerCase()}`}
+            count={data.groups.length}
+            sub={
+              data.group_by === "organization"
+                ? "Open a hospital to see it day by day."
+                : undefined
+            }
+            flush
           >
-            <Tile
-              label="Calls"
-              value={num(data.totals.calls)}
-              hint={`${num(data.totals.failures)} failed`}
-            />
-            <Tile
-              label="Tokens"
-              value={num(data.totals.total_tokens)}
-              hint={`${num(data.totals.prompt_tokens)} in, ${num(data.totals.completion_tokens)} out`}
-            />
-            <Tile
-              label="Cost the provider reported"
-              value={usd(data.totals.cost_usd)}
-              hint={
-                data.totals.calls_without_cost > 0
-                  ? `${num(data.totals.calls_without_cost)} calls reported none`
-                  : undefined
+            <DataTable
+              label="AI usage"
+              columns={columns(group?.label ?? "Day")}
+              rows={
+                data.group_by === "day"
+                  ? [...data.groups].reverse()
+                  : data.groups
               }
+              keyOf={(g) => g.key ?? "platform"}
+              onOpen={data.group_by === "organization" ? drill : undefined}
+              nameOf={(g) => `See ${g.label} by day`}
             />
-            <Tile
-              label="Typical speed"
-              value={ms(data.totals.latency_ms_p50)}
-              hint={`9 in 10 within ${ms(data.totals.latency_ms_p90)}`}
-            />
-          </div>
-
-          <Card>
-            <CardHeader>
-              <div>
-                <h2 className="mc-card-title">
-                  By{" "}
-                  {GROUPS.find(
-                    (g) => g.value === data.group_by
-                  )?.label.toLowerCase()}
-                </h2>
-                <p className="mc-card-sub">
-                  {data.period.from} to {data.period.to} (UTC days)
-                </p>
-              </div>
-            </CardHeader>
-            {data.groups.length === 0 ? (
-              <CardBody>
-                <EmptyState
-                  title="No AI calls"
-                  text="Nothing was recorded for these filters."
-                />
-              </CardBody>
-            ) : (
-              <div className="mc-rows">
-                {data.groups.map((g) => (
-                  <div key={g.key ?? "platform"} className="mc-row">
-                    <div className="mc-row-main">
-                      <div className="mc-row-title">{g.label}</div>
-                      <div className="mc-row-meta">
-                        {[
-                          `${num(g.calls)} calls`,
-                          g.failures > 0 ? `${num(g.failures)} failed` : null,
-                          `${num(g.total_tokens)} tokens`,
-                          `Cost ${costText(g)}`,
-                          `${ms(g.latency_ms_p50)} typical, ${ms(g.latency_ms_p90)} slowest tenth`,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </div>
-                    </div>
-                    {data.group_by === "organization" && (
-                      <button
-                        type="button"
-                        className="mc-btn-ghost mc-btn-sm"
-                        aria-label={`See ${g.label} by day`}
-                        onClick={() => drill(g)}
-                      >
-                        See by day
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
-
-          <ul className="mc-hint" style={{ marginTop: 14, paddingLeft: 18 }}>
-            {data.notes.map((n) => (
-              <li key={n}>{n}</li>
-            ))}
-          </ul>
+          </Panel>
         </div>
       )}
     </>

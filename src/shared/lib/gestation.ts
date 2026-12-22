@@ -54,6 +54,12 @@ export function briefFromDays(totalDays: number): string {
   return plural(Math.floor(days / 28), "month");
 }
 
+/** Days pregnant from the short "29w 3d" form; null when it is not that form. */
+export function daysFromShort(short: string | null | undefined): number | null {
+  const match = short ? SHORT.exec(short) : null;
+  return match ? Number(match[1]) * 7 + Number(match[2] ?? 0) : null;
+}
+
 export function formatGestationalAgeBrief(
   short: string | null | undefined
 ): string {

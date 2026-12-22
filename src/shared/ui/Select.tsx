@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, ChevronDown } from "lucide-react";
 
@@ -42,23 +43,66 @@ export function Select({
 }: Props) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const pop = usePopMotion("top center");
+  const listRef = useRef<HTMLUListElement>(null);
+  // Where the list floats. It is drawn at the top of the page, not inside the
+  // field, so a dialog's edge cannot cut it off.
+  const [place, setPlace] = useState<Place | null>(null);
+  const pop = usePopMotion(place?.up ? "bottom center" : "top center");
+
+  const toggle = () => {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    const btn = rootRef.current?.querySelector("button");
+    if (!btn) return;
+    const r = btn.getBoundingClientRect();
+    const compact = !!btn.closest(".mc-actions-compact");
+    const cap = compact ? 320 : 220;
+    const below = window.innerHeight - r.bottom - 12;
+    const above = r.top - 12;
+    const wanted = Math.min(cap, options.length * 36 + 10);
+    const up = below < wanted && above > below;
+    setPlace({
+      ...(up
+        ? { bottom: window.innerHeight - r.top + 4 }
+        : { top: r.bottom + 4 }),
+      left: r.left,
+      width: r.width,
+      maxHeight: Math.max(120, Math.min(cap, up ? above : below)),
+      up,
+      compact,
+      root: btn.closest(".mc-portal") ?? document.body,
+    });
+    setOpen(true);
+  };
 
   useEffect(() => {
     if (!open) return;
+    const inside = (t: EventTarget | null) =>
+      !!t &&
+      (rootRef.current?.contains(t as Node) ||
+        listRef.current?.contains(t as Node));
     const onDocClick = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
+      if (!inside(e.target)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
     };
+    // The list stays where it opened, so moving the page closes it.
+    const onScroll = (e: Event) => {
+      if (!listRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onResize = () => setOpen(false);
     document.addEventListener("mousedown", onDocClick);
     document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onResize);
     return () => {
       document.removeEventListener("mousedown", onDocClick);
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onResize);
     };
   }, [open]);
 
@@ -78,7 +122,7 @@ export function Select({
         aria-haspopup="listbox"
         aria-expanded={open}
         disabled={disabled}
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         style={{
           display: "flex",
           alignItems: "center",
@@ -106,76 +150,97 @@ export function Select({
         />
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.ul
-            key="list"
-            role="listbox"
-            className="mc-select-list"
-            {...pop.panel}
-            style={{
-              ...pop.panel.style,
-              position: "absolute",
-              top: "calc(100% + 4px)",
-              left: 0,
-              right: 0,
-              zIndex: 70,
-              maxHeight: 220,
-              overflowY: "auto",
-              background: "var(--c-card)",
-              border: "1px solid var(--c-border)",
-              borderRadius: "var(--r-control)",
-              boxShadow: "var(--shadow-pop)",
-              padding: 4,
-              margin: 0,
-              listStyle: "none",
-            }}
-          >
-            {options.map((o, i) => (
-              <motion.li
-                key={o.value}
-                role="option"
-                aria-selected={o.value === value}
-                {...pop.item(i)}
+      {place &&
+        createPortal(
+          <AnimatePresence>
+            {open && (
+              <motion.ul
+                key="list"
+                ref={listRef}
+                role="listbox"
+                className={`mc-select-list${place.compact ? " mc-select-list-compact" : ""}`}
+                {...pop.panel}
+                style={{
+                  ...pop.panel.style,
+                  position: "fixed",
+                  top: place.top,
+                  bottom: place.bottom,
+                  left: place.left,
+                  ...(place.compact
+                    ? { minWidth: place.width }
+                    : { width: place.width }),
+                  zIndex: 1000,
+                  maxHeight: place.maxHeight,
+                  overflowY: "auto",
+                  background: "var(--c-card)",
+                  border: "1px solid var(--c-border)",
+                  borderRadius: "var(--r-control)",
+                  boxShadow: "var(--shadow-pop)",
+                  padding: 4,
+                  margin: 0,
+                  listStyle: "none",
+                }}
               >
-                <button
-                  type="button"
-                  className="mc-select-option"
-                  onClick={() => {
-                    onChange(o.value);
-                    setOpen(false);
-                  }}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    width: "100%",
-                    textAlign: "left",
-                    padding: "8px 10px",
-                    border: "none",
-                    background:
-                      o.value === value ? "var(--c-teal-wash)" : "transparent",
-                    color: "var(--c-ink)",
-                    borderRadius: "calc(var(--r-control) - 3px)",
-                    cursor: "pointer",
-                    fontSize: 13.5,
-                  }}
-                >
-                  {o.label}
-                  {o.value === value && (
-                    <Check
-                      size={14}
-                      strokeWidth={2.4}
-                      aria-hidden
-                      style={{ color: "var(--c-teal)", flexShrink: 0 }}
-                    />
-                  )}
-                </button>
-              </motion.li>
-            ))}
-          </motion.ul>
+                {options.map((o, i) => (
+                  <motion.li
+                    key={o.value}
+                    role="option"
+                    aria-selected={o.value === value}
+                    {...pop.item(i)}
+                  >
+                    <button
+                      type="button"
+                      className="mc-select-option"
+                      onClick={() => {
+                        onChange(o.value);
+                        setOpen(false);
+                      }}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        width: "100%",
+                        textAlign: "left",
+                        padding: "8px 10px",
+                        border: "none",
+                        background:
+                          o.value === value
+                            ? "var(--c-teal-wash)"
+                            : "transparent",
+                        color: "var(--c-ink)",
+                        borderRadius: "calc(var(--r-control) - 3px)",
+                        cursor: "pointer",
+                        fontSize: 13.5,
+                      }}
+                    >
+                      {o.label}
+                      {o.value === value && (
+                        <Check
+                          size={14}
+                          strokeWidth={2.4}
+                          aria-hidden
+                          style={{ color: "var(--c-teal)", flexShrink: 0 }}
+                        />
+                      )}
+                    </button>
+                  </motion.li>
+                ))}
+              </motion.ul>
+            )}
+          </AnimatePresence>,
+          place.root
         )}
-      </AnimatePresence>
     </div>
   );
+}
+
+interface Place {
+  top?: number;
+  bottom?: number;
+  left: number;
+  width: number;
+  maxHeight: number;
+  up: boolean;
+  compact: boolean;
+  root: Element;
 }

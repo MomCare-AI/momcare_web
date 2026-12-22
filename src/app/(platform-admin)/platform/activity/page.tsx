@@ -1,15 +1,34 @@
 "use client";
 
 import { useState } from "react";
+import { History } from "lucide-react";
 
 import { ExportActivity } from "@/features/platform-admin/compliance/components/ExportActivity";
-import { ActivityRow } from "@/features/platform-admin/components/ActivityRow";
+import { ActivityCharts } from "@/features/platform-admin/components/ActivityCharts";
+import {
+  actionText,
+  ActorFace,
+  actorOf,
+  TargetDot,
+} from "@/features/platform-admin/components/ActivityRow";
+import { fmtDateTime } from "@/features/platform-admin/components/format";
 import { Pager } from "@/features/platform-admin/components/Pager";
 import { useActivity } from "@/features/platform-admin/hooks/usePlatformAdmin";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
-import { Card, CardBody } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import type { ActivityEvent } from "@/features/platform-admin/types";
+import {
+  DataTable,
+  FilterBar,
+  LoadError,
+  Nothing,
+  Panel,
+  RowsWait,
+  SearchBox,
+  Who,
+  type Column,
+} from "@/features/platform-admin/ui/parts";
+import { Loader } from "@/shared/ui/Loader";
+import { PageHeader } from "@/shared/ui/PageHeader";
 import { SelectField } from "@/shared/ui/SelectField";
 
 /** The server's target types, in its own words. */
@@ -29,6 +48,52 @@ const TARGETS = [
   { value: "retention", label: "Retention setting" },
 ];
 
+const COLUMNS: Column<ActivityEvent>[] = [
+  {
+    key: "action",
+    label: "What was done",
+    width: "minmax(0, 2fr)",
+    cell: (e) => (
+      <Who
+        picture={<TargetDot type={e.target_type} />}
+        name={actionText(e.action)}
+        sub={e.target_label}
+      />
+    ),
+  },
+  {
+    key: "kind",
+    label: "Kind",
+    width: "minmax(0, 0.9fr)",
+    cell: (e) => e.target_type_display,
+  },
+  {
+    key: "organization",
+    label: "Organization",
+    width: "minmax(0, 1.2fr)",
+    cell: (e) =>
+      e.organization_name && e.organization_name !== e.target_label
+        ? e.organization_name
+        : "—",
+  },
+  {
+    key: "who",
+    label: "Done by",
+    width: "minmax(0, 1.3fr)",
+    full: true,
+    cell: (e) => (
+      <Who picture={<ActorFace event={e} size={36} />} name={actorOf(e)} />
+    ),
+  },
+  {
+    key: "when",
+    label: "When",
+    width: "158px",
+    full: true,
+    cell: (e) => fmtDateTime(e.created_at),
+  },
+];
+
 export default function ActivityPage() {
   const [target, setTarget] = useState("");
   const [action, setAction] = useState("");
@@ -39,14 +104,15 @@ export default function ActivityPage() {
   const debounced = useDebouncedValue(search, 250);
   const debouncedAction = useDebouncedValue(action, 250);
 
-  const { data, isPending, isError, error, isPlaceholderData } = useActivity({
-    action: debouncedAction.trim(),
-    target_type: target,
-    search: debounced,
-    since,
-    until,
-    page,
-  });
+  const { data, isPending, isError, error, isPlaceholderData, refetch } =
+    useActivity({
+      action: debouncedAction.trim(),
+      target_type: target,
+      search: debounced,
+      since,
+      until,
+      page,
+    });
 
   const reset =
     <T,>(set: (v: T) => void) =>
@@ -57,28 +123,11 @@ export default function ActivityPage() {
 
   return (
     <>
-      <div className="mc-head">
-        <div style={{ minWidth: 0 }}>
-          <h1 className="mc-h1">Activity</h1>
-          <p className="mc-sub">
-            Everything a platform administrator has done: who, what, when and
-            why.
-          </p>
-        </div>
-      </div>
+      <PageHeader title="Activity" />
 
-      <div
-        style={{
-          display: "flex",
-          gap: 10,
-          flexWrap: "wrap",
-          alignItems: "center",
-          marginBottom: 16,
-        }}
-      >
+      <FilterBar>
         <SelectField
           className="mc-input"
-          style={{ width: "auto" }}
           aria-label="Filter by what it was done to"
           value={target}
           onChange={(e) => reset(setTarget)(e.target.value)}
@@ -93,89 +142,90 @@ export default function ActivityPage() {
         <input
           maxLength={100}
           className="mc-input"
-          style={{ width: 150 }}
+          size={20}
           placeholder="Action, e.g. hospital"
           aria-label="Filter by action"
           value={action}
           onChange={(e) => reset(setAction)(e.target.value)}
         />
-        <label className="mc-hint" style={{ margin: 0 }}>
+        <label>
           From{" "}
           <input
             type="date"
             className="mc-input"
-            style={{ width: "auto" }}
             value={since}
             onChange={(e) => reset(setSince)(e.target.value)}
           />
         </label>
-        <label className="mc-hint" style={{ margin: 0 }}>
+        <label>
           To{" "}
           <input
             type="date"
             className="mc-input"
-            style={{ width: "auto" }}
             value={until}
             onChange={(e) => reset(setUntil)(e.target.value)}
           />
         </label>
-        <input
-          maxLength={100}
-          type="search"
-          className="mc-input"
-          style={{ flex: "1 1 200px", maxWidth: 300, marginLeft: "auto" }}
-          placeholder="Search name, note or person"
-          aria-label="Search activity"
+        <SearchBox
+          label="Search activity"
+          placeholder="Name, note or person"
           value={search}
-          onChange={(e) => reset(setSearch)(e.target.value)}
+          onChange={reset(setSearch)}
         />
-      </div>
+      </FilterBar>
 
-      <div style={{ marginBottom: 16 }}>
-        <ExportActivity
-          filters={{
-            action: debouncedAction.trim(),
-            target_type: target,
-            search: debounced,
-            since,
-            until,
-          }}
-        />
-      </div>
+      {isPending ? (
+        <Panel>
+          <Loader kind="report" label="Counting actions" />
+        </Panel>
+      ) : (
+        data &&
+        data.results.length > 0 && (
+          <ActivityCharts rows={data.results} total={data.count} />
+        )
+      )}
 
-      <Card>
+      <Panel
+        title="What administrators did"
+        count={data?.count}
+        flush
+        tools={
+          <ExportActivity
+            filters={{
+              action: debouncedAction.trim(),
+              target_type: target,
+              search: debounced,
+              since,
+              until,
+            }}
+          />
+        }
+      >
         {isPending ? (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={4} variant="plain" />
-            </div>
-          </CardBody>
+          <RowsWait count={4} />
         ) : isError ? (
-          <CardBody>
-            <EmptyState
-              title="Could not load the activity"
-              text={error?.message ?? "Try again in a moment."}
-            />
-          </CardBody>
+          <LoadError
+            title="Could not load the activity"
+            message={error?.message}
+            onRetry={() => void refetch()}
+          />
         ) : data.results.length > 0 ? (
-          <div
-            className="mc-rows"
-            aria-busy={isPlaceholderData}
-            style={{ opacity: isPlaceholderData ? 0.55 : 1 }}
-          >
-            {data.results.map((e) => (
-              <ActivityRow key={e.id} event={e} />
-            ))}
-          </div>
+          <DataTable
+            label="Activity"
+            columns={COLUMNS}
+            rows={data.results}
+            keyOf={(e) => e.id}
+            below={(e) => e.note && <>Note: {e.note}</>}
+            busy={isPlaceholderData}
+          />
         ) : (
-          <CardBody>
-            <EmptyState
-              title="Nothing matches"
-              text="Try a different filter, or a wider range of dates."
-            />
-          </CardBody>
+          <Nothing
+            Icon={History}
+            title="Nothing matches"
+            text="Try a different filter, or a wider range of dates."
+          />
         )}
-      </Card>
+      </Panel>
       {data && (
         <Pager
           page={data.page}

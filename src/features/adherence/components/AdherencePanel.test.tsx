@@ -32,11 +32,21 @@ describe("her medicines", () => {
   it("shows each medicine of the care plan with the times she is reminded, or that none are set", async () => {
     stubNgoApi(routes);
     panel();
-    expect(await screen.findByText("Folic acid 5 mg")).toBeTruthy();
+    // The medicine is named in her list; her doses name it again, day by day.
+    const meds = within(
+      await screen.findByRole("region", { name: "Medicine reminders" })
+    );
+    expect(await meds.findByText("Folic acid 5 mg")).toBeTruthy();
+    const times = screen.getByRole("list", {
+      name: "Reminder times for Folic acid 5 mg",
+    });
     expect(
-      screen.getByText(/Every day at 08:00, 20:00 · from 2026-12-01/)
-    ).toBeTruthy();
-    expect(screen.getByText("Iron 60 mg")).toBeTruthy();
+      within(times)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent)
+    ).toEqual(["08:00", "20:00"]);
+    expect(screen.getByText("Every day from 1 Dec 2026")).toBeTruthy();
+    expect(meds.getByText("Iron 60 mg")).toBeTruthy();
     expect(screen.getByText("No reminders set")).toBeTruthy();
   });
 
@@ -55,7 +65,9 @@ describe("her medicines", () => {
   it("gives a reader no way to set or stop reminders", async () => {
     stubNgoApi(routes);
     panel(false);
-    await screen.findByText("Folic acid 5 mg");
+    await within(
+      await screen.findByRole("region", { name: "Medicine reminders" })
+    ).findByText("Folic acid 5 mg");
     expect(screen.queryByRole("button", { name: "Set times" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Change times" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
@@ -222,17 +234,26 @@ describe("did she take them", () => {
   it("shows the adherence, the counts and each day's doses", async () => {
     stubNgoApi(routes);
     panel();
+    const figs = await screen.findByRole("list", {
+      name: "Her doses in this period",
+    });
     expect(
-      await screen.findByText(/60% of the doses that were due were taken/)
-    ).toBeTruthy();
-    expect(
-      screen.getByText(/Taken 3, skipped 1, not confirmed 1, not yet due 1/)
-    ).toBeTruthy();
-    expect(screen.getByText("A dose missed")).toBeTruthy();
-    expect(screen.getByText("Not confirmed")).toBeTruthy();
-    expect(screen.getByText("Today, still running")).toBeTruthy();
+      within(figs)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent)
+    ).toEqual([
+      "60%of the doses that were due were taken",
+      "Taken3",
+      "Skipped1",
+      "Not confirmed1",
+      "Not yet due1",
+    ]);
+    const days = screen.getByRole("region", { name: "Day by day" });
+    expect(within(days).getByText("A dose missed")).toBeTruthy();
+    expect(within(days).getByText("Not confirmed")).toBeTruthy();
+    expect(within(days).getByText("Today, still running")).toBeTruthy();
     // A day with no doses is left out of the list.
-    expect(screen.queryByText("No doses")).toBeNull();
+    expect(within(days).queryByText("No doses")).toBeNull();
   });
 
   it("never reads nothing-due as a good result", async () => {
@@ -274,10 +295,13 @@ describe("did she take them", () => {
   it("asks for a longer period counted back from her own today", async () => {
     const { calls } = stubNgoApi(routes);
     panel();
-    await screen.findByText(/60% of the doses/);
-    fireEvent.change(screen.getByLabelText("Period"), {
-      target: { value: "30" },
-    });
+    await screen.findByText("60%");
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Period" })).getByRole(
+        "button",
+        { name: "Last 30 days" }
+      )
+    );
     await waitFor(() =>
       expect(calls.some((c) => c.search.get("from") === "2026-11-09")).toBe(
         true
@@ -294,8 +318,8 @@ describe("did she take them", () => {
     expect(screen.getByText("Done")).toBeTruthy();
     expect(screen.getByText("Not done")).toBeTruthy();
     expect(
-      screen.getByText(/She exercised on 2 of the last 14 days/)
-    ).toBeTruthy();
+      screen.getByText(/of the last 14 days with exercise/).textContent
+    ).toMatch(/^2 of the last 14 days/);
   });
 
   it("says plainly when there is no care plan to take medicines from", async () => {

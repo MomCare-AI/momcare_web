@@ -81,9 +81,9 @@ describe("who reaches the reports page, and what they see", () => {
     show("hospital_admin", "admin1", true);
     await screen.findAllByRole("tab");
     expect(tabNames()).toEqual([
-      "Clinical Overview",
-      "Care Team",
-      "Alerts & Escalation",
+      "Clinical overview",
+      "Care team",
+      "Alerts and escalation",
       "Executive report",
       "WHO ANC indicators",
       "Alert response",
@@ -104,7 +104,7 @@ describe("who reaches the reports page, and what they see", () => {
       [EXEC]: { body: EXECUTIVE },
     });
     show("nurse", "nurse1");
-    await screen.findByText("Risk");
+    await screen.findByRole("heading", { name: "Risk" });
     expect(tabNames()).toEqual([
       "Executive report",
       "WHO ANC indicators",
@@ -148,7 +148,7 @@ describe("who reaches the reports page, and what they see", () => {
     const { container } = show("nurse", "nurse1");
     await new Promise((r) => setTimeout(r, 150));
     expect(replace).not.toHaveBeenCalled();
-    expect(container.querySelector("[data-slot='skeleton']")).not.toBeNull();
+    expect(container.querySelector("[aria-busy='true']")).not.toBeNull();
   });
 
   it("lets an administrator pick any branch, marking one that is closed", async () => {
@@ -194,7 +194,7 @@ describe("a report whose numbers could not be loaded", () => {
     });
     show("hospital_admin", "admin1", true);
     fireEvent.click(
-      await screen.findByRole("tab", { name: "Alerts & Escalation" })
+      await screen.findByRole("tab", { name: "Alerts and escalation" })
     );
     expect(await screen.findByText("Alerts could not be loaded")).toBeTruthy();
   });
@@ -206,7 +206,7 @@ describe("a report whose numbers could not be loaded", () => {
       "GET /api/staff/": { status: 500, body: { detail: "Server error." } },
     });
     show("hospital_admin", "admin1", true);
-    fireEvent.click(await screen.findByRole("tab", { name: "Care Team" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Care team" }));
     expect(
       await screen.findByText("The care team could not be loaded")
     ).toBeTruthy();

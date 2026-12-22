@@ -91,7 +91,7 @@ export function DecideModal({
           ))}
         </div>
       )}
-      <div className="mc-modal-actions mt-4">
+      <div className="mc-modal-foot">
         <button
           type="button"
           className="mc-btn-ghost"

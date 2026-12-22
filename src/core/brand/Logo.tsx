@@ -16,7 +16,8 @@ export const BRAND = {
 } as const;
 
 type Part = "mother" | "child" | "mom" | "care";
-export type LogoTone = "color" | "onBlue";
+/** "green" is the NGO portal's: that portal has no blue in it. */
+export type LogoTone = "color" | "onBlue" | "green";
 
 /** "care" is white, not ink, on blue: ink on this blue is only 3.65:1. */
 const TONES: Record<LogoTone, Record<Part, string>> = {
@@ -24,6 +25,12 @@ const TONES: Record<LogoTone, Record<Part, string>> = {
     mother: BRAND.blue,
     child: BRAND.green,
     mom: BRAND.blue,
+    care: BRAND.ink,
+  },
+  green: {
+    mother: "#0f5c30",
+    child: "#7cc243",
+    mom: "#0f5c30",
     care: BRAND.ink,
   },
   onBlue: {

@@ -1,14 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { AlertCircle, FileText, Sparkles } from "lucide-react";
+import { AlertCircle, Brain, FileText } from "lucide-react";
 
 import { useAISummary } from "@/features/patients/hooks/usePatients";
 import type { AISummaryCitation } from "@/features/patients/types";
 import { formatDateTime } from "@/shared/lib/formatDateTime";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
-import { LoadingLines } from "./LoadingLines";
+import { Loader } from "@/shared/ui/Loader";
+import s from "./overview.module.css";
 
 interface Props {
   patientId: string;
@@ -93,128 +93,71 @@ export function AISummaryPanel({ patientId, onViewReadings }: Props) {
   const router = useRouter();
 
   return (
-    <Card>
-      <CardHeader>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            width: "100%",
-          }}
-        >
-          <div
-            className="mc-card-title"
-            style={{ display: "flex", alignItems: "center", gap: 8 }}
-          >
-            <FileText size={16} strokeWidth={1.9} aria-hidden />
-            AI Summary
-          </div>
-          <span className="mc-badge mc-badge-info">AI Insights</span>
-        </div>
-      </CardHeader>
-      <CardBody>
-        {summaryQuery.isPending ? (
-          <LoadingLines label="Loading…" lines={4} />
-        ) : summaryQuery.isError ? (
-          <EmptyState
-            icon={<AlertCircle size={18} strokeWidth={1.9} aria-hidden />}
-            title="AI summary unavailable"
-            text="This is not a statement that no summary exists — it could not be loaded. Refresh to try again."
-          />
-        ) : summaryQuery.data === null ? (
-          <EmptyState
-            icon={<Sparkles size={18} strokeWidth={1.9} aria-hidden />}
-            title="No summary yet"
-            text="One is generated automatically once there's data to summarize — this refreshes on its own, there's nothing to trigger here."
-          />
-        ) : (
-          <div className="mc-ai">
-            <p
-              style={{
-                whiteSpace: "pre-wrap",
-                lineHeight: 1.55,
-                fontSize: 13,
-                margin: 0,
-              }}
-            >
-              {splitByCitations(
-                summaryQuery.data.content,
-                summaryQuery.data.citations
-              ).map((segment, i) => {
-                if (!segment.citation) return segment.text;
-
-                // A reading citation jumps to the Readings tab (same page);
-                // a staff citation navigates to Governance's Staff tab,
-                // expanded to that person — the closest real destination,
-                // since there's no dedicated per-staff profile page.
-                if (segment.citation.type === "reading" && onViewReadings) {
-                  return (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={onViewReadings}
-                      style={{
-                        color: "#1d4e85",
-                        background: "#dbe9fa",
-                        textDecoration: "underline",
-                        textDecorationColor: "#5f92c9",
-                        textUnderlineOffset: 2,
-                        fontWeight: 700,
-                        border: "none",
-                        borderRadius: 4,
-                        padding: "1px 4px",
-                        margin: "0 1px",
-                        font: "inherit",
-                        cursor: "pointer",
-                      }}
-                    >
-                      {segment.text}
-                    </button>
-                  );
-                }
-                if (segment.citation.type === "staff") {
-                  return (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() =>
+    <section
+      className={`mc-chart mc-chart-now ${s.summary}`}
+      aria-label="AI summary"
+    >
+      <div className="mc-chart-head">
+        <h2 className="mc-chart-title">AI summary</h2>
+        <span className={s.summaryIcon} aria-hidden>
+          <Brain size={20} strokeWidth={1.8} />
+        </span>
+      </div>
+      {summaryQuery.isPending ? (
+        <Loader kind="chat" size="sm" label="Loading the summary" />
+      ) : summaryQuery.isError ? (
+        <EmptyState
+          icon={<AlertCircle size={18} strokeWidth={1.9} aria-hidden />}
+          title="AI summary unavailable"
+          text="It could not be loaded, which does not mean there is none. Refresh to try again."
+        />
+      ) : summaryQuery.data === null ? (
+        <EmptyState
+          icon={<FileText size={18} strokeWidth={1.9} aria-hidden />}
+          title="No summary yet"
+          text="One is written on its own once there is something to sum up."
+        />
+      ) : (
+        <>
+          <p className={s.summaryText}>
+            {splitByCitations(
+              summaryQuery.data.content,
+              summaryQuery.data.citations
+            ).map((segment, i) => {
+              // A reading opens the Readings page; a name opens that person
+              // in Governance, since staff have no page of their own.
+              const go =
+                segment.citation?.type === "reading"
+                  ? onViewReadings
+                  : segment.citation?.type === "staff"
+                    ? () =>
                         router.push(
                           `/dashboard/governance?tab=staff&staff=${segment.citation!.id}`
                         )
-                      }
-                      style={{
-                        color: "#1d4e85",
-                        background: "#eef1ff",
-                        textDecoration: "underline",
-                        textDecorationColor: "#8a94d1",
-                        textUnderlineOffset: 2,
-                        fontWeight: 700,
-                        border: "none",
-                        borderRadius: 4,
-                        padding: "1px 4px",
-                        margin: "0 1px",
-                        font: "inherit",
-                        cursor: "pointer",
-                      }}
-                    >
-                      {segment.text}
-                    </button>
-                  );
-                }
-                return segment.text;
-              })}
-            </p>
-            <p className="mc-ai-note">
-              Decision support only — never a diagnosis. Generated{" "}
-              {formatDateTime(summaryQuery.data.generated_at)} using{" "}
-              {summaryQuery.data.model_used}
-              {summaryQuery.data.citations.length > 0 &&
-                " · underlined values and names are real mentions you can click through to — a reading jumps to the Readings tab, a name opens their staff record."}
-            </p>
-          </div>
-        )}
-      </CardBody>
-    </Card>
+                    : undefined;
+              return go ? (
+                <button
+                  key={i}
+                  type="button"
+                  className={s.citation}
+                  onClick={go}
+                >
+                  {segment.text}
+                </button>
+              ) : (
+                segment.text
+              );
+            })}
+          </p>
+          <p className={s.summaryNote}>
+            Decision support only, never a diagnosis. Written{" "}
+            {formatDateTime(summaryQuery.data.generated_at)} by{" "}
+            {summaryQuery.data.model_used}.
+            {summaryQuery.data.citations.length > 0 &&
+              " Underlined words open where they come from."}
+          </p>
+        </>
+      )}
+    </section>
   );
 }

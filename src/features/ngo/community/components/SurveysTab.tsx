@@ -1,12 +1,17 @@
 "use client";
 
 import { useState } from "react";
+import { MessageSquareText, Plus } from "lucide-react";
 
+import { Card, Dot, Empty, FormCard } from "../../components/blocks";
+import { HubAside } from "@/shared/ui/HubAside";
+import { Loader } from "@/shared/ui/Loader";
+import { AxisBars, RankBars, ShareRows } from "@/shared/ui/charts";
+import { resultBars } from "../numbers";
 import { useNgoSession } from "../../hooks/useNgoSession";
 import { useProgrammes } from "../../outreach/hooks";
 import {
   ErrorNote,
-  Panel,
   Pill,
   btnGhost,
   btnPrimary,
@@ -22,6 +27,7 @@ import type {
   SurveyAudience,
   SurveyInput,
   SurveyQuestion,
+  SurveyQuestionResult,
   SurveyStatus,
 } from "../types";
 import { SelectField } from "@/shared/ui/SelectField";
@@ -112,201 +118,241 @@ function SurveyForm({
   };
 
   return (
-    <div className="mt-6">
-      <Panel title={survey ? "Edit draft" : "New survey"}>
-        <form onSubmit={submit} className="space-y-3">
-          <label className="block text-sm font-medium text-slate-700">
-            Title
-            <input
-              maxLength={150}
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              className={`${field} mt-1`}
-            />
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Why you are asking (optional)
-            <input
-              maxLength={1000}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              className={`${field} mt-1`}
-            />
-          </label>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-sm font-medium text-slate-700">
-              Who is asked
-              <SelectField
-                value={audience}
-                onChange={(e) => setAudience(e.target.value as SurveyAudience)}
-                className={`${field} mt-1`}
-              >
-                <option value="all_members">
-                  Every woman in your community register
-                </option>
-                <option value="programme">
-                  One program&apos;s beneficiaries
-                </option>
-              </SelectField>
-            </label>
-            {audience === "programme" && (
-              <label className="text-sm font-medium text-slate-700">
-                Program
-                <SelectField
-                  required
-                  value={programme}
-                  onChange={(e) => setProgramme(e.target.value)}
-                  className={`${field} mt-1`}
-                >
-                  <option value="">Choose a program</option>
-                  {programmes.data?.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </SelectField>
-              </label>
-            )}
-          </div>
-          <fieldset>
-            <legend className="text-sm font-medium text-slate-700">
-              Questions
-            </legend>
-            {rows.map((r, i) => (
-              <div
-                key={i}
-                className="mt-2 grid gap-2 rounded-xl bg-slate-50 p-3 sm:grid-cols-6"
-              >
-                <input
-                  maxLength={300}
-                  aria-label={`Question ${i + 1}`}
-                  placeholder="Question"
-                  value={r.text}
-                  onChange={(e) => set(i, { text: e.target.value })}
-                  className={`${field} sm:col-span-3`}
-                />
-                <SelectField
-                  aria-label={`Answer type ${i + 1}`}
-                  value={r.type}
-                  onChange={(e) =>
-                    set(i, { type: e.target.value as QuestionType })
-                  }
-                  className={`${field} sm:col-span-2`}
-                >
-                  {(Object.keys(TYPE_LABEL) as QuestionType[]).map((t) => (
-                    <option key={t} value={t}>
-                      {TYPE_LABEL[t]}
-                    </option>
-                  ))}
-                </SelectField>
-                <label className="flex items-center gap-2 text-sm text-slate-700">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 accent-teal-600"
-                    checked={r.required}
-                    onChange={(e) => set(i, { required: e.target.checked })}
-                  />
-                  Required
-                </label>
-                {r.type === "choice" && (
-                  <input
-                    maxLength={1000}
-                    aria-label={`Choices ${i + 1}`}
-                    placeholder="Two to ten choices, separated by commas"
-                    value={r.choices}
-                    onChange={(e) => set(i, { choices: e.target.value })}
-                    className={`${field} sm:col-span-6`}
-                  />
-                )}
-                <div className="sm:col-span-6">
-                  <button
-                    type="button"
-                    className={btnSmall}
-                    disabled={rows.length === 1}
-                    onClick={() => setRows(rows.filter((_, j) => j !== i))}
-                  >
-                    Remove question {i + 1}
-                  </button>
-                </div>
-              </div>
+    <FormCard
+      icon={MessageSquareText}
+      title={survey ? "Edit draft" : "New survey"}
+      text="Answers are anonymous. The questions cannot change once the survey is open."
+      onSubmit={submit}
+    >
+      <label className="ngo-field ngo-wide">
+        Title
+        <input
+          maxLength={150}
+          required
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className={field}
+        />
+      </label>
+      <label className="ngo-field ngo-wide">
+        Why you are asking (optional)
+        <input
+          maxLength={1000}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          className={field}
+        />
+      </label>
+      <label className="ngo-field">
+        Who is asked
+        <SelectField
+          value={audience}
+          onChange={(e) => setAudience(e.target.value as SurveyAudience)}
+          className={field}
+        >
+          <option value="all_members">
+            Every woman in your community register
+          </option>
+          <option value="programme">One program&apos;s beneficiaries</option>
+        </SelectField>
+      </label>
+      {audience === "programme" && (
+        <label className="ngo-field">
+          Program
+          <SelectField
+            required
+            value={programme}
+            onChange={(e) => setProgramme(e.target.value)}
+            className={field}
+          >
+            <option value="">Choose a program</option>
+            {programmes.data?.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
             ))}
-            <button
-              type="button"
-              className={`${btnSmall} mt-2`}
-              onClick={() => setRows([...rows, blankRow()])}
+          </SelectField>
+        </label>
+      )}
+      <fieldset className="ngo-wide ngo-group">
+        <legend>Questions</legend>
+        {rows.map((r, i) => (
+          <div key={i} className="ngo-box ngo-question">
+            <input
+              maxLength={300}
+              aria-label={`Question ${i + 1}`}
+              placeholder="Question"
+              value={r.text}
+              onChange={(e) => set(i, { text: e.target.value })}
+              className={`${field} ngo-q-text`}
+            />
+            <SelectField
+              aria-label={`Answer type ${i + 1}`}
+              value={r.type}
+              onChange={(e) => set(i, { type: e.target.value as QuestionType })}
+              className={`${field} ngo-q-type`}
             >
-              Add a question
-            </button>
-          </fieldset>
-          <ErrorNote error={create.error ?? update.error} />
-          <div className="flex gap-2">
-            <button type="submit" className={btnPrimary} disabled={saving}>
-              {saving ? "Saving…" : "Save draft"}
-            </button>
-            <button type="button" className={btnGhost} onClick={onDone}>
-              Cancel
-            </button>
+              {(Object.keys(TYPE_LABEL) as QuestionType[]).map((t) => (
+                <option key={t} value={t}>
+                  {TYPE_LABEL[t]}
+                </option>
+              ))}
+            </SelectField>
+            <label className="ngo-check">
+              <input
+                type="checkbox"
+                checked={r.required}
+                onChange={(e) => set(i, { required: e.target.checked })}
+              />
+              Required
+            </label>
+            {r.type === "choice" && (
+              <input
+                maxLength={1000}
+                aria-label={`Choices ${i + 1}`}
+                placeholder="Two to ten choices, separated by commas"
+                value={r.choices}
+                onChange={(e) => set(i, { choices: e.target.value })}
+                className={`${field} ngo-q-all`}
+              />
+            )}
+            <div className="ngo-q-all">
+              <button
+                type="button"
+                className={btnSmall}
+                disabled={rows.length === 1}
+                onClick={() => setRows(rows.filter((_, j) => j !== i))}
+              >
+                Remove question {i + 1}
+              </button>
+            </div>
           </div>
-        </form>
-      </Panel>
-    </div>
+        ))}
+        <button
+          type="button"
+          className={btnSmall}
+          onClick={() => setRows([...rows, blankRow()])}
+        >
+          <Plus size={15} strokeWidth={1.9} aria-hidden />
+          Add a question
+        </button>
+      </fieldset>
+      {!!(create.error ?? update.error) && (
+        <div className="ngo-wide">
+          <ErrorNote error={create.error ?? update.error} />
+        </div>
+      )}
+      <div className="ngo-actions ngo-wide">
+        <button type="submit" className={btnPrimary} disabled={saving}>
+          {saving ? "Saving…" : "Save draft"}
+        </button>
+        <button type="button" className={btnGhost} onClick={onDone}>
+          Cancel
+        </button>
+      </div>
+    </FormCard>
   );
 }
 
 function Results({ id }: { id: string }) {
   const { data, isLoading, error } = useSurveyResults(id);
-  if (isLoading) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (isLoading)
+    return <Loader kind="report" size="sm" label="Loading results" />;
   if (error) return <ErrorNote error={error} />;
   if (!data) return null;
   return (
-    <div className="space-y-4 text-sm">
-      <p className="font-medium text-slate-900">
-        {data.responses} response{data.responses === 1 ? "" : "s"}
+    <div className="ngo-results">
+      <p className="ngo-lead">
+        <b>{data.responses}</b> response{data.responses === 1 ? "" : "s"}
       </p>
-      {data.questions.map((q) => (
-        <div key={q.code} className="rounded-xl bg-white p-3">
-          <p className="font-medium text-slate-900">{q.text}</p>
-          <p className="text-xs text-slate-500">Answered by {q.answered}</p>
-          {q.counts && (
-            <dl className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
-              {Object.entries(q.counts).map(([k, v]) => (
-                <div key={k} className="flex justify-between gap-3">
-                  <dt className="text-slate-600">{k}</dt>
-                  <dd className="font-medium text-slate-900">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          {q.type === "rating" && (
-            <p className="mt-1 text-slate-700">
-              Average:{" "}
-              {q.mean === null || q.mean === undefined
-                ? typeof q.answered === "number" && q.answered >= 5
-                  ? "hidden so that small groups can't be identified"
-                  : "needs 5 or more answers"
-                : q.mean}
-            </p>
-          )}
-          {q.type === "text" &&
-            (q.texts ? (
-              <ul className="mt-2 list-inside list-disc text-slate-700">
-                {q.texts.map((t, i) => (
-                  <li key={i}>{t}</li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-1 text-slate-500">
-                Written answers are shown to your administrator only.
+      <div className="ngo-resultgrid">
+        {data.questions.map((q) => (
+          <section key={q.code} className="ngo-box">
+            <h4 className="ngo-h3">{q.text}</h4>
+            <p className="ngo-hint">Answered by {q.answered}</p>
+            {q.counts && <Counts question={q} />}
+            {q.type === "rating" && (
+              <p className="ngo-text">
+                Average:{" "}
+                {q.mean === null || q.mean === undefined
+                  ? typeof q.answered === "number" && q.answered >= 5
+                    ? "hidden so that small groups can't be identified"
+                    : "needs 5 or more answers"
+                  : q.mean}
               </p>
-            ))}
-        </div>
-      ))}
-      <p className="text-xs text-slate-500">{data.suppression}</p>
-      <p className="text-xs text-slate-500">
+            )}
+            {q.type === "text" &&
+              (q.texts ? (
+                <ul className="ngo-quotes">
+                  {q.texts.map((t, i) => (
+                    <li key={i}>{t}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="ngo-hint">
+                  Written answers are shown to your administrator only.
+                </p>
+              ))}
+          </section>
+        ))}
+      </div>
+      <p className="ngo-hint">{data.suppression}</p>
+      <p className="ngo-hint">
         Answers are anonymous: nobody can tell who said what.
       </p>
     </div>
+  );
+}
+
+const SHARE_TONES = ["main", "lime", "green", "ink", "soft"] as const;
+
+/** The answers as a chart, or as sent where the server hid a small count. */
+function Counts({ question: q }: { question: SurveyQuestionResult }) {
+  const bars = resultBars(q);
+  if (!bars)
+    return (
+      <dl className="ngo-counts">
+        {Object.entries(q.counts ?? {}).map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+    );
+  if (q.type === "rating")
+    return (
+      <AxisBars
+        label={`Answers to: ${q.text}`}
+        yLabel="Answers"
+        xLabel="Rating, 5 is best"
+        height={170}
+        legend={false}
+        series={[{ key: "n", label: "Answers", tone: "main" }]}
+        bars={bars.map((b) => ({
+          key: b.key,
+          label: b.key,
+          title: `Rated ${b.key}`,
+          parts: [{ key: "n", value: b.value }],
+        }))}
+      />
+    );
+  return q.type === "yes_no" ? (
+    <ShareRows
+      label={`Answers to: ${q.text}`}
+      slices={bars.map((b, i) => ({
+        key: b.key,
+        label: b.key,
+        value: b.value,
+        tone: SHARE_TONES[i % SHARE_TONES.length],
+      }))}
+    />
+  ) : (
+    <RankBars
+      items={[...bars]
+        .sort((a, b) => b.value - a.value)
+        .map((b) => ({ key: b.key, label: b.key, value: b.value }))}
+    />
   );
 }
 
@@ -319,21 +365,22 @@ export function SurveysTab() {
 
   return (
     <>
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
-        <p className="max-w-2xl text-sm text-slate-500">
-          Short questions put to the women you serve. Answers are anonymous and
-          questions cannot change once a survey is open.
-        </p>
+      <HubAside>
         {isAdmin && form === null && (
           <button
             type="button"
             className={btnPrimary}
             onClick={() => setForm({ survey: null })}
           >
+            <Plus size={17} strokeWidth={1.9} aria-hidden />
             New survey
           </button>
         )}
-      </div>
+      </HubAside>
+      <p className="ngo-text">
+        Short questions put to the women you serve. Nobody can tell who said
+        what.
+      </p>
 
       {form && (
         <SurveyForm
@@ -345,20 +392,41 @@ export function SurveysTab() {
 
       <ErrorNote error={list.error ?? action.error} />
 
-      <div className="mt-4 space-y-3">
-        {list.isLoading && <p className="text-sm text-slate-500">Loading…</p>}
+      <div className="ngo-programs">
+        {list.isLoading && (
+          <div className="ngo-waiting">
+            <Loader kind="water" label="Loading" />
+          </div>
+        )}
         {list.data?.length === 0 && (
-          <p className="text-sm text-slate-500">No surveys yet.</p>
+          <Card>
+            <Empty
+              icon={MessageSquareText}
+              title="No surveys yet."
+              text="Ask a few short questions and see the answers as charts."
+            />
+          </Card>
         )}
         {list.data?.map((s) => (
           <section
             key={s.id}
-            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+            className="ngo-card"
+            data-open={open === s.id || undefined}
           >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h3 className="font-semibold text-slate-900">{s.title}</h3>
-                <p className="text-xs text-slate-500">
+            <div className="ngo-program-head">
+              <Dot
+                icon={MessageSquareText}
+                tone={
+                  s.status === "open"
+                    ? "main"
+                    : s.status === "draft"
+                      ? "lime"
+                      : undefined
+                }
+              />
+              <div className="ngo-item-main">
+                <h3 className="ngo-card-title">{s.title}</h3>
+                <p className="ngo-card-note">
                   {s.questions.length} question
                   {s.questions.length === 1 ? "" : "s"} ·{" "}
                   {s.programme
@@ -371,10 +439,8 @@ export function SurveysTab() {
               </div>
               <Pill tone={STATUS[s.status].tone}>{STATUS[s.status].label}</Pill>
             </div>
-            {s.description && (
-              <p className="mt-2 text-sm text-slate-600">{s.description}</p>
-            )}
-            <div className="mt-3 flex flex-wrap gap-2">
+            {s.description && <p className="ngo-text">{s.description}</p>}
+            <div className="ngo-actions">
               {s.status !== "draft" && (
                 <button
                   type="button"
@@ -415,11 +481,7 @@ export function SurveysTab() {
                 </button>
               )}
             </div>
-            {open === s.id && (
-              <div className="mt-3 rounded-xl bg-slate-50 p-3">
-                <Results id={s.id} />
-              </div>
-            )}
+            {open === s.id && <Results id={s.id} />}
           </section>
         ))}
       </div>

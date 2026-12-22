@@ -82,13 +82,19 @@ export function SourcesBlock({
               </li>
             ))}
           </ul>
+          <p className="mc-hint" style={{ marginTop: 6 }}>
+            These are the pages the AI used. Nobody has checked that the advice
+            follows them.
+          </p>
         </div>
       )}
 
-      <p className="mc-hint" style={{ marginTop: 6 }}>
-        These are the pages the AI used. Nobody has checked that the advice
-        follows them.
-      </p>
+      {/* Absent sources stay visibly absent. */}
+      {basis === "web_search" && links.length === 0 && (
+        <p className="mc-hint" style={{ margin: 0 }}>
+          No source pages were listed for this advice.
+        </p>
+      )}
     </div>
   );
 }

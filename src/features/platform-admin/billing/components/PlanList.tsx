@@ -1,11 +1,19 @@
 "use client";
 
 import { useState } from "react";
+import {
+  Archive,
+  Check,
+  Gauge,
+  HeartPulse,
+  Package,
+  PencilLine,
+  Plus,
+} from "lucide-react";
 
-import { BillingTabs } from "@/features/platform-admin/billing/components/BillingTabs";
 import { PlanForm } from "@/features/platform-admin/billing/components/PlanForm";
 import { usePlans } from "@/features/platform-admin/billing/hooks";
-import type { Plan } from "@/features/platform-admin/billing/types";
+import type { Counter, Plan } from "@/features/platform-admin/billing/types";
 import {
   COUNTER_LABEL,
   count,
@@ -16,16 +24,95 @@ import {
   useDecisionNotice,
 } from "@/features/platform-admin/components/DecisionNotice";
 import { Pager } from "@/features/platform-admin/components/Pager";
-import { Card, CardBody } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
-import { SelectField } from "@/shared/ui/SelectField";
+import {
+  FilterBar,
+  LoadError,
+  NoteCard,
+  Nothing,
+  Panel,
+  RowsWait,
+  Segments,
+} from "@/features/platform-admin/ui/parts";
+import { PageHeader } from "@/shared/ui/PageHeader";
 
-const FILTERS = [
+import s from "./plans.module.css";
+
+const FILTERS: { value: "" | "true" | "false"; label: string }[] = [
   { value: "", label: "All plans" },
   { value: "true", label: "Offered" },
   { value: "false", label: "Retired" },
-] as const;
+];
+
+function PlanCard({ plan, onChange }: { plan: Plan; onChange: () => void }) {
+  const [currency, amount] = money(plan.monthly_price, plan.currency).split(
+    " "
+  );
+  const included = Object.entries(plan.included) as [Counter, number][];
+  return (
+    <article className={s.plan} aria-label={plan.name}>
+      <header>
+        <div>
+          <h2>{plan.name}</h2>
+          <p>{plan.code}</p>
+        </div>
+        {plan.is_active ? (
+          <span className="mc-badge mc-badge-stable">Offered</span>
+        ) : (
+          <span className="mc-badge mc-badge-neutral">Retired</span>
+        )}
+      </header>
+      <p className={s.price}>
+        <span>{currency}</span> <b className="mc-kpi-number">{amount}</b>{" "}
+        <span>a month</span>
+      </p>
+      {plan.description && <p className={s.about}>{plan.description}</p>}
+      <ul className={s.gets}>
+        {included.length > 0 ? (
+          included.map(([key, n]) => (
+            <li key={key}>
+              <Check size={17} strokeWidth={2.2} aria-hidden />
+              <span>
+                <b>{count(n)}</b> {COUNTER_LABEL[key]?.toLowerCase() ?? key}
+                {plan.unit_prices[key] &&
+                  `, then ${money(plan.unit_prices[key], plan.currency)} each`}
+              </span>
+            </li>
+          ))
+        ) : (
+          <li>
+            <Check size={17} strokeWidth={2.2} aria-hidden />
+            <span>No included limits</span>
+          </li>
+        )}
+        {plan.feature_keys.length > 0 && (
+          <li>
+            <Check size={17} strokeWidth={2.2} aria-hidden />
+            <span>
+              <b>{plan.feature_keys.length}</b>{" "}
+              {plan.feature_keys.length === 1 ? "feature" : "features"}
+            </span>
+          </li>
+        )}
+      </ul>
+      <footer>
+        <span>
+          {plan.trial_days > 0
+            ? `${plan.trial_days}-day free trial`
+            : "No free trial"}
+        </span>
+        <button
+          type="button"
+          className="mc-btn-ghost"
+          onClick={onChange}
+          aria-label={`Change ${plan.name}`}
+        >
+          <PencilLine size={16} strokeWidth={1.9} aria-hidden />
+          Change
+        </button>
+      </footer>
+    </article>
+  );
+}
 
 /** The plan catalogue, cheapest first. */
 export function PlanList() {
@@ -33,162 +120,86 @@ export function PlanList() {
   const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Plan | "new" | null>(null);
   const { notice, show, clear } = useDecisionNotice();
-  const { data, isPending, isError, error, isFetching } = usePlans(
+  const { data, isPending, isError, error, isFetching, refetch } = usePlans(
     active,
     page
   );
 
   return (
     <>
-      <div className="mc-head">
-        <div style={{ minWidth: 0 }}>
-          <h1 className="mc-h1">Billing</h1>
-          <p className="mc-sub">
-            What a hospital can subscribe to. A plan sets a monthly price, how
-            much of each counter is included, and a price for each unit above
-            that.
-          </p>
-        </div>
-      </div>
-      <BillingTabs />
+      <PageHeader title="Plans" />
 
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          gap: 12,
-          flexWrap: "wrap",
-          alignItems: "flex-end",
-          marginBottom: 16,
-        }}
-      >
-        <div>
-          <label className="mc-label" htmlFor="plan-filter">
-            Show
-          </label>
-          <SelectField
-            id="plan-filter"
-            className="mc-input"
-            value={active}
-            onChange={(e) => {
-              setActive(e.target.value as "" | "true" | "false");
-              setPage(1);
-            }}
-          >
-            {FILTERS.map((f) => (
-              <option key={f.value} value={f.value}>
-                {f.label}
-              </option>
-            ))}
-          </SelectField>
-        </div>
+      <FilterBar>
+        <Segments
+          label="Show"
+          options={FILTERS}
+          value={active}
+          onChange={(next) => {
+            setActive(next);
+            setPage(1);
+          }}
+        />
         <button
           type="button"
           className="mc-btn"
+          style={{ marginLeft: "auto" }}
           onClick={() => setEditing("new")}
         >
+          <Plus size={17} strokeWidth={2} aria-hidden />
           Add a plan
         </button>
-      </div>
+      </FilterBar>
 
       <DecisionNotice message={notice} onClose={clear} />
 
-      <Card>
-        {isPending ? (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={4} variant="plain" />
-            </div>
-          </CardBody>
-        ) : isError ? (
-          <CardBody>
-            <EmptyState
-              title="Could not load the plans"
-              text={error?.message ?? "Try again in a moment."}
-            />
-          </CardBody>
-        ) : data.results.length === 0 ? (
-          <CardBody>
-            <EmptyState
-              title="No plans"
-              text={
-                active
-                  ? "No plan matches this filter."
-                  : "Add the first plan, then give a hospital a subscription to it."
-              }
-            />
-          </CardBody>
-        ) : (
-          <div className="mc-rows">
-            {data.results.map((p) => {
-              const limits = Object.entries(p.included)
-                .map(
-                  ([k, v]) =>
-                    `${count(v)} ${COUNTER_LABEL[k as keyof typeof COUNTER_LABEL]?.toLowerCase() ?? k}`
-                )
-                .join(", ");
-              return (
-                <div
-                  key={p.id}
-                  className="mc-row"
-                  style={{ alignItems: "flex-start" }}
-                >
-                  <div className="mc-row-main">
-                    <div
-                      className="mc-row-title"
-                      style={{
-                        display: "flex",
-                        gap: 10,
-                        alignItems: "center",
-                        flexWrap: "wrap",
-                      }}
-                    >
-                      {p.name}
-                      <span className="mc-hint" style={{ margin: 0 }}>
-                        {p.code}
-                      </span>
-                      {p.is_active ? (
-                        <span className="mc-badge mc-badge-stable">
-                          Offered
-                        </span>
-                      ) : (
-                        <span className="mc-badge mc-badge-neutral">
-                          Retired
-                        </span>
-                      )}
-                    </div>
-                    {p.description && (
-                      <div className="mc-row-meta">{p.description}</div>
-                    )}
-                    <div className="mc-row-meta" style={{ marginTop: 4 }}>
-                      {[
-                        `${money(p.monthly_price, p.currency)} a month`,
-                        p.trial_days > 0
-                          ? `${p.trial_days}-day free trial`
-                          : "No free trial",
-                        limits ? `Includes ${limits}` : "No included limits",
-                        p.feature_keys.length > 0
-                          ? `${p.feature_keys.length} ${p.feature_keys.length === 1 ? "feature" : "features"}`
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="mc-btn-ghost"
-                    onClick={() => setEditing(p)}
-                    aria-label={`Change ${p.name}`}
-                  >
-                    Change
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </Card>
+      {isPending ? (
+        <Panel flush>
+          <RowsWait count={3} />
+        </Panel>
+      ) : isError ? (
+        <Panel>
+          <LoadError
+            title="Could not load the plans"
+            message={error?.message}
+            onRetry={() => void refetch()}
+          />
+        </Panel>
+      ) : data.results.length === 0 ? (
+        <Panel>
+          <Nothing
+            Icon={Package}
+            title="No plans"
+            text={
+              active
+                ? "No plan matches this filter."
+                : "Add the first plan, then give a hospital a subscription to it."
+            }
+          />
+        </Panel>
+      ) : (
+        <div className={s.plans}>
+          {data.results.map((p) => (
+            <PlanCard key={p.id} plan={p} onChange={() => setEditing(p)} />
+          ))}
+          <NoteCard
+            title="What a plan does"
+            items={[
+              {
+                Icon: HeartPulse,
+                text: "It never limits care. A hospital over its plan is shown, never blocked.",
+              },
+              {
+                Icon: Gauge,
+                text: "Each counter has an included amount and a price for each unit above it.",
+              },
+              {
+                Icon: Archive,
+                text: "A retired plan stays with the hospitals already on it. No other hospital can take it.",
+              },
+            ]}
+          />
+        </div>
+      )}
       {data && (
         <Pager
           page={data.page}

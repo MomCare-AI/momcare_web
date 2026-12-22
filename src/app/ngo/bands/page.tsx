@@ -1,143 +1,258 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { CheckCheck, Plus, SearchX, Watch, X } from "lucide-react";
 
 import { AddBandsDialog } from "@/features/ngo/components/AddBandsDialog";
 import { BandDrawer } from "@/features/ngo/components/BandDrawer";
-import { BAND_STATUS } from "@/features/ngo/components/bandStatus";
-import { useNgoBands } from "@/features/ngo/hooks/useNgoBands";
-import type { BandStatus } from "@/features/ngo/types";
-import { TableRowsSkeleton } from "@/features/ngo/components/NgoSkeletons";
 import {
+  bandChart,
+  bandTrouble,
+  isPicked,
+  pickWords,
+  type BandPick,
+  type BandView,
+} from "@/features/ngo/components/bandGroups";
+import {
+  BAND_NEEDS_LOOK,
+  BAND_ORDER,
+  BAND_STATUS,
+} from "@/features/ngo/components/bandStatus";
+import {
+  Card,
+  Choices,
+  Dot,
+  Empty,
+  EmptyRow,
+  Figures,
+  Item,
+  Meter,
+  SearchBox,
+  TableCard,
+  useSteps,
+} from "@/features/ngo/components/blocks";
+import {
+  ListSkeleton,
+  TableRowsSkeleton,
+} from "@/features/ngo/components/NgoSkeletons";
+import {
+  ErrorNote,
   PageHeader,
+  Pill,
   btnPrimary,
+  btnSmall,
   field,
-  filterField,
 } from "@/features/ngo/components/ui";
+import { useNgoBands } from "@/features/ngo/hooks/useNgoBands";
+import type { BandStatus, NgoBand } from "@/features/ngo/types";
+import { Loader } from "@/shared/ui/Loader";
 import { SelectField } from "@/shared/ui/SelectField";
+import { AxisBars } from "@/shared/ui/charts";
+
+const X_NAME: Record<BandView, string> = {
+  status: "Status now",
+  battery: "Battery level",
+  batch: "Batch",
+};
 
 export default function NgoBandsPage() {
-  const { data, isLoading } = useNgoBands();
+  const { data, isLoading, error } = useNgoBands();
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<BandStatus | "all">("all");
+  const [pick, setPick] = useState<BandPick | null>(null);
+  const [view, setView] = useState<BandView>("status");
   const [adding, setAdding] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const q = query.trim().toLowerCase();
   const rows = data?.filter(
     (b) =>
-      (status === "all" || b.status === status) &&
+      isPicked(b, pick) &&
       (!q ||
         b.serial.toLowerCase().includes(q) ||
         (b.holderName ?? "").toLowerCase().includes(q))
   );
+  const steps = useSteps(rows);
   // Derived from live data so the drawer reflects each action immediately.
   const selected = data?.find((b) => b.id === selectedId) ?? null;
+  const trouble = data
+    ?.filter((b) => BAND_NEEDS_LOOK.includes(b.status))
+    .sort(
+      (a, b) =>
+        BAND_NEEDS_LOOK.indexOf(a.status) - BAND_NEEDS_LOOK.indexOf(b.status)
+    );
 
   return (
-    <>
+    <div className="ngo-stack">
       <PageHeader
         title="Bands"
-        subtitle="Inventory of NGO-owned health bands. Shows status only — no clinical data."
+        subtitle="Your NGO's own health bands. Status only, no health readings."
         action={
           <button
             type="button"
             onClick={() => setAdding(true)}
             className={btnPrimary}
           >
-            <Plus size={16} aria-hidden />
+            <Plus size={17} strokeWidth={1.9} aria-hidden />
             Add bands
           </button>
         }
       />
+      <ErrorNote error={error} />
 
-      <div className="mt-6 flex flex-wrap gap-3">
-        <input
-          maxLength={100}
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search serial or holder"
-          aria-label="Search bands"
-          className={`${field} sm:w-72`}
-        />
-        <SelectField
-          value={status}
-          onChange={(e) => setStatus(e.target.value as BandStatus | "all")}
-          aria-label="Filter by status"
-          className={filterField}
+      {!error && (
+        <div className="ngo-split">
+          <Card
+            title={`Bands by ${view === "battery" ? "battery level" : view}`}
+            tools={
+              <Choices
+                size="sm"
+                label="Count the bands by"
+                value={view}
+                onChange={(v) => {
+                  setView(v);
+                  setPick(null);
+                }}
+                options={[
+                  { value: "status", label: "Status" },
+                  { value: "battery", label: "Battery" },
+                  { value: "batch", label: "Batch" },
+                ]}
+              />
+            }
+          >
+            {!data ? (
+              <Loader kind="band" size="sm" label="Loading" />
+            ) : data.length === 0 ? (
+              <Empty
+                icon={Watch}
+                title="No bands yet"
+                text="Add your first bands and they are counted here."
+              />
+            ) : (
+              <BandChart
+                bands={data}
+                view={view}
+                picked={pick?.view === view ? pick.key : null}
+                onPick={(key) =>
+                  setPick(
+                    pick?.view === view && pick.key === key
+                      ? null
+                      : { view, key }
+                  )
+                }
+              />
+            )}
+          </Card>
+
+          <Card title="Need a look" count={trouble?.length || undefined}>
+            {!trouble ? (
+              !error && <ListSkeleton rows={4} />
+            ) : trouble.length === 0 ? (
+              <Empty
+                icon={CheckCheck}
+                tone="lime"
+                title="Every band is fine"
+                text="A band that goes quiet, runs low or is called back shows here."
+              />
+            ) : (
+              <ul className="ngo-list ngo-scroll">
+                {trouble.map((b) => {
+                  const s = BAND_STATUS[b.status];
+                  return (
+                    <Item
+                      key={b.id}
+                      onClick={() => setSelectedId(b.id)}
+                      label={`Open ${b.serial}, ${s.label}`}
+                      lead={<Dot icon={s.Icon} tone={s.dot} size={19} />}
+                      title={b.holderName ?? b.hospitalName ?? b.serial}
+                      sub={`${b.serial} · ${bandTrouble(b)}`}
+                      end={<Pill tone={s.pill}>{s.label}</Pill>}
+                    />
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
+        </div>
+      )}
+
+      {!error && (
+        <TableCard
+          title="All bands"
+          count={rows?.length}
+          more={steps.more}
+          tools={
+            <>
+              {pick && pick.view !== "status" && (
+                <button
+                  type="button"
+                  className={btnSmall}
+                  onClick={() => setPick(null)}
+                >
+                  {pickWords(pick)}
+                  <X size={15} strokeWidth={1.9} aria-label="Show all" />
+                </button>
+              )}
+              <SearchBox
+                value={query}
+                onChange={setQuery}
+                label="Search bands"
+                placeholder="Search serial or holder"
+              />
+              <div className="ngo-select">
+                <SelectField
+                  value={pick?.view === "status" ? pick.key : "all"}
+                  onChange={(e) =>
+                    setPick(
+                      e.target.value === "all"
+                        ? null
+                        : { view: "status", key: e.target.value }
+                    )
+                  }
+                  aria-label="Filter by status"
+                  className={field}
+                >
+                  <option value="all">All statuses</option>
+                  {BAND_ORDER.map((s: BandStatus) => (
+                    <option key={s} value={s}>
+                      {BAND_STATUS[s].label}
+                    </option>
+                  ))}
+                </SelectField>
+              </div>
+            </>
+          }
         >
-          <option value="all">All statuses</option>
-          {(Object.keys(BAND_STATUS) as BandStatus[]).map((s) => (
-            <option key={s} value={s}>
-              {BAND_STATUS[s].label}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-
-      <div className="mt-4 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+          <thead>
             <tr>
-              <th className="px-4 py-3">Serial</th>
-              <th className="px-4 py-3">Batch</th>
-              <th className="px-4 py-3">Status</th>
-              <th className="px-4 py-3">Battery</th>
-              <th className="px-4 py-3">Held by</th>
-              <th className="px-4 py-3">Hospital</th>
+              <th>Serial</th>
+              <th>Batch</th>
+              <th>Status</th>
+              <th>Battery</th>
+              <th>Held by</th>
+              <th>Hospital</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody>
             {isLoading && <TableRowsSkeleton cols={6} />}
             {rows?.length === 0 && (
-              <tr>
-                <td className="px-4 py-6 text-slate-500" colSpan={6}>
-                  No bands match.
-                </td>
-              </tr>
+              <EmptyRow
+                cols={6}
+                icon={data?.length ? SearchX : Watch}
+                title="No bands match."
+                text={
+                  data?.length
+                    ? "Try another status, or clear the search."
+                    : "Your NGO has no bands yet. Add some to start lending."
+                }
+              />
             )}
-            {rows?.map((b) => (
-              <tr
-                key={b.id}
-                onClick={() => setSelectedId(b.id)}
-                className="cursor-pointer"
-              >
-                <td className="px-4 py-3 font-medium text-slate-900">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSelectedId(b.id);
-                    }}
-                    className="rounded text-left hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
-                  >
-                    {b.serial}
-                  </button>
-                </td>
-                <td className="px-4 py-3 text-slate-600">{b.batch}</td>
-                <td className="px-4 py-3">
-                  <span
-                    className={`whitespace-nowrap rounded-full border px-2.5 py-[3px] text-xs font-semibold leading-[1.35] ${BAND_STATUS[b.status].cls}`}
-                  >
-                    {BAND_STATUS[b.status].label}
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-slate-600">
-                  {b.batteryPercent === null ? "—" : `${b.batteryPercent}%`}
-                </td>
-                <td className="px-4 py-3 text-slate-600">
-                  {b.holderName ?? "—"}
-                </td>
-                <td className="px-4 py-3 text-slate-600">
-                  {b.hospitalName ?? "—"}
-                </td>
-              </tr>
+            {steps.rows?.map((b) => (
+              <BandRow key={b.id} band={b} onOpen={() => setSelectedId(b.id)} />
             ))}
           </tbody>
-        </table>
-      </div>
+        </TableCard>
+      )}
 
       {adding && <AddBandsDialog onClose={() => setAdding(false)} />}
       {selected && (
@@ -147,6 +262,109 @@ export default function NgoBandsPage() {
           onClose={() => setSelectedId(null)}
         />
       )}
-    </>
+    </div>
+  );
+}
+
+function BandChart({
+  bands,
+  view,
+  picked,
+  onPick,
+}: {
+  bands: NgoBand[];
+  view: BandView;
+  picked: string | null;
+  onPick: (key: string) => void;
+}) {
+  const { bars, series } = bandChart(bands, view);
+  const count = (test: (b: NgoBand) => boolean) => bands.filter(test).length;
+  const known = bands.flatMap((b) =>
+    b.batteryPercent === null ? [] : [b.batteryPercent]
+  );
+  const figures =
+    view === "battery"
+      ? [
+          {
+            label: "average level",
+            value: known.length
+              ? Math.round(known.reduce((n, p) => n + p, 0) / known.length)
+              : "—",
+            unit: known.length ? "%" : undefined,
+          },
+          { label: "under 20%", value: known.filter((p) => p < 20).length },
+          { label: "no level sent yet", value: bands.length - known.length },
+        ]
+      : [
+          { label: "bands in all", value: bands.length },
+          {
+            label: "ready to lend",
+            value: count((b) => b.status === "in_stock"),
+          },
+          view === "batch"
+            ? { label: "batches", value: bars.length }
+            : {
+                label: "need a look",
+                value: count((b) => BAND_NEEDS_LOOK.includes(b.status)),
+              },
+        ];
+  return (
+    <div className="ngo-plot">
+      <Figures items={figures} />
+      <AxisBars
+        label={`Bands by ${view}`}
+        yLabel="Bands"
+        xLabel={X_NAME[view]}
+        legend={view === "batch"}
+        height={236}
+        bars={bars}
+        series={series}
+        picked={picked}
+        onPick={onPick}
+      />
+    </div>
+  );
+}
+
+function BandRow({ band: b, onOpen }: { band: NgoBand; onOpen: () => void }) {
+  const s = BAND_STATUS[b.status];
+  return (
+    <tr onClick={onOpen} className="ngo-rowlink">
+      <td>
+        <span className="ngo-who">
+          <Dot icon={s.Icon} tone={s.dot} size={18} />
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpen();
+            }}
+            className="ngo-namebtn"
+          >
+            {b.serial}
+          </button>
+        </span>
+      </td>
+      <td>{b.batch}</td>
+      <td>
+        <Pill tone={s.pill}>{s.label}</Pill>
+      </td>
+      <td>
+        {b.batteryPercent === null ? (
+          "—"
+        ) : (
+          <span className="ngo-battery">
+            <Meter
+              value={b.batteryPercent}
+              tone={b.batteryPercent < 20 ? "medium" : "main"}
+              label={`Battery ${b.batteryPercent} percent`}
+            />
+            {b.batteryPercent}%
+          </span>
+        )}
+      </td>
+      <td>{b.holderName ?? "—"}</td>
+      <td>{b.hospitalName ?? "—"}</td>
+    </tr>
   );
 }

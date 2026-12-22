@@ -3,6 +3,7 @@
 import { usePageGone } from "@/features/platform-admin/hooks/usePageGone";
 import { useState } from "react";
 import Link from "next/link";
+import { FolderLock, LogOut, Power } from "lucide-react";
 
 import { DecisionModal } from "@/features/platform-admin/components/DecisionModal";
 import {
@@ -16,10 +17,24 @@ import {
   useDecideDeactivation,
 } from "@/features/platform-admin/hooks/usePlatformAdmin";
 import type { DeactivationRequest } from "@/features/platform-admin/types";
-import { Card, CardBody } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
-import { TagChip } from "@/shared/ui/TagChip";
+import {
+  Decided,
+  RequestItem,
+  RequestList,
+  RequestTrend,
+} from "@/features/platform-admin/components/RequestItem";
+import {
+  LoadError,
+  NoteCard,
+  Nothing,
+  OrgDot,
+  Panel,
+  Row,
+  RowsWait,
+  Segments,
+  Stack,
+} from "@/features/platform-admin/ui/parts";
+import { PageHeader } from "@/shared/ui/PageHeader";
 
 type StatusFilter = "" | "pending" | "approved" | "dismissed";
 
@@ -46,137 +61,137 @@ export default function DeactivationRequestsPage() {
   const { notice, show, clear } = useDecisionNotice();
   const decide = useDecideDeactivation();
 
-  const { data, isPending, isError, error, isPlaceholderData } =
+  const { data, isPending, isError, error, isPlaceholderData, refetch } =
     useDeactivationRequests(status, page);
   usePageGone(error, page, setPage);
 
   return (
     <>
-      <div className="mc-head">
-        <div style={{ minWidth: 0 }}>
-          <h1 className="mc-h1">Deactivation requests</h1>
-          <p className="mc-sub">
-            Hospitals that have asked to close. Approving one switches the
-            hospital off at once: nobody there can sign in. Their records are
-            kept.
-          </p>
-        </div>
-      </div>
+      <PageHeader title="Deactivation requests" />
       <DecisionNotice message={notice} onClose={clear} />
 
-      <div
-        style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}
-      >
-        {FILTERS.map((f) => (
-          <TagChip
-            key={f.label}
-            label={f.label}
-            active={status === f.value}
-            onClick={() => {
-              setStatus(f.value);
-              setPage(1);
-            }}
-          />
-        ))}
-      </div>
-
-      <Card>
-        {isPending ? (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={3} variant="plain" />
-            </div>
-          </CardBody>
-        ) : isError ? (
-          <CardBody>
-            <EmptyState
-              title="Could not load the requests"
-              text={error?.message ?? "Try again in a moment."}
+      <Row split="side">
+        <Panel
+          title="Requests"
+          count={data?.count}
+          flush
+          tools={
+            <Segments
+              label="Status"
+              options={FILTERS}
+              value={status}
+              onChange={(value) => {
+                setStatus(value);
+                setPage(1);
+              }}
             />
-          </CardBody>
-        ) : data.results.length === 0 ? (
-          <CardBody>
-            <EmptyState
+          }
+        >
+          {isPending ? (
+            <RowsWait count={3} />
+          ) : isError ? (
+            <LoadError
+              title="Could not load the requests"
+              message={error?.message}
+              onRetry={() => void refetch()}
+            />
+          ) : data.results.length === 0 ? (
+            <Nothing
+              Icon={Power}
               title="No requests here"
               text="When a hospital asks to be deactivated, it will be listed here."
             />
-          </CardBody>
-        ) : (
-          <div
-            className="mc-rows"
-            aria-busy={isPlaceholderData}
-            style={{ opacity: isPlaceholderData ? 0.55 : 1 }}
-          >
-            {data.results.map((r) => (
-              <div key={r.id} className="mc-row">
-                <div className="mc-row-main">
-                  <div
-                    className="mc-row-title"
-                    style={{
-                      display: "flex",
-                      gap: 10,
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                    }}
-                  >
+          ) : (
+            <RequestList label="Deactivation requests" busy={isPlaceholderData}>
+              {data.results.map((r) => (
+                <RequestItem
+                  key={r.id}
+                  picture={<OrgDot type="hospital" />}
+                  name={
                     <Link
                       href={`/platform/applications/hospital/${r.organization.id}`}
-                      className="mc-link"
                     >
                       {r.organization.name}
                     </Link>
-                    <span className={BADGE[r.status]}>{r.status_display}</span>
-                    {!r.organization.is_active && (
-                      <span className="mc-badge mc-badge-neutral">
-                        Deactivated
+                  }
+                  badges={
+                    <>
+                      <span className={BADGE[r.status]}>
+                        {r.status_display}
                       </span>
-                    )}
-                  </div>
-                  <div className="mc-row-meta">
-                    Asked {fmtDateTime(r.created_at)}
-                    {r.requested_by && (
-                      <> by {r.requested_by.name || r.requested_by.email}</>
-                    )}
-                  </div>
-                  <div className="mc-row-meta" style={{ marginTop: 4 }}>
-                    Reason: {r.reason || "—"}
-                  </div>
-                  {r.reviewed_at && (
-                    <div className="mc-row-meta" style={{ marginTop: 4 }}>
-                      Decided {fmtDateTime(r.reviewed_at)}
-                      {r.reviewed_by && (
-                        <> by {r.reviewed_by.name || r.reviewed_by.email}</>
+                      {!r.organization.is_active && (
+                        <span className="mc-badge mc-badge-neutral">
+                          Deactivated
+                        </span>
                       )}
-                      {r.review_note && <> · Note: {r.review_note}</>}
-                    </div>
+                    </>
+                  }
+                  sub={
+                    r.requested_by
+                      ? `Asked by ${r.requested_by.name || r.requested_by.email}`
+                      : undefined
+                  }
+                  asked={fmtDateTime(r.created_at)}
+                  reason={<>Reason: {r.reason || "—"}</>}
+                  actions={
+                    r.status === "pending" ? (
+                      <>
+                        <button
+                          type="button"
+                          className="mc-btn-dark"
+                          onClick={() =>
+                            setDialog({ row: r, decision: "approve" })
+                          }
+                        >
+                          Approve
+                        </button>
+                        <button
+                          type="button"
+                          className="mc-btn-ghost"
+                          onClick={() =>
+                            setDialog({ row: r, decision: "dismiss" })
+                          }
+                        >
+                          Dismiss
+                        </button>
+                      </>
+                    ) : undefined
+                  }
+                >
+                  {r.reviewed_at && (
+                    <Decided
+                      at={r.reviewed_at}
+                      by={r.reviewed_by?.name || r.reviewed_by?.email}
+                      note={r.review_note}
+                    />
                   )}
-                </div>
-                {r.status === "pending" && (
-                  <div
-                    className="mc-row-actions"
-                    style={{ display: "flex", gap: 8 }}
-                  >
-                    <button
-                      type="button"
-                      className="mc-btn-ghost mc-btn-danger"
-                      onClick={() => setDialog({ row: r, decision: "approve" })}
-                    >
-                      Approve
-                    </button>
-                    <button
-                      type="button"
-                      className="mc-btn-ghost"
-                      onClick={() => setDialog({ row: r, decision: "dismiss" })}
-                    >
-                      Dismiss
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
+                </RequestItem>
+              ))}
+            </RequestList>
+          )}
+        </Panel>
+
+        <Stack>
+          {data && data.results.length > 0 && (
+            <RequestTrend
+              rows={data.results.map((r) => ({ ...r, decided: r.reviewed_at }))}
+              total={data.count}
+              noun={data.count === 1 ? "request" : "requests"}
+            />
+          )}
+          <NoteCard
+            title="What approving does"
+            items={[
+              { Icon: Power, text: "The hospital is switched off at once." },
+              {
+                Icon: LogOut,
+                text: "Everyone there is signed out and cannot sign in.",
+              },
+              { Icon: FolderLock, text: "Its records are kept." },
+            ]}
+          />
+        </Stack>
+      </Row>
       {data && (
         <Pager
           page={data.page}

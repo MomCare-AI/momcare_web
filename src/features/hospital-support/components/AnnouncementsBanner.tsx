@@ -8,8 +8,6 @@ import {
 } from "@/features/support/hooks";
 import { formatZoned } from "@/shared/lib/zoned";
 
-import { SEVERITY_ALERT } from "../words";
-
 /** Notices from the MomCare team aimed at this account; each can be hidden for good. */
 export function AnnouncementsBanner({ zone }: { zone: string | null }) {
   const { data } = useAnnouncements();
@@ -31,41 +29,20 @@ export function AnnouncementsBanner({ zone }: { zone: string | null }) {
                 .join(" to ")
             : null;
         return (
-          <div
-            key={a.id}
-            className={`mc-alert ${SEVERITY_ALERT[a.severity]}`}
-            style={{
-              display: "flex",
-              alignItems: "flex-start",
-              justifyContent: "space-between",
-              gap: 14,
-              // The grid's gap spaces them; .mc-alert's own bottom margin
-              // would double it.
-              marginBottom: 0,
-            }}
-          >
-            <Megaphone
-              size={16}
-              strokeWidth={2}
-              aria-hidden
-              style={{ marginTop: 2, flex: "none" }}
-            />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: 600 }}>
+          <div key={a.id} className="mc-notice" data-severity={a.severity}>
+            <span
+              className="mc-dot"
+              data-tone={a.severity === "warning" ? "high" : "lime"}
+            >
+              <Megaphone size={19} strokeWidth={1.9} aria-hidden />
+            </span>
+            <p className="mc-notice-text">
+              <b>
                 {a.severity_display}: {a.title}
-              </div>
-              <div style={{ whiteSpace: "pre-wrap", marginTop: 4 }}>
-                {a.body}
-              </div>
-              {window && (
-                <div
-                  className="mc-hint"
-                  style={{ fontVariantNumeric: "tabular-nums" }}
-                >
-                  {window}
-                </div>
-              )}
-            </div>
+              </b>{" "}
+              <span style={{ whiteSpace: "pre-wrap" }}>{a.body}</span>{" "}
+              {window && <span className="mc-notice-when">{window}</span>}
+            </p>
             <button
               type="button"
               className="mc-btn-ghost mc-btn-sm"

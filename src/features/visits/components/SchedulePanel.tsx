@@ -1,5 +1,7 @@
 "use client";
 
+import { CalendarClock, ChevronDown } from "lucide-react";
+
 import { formatDay } from "@/shared/lib/zoned";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
@@ -7,11 +9,11 @@ import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 import { useAncSchedule } from "../hooks";
 import {
   CHECKLIST_LABEL,
-  CONTACT_BADGE,
   CONTACT_LABEL,
   FEATURE_OFF_TEXT,
   isFeatureOff,
 } from "../words";
+import s from "./visits.module.css";
 
 /** The WHO eight-contact plan: where she is in it, what is next, and what each contact expects. */
 export function SchedulePanel({ pregnancyId }: { pregnancyId: string }) {
@@ -34,8 +36,8 @@ export function SchedulePanel({ pregnancyId }: { pregnancyId: string }) {
             : "Could not load the plan."}
       </p>
     );
-  const s = q.data;
-  const next = s.next_contact;
+  const plan = q.data;
+  const next = plan.next_contact;
   return (
     <Card style={{ marginBottom: 18 }}>
       <CardHeader>
@@ -49,41 +51,40 @@ export function SchedulePanel({ pregnancyId }: { pregnancyId: string }) {
         </div>
       </CardHeader>
       <CardBody>
-        {s.edd === null ? (
+        {plan.edd === null ? (
           <p className="mc-alert mc-alert-notice">
             She has no due date yet, so the contacts cannot be dated. Add a due
             date on the Pregnancy tab.
           </p>
         ) : next ? (
-          <p
-            className="mc-note-line"
-            style={{ margin: "0 0 8px" }}
-            role="status"
-          >
-            Next: contact {next.number}
-            {next.target_date
-              ? ` around ${formatDay(next.target_date)}`
-              : ""}{" "}
-            (week {next.target_week}),{" "}
-            {CONTACT_LABEL[next.status].toLowerCase()}.
+          <p className={s.nextLine} role="status">
+            <CalendarClock size={18} strokeWidth={2} aria-hidden />
+            <span>
+              Next: contact {next.number}
+              {next.target_date
+                ? ` around ${formatDay(next.target_date)}`
+                : ""}{" "}
+              (week {next.target_week}),{" "}
+              {CONTACT_LABEL[next.status].toLowerCase()}.
+            </span>
           </p>
         ) : (
-          <p
-            className="mc-note-line"
-            style={{ margin: "0 0 8px" }}
-            role="status"
-          >
-            No contact is waiting.
+          <p className={s.nextLine} role="status">
+            <CalendarClock size={18} strokeWidth={2} aria-hidden />
+            <span>No contact is waiting.</span>
           </p>
         )}
         <div className="mc-rows [&>.mc-row]:px-0!">
-          {s.contacts.map((c) => (
+          {plan.contacts.map((c) => (
             <article
               key={c.number}
               className="mc-row"
               aria-label={`Contact ${c.number}`}
               style={{ alignItems: "flex-start" }}
             >
+              <span className={s.num} data-state={c.status} aria-hidden>
+                {c.number}
+              </span>
               <div className="mc-main">
                 <div className="mc-title tabular-nums">
                   Contact {c.number} · week {c.target_week}
@@ -118,35 +119,24 @@ export function SchedulePanel({ pregnancyId }: { pregnancyId: string }) {
                   </div>
                 )}
               </div>
-              <span
-                className={`mc-badge ${CONTACT_BADGE[c.status]}`}
-                style={{ flex: "none" }}
-              >
+              <span className={s.chip} data-state={c.status}>
                 {CONTACT_LABEL[c.status]}
               </span>
             </article>
           ))}
         </div>
-        <details
-          style={{
-            marginTop: 12,
-            paddingTop: 12,
-            borderTop: "1px solid var(--c-border-soft)",
-          }}
-        >
-          <summary
-            className="mc-hint"
-            style={{ cursor: "pointer", marginTop: 0 }}
-          >
+        <details className={s.why}>
+          <summary>
             How the windows work and where they come from
+            <ChevronDown size={16} strokeWidth={2} aria-hidden />
           </summary>
-          <p className="mc-hint">{s.rule}</p>
+          <p className="mc-hint">{plan.rule}</p>
           <ul className="mc-hint" style={{ paddingLeft: 18 }}>
-            {Object.entries(s.sources).map(([k, v]) => (
+            {Object.entries(plan.sources).map(([k, v]) => (
               <li key={k}>{v}</li>
             ))}
           </ul>
-          <p className="mc-hint">{s.clinical_review}</p>
+          <p className="mc-hint">{plan.clinical_review}</p>
         </details>
       </CardBody>
     </Card>

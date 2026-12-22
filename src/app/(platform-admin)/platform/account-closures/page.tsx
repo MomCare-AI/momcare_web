@@ -2,6 +2,7 @@
 
 import { usePageGone } from "@/features/platform-admin/hooks/usePageGone";
 import { useState } from "react";
+import { FileHeart, Hospital, KeyRound, UserMinus } from "lucide-react";
 
 import { DecisionModal } from "@/features/platform-admin/components/DecisionModal";
 import {
@@ -18,10 +19,24 @@ import type {
   ClosureRequest,
   ClosureStatus,
 } from "@/features/platform-admin/closures/types";
-import { Card, CardBody } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
-import { TagChip } from "@/shared/ui/TagChip";
+import {
+  Decided,
+  RequestItem,
+  RequestList,
+  RequestTrend,
+} from "@/features/platform-admin/components/RequestItem";
+import {
+  LoadError,
+  NoteCard,
+  Nothing,
+  Panel,
+  Row,
+  RowsWait,
+  Segments,
+  Stack,
+} from "@/features/platform-admin/ui/parts";
+import { Face } from "@/shared/faces/Face";
+import { PageHeader } from "@/shared/ui/PageHeader";
 
 type Filter = "" | ClosureStatus;
 
@@ -75,134 +90,131 @@ export default function AccountClosuresPage() {
   } | null>(null);
   const { notice, show, clear } = useDecisionNotice();
   const decide = useDecideClosure();
-  const { data, isPending, isError, error, isPlaceholderData } = useClosures(
-    status,
-    page
-  );
+  const { data, isPending, isError, error, isPlaceholderData, refetch } =
+    useClosures(status, page);
   usePageGone(error, page, setPage);
 
   return (
     <>
-      <div className="mc-head">
-        <div style={{ minWidth: 0 }}>
-          <h1 className="mc-h1">Account closures</h1>
-          <p className="mc-sub">
-            Women who registered in the app but were never enrolled at a
-            hospital and asked to close their account. A hospital decides for
-            its own patients; those are not listed here. Completing a request
-            removes the sign-in and keeps any medical record unchanged.
-          </p>
-        </div>
-      </div>
+      <PageHeader title="Account closures" />
       <DecisionNotice message={notice} onClose={clear} />
 
-      <div
-        style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}
-      >
-        {FILTERS.map((f) => (
-          <TagChip
-            key={f.label}
-            label={f.label}
-            active={status === f.value}
-            onClick={() => {
-              setStatus(f.value);
-              setPage(1);
-            }}
-          />
-        ))}
-      </div>
-
-      <Card>
-        {isPending ? (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={3} variant="plain" />
-            </div>
-          </CardBody>
-        ) : isError ? (
-          <CardBody>
-            <EmptyState
-              title="Could not load the requests"
-              text={error?.message ?? "Try again in a moment."}
+      <Row split="side">
+        <Panel
+          title="Requests"
+          count={data?.count}
+          flush
+          tools={
+            <Segments
+              label="Status"
+              options={FILTERS}
+              value={status}
+              onChange={(value) => {
+                setStatus(value);
+                setPage(1);
+              }}
             />
-          </CardBody>
-        ) : data.results.length === 0 ? (
-          <CardBody>
-            <EmptyState
+          }
+        >
+          {isPending ? (
+            <RowsWait count={3} />
+          ) : isError ? (
+            <LoadError
+              title="Could not load the requests"
+              message={error?.message}
+              onRetry={() => void refetch()}
+            />
+          ) : data.results.length === 0 ? (
+            <Nothing
+              Icon={UserMinus}
               title="No requests here"
               text="Requests from women with no hospital will be listed here."
             />
-          </CardBody>
-        ) : (
-          <div
-            className="mc-rows"
-            aria-busy={isPlaceholderData}
-            style={{ opacity: isPlaceholderData ? 0.55 : 1 }}
-          >
-            {data.results.map((r) => (
-              <div key={r.id} className="mc-row">
-                <div className="mc-row-main">
-                  <div
-                    className="mc-row-title"
-                    style={{
-                      display: "flex",
-                      gap: 10,
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                    }}
-                  >
-                    {r.account.name || r.account.email}
+          ) : (
+            <RequestList label="Closure requests" busy={isPlaceholderData}>
+              {data.results.map((r) => (
+                <RequestItem
+                  key={r.id}
+                  picture={<Face id={r.account.id} size={46} />}
+                  name={r.account.name || r.account.email}
+                  badges={
                     <span className={BADGE[r.status]}>{LABEL[r.status]}</span>
-                  </div>
-                  <div className="mc-row-meta">
-                    {r.account.email}
-                    {r.account.phone && <> · {r.account.phone}</>}
-                    {" · "}Asked {fmtDateTime(r.created_at)}
-                  </div>
-                  <div className="mc-row-meta" style={{ marginTop: 4 }}>
-                    Her reason: {r.reason || "—"}
-                  </div>
-                  {r.decided_at && (
-                    <div className="mc-row-meta" style={{ marginTop: 4 }}>
-                      Decided {fmtDateTime(r.decided_at)}
-                      {r.decided_by && <> by {r.decided_by.name}</>}
-                      {r.decision_note && <> · Note: {r.decision_note}</>}
-                    </div>
+                  }
+                  sub={
+                    <>
+                      {r.account.email}
+                      {r.account.phone && <> · {r.account.phone}</>}
+                    </>
+                  }
+                  asked={<>Asked {fmtDateTime(r.created_at)}</>}
+                  reason={<>Her reason: {r.reason || "—"}</>}
+                  actions={
+                    r.status === "pending" ? (
+                      <>
+                        <button
+                          type="button"
+                          className="mc-btn-dark"
+                          onClick={() =>
+                            setDialog({ row: r, decision: "complete" })
+                          }
+                        >
+                          Complete
+                        </button>
+                        <button
+                          type="button"
+                          className="mc-btn-ghost"
+                          onClick={() =>
+                            setDialog({ row: r, decision: "reject" })
+                          }
+                        >
+                          Reject
+                        </button>
+                      </>
+                    ) : undefined
+                  }
+                >
+                  {(r.decided_at ||
+                    summaryLines(r.summary ?? {}).length > 0) && (
+                    <Decided
+                      at={r.decided_at}
+                      by={r.decided_by?.name}
+                      note={r.decision_note}
+                      extra={r.summary ? summaryLines(r.summary) : undefined}
+                    />
                   )}
-                  {r.summary && summaryLines(r.summary).length > 0 && (
-                    <div className="mc-row-meta" style={{ marginTop: 4 }}>
-                      {summaryLines(r.summary).join(" · ")}
-                    </div>
-                  )}
-                </div>
-                {r.status === "pending" && (
-                  <div
-                    className="mc-row-actions"
-                    style={{ display: "flex", gap: 8 }}
-                  >
-                    <button
-                      type="button"
-                      className="mc-btn-ghost mc-btn-danger"
-                      onClick={() =>
-                        setDialog({ row: r, decision: "complete" })
-                      }
-                    >
-                      Complete
-                    </button>
-                    <button
-                      type="button"
-                      className="mc-btn-ghost"
-                      onClick={() => setDialog({ row: r, decision: "reject" })}
-                    >
-                      Reject
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
+                </RequestItem>
+              ))}
+            </RequestList>
+          )}
+        </Panel>
+
+        <Stack>
+          {data && data.results.length > 0 && (
+            <RequestTrend
+              rows={data.results.map((r) => ({ ...r, decided: r.decided_at }))}
+              total={data.count}
+              noun={data.count === 1 ? "request" : "requests"}
+            />
+          )}
+          <NoteCard
+            title="Who is listed here"
+            items={[
+              {
+                Icon: Hospital,
+                text: "Women who used the app but never joined a hospital. A hospital decides for its own patients.",
+              },
+              {
+                Icon: KeyRound,
+                text: "Completing a request removes her sign-in for good.",
+              },
+              {
+                Icon: FileHeart,
+                text: "Any medical record is kept unchanged.",
+              },
+            ]}
+          />
+        </Stack>
+      </Row>
       {data && (
         <Pager
           page={data.page}

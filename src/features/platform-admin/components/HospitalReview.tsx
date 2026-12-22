@@ -2,22 +2,37 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import {
+  Building2,
+  FileSearch,
+  HeartPulse,
+  Power,
+  ScrollText,
+  Users,
+} from "lucide-react";
 
-import { Skeleton } from "@/components/ui/skeleton";
-import { BackButton } from "@/shared/ui/BackButton";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { Pair } from "@/shared/ui/Pair";
+import { Loader } from "@/shared/ui/Loader";
 
 import { PlatformApiError } from "../api";
 import { useDecideHospital, useHospital } from "../hooks/usePlatformAdmin";
 import { platformAdminRepository as repo } from "../repositories/platformAdminRepository";
-import type { HospitalAction } from "../types";
+import type { HospitalAction, HospitalDetail } from "../types";
+import {
+  Counters,
+  Facts,
+  LoadError,
+  Nothing,
+  Panel,
+  PersonWho,
+  Row,
+  Stack,
+} from "../ui/parts";
+import { BackTo } from "./BackTo";
 import { DecisionModal } from "./DecisionModal";
 import { DecisionHistory } from "./DecisionHistory";
 import { DecisionNotice, useDecisionNotice } from "./DecisionNotice";
-import { DetailCard } from "./DetailCard";
-import { emailOutcome, fmtDate, fmtDateTime } from "./format";
+import { emailOutcome, fmtDate, fmtDateTime, num } from "./format";
+import { ReviewHero, type Step } from "./ReviewHero";
 import { SignedFileLink } from "./SignedFileLink";
 import { StatusBadge, TypeChip } from "./StatusBadge";
 
@@ -75,6 +90,31 @@ const PAST: Record<HospitalAction, string> = {
   reactivate: "reactivated",
 };
 
+/** Sent, reviewed, decided: where this hospital is on that way. */
+function stepsOf(h: HospitalDetail): Step[] {
+  const decided = Boolean(h.review.reviewed_at) || h.status !== "pending";
+  const last: Step =
+    h.status === "pending"
+      ? { label: "Decision", state: "next" }
+      : {
+          label: h.status_display,
+          state: h.status === "approved" ? "done" : "stopped",
+        };
+  return [
+    { label: "Submitted", note: fmtDate(h.submitted_at), state: "done" },
+    decided
+      ? {
+          label: "Reviewed",
+          note: h.review.reviewed_at
+            ? fmtDate(h.review.reviewed_at)
+            : "No date kept",
+          state: "done",
+        }
+      : { label: "Review", note: "Waiting for you", state: "now" },
+    last,
+  ];
+}
+
 export function HospitalReview({ id }: { id: string }) {
   const query = useHospital(id);
   const decide = useDecideHospital(id);
@@ -82,14 +122,16 @@ export function HospitalReview({ id }: { id: string }) {
   const { notice, show, clear } = useDecisionNotice();
   const h = query.data;
 
+  const back = <BackTo label="Applications" href="/platform/applications" />;
+
   if (query.isPending) {
     return (
-      <div role="status" aria-busy="true">
-        <span className="sr-only">Loading…</span>
-        <Skeleton className="h-8 w-72" />
-        <Skeleton className="mt-6 h-40 w-full rounded-[var(--r-card)]" />
-        <Skeleton className="mt-4 h-40 w-full rounded-[var(--r-card)]" />
-      </div>
+      <>
+        {back}
+        <Panel>
+          <Loader label="Opening the application" />
+        </Panel>
+      </>
     );
   }
 
@@ -97,46 +139,40 @@ export function HospitalReview({ id }: { id: string }) {
     const missing =
       query.error instanceof PlatformApiError && query.error.status === 404;
     return (
-      <EmptyState
-        title={
-          missing ? "Application not found" : "Could not load this hospital"
-        }
-        text={
-          missing
-            ? "It may have been removed, or the link is wrong."
-            : (query.error?.message ?? "Try again in a moment.")
-        }
-      />
+      <>
+        {back}
+        <Panel>
+          {missing ? (
+            <Nothing
+              Icon={FileSearch}
+              title="Application not found"
+              text="It may have been removed, or the link is wrong."
+            />
+          ) : (
+            <LoadError
+              title="Could not load this hospital"
+              message={query.error?.message}
+              onRetry={() => void query.refetch()}
+            />
+          )}
+        </Panel>
+      </>
     );
   }
 
   const cfg = open ? CONFIG[open] : null;
   const reviewer = h.review.reviewed_by?.name || h.review.reviewed_by?.email;
 
+  const { address } = h;
+
   return (
     <>
-      <BackButton label="Applications" />
-      <div style={{ height: 14 }} />
+      {back}
       <DecisionNotice message={notice} onClose={clear} />
-      <div
-        style={{
-          margin: "14px 0 20px",
-          display: "flex",
-          gap: 12,
-          alignItems: "center",
-          flexWrap: "wrap",
-        }}
-      >
-        <h1 className="mc-h1">{h.name}</h1>
-        <TypeChip type="hospital" />
-        <StatusBadge group={h.status} label={h.status_display} />
-        {!h.is_active && (
-          <span className="mc-badge mc-badge-neutral">Deactivated</span>
-        )}
-      </div>
 
       {h.deactivation.pending_request_id && (
-        <div className="mc-alert mc-alert-notice" style={{ marginBottom: 14 }}>
+        <div className="mc-alert mc-alert-notice" style={{ marginBottom: 16 }}>
+          <Power size={18} strokeWidth={1.9} aria-hidden />
           <span>
             This hospital has asked to be deactivated.{" "}
             <Link href="/platform/deactivation-requests" className="mc-link">
@@ -146,34 +182,25 @@ export function HospitalReview({ id }: { id: string }) {
         </div>
       )}
 
-      <Card style={{ marginBottom: 16 }}>
-        <CardHeader>
-          <div className="mc-card-title">Decision</div>
-        </CardHeader>
-        <CardBody>
-          {h.review.reviewed_at ? (
-            <p style={{ margin: "0 0 12px", fontSize: 13.5 }}>
-              Last decision: <strong>{h.status_display}</strong>
-              {reviewer ? <> by {reviewer}</> : null} on{" "}
-              {fmtDateTime(h.review.reviewed_at)}.
-              {h.review.review_note && (
-                <>
-                  <br />
-                  <span style={{ color: "var(--c-body)" }}>
-                    Note: {h.review.review_note}
-                  </span>
-                </>
-              )}
-            </p>
-          ) : (
-            <p style={{ margin: "0 0 12px", fontSize: 13.5 }}>
-              Not reviewed yet. Check the licence against the issuing
-              authority&rsquo;s register before approving.
-            </p>
-          )}
-          {h.available_actions.length > 0 ? (
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              {h.available_actions.map((a) => (
+      <ReviewHero
+        type="hospital"
+        name={h.name}
+        meta={[address.city, address.state, address.country]
+          .filter(Boolean)
+          .join(", ")}
+        badges={
+          <>
+            <TypeChip type="hospital" />
+            <StatusBadge group={h.status} label={h.status_display} />
+            {!h.is_active && (
+              <span className="mc-badge mc-badge-neutral">Deactivated</span>
+            )}
+          </>
+        }
+        steps={stepsOf(h)}
+        actions={
+          h.available_actions.length > 0
+            ? h.available_actions.map((a) => (
                 <button
                   key={a}
                   type="button"
@@ -184,84 +211,163 @@ export function HospitalReview({ id }: { id: string }) {
                 >
                   {CONFIG[a].label}
                 </button>
-              ))}
-            </div>
-          ) : (
-            <span className="mc-hint">
-              No further decisions are possible. A rejected applicant must apply
-              again.
-            </span>
-          )}
-        </CardBody>
-      </Card>
-
-      <DetailCard title="Hospital">
-        <Pair label="Name" value={h.name} />
-        <Pair label="Submitted" value={fmtDate(h.submitted_at)} />
-        <Pair label="Established" value={fmtDate(h.established_date)} />
-        <Pair label="Contact email" value={h.contact.email} />
-        <Pair label="Contact phone" value={h.contact.phone} />
-        <Pair label="Time zone" value={h.timezone} />
-      </DetailCard>
-
-      <DetailCard title="Address">
-        <Pair
-          label="Street"
-          value={[h.address.line1, h.address.line2].filter(Boolean).join(", ")}
-        />
-        <Pair label="City" value={h.address.city} />
-        <Pair label="State / province" value={h.address.state} />
-        <Pair label="Postal code" value={h.address.postal_code} />
-        <Pair label="Country" value={h.address.country} />
-      </DetailCard>
-
-      <DetailCard title="Owner">
-        <Pair label="Name" value={h.owner?.name ?? "—"} />
-        <Pair label="Email" value={h.owner?.email ?? "—"} />
-        <Pair label="Phone" value={h.owner?.phone ?? "—"} />
-      </DetailCard>
-
-      <DetailCard title="Licence evidence">
-        <Pair label="Licence number (self-declared)" value={h.license_number} />
-        <div>
-          <div className="mc-pair-label">Licence scan</div>
-          <div className="mc-pair-value">
-            {h.license.uploaded ? (
-              <SignedFileLink
-                label="View licence scan"
-                load={async () => (await repo.licenceLink(id)).link}
-              />
-            ) : (
-              "Not uploaded"
+              ))
+            : undefined
+        }
+      >
+        {h.review.reviewed_at ? (
+          <>
+            Last decision: <strong>{h.status_display}</strong>
+            {reviewer ? <> by {reviewer}</> : null} on{" "}
+            {fmtDateTime(h.review.reviewed_at)}.
+            {h.review.review_note && (
+              <>
+                <br />
+                <span>Note: {h.review.review_note}</span>
+              </>
             )}
-          </div>
-        </div>
-        <Pair
-          label="Uploaded"
-          value={h.license.uploaded ? fmtDate(h.license.uploaded_at) : "—"}
-        />
-      </DetailCard>
+          </>
+        ) : h.status !== "pending" ? (
+          "No review is on record for this hospital."
+        ) : (
+          <>
+            Not reviewed yet. Check the licence against the issuing
+            authority&rsquo;s register before approving.
+          </>
+        )}
+        {h.available_actions.length === 0 && (
+          <span style={{ display: "block", marginTop: 6 }}>
+            No further decisions are possible. A rejected applicant must apply
+            again.
+          </span>
+        )}
+      </ReviewHero>
 
-      <DetailCard title="Size (counts only)">
-        <Pair label="Branches" value={String(h.counts.locations)} />
-        <Pair label="Staff" value={String(h.counts.staff)} />
-        <Pair label="Patients" value={String(h.counts.patients)} />
-      </DetailCard>
+      <Counters
+        columns={3}
+        items={[
+          {
+            label: "Branches",
+            value: num(h.counts.locations),
+            Icon: Building2,
+            tone: "main",
+          },
+          {
+            label: "Staff",
+            value: num(h.counts.staff),
+            Icon: Users,
+            tone: "lime",
+          },
+          {
+            label: "Patients",
+            value: num(h.counts.patients),
+            Icon: HeartPulse,
+            tone: "green",
+          },
+        ]}
+      />
 
-      {!h.deactivation.is_active && (
-        <DetailCard title="Deactivation">
-          <Pair
-            label="Deactivated"
-            value={fmtDateTime(h.deactivation.deactivated_at)}
-          />
-          <Pair
-            label="Reason"
-            value={h.deactivation.deactivation_reason || "—"}
-          />
-        </DetailCard>
-      )}
+      <Row split="side">
+        <Stack>
+          <Panel title="Hospital">
+            <Facts
+              columns={3}
+              items={[
+                { label: "Name", value: h.name },
+                { label: "Submitted", value: fmtDate(h.submitted_at) },
+                { label: "Established", value: fmtDate(h.established_date) },
+                { label: "Contact email", value: h.contact.email },
+                { label: "Contact phone", value: h.contact.phone },
+                { label: "Time zone", value: h.timezone },
+              ]}
+            />
+          </Panel>
+          <Panel title="Address">
+            <Facts
+              columns={3}
+              items={[
+                {
+                  label: "Street",
+                  value: [address.line1, address.line2]
+                    .filter(Boolean)
+                    .join(", "),
+                },
+                { label: "City", value: address.city },
+                { label: "State / province", value: address.state },
+                { label: "Postal code", value: address.postal_code },
+                { label: "Country", value: address.country },
+              ]}
+            />
+          </Panel>
+          <DecisionHistory decisions={h.decisions} />
+        </Stack>
 
-      <DecisionHistory decisions={h.decisions} />
+        <Stack>
+          <Panel title="Licence evidence">
+            <Facts
+              columns={1}
+              items={[
+                {
+                  label: "Licence number (self-declared)",
+                  value: h.license_number,
+                },
+                {
+                  label: "Licence scan",
+                  value: h.license.uploaded ? (
+                    <SignedFileLink
+                      label="View licence scan"
+                      Icon={ScrollText}
+                      load={async () => (await repo.licenceLink(id)).link}
+                    />
+                  ) : (
+                    "Not uploaded"
+                  ),
+                },
+                {
+                  label: "Uploaded",
+                  value: h.license.uploaded
+                    ? fmtDate(h.license.uploaded_at)
+                    : "—",
+                },
+              ]}
+            />
+          </Panel>
+          <Panel title="Owner">
+            {h.owner ? (
+              <>
+                <PersonWho id={h.owner.id} size={58} name={h.owner.name} />
+                <div style={{ height: 18 }} />
+                <Facts
+                  columns={1}
+                  items={[
+                    { label: "Email", value: h.owner.email },
+                    { label: "Phone", value: h.owner.phone },
+                  ]}
+                />
+              </>
+            ) : (
+              <p className="mc-chart-empty">No owner account.</p>
+            )}
+          </Panel>
+          {!h.deactivation.is_active && (
+            <Panel title="Deactivation">
+              <Facts
+                columns={1}
+                items={[
+                  {
+                    label: "Deactivated",
+                    value: fmtDateTime(h.deactivation.deactivated_at),
+                  },
+                  {
+                    label: "Reason",
+                    value: h.deactivation.deactivation_reason,
+                  },
+                ]}
+              />
+            </Panel>
+          )}
+        </Stack>
+      </Row>
 
       {cfg && open && (
         <DecisionModal

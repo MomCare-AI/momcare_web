@@ -5,21 +5,59 @@ import { useState } from "react";
 
 import { useLocations } from "@/features/locations/hooks/useLocations";
 import { Pager } from "@/features/platform-admin/components/Pager";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { formatZoned } from "@/shared/lib/zoned";
+import { Loader } from "@/shared/ui/Loader";
+import { Switch } from "@/shared/ui/Switch";
 
 import { useScreenings } from "../hooks";
 import type { Screening } from "../types";
 import {
   FEATURE_OFF_TEXT,
   NOT_A_DIAGNOSIS,
+  SEVERITY_LABEL,
+  instrumentsIn,
   isFeatureOff,
+  lineText,
   savedText,
+  scorePoints,
 } from "../words";
 import { FollowUpModal } from "./FollowUpModal";
+import { ScoreChart } from "./ScoreChart";
 import { ScreeningModal } from "./ScreeningModal";
-import { ScreeningRow } from "./ScreeningRow";
+import { FollowUpState, ScreeningRow } from "./ScreeningRow";
+import s from "./mood.module.css";
+
+/** The newest screening, large: the score, its line and its band in words. */
+function Latest({
+  screening: x,
+  zone,
+}: {
+  screening: Screening;
+  zone: string | null;
+}) {
+  const band = x.interpretation.severity_band
+    ? SEVERITY_LABEL[x.interpretation.severity_band]
+    : null;
+  return (
+    <section
+      className={`${s.latest} mc-tone-main`}
+      aria-label="Her latest screening"
+    >
+      <span>Latest screening</span>
+      <h3>
+        {x.instrument_name}, {formatZoned(x.completed_at, zone)}
+      </h3>
+      <p className={s.score}>
+        <b>{x.total_score}</b>
+        <span>of {x.max_score}</span>
+      </p>
+      <span>{lineText(x)}</span>
+      {band && <span className={s.band}>{band}</span>}
+      <FollowUpState screening={x} />
+      <small>{NOT_A_DIAGNOSIS}</small>
+    </section>
+  );
+}
 
 /**
  * Her EPDS and PHQ-9 screenings, for clinicians only (a hospital administrator never sees these: the
@@ -52,8 +90,9 @@ export function MentalHealthPanel({
   const [notice, setNotice] = useState<{ text: string; alert: boolean } | null>(
     null
   );
+  const [shown, setShown] = useState<string | null>(null);
 
-  if (q.isPending) return <RowSkeleton count={3} />;
+  if (q.isPending) return <Loader kind="chat" label="Loading her screenings" />;
   if (q.isError)
     return isFeatureOff(q.error) ? (
       <p className="mc-alert mc-alert-notice">{FEATURE_OFF_TEXT}</p>
@@ -65,13 +104,20 @@ export function MentalHealthPanel({
       </p>
     );
 
+  const list = q.data.results;
+  const kinds = instrumentsIn(list);
+  const kind = kinds.find((k) => k.code === shown) ?? kinds[0];
+  const points = kind ? scorePoints(list, kind.code) : [];
+  const newest = [...list].sort((a, b) =>
+    b.completed_at.localeCompare(a.completed_at)
+  )[0];
+
   return (
-    <>
+    <div className={s.page}>
       {notice && (
         <p
-          className={`mc-alert ${notice.alert ? "mc-alert-error" : "mc-alert-success"}`}
+          className={`mc-alert ${notice.alert ? "mc-alert-error" : "mc-alert-success"} ${s.notice}`}
           role="status"
-          style={{ marginBottom: 14 }}
         >
           {notice.text}{" "}
           {notice.alert && (
@@ -81,11 +127,11 @@ export function MentalHealthPanel({
           )}
         </p>
       )}
-      <Card>
-        <CardHeader>
+      <section className={s.card} aria-label="Mood screenings">
+        <div className={s.head}>
           <div>
-            <h2 className="mc-card-title">Mood screenings</h2>
-            <p className="mc-card-sub">
+            <h2>Mood screenings</h2>
+            <p>
               EPDS and PHQ-9. {NOT_A_DIAGNOSIS} They are shown to clinicians
               only; she sees her own answers and the date.
             </p>
@@ -99,47 +145,80 @@ export function MentalHealthPanel({
               Record a screening
             </button>
           )}
-        </CardHeader>
-        <CardBody>
-          {q.data.results.length === 0 ? (
-            <EmptyState
-              title="No screenings"
-              text="Nothing has been recorded on this pregnancy."
-            />
-          ) : (
-            <>
-              <div className="mc-rows -my-2 [&>.mc-row]:px-0!">
-                {q.data.results.map((s) => (
-                  <ScreeningRow
-                    key={s.id}
-                    screening={s}
-                    zone={zone}
-                    canFollowUp={canRecord}
-                    onFollowUp={() => setFollowing(s)}
+        </div>
+        {list.length === 0 ? (
+          <p className={s.none}>
+            <b>No screenings</b>
+            Nothing has been recorded on this pregnancy.
+          </p>
+        ) : (
+          <div className={s.top}>
+            <Latest screening={newest} zone={zone} />
+            <div>
+              <div className={s.chartHead}>
+                <h3>Scores over time</h3>
+                {kinds.length > 1 && (
+                  <Switch
+                    label="Questionnaire"
+                    options={kinds.map((k) => ({
+                      value: k.code,
+                      label: k.name,
+                    }))}
+                    value={kind.code}
+                    onChange={setShown}
                   />
-                ))}
+                )}
               </div>
-              <Pager
-                page={page}
-                totalPages={q.data.total_pages}
-                count={q.data.count}
-                onPage={setPage}
-              />
-            </>
-          )}
-        </CardBody>
-      </Card>
+              <ScoreChart name={kind.name} points={points} zone={zone} />
+              <p className={s.chartNote}>
+                Drawn from the screenings on this page. Each questionnaire is on
+                its own scale, against its own line.
+              </p>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {list.length > 0 && (
+        <section className={s.card} aria-label="Each screening">
+          <div className={s.head}>
+            <div>
+              <h2>Each screening</h2>
+              <p>Newest first, with her answers and what was done.</p>
+            </div>
+            <span className={s.count}>{q.data.count} in all</span>
+          </div>
+          <ul className={s.list}>
+            {list.map((x) => (
+              <li key={x.id}>
+                <ScreeningRow
+                  screening={x}
+                  zone={zone}
+                  canFollowUp={canRecord}
+                  onFollowUp={() => setFollowing(x)}
+                />
+              </li>
+            ))}
+          </ul>
+          <Pager
+            page={page}
+            totalPages={q.data.total_pages}
+            count={q.data.count}
+            onPage={setPage}
+          />
+        </section>
+      )}
 
       {recording && (
         <ScreeningModal
           pregnancyId={pregnancyId}
           zone={zone}
           onClose={() => setRecording(false)}
-          onSaved={(s) => {
+          onSaved={(saved) => {
             setRecording(false);
             setNotice({
-              text: savedText(s),
-              alert: s.interpretation.self_harm_answered,
+              text: savedText(saved),
+              alert: saved.interpretation.self_harm_answered,
             });
           }}
         />
@@ -154,6 +233,6 @@ export function MentalHealthPanel({
           }}
         />
       )}
-    </>
+    </div>
   );
 }

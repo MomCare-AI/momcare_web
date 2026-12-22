@@ -1,0 +1,172 @@
+.hero {
+  display: grid;
+  gap: 26px;
+  margin-bottom: 16px;
+  padding: 26px 28px;
+  border-radius: 28px;
+}
+.top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+.who > :global(.mc-dot) {
+  width: 64px;
+  height: 64px;
+}
+.who > :global(.mc-dot) svg {
+  width: 28px;
+  height: 28px;
+}
+.names {
+  min-width: 0;
+}
+.name {
+  margin: 0;
+  font-size: clamp(25px, 2.2vw, 36px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.meta {
+  margin: 6px 0 0;
+  color: var(--c-body);
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.steps {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+}
+.steps li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+/* The line to the next step, from this one's words to its mark. */
+.steps li:not(:last-child)::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  margin-right: 14px;
+  border-radius: 2px;
+  background: var(--c-border);
+}
+.steps li[data-state="done"]::after {
+  background: var(--c-lime);
+}
+.mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  font-weight: 600;
+}
+.steps li[data-state="done"] .mark {
+  background: var(--c-lime);
+  color: #040a0a;
+}
+.steps li[data-state="now"] .mark {
+  background: var(--c-teal);
+  color: #ffffff;
+}
+.steps li[data-state="stopped"] .mark {
+  background: var(--c-high);
+  color: #ffffff;
+}
+.stepText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+.stepText b {
+  font-weight: 500;
+}
+.stepText span {
+  font-size: 13.5px;
+  color: var(--c-faint);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+}
+.words {
+  flex: 1 1 320px;
+  max-width: 74ch;
+  color: var(--c-body);
+  line-height: 1.5;
+}
+.words strong {
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.actions > * {
+  min-height: 46px;
+  padding-inline: 24px;
+  font-size: 15px;
+}
+
+@media (max-width: 859px) {
+  .hero {
+    gap: 22px;
+    padding: 20px 18px;
+    border-radius: 24px;
+    margin-bottom: 12px;
+  }
+  .who {
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .who > :global(.mc-dot) {
+    width: 50px;
+    height: 50px;
+  }
+  .steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .steps li:not(:last-child)::after {
+    position: absolute;
+    top: 42px;
+    left: 18px;
+    width: 2px;
+    height: 10px;
+    margin: 0;
+  }
+  .actions {
+    width: 100%;
+  }
+  .actions > * {
+    flex: 1 1 auto;
+  }
+}

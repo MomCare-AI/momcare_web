@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -20,8 +20,21 @@ describe("platform activity log", () => {
     renderWithClient(<ActivityPage />);
     expect(await screen.findByText(/Sam Admin/)).toBeTruthy();
     expect(screen.getByText(/Hospital: approve/)).toBeTruthy();
-    expect(screen.getByText(/Noor Mother & Child Hospital/)).toBeTruthy();
+    const list = screen.getByRole("list", { name: "Activity" });
+    expect(within(list).getByText(/Noor Mother & Child Hospital/)).toBeTruthy();
     expect(screen.getByText(/Checked the register/)).toBeTruthy();
+  });
+
+  it("ranks the hospitals the listed actions were about", async () => {
+    stubNgoApi({ [LIST]: { body: page([ACTIVITY]) } });
+    renderWithClient(<ActivityPage />);
+    await screen.findByText(/Sam Admin/);
+    expect(
+      screen.getByRole("heading", { name: "Hospitals acted on" })
+    ).toBeTruthy();
+    expect(
+      screen.getAllByText("Noor Mother & Child Hospital").length
+    ).toBeGreaterThan(1);
   });
 
   it("falls back to the email, then to System, for who did it", async () => {

@@ -24,12 +24,12 @@ export function ProviderActionMenu({ provider }: Props) {
     <div onClick={(e) => e.stopPropagation()}>
       <ActionMenu label="Provider actions">
         <ActionMenuItem
-          icon={<Pencil size={13} strokeWidth={2} aria-hidden />}
+          icon={<Pencil size={16} strokeWidth={1.9} aria-hidden />}
           label="Edit"
           onClick={() => setShowEdit(true)}
         />
         <ActionMenuItem
-          icon={<Trash2 size={13} strokeWidth={2} aria-hidden />}
+          icon={<Trash2 size={16} strokeWidth={1.9} aria-hidden />}
           label="Remove"
           danger
           onClick={() => setShowDelete(true)}
@@ -81,20 +81,10 @@ function DeleteProviderModal({
         </p>
       )}
 
-      <div
-        className="mc-card-foot"
-        style={{
-          padding: "12px 0 0",
-          marginTop: 16,
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-        }}
-      >
+      <div className="mc-modal-foot">
         <button
           type="button"
           className="mc-btn-ghost"
-          style={{ marginLeft: "auto" }}
           onClick={onClose}
           disabled={deleteProvider.isPending}
         >
@@ -102,8 +92,7 @@ function DeleteProviderModal({
         </button>
         <button
           type="button"
-          className="mc-btn"
-          style={{ background: "var(--c-high)" }}
+          className="mc-btn-danger"
           disabled={deleteProvider.isPending}
           onClick={() =>
             deleteProvider.mutate(provider.id, { onSuccess: onClose })

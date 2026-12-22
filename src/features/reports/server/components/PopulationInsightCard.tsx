@@ -3,7 +3,6 @@
 import { Sparkles } from "lucide-react";
 
 import { ApiError } from "@/core/api/request";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { formatDateTime } from "@/shared/lib/formatDateTime";
 
 import { usePopulationInsight } from "../hooks";
@@ -37,58 +36,32 @@ export function PopulationInsightCard() {
   const insight = q.data;
 
   return (
-    <Card
-      style={{ marginBottom: 16 }}
+    <section
+      className="mc-insight"
       aria-label="Today's summary of your patients"
     >
-      <CardHeader>
-        <div>
-          <h2 className="mc-card-title">
-            <Sparkles
-              size={15}
-              aria-hidden
-              style={{
-                marginRight: 6,
-                verticalAlign: "-2px",
-                color: "var(--c-teal)",
-              }}
-            />
-            Today across your patients
-          </h2>
-          <p className="mc-card-sub">
-            A short read of the counts for the pregnancies you look after. It is
-            not advice for any one patient.
-          </p>
-        </div>
-      </CardHeader>
-      <CardBody>
+      <span className="mc-insight-icon" aria-hidden>
+        <Sparkles size={20} strokeWidth={1.8} />
+      </span>
+      <div>
+        <h2 className="mc-insight-title">Today across your patients</h2>
         {insight.status === "pending" ? (
-          <p className="mc-hint" role="status">
-            Writing today&apos;s summary…
-          </p>
+          <p role="status">Writing today&apos;s summary…</p>
         ) : (
           <>
-            <p
-              style={{
-                margin: 0,
-                fontSize: 14,
-                lineHeight: 1.6,
-                color: "var(--c-ink)",
-              }}
-            >
-              {insight.content}
-            </p>
-            <p className="mc-hint" style={{ marginBottom: 0 }}>
+            <p>{insight.content}</p>
+            <p className="mc-insight-source">
               {insight.source === "ai"
                 ? "Written by an AI model from those counts alone."
-                : "Plain statistics, written without AI."}
+                : "Plain statistics, written without AI."}{" "}
+              It is not advice for any one patient.
               {insight.generated_at
-                ? ` · ${formatDateTime(insight.generated_at)}`
+                ? ` ${formatDateTime(insight.generated_at)}`
                 : ""}
             </p>
           </>
         )}
-      </CardBody>
-    </Card>
+      </div>
+    </section>
   );
 }

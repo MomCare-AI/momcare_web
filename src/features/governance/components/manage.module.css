@@ -1,0 +1,576 @@
+/* The hospital itself, at the top of every tab: a filled card, then its counts. */
+.header {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 2fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.header > :last-child {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 0;
+}
+.hospital {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  min-width: 0;
+  padding: 16px 20px 16px 16px;
+  border-radius: 24px;
+  background: var(--c-teal);
+  color: #ffffff;
+}
+.hospital > span:first-child {
+  width: 56px;
+  height: 56px;
+}
+.hospital h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.hospital p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.9);
+}
+.hospital p span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.hospital button {
+  border-color: transparent;
+  white-space: nowrap;
+}
+
+/* Nine tabs: they sit on one row where there is room and on two where there is not. */
+.tabs {
+  /* One row the full width, its tabs sharing it equally however many the
+     account sees; where they cannot all fit, the row scrolls sideways. */
+  display: flex;
+  gap: 4px;
+  margin-bottom: 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+.tabs > button {
+  flex: 1 1 0;
+  min-width: max-content;
+  justify-content: center;
+  padding-inline: 16px;
+}
+/* Counts are small blue bubbles; on the open (ink) tab the bubble turns white. */
+.tabs :global(.mc-tab-count) {
+  background: var(--c-teal-wash);
+  color: var(--c-teal);
+}
+.tabs > button[aria-selected="true"] :global(.mc-tab-count) {
+  background: #ffffff;
+  color: var(--c-ink);
+}
+/* Ten tabs keep to one line down to a 1280 screen. */
+@media (max-width: 1440px) {
+  .tabs > button {
+    padding-inline: 11px;
+  }
+}
+
+.search {
+  position: relative;
+  display: block;
+  width: 280px;
+  max-width: 100%;
+}
+.search svg {
+  position: absolute;
+  left: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--c-faint);
+  pointer-events: none;
+}
+.search input {
+  min-height: 44px;
+  padding-left: 40px;
+}
+.pick.pick {
+  width: auto;
+  min-width: 158px;
+  min-height: 44px;
+}
+
+/* A head without its card, over cards of their own. */
+.bare.bare {
+  padding: 4px 0 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* Locations */
+.places {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
+  gap: 16px;
+}
+.place {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  padding: 20px 22px 22px;
+  border-radius: 28px;
+  background: var(--c-card);
+}
+.placeHead {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 14px;
+}
+.placeHead > span:first-child {
+  width: 50px;
+  height: 50px;
+}
+.place[data-closed="true"] .placeHead > span:first-child {
+  background: var(--c-ground);
+  color: var(--c-faint);
+}
+.placeHead h3 {
+  margin: 2px 0 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+}
+.placeHead p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.counts > div {
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--c-ground);
+}
+.counts dt {
+  font-size: 13.5px;
+  color: var(--c-body);
+}
+.counts dd {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--c-ink);
+}
+.placeFoot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+}
+.placeFoot > div {
+  flex: 1;
+  min-width: 0;
+}
+.placeFoot b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.placeFoot small {
+  font-size: 13px;
+  color: var(--c-faint);
+}
+.placeFoot > span:last-child {
+  font-size: 13px;
+  color: var(--c-faint);
+  text-align: right;
+}
+
+/* Staff */
+.contact {
+  display: grid;
+  gap: 1px;
+}
+.contact span:last-child {
+  font-size: 13px;
+  color: var(--c-faint);
+}
+.role {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--c-ink);
+  white-space: nowrap;
+}
+.role svg {
+  color: var(--c-teal);
+}
+.detail {
+  overflow: hidden;
+}
+
+/* A status label the hospital made: its colour as a dot, its name in ink. */
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 15px 6px 12px;
+  border-radius: 999px;
+  background: var(--c-ground);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.label i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--colour);
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+.swatches button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--c-card);
+  border-radius: 50%;
+  background: var(--colour);
+  cursor: pointer;
+}
+.swatches button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--colour);
+}
+
+/* Note templates */
+.notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.noteCard {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  padding: 16px 16px 16px 16px;
+  border-radius: 20px;
+  background: var(--c-ground);
+  cursor: pointer;
+}
+.noteCard > span:first-child {
+  width: 42px;
+  height: 42px;
+}
+.noteCard h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.noteCard p {
+  margin: 4px 0 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--c-body);
+  overflow-wrap: anywhere;
+}
+.noteCard small {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--c-faint);
+}
+
+/* Care plan preferences */
+.prefs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pref {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 16px;
+  width: 100%;
+  padding: 14px 24px;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+.pref:hover {
+  background: var(--c-ground);
+}
+.prefs li + li .pref {
+  border-top: 1px solid var(--c-border-soft);
+}
+.pref b {
+  display: block;
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.pref span span {
+  display: block;
+  font-size: 14px;
+  color: var(--c-body);
+}
+.pref > svg {
+  color: var(--c-faint);
+}
+
+/* Confidence threshold */
+.threshold {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
+  gap: 24px 48px;
+  align-items: start;
+}
+.gauge {
+  margin: 0;
+}
+.gauge strong {
+  display: block;
+  font-size: 54px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: var(--c-ink);
+}
+.gauge > span {
+  font-size: 15px;
+  color: var(--c-body);
+}
+.scale {
+  position: relative;
+  display: flex;
+  gap: 3px;
+  height: 26px;
+  margin: 26px 0 8px;
+}
+/* What the line flags is the part that matters: blue. What passes: soft blue. */
+.scale > span {
+  border-radius: 7px;
+  background: var(--c-soft-card);
+}
+.scale > span[data-part="flagged"] {
+  background: var(--c-teal);
+}
+.ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+  color: var(--c-body);
+}
+.ends b {
+  display: block;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.ends span:last-child {
+  text-align: right;
+}
+
+/* Windows */
+.person {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 4px;
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: var(--c-ground);
+}
+.person b {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--c-ink);
+}
+.person span {
+  font-size: 14.5px;
+  color: var(--c-body);
+}
+.section {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 24px 0 14px;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--c-ink);
+}
+.section svg {
+  color: var(--c-teal);
+}
+form > .section:first-child {
+  margin-top: 0;
+}
+.sectionBody {
+  min-width: 0;
+}
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0 16px 0 13px;
+  border-radius: 999px;
+  background: var(--c-ground);
+  font-size: 14.5px;
+  color: var(--c-ink);
+  cursor: pointer;
+}
+.checks label:has(input:checked) {
+  background: var(--c-soft-card);
+}
+.checks input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--c-teal);
+}
+
+@media (max-width: 1100px) {
+  .header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .threshold {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 859px) {
+  .header {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  /* Three counts in one row, none of them stretched over the others. */
+  .header.header.header > :last-child > * {
+    grid-column: auto;
+  }
+  /* A person as a card: contact gets the room an email needs. */
+  .staffTable.staffTable[data-cards] tbody tr {
+    grid-template-columns:
+      minmax(0, 1fr) minmax(0, 1.8fr) minmax(0, 1fr)
+      auto auto;
+    align-items: start;
+  }
+  .header > :last-child > * {
+    grid-column: auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .hospital {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 14px;
+    border-radius: 20px;
+  }
+  .hospital > span:first-child {
+    width: 48px;
+    height: 48px;
+  }
+  .hospital button {
+    grid-column: 1 / -1;
+    min-height: 44px;
+    margin-top: 10px;
+  }
+  /* Too many to stack on a phone: they slide, and the open one is brought into view. */
+  .tabs {
+    flex-wrap: nowrap;
+    margin-inline: -12px;
+    margin-bottom: 14px;
+    padding-inline: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tabs > button {
+    flex: none;
+    min-height: 44px;
+  }
+  .search {
+    width: 100%;
+  }
+  .pick {
+    flex: 1;
+  }
+  .places {
+    gap: 12px;
+  }
+  .place {
+    padding: 16px;
+    border-radius: 24px;
+  }
+  .pref {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 14px 16px;
+  }
+  .pref > :global(.mc-badge) {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .pref > svg {
+    display: none;
+  }
+  .foot > * {
+    flex: 1;
+    min-height: 44px;
+  }
+}
+@media (max-width: 620px) {
+  .staffTable.staffTable[data-cards] tbody tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

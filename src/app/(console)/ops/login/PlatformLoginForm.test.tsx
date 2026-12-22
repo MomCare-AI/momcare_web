@@ -33,10 +33,10 @@ const CHALLENGE = {
 };
 
 function signIn(email = "sam@momcare.example", password = "pw") {
-  fireEvent.change(screen.getByPlaceholderText("Email address"), {
+  fireEvent.change(screen.getByLabelText("Email address"), {
     target: { value: email },
   });
-  fireEvent.change(screen.getByPlaceholderText("Password"), {
+  fireEvent.change(screen.getByLabelText("Password"), {
     target: { value: password },
   });
   fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
@@ -59,7 +59,7 @@ describe("platform console sign-in", () => {
     signIn();
 
     expect(await screen.findByText("Two-step sign-in")).toBeTruthy();
-    expect(screen.queryByPlaceholderText("Password")).toBeNull();
+    expect(screen.queryByLabelText("Password")).toBeNull();
     expect(push).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText("Authentication code"), {
@@ -135,7 +135,7 @@ describe("platform console sign-in", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Verify and sign in" }));
 
-    expect(await screen.findByPlaceholderText("Password")).toBeTruthy();
+    expect(await screen.findByLabelText("Password")).toBeTruthy();
     expect(screen.getByText(/Enter your password again/)).toBeTruthy();
   });
 
@@ -146,7 +146,7 @@ describe("platform console sign-in", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Back to sign in" })
     );
-    expect(await screen.findByPlaceholderText("Password")).toBeTruthy();
+    expect(await screen.findByLabelText("Password")).toBeTruthy();
   });
 
   it("refuses an account that is not a platform admin, even after the code, and signs it out", async () => {

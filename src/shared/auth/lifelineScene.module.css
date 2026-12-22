@@ -1,0 +1,384 @@
+/* The mother and child, the line and its stations. Sizes are in the drawing's
+   own units: --u is one of them, whatever size the drawing is shown at. */
+
+.frame {
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+}
+
+.scene,
+.line,
+.mover {
+  position: absolute;
+  inset: 0;
+}
+
+.line {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  will-change: transform;
+}
+
+.track,
+.done {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.track {
+  stroke: #6b9dff;
+  stroke-width: 4;
+}
+
+.done {
+  stroke: #fff;
+  stroke-width: 5.5;
+  stroke-dasharray: 1 1;
+}
+
+.done[data-step] {
+  transition: stroke-dashoffset 1.1s cubic-bezier(0.45, 0, 0.55, 1);
+}
+
+.ground {
+  position: absolute;
+  width: 200vw;
+  height: calc(var(--u) * 4);
+  margin-top: calc(var(--u) * -2);
+  background: #6b9dff;
+}
+
+/* ── Stations ── */
+
+.station {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  --fill: #fff;
+  --ink: #040a0a;
+  --edge: #fff;
+}
+
+.disc,
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.disc {
+  display: grid;
+  place-items: center;
+  background: var(--fill);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 max(1.5px, calc(var(--u) * 3)) var(--edge);
+  transition:
+    background-color 0.4s,
+    color 0.4s;
+}
+
+.disc svg {
+  width: 46%;
+  height: 46%;
+}
+
+.ring {
+  border: max(1.5px, calc(var(--u) * 3)) solid #fff;
+  opacity: 0;
+}
+
+.station[data-tone="lime"] {
+  --fill: #bcf74f;
+  --edge: #bcf74f;
+}
+
+.station[data-tone="ink"] {
+  --fill: #040a0a;
+  --ink: #fff;
+  --edge: #040a0a;
+}
+
+.station[data-tone="finished"] {
+  --ink: #0358ff;
+}
+
+.station[data-tone="waiting"] {
+  --fill: #0358ff;
+  --ink: #fff;
+  --edge: #6b9dff;
+}
+
+.label {
+  position: absolute;
+  font-size: max(13px, calc(var(--u) * 15.5));
+  font-weight: 500;
+  line-height: 1.2;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.label::before {
+  content: attr(data-name);
+}
+
+.label[data-side="below"] {
+  transform: translateX(-50%);
+}
+
+.label[data-side="right"] {
+  transform: translateY(-50%);
+}
+
+.label[data-now] {
+  font-weight: 600;
+}
+
+/* ── The "o" from the logo, kicked along the line ── */
+
+.mover {
+  pointer-events: none;
+}
+
+.o {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--u) * var(--o, 36));
+  height: calc(var(--u) * var(--o, 36));
+  margin: calc(var(--u) * var(--o, 36) / -2) 0 0
+    calc(var(--u) * var(--o, 36) / -2);
+  border: calc(var(--u) * var(--o, 36) * 0.24) solid #fff;
+  border-radius: 50%;
+  background: #0358ff;
+}
+
+/* ── Mother and child ── */
+
+/* A wide window has room beside the drawing: they move into it, up to the edge
+   the logo and the heading start from, and leave the stations some air. */
+@property --spare {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+.pair {
+  position: absolute;
+  left: clamp(
+    calc(var(--x) - var(--u) * 130),
+    calc(clamp(16px, 2vw, 40px) - var(--spare)),
+    var(--x)
+  );
+}
+
+.pair div {
+  position: absolute;
+  inset: 0;
+}
+
+.pair svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.child {
+  transform-origin: 90.8% 100%;
+}
+
+.mother {
+  transform-origin: 30.5% 100%;
+}
+
+/* AuthStage sets where they look: --ex and --ey from -1 to 1, how wide the
+   eyes are (--open) and how far the heads lean (--lean). */
+.motherHead,
+.childHead {
+  transition: transform 0.45s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+.motherHead {
+  transform-origin: 30.5% 21.6%;
+  transform: rotate(calc(var(--lean, 0) * 1deg));
+}
+
+.childHead {
+  transform-origin: 71.7% 40.9%;
+  transform: rotate(calc(var(--lean, 0) * 1.25deg));
+}
+
+.look,
+.open,
+.blink {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.look {
+  fill: #040a0a;
+  transform: translate(calc(var(--ex, 0) * 3.5px), calc(var(--ey, 0) * 5.5px));
+  transition: transform 0.32s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+
+.childHead .look {
+  transform: translate(calc(var(--ex, 0) * 3px), calc(var(--ey, 0) * 4.4px));
+}
+
+.open {
+  transform: scale(var(--open, 0.8));
+  transition:
+    transform 0.28s cubic-bezier(0.3, 1.6, 0.5, 1),
+    opacity 0.1s 0.08s;
+}
+
+/* Closed eyes are a soft curve, drawn as the open ones shut. */
+.shut {
+  fill: none;
+  stroke: #040a0a;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+:global([data-mood="shy"]) .open {
+  opacity: 0;
+  transform: scale(1.1, 0.1);
+}
+
+:global([data-mood="shy"]) .shut {
+  opacity: 1;
+  transition-delay: 0.1s;
+}
+
+.blink {
+  animation: blink 5.2s infinite;
+}
+
+.childHead .blink {
+  animation-delay: -1.7s;
+}
+
+@keyframes blink {
+  0%,
+  95.5%,
+  100% {
+    transform: scaleY(1);
+  }
+  97.6% {
+    transform: scaleY(0.1);
+  }
+}
+
+/* ── The entrance ──
+   Plain CSS, so it starts with the first frame: after a click from the
+   homepage, and on a reload before any script has run. `translate` and
+   `scale` leave `transform` free for the kick, the beats and the hop. */
+
+.ground {
+  animation: slideIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+/* They come up from behind the ground. */
+.pair {
+  clip-path: inset(-60% -60% 0 -60%);
+}
+
+.hop {
+  animation: standUp 0.75s cubic-bezier(0.2, 1.15, 0.35, 1) 0.15s backwards;
+}
+
+.hop[data-hop="child"] {
+  animation-delay: 0.38s;
+}
+
+.track {
+  stroke-dasharray: 1 1;
+  animation: draw 0.95s cubic-bezier(0.45, 0, 0.55, 1) 0.55s backwards;
+}
+
+/* --at: how long the line takes to reach this station, 0 to 1. */
+.station {
+  animation: pop 0.55s cubic-bezier(0.3, 1.5, 0.5, 1) backwards;
+  animation-delay: calc(0.5s + var(--at) * 0.95s);
+}
+
+.label {
+  animation: fadeIn 0.45s ease-out backwards;
+  animation-delay: calc(0.68s + var(--at) * 0.95s);
+}
+
+.o {
+  animation: dropIn 0.4s cubic-bezier(0.3, 1.5, 0.5, 1)
+    calc(var(--intro) - 0.3s) backwards;
+}
+
+.done[data-step] {
+  animation: draw 1.1s cubic-bezier(0.45, 0, 0.55, 1) var(--intro) backwards;
+}
+
+@keyframes slideIn {
+  from {
+    translate: -60% 0;
+  }
+}
+
+@keyframes standUp {
+  from {
+    translate: 0 102%;
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+@keyframes dropIn {
+  from {
+    opacity: 0;
+    translate: 0 -160%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ground,
+  .hop,
+  .track,
+  .station,
+  .label,
+  .o,
+  .done[data-step] {
+    animation: none;
+  }
+
+  .blink {
+    animation: none;
+  }
+
+  .look,
+  .open,
+  .shut,
+  .motherHead,
+  .childHead,
+  .done[data-step] {
+    transition: none;
+  }
+}

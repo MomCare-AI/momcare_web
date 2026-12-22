@@ -3,8 +3,16 @@
 import { use, useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import { StaffFace } from "@/features/staff/components/StaffFace";
+import ct from "@/features/patients/components/careTeam.module.css";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, AlertTriangle, ArrowLeft } from "lucide-react";
+import {
+  AlertCircle,
+  AlertTriangle,
+  ArrowLeft,
+  ArrowLeftRight,
+  UserRound,
+} from "lucide-react";
 
 import { SessionExpiredError } from "@/core/api/authFetch";
 import {
@@ -13,9 +21,8 @@ import {
   usePregnancies,
   useUpdatePregnancy,
 } from "@/features/patients/hooks/usePatients";
-import { pregnancyTone, type Pregnancy } from "@/features/patients/types";
+import type { Pregnancy } from "@/features/patients/types";
 import { SecondaryProviderEditor } from "@/features/patients/components/SecondaryProviderEditor";
-import { formatDate } from "@/shared/lib/formatDateTime";
 import { PatientAppointmentsPanel } from "@/features/appointments/components/PatientAppointmentsPanel";
 import { AdherencePanel } from "@/features/adherence/components/AdherencePanel";
 import { InstructionsPanel } from "@/features/instructions/components/InstructionsPanel";
@@ -39,6 +46,7 @@ import { ExitNoteModal } from "@/features/patients/components/ExitNoteModal";
 import { PatientDetailSkeleton } from "@/features/patients/components/PatientDetailSkeleton";
 import { PatientHeaderBanner } from "@/features/patients/components/PatientHeaderBanner";
 import { PatientStickyHeader } from "@/features/patients/components/PatientStickyHeader";
+import { DueDateChip } from "@/features/patients/components/DueDateChip";
 import { PatientOverviewSnapshot } from "@/features/patients/components/PatientOverviewSnapshot";
 import { RecentActivityCards } from "@/features/patients/components/RecentActivityCards";
 import { RiskHistoryEditor } from "@/features/patients/components/RiskHistoryEditor";
@@ -51,13 +59,14 @@ import {
   subscribeQueue,
 } from "@/features/patients/patientQueue";
 import { BackButton } from "@/shared/ui/BackButton";
+import { HubAside } from "@/shared/ui/HubAside";
+import { PageBack } from "@/shared/ui/PageTitle";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { usePortal } from "../../portal";
 import { usePageTitle } from "@/hooks/usePageTitle";
-import { formatGestationalAge } from "@/shared/lib/gestation";
 import { EnrolledNotice } from "./EnrolledNotice";
 import { PatientTabs } from "./PatientTabs";
-import { isPatientTab, type PatientTab } from "./patientTabGroups";
+import { tabFromAddress, type PatientTab } from "./patientTabGroups";
 import { SelectField } from "@/shared/ui/SelectField";
 
 // Lazy-loaded: the patient detail route was shipping ~850KB of JS (2-3x
@@ -84,6 +93,11 @@ const MonitoringNotesPanel = dynamic(() =>
 const PatientDevicesPanel = dynamic(() =>
   import("@/features/patients/components/PatientDevicesPanel").then(
     (m) => m.PatientDevicesPanel
+  )
+);
+const PregnancyHistory = dynamic(() =>
+  import("@/features/patients/components/PregnancyHistory").then(
+    (m) => m.PregnancyHistory
   )
 );
 const PatientDocumentsPanel = dynamic(() =>
@@ -127,9 +141,7 @@ function PatientProfile({ id }: { id: string }) {
   const { org, user, isClinician, isHospitalAdmin } = usePortal();
 
   // A link can open the page on a given tab (the care-plan lists do).
-  const [tab, setTab] = useState<Tab>(
-    isPatientTab(requestedTab) ? requestedTab : "overview"
-  );
+  const [tab, setTab] = useState<Tab>(tabFromAddress(requestedTab));
   // The header's live "time on this patient" timer, lifted up here so the
   // Back button can prompt to log it before navigating away instead of
   // silently losing unsaved time.
@@ -204,19 +216,7 @@ function PatientProfile({ id }: { id: string }) {
 
   return (
     <>
-      <div
-        className="mc-head"
-        style={{
-          marginBottom: 14,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          // Wrap, so the buttons drop below "Back" on a phone instead of
-          // pushing the whole page wider than the screen.
-          flexWrap: "wrap",
-          gap: 12,
-        }}
-      >
+      <PageBack>
         <BackButton
           onBeforeBack={() => {
             if (timerSeconds > 0) {
@@ -226,15 +226,9 @@ function PatientProfile({ id }: { id: string }) {
             }
           }}
         />
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 10,
-            minWidth: 0,
-          }}
-        >
+      </PageBack>
+      <HubAside>
+        <div className="mc-record-actions">
           {patient.is_active && (
             <RequestAmbulanceButton
               patientId={patient.id}
@@ -247,9 +241,10 @@ function PatientProfile({ id }: { id: string }) {
           {(isHospitalAdmin || user.role_code === "care_manager") && (
             <button
               type="button"
-              className="mc-btn-ghost mc-btn-sm"
+              className="mc-btn-ghost mc-btn-sm mc-record-action"
               onClick={() => setTransferring(true)}
             >
+              <ArrowLeftRight size={17} strokeWidth={1.9} aria-hidden />
               Transfer to another hospital
             </button>
           )}
@@ -257,7 +252,7 @@ function PatientProfile({ id }: { id: string }) {
             <PatientQueueNav position={queue} onGo={goToPatient} />
           )}
         </div>
-      </div>
+      </HubAside>
       {transferring && (
         <RequestTransferModal
           patient={{ id: patient.id, name: patient.full_name }}
@@ -305,7 +300,7 @@ function PatientProfile({ id }: { id: string }) {
         </p>
       )}
 
-      <PatientStickyHeader>
+      <PatientStickyHeader small={tab !== "overview"}>
         {(collapsed) => (
           <>
             <PatientHeaderBanner
@@ -320,7 +315,20 @@ function PatientProfile({ id }: { id: string }) {
               scrolled={collapsed}
             />
 
-            <PatientTabs tab={tab} onSelect={setTab} ctx={{ isClinician }} />
+            <PatientTabs
+              tab={tab}
+              onSelect={setTab}
+              ctx={{ isClinician }}
+              aside={
+                current ? (
+                  <DueDateChip
+                    edd={current.edd}
+                    source={current.edd_source_display}
+                    onOpen={() => setTab("pregnancy")}
+                  />
+                ) : null
+              }
+            />
           </>
         )}
       </PatientStickyHeader>
@@ -331,6 +339,7 @@ function PatientProfile({ id }: { id: string }) {
             patientId={patient.id}
             pregnancyId={current?.id ?? null}
             onViewReadings={() => setTab("readings")}
+            onViewDevices={() => setTab("devices")}
           />
 
           <RecentActivityCards
@@ -360,14 +369,14 @@ function PatientProfile({ id }: { id: string }) {
 
       {tab === "risk" &&
         (current ? (
-          <>
+          <div className="mc-stack">
             <RiskPanel pregnancyId={current.id} canVerify={isClinician} />
             <DataBoundsEditor
               scope={{ level: "patient", id }}
               canEdit={isClinician || isHospitalAdmin}
               title="Normal ranges for this patient"
             />
-          </>
+          </div>
         ) : (
           <div className="mc-card">
             <EmptyState
@@ -621,57 +630,7 @@ function PatientProfile({ id }: { id: string }) {
         />
       )}
 
-      {tab === "history" && (
-        <section className="mc-card">
-          <div className="mc-card-head">
-            <div>
-              <div className="mc-card-title">Pregnancy history</div>
-              <div className="mc-card-sub">
-                Kept permanently — a previous complication is among the
-                strongest predictors of the next pregnancy.
-              </div>
-            </div>
-          </div>
-          {pregnancies.length === 0 ? (
-            <EmptyState title="Nothing recorded" />
-          ) : (
-            <div className="mc-rows">
-              {pregnancies.map((p) => (
-                <div key={p.id} className="mc-row">
-                  <div className="mc-row-main">
-                    <div className="mc-row-title">
-                      {p.edd ? new Date(p.edd).getFullYear() : "Undated"} ·{" "}
-                      {p.status_display}
-                    </div>
-                    <div className="mc-row-meta">
-                      {[
-                        p.edd && `EDD ${formatDate(p.edd)}`,
-                        p.gravida !== null && `G${p.gravida}`,
-                        p.para !== null && `P${p.para}`,
-                        p.present_factors.length
-                          ? `${p.present_factors.length} risk factor(s)`
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </div>
-                  </div>
-                  {p.status === "active" && (
-                    <span className="mc-ga">
-                      {formatGestationalAge(p.gestational_age_display)}
-                    </span>
-                  )}
-                  <span
-                    className={`mc-badge mc-badge-${pregnancyTone(p.status)}`}
-                  >
-                    {p.status_display}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
+      {tab === "history" && <PregnancyHistory pregnancies={pregnancies} />}
     </>
   );
 }
@@ -721,19 +680,18 @@ function CareTeamEditor({
   };
 
   return (
-    <section className="mc-card" style={{ marginTop: 18 }}>
-      <div className="mc-card-head">
-        <div>
-          <div className="mc-card-title">Care team</div>
-          <div className="mc-card-sub">
-            The provider is the accountable lead — what alert escalation routes
-            to.
-          </div>
-        </div>
-      </div>
-      <div className="mc-card-body">
-        <div className="mc-formgrid">
-          <div>
+    <section className={ct.panel} aria-label="Care team">
+      <header className={ct.head}>
+        <h2>Care team</h2>
+        <p>
+          The provider is the accountable lead, the person alert escalation
+          routes to.
+        </p>
+      </header>
+      <div>
+        <div className={ct.people}>
+          <div className={ct.person} data-lead>
+            <Seat id={provider} />
             <label className="mc-label" htmlFor="ct-provider">
               Provider
             </label>
@@ -752,7 +710,8 @@ function CareTeamEditor({
               ))}
             </SelectField>
           </div>
-          <div>
+          <div className={ct.person}>
+            <Seat id={nurse} />
             <label className="mc-label" htmlFor="ct-nurse">
               Nurse
             </label>
@@ -771,7 +730,8 @@ function CareTeamEditor({
               ))}
             </SelectField>
           </div>
-          <div>
+          <div className={ct.person}>
+            <Seat id={careManager} />
             <label className="mc-label" htmlFor="ct-care-manager">
               Care manager
             </label>
@@ -808,8 +768,7 @@ function CareTeamEditor({
         {canWrite && (
           <button
             type="button"
-            className="mc-btn mc-btn-sm"
-            style={{ marginTop: 14 }}
+            className={`mc-btn ${ct.save}`}
             disabled={!dirty || update.isPending}
             onClick={save}
           >
@@ -818,5 +777,16 @@ function CareTeamEditor({
         )}
       </div>
     </section>
+  );
+}
+
+/** The chosen person's character, or an empty seat. */
+function Seat({ id }: { id: string }) {
+  return id ? (
+    <StaffFace staffId={id} userId={id} size={64} className={ct.face} />
+  ) : (
+    <span className={ct.empty} aria-hidden>
+      <UserRound size={28} strokeWidth={1.6} />
+    </span>
   );
 }

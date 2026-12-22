@@ -113,6 +113,11 @@ export const ALL_PATIENT_TABS: PatientTab[] = PATIENT_TAB_GROUPS.flatMap((g) =>
 export const isPatientTab = (value: string | null): value is PatientTab =>
   value !== null && (ALL_PATIENT_TABS as string[]).includes(value);
 
+/** The page a `?tab=` value asks for; the overview when it names none. */
+export function tabFromAddress(value: string | null): PatientTab {
+  return isPatientTab(value) ? value : "overview";
+}
+
 /** The pages this person may open in a group, in the order they are shown. */
 export function visiblePages(
   group: PatientTabGroup,

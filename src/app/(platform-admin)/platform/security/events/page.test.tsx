@@ -23,9 +23,10 @@ describe("sign-in events", () => {
     stubNgoApi({ [LIST]: { body: EVENTS } });
     renderWithClient(<AuthEventsPage />);
 
-    const failed = (await screen.findByText("Login failed")).closest(
-      ".mc-row"
-    ) as HTMLElement;
+    const table = await screen.findByRole("list", { name: "Sign-in events" });
+    const failed = within(table)
+      .getByText("Login failed")
+      .closest("li") as HTMLElement;
     expect(within(failed).getByText("bad_password")).toBeTruthy();
     expect(
       within(failed).getByText(
@@ -33,16 +34,16 @@ describe("sign-in events", () => {
       )
     ).toBeTruthy();
 
-    const mfa = screen
+    const mfa = within(table)
       .getByText("Two-factor code failed")
-      .closest(".mc-row") as HTMLElement;
+      .closest("li") as HTMLElement;
     expect(within(mfa).getByText("Unknown account · Phone")).toBeTruthy();
   });
 
   it("never shows an email address or a full network address", async () => {
     stubNgoApi({ [LIST]: { body: EVENTS } });
     const { container } = renderWithClient(<AuthEventsPage />);
-    await screen.findByText("Login failed");
+    await screen.findByRole("list", { name: "Sign-in events" });
     expect(container.textContent).not.toMatch(/@/);
     expect(container.textContent).not.toMatch(/\b\d+\.\d+\.\d+\.\d+(?!\/)\b/);
   });
@@ -50,7 +51,7 @@ describe("sign-in events", () => {
   it("asks for the kinds and dates she picks, from the first page", async () => {
     const { calls } = stubNgoApi({ [LIST]: { body: EVENTS } });
     renderWithClient(<AuthEventsPage />);
-    await screen.findByText("Login failed");
+    await screen.findByRole("list", { name: "Sign-in events" });
 
     fireEvent.change(screen.getByLabelText("Kind"), {
       target: { value: "login_failed,login_locked_out" },

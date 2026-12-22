@@ -8,6 +8,7 @@ import {
   STATUS_BADGE,
   SUBJECT_MAX,
   buildTicket,
+  byDay,
   emptyTicket,
   replyProblem,
   ticketProblem,
@@ -58,8 +59,8 @@ describe("the server's limits and the look of each state", () => {
 
   it("offers the filters in the order open, finished, all, and only the last has no state", () => {
     expect(STATE_FILTERS.map((f) => [f.value, f.label])).toEqual([
-      ["active", "Open requests"],
-      ["ended", "Resolved or closed"],
+      ["active", "Open"],
+      ["ended", "Finished"],
       ["", "All"],
     ]);
   });
@@ -173,5 +174,36 @@ describe("a reply", () => {
     expect(replyProblem("a".repeat(BODY_MAX + 1))).toBe(
       `The message is at most ${BODY_MAX} characters.`
     );
+  });
+});
+
+describe("messages under their day", () => {
+  const at = (id: string, created_at: string) => ({
+    id,
+    from_platform: false,
+    author_name: "Dr Hina Malik",
+    body: "",
+    redacted: false,
+    created_at,
+  });
+
+  it("starts a new day on the hospital's calendar, not on UTC's", () => {
+    // 20:30Z on the 7th is already 01:30 on the 8th in Karachi.
+    const groups = byDay(
+      [
+        at("a", "2026-12-07T06:00:00Z"),
+        at("b", "2026-12-07T18:00:00Z"),
+        at("c", "2026-12-07T20:30:00Z"),
+      ],
+      "Asia/Karachi"
+    );
+    expect(groups.map((g) => g.messages.map((m) => m.id))).toEqual([
+      ["a", "b"],
+      ["c"],
+    ]);
+  });
+
+  it("gives nothing for a conversation with no messages", () => {
+    expect(byDay([], "Asia/Karachi")).toEqual([]);
   });
 });

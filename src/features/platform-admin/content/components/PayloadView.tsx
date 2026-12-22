@@ -1,6 +1,8 @@
 import { specFor } from "@/features/platform-admin/content/fields";
 import type { Payload } from "@/features/platform-admin/content/types";
 
+import s from "./content.module.css";
+
 function Value({ name, value }: { name: string; value: unknown }) {
   const rtl = name.endsWith("_ur");
   if (typeof value === "boolean") return <>{value ? "Yes" : "No"}</>;
@@ -8,7 +10,7 @@ function Value({ name, value }: { name: string; value: unknown }) {
   if (Array.isArray(value)) {
     if (value.length === 0) return <>—</>;
     return (
-      <ul style={{ margin: 0, paddingLeft: 18 }}>
+      <ul>
         {value.map((item, i) => (
           <li key={i}>
             {item && typeof item === "object"
@@ -44,11 +46,11 @@ export function PayloadView({
   const names = Object.keys(payload).filter((n) => !skip.includes(n));
   if (names.length === 0) return <p className="mc-hint">Nothing here.</p>;
   return (
-    <dl style={{ margin: 0, display: "grid", gap: 10 }}>
+    <dl className={s.text}>
       {names.map((name) => (
         <div key={name}>
-          <dt className="mc-pair-label">{specFor(name).label}</dt>
-          <dd className="mc-pair-value" style={{ margin: 0 }}>
+          <dt>{specFor(name).label}</dt>
+          <dd>
             <Value name={name} value={payload[name]} />
           </dd>
         </div>

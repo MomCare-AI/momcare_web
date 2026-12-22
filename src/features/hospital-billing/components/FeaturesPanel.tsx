@@ -1,20 +1,18 @@
 "use client";
 
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { Check, Lock, Minus } from "lucide-react";
+
+import { Panel } from "@/features/reports/components/Panel";
+import { Loader } from "@/shared/ui/Loader";
 
 import { useMyFeatures } from "../hooks";
 import { dayOn } from "../words";
+import s from "./billing.module.css";
 
 /** What is switched on for this hospital. Only the MomCare team switches anything, and safety features are always on. */
 export function FeaturesPanel({ zone }: { zone: string | null }) {
   const q = useMyFeatures();
-  if (q.isPending)
-    return (
-      <div className="grid gap-2">
-        <RowSkeleton count={5} />
-      </div>
-    );
+  if (q.isPending) return <Loader label="Loading the features" />;
   if (q.isError)
     return (
       <p className="mc-alert mc-alert-error" role="alert">
@@ -27,49 +25,86 @@ export function FeaturesPanel({ zone }: { zone: string | null }) {
   const label = (key: string) =>
     features.find((f) => f.key === key)?.label ?? key;
 
+  const on = features.filter((f) => f.locked || f.effective).length;
+
   return (
-    <Card>
-      <CardHeader>
-        <div>
-          <h2 className="mc-card-title">Features</h2>
-          <p className="mc-card-sub">{detail}</p>
-        </div>
-      </CardHeader>
-      <CardBody>
-        <div className="mc-rows">
-          {features.map((f) => (
-            <article key={f.key} className="mc-row" aria-label={f.label}>
-              <div className="mc-main">
-                <div className="mc-title">
-                  {f.label}{" "}
-                  {f.locked ? (
-                    <span className="mc-badge mc-badge-info">Always on</span>
-                  ) : f.effective ? (
-                    <span className="mc-badge mc-badge-stable">On</span>
-                  ) : (
-                    <span className="mc-badge mc-badge-neutral">Off</span>
-                  )}
-                </div>
-                <div className="mc-meta">{f.description}</div>
-                {!f.locked && !f.enabled && f.reason && (
-                  <div className="mc-hint">
-                    Switched off
-                    {f.changed_at
-                      ? ` on ${dayOn(f.changed_at, zone)}`
-                      : ""}: {f.reason}
-                  </div>
-                )}
-                {!f.locked && f.enabled && !f.effective && (
-                  <div className="mc-hint">
-                    Off because it needs {f.depends_on.map(label).join(" and ")}
-                    , which is off.
-                  </div>
-                )}
-              </div>
-            </article>
-          ))}
-        </div>
-      </CardBody>
-    </Card>
+    <Panel
+      title="Features"
+      note={detail}
+      controls={
+        <span className={s.tally}>
+          <b>{on}</b> of {features.length} on
+        </span>
+      }
+    >
+      {[
+        {
+          key: "set",
+          title: "Set by the MomCare team",
+          rows: features.filter((f) => !f.locked),
+        },
+        {
+          key: "locked",
+          title: "Always on: safety and the record",
+          rows: features.filter((f) => f.locked),
+        },
+      ]
+        .filter((group) => group.rows.length > 0)
+        .map((group) => (
+          <div key={group.key} className={s.group}>
+            <h3>
+              {group.title} <span>{group.rows.length}</span>
+            </h3>
+            <div className={s.features}>
+              {group.rows.map((f) => {
+                const state = f.locked ? "locked" : f.effective ? "on" : "off";
+                const Icon = f.locked ? Lock : f.effective ? Check : Minus;
+                return (
+                  <article
+                    key={f.key}
+                    className={s.feature}
+                    aria-label={f.label}
+                    data-state={state}
+                  >
+                    <span className={s.state} aria-hidden>
+                      <Icon size={18} strokeWidth={2} />
+                    </span>
+                    <div>
+                      <b>
+                        {f.label}{" "}
+                        {f.locked ? (
+                          <span className="mc-badge mc-badge-info">
+                            Always on
+                          </span>
+                        ) : f.effective ? (
+                          <span className="mc-badge mc-badge-info">On</span>
+                        ) : (
+                          <span className="mc-badge mc-badge-neutral">Off</span>
+                        )}
+                      </b>
+                      <p>{f.description}</p>
+                      {!f.locked && !f.enabled && f.reason && (
+                        <p className={s.why}>
+                          Switched off
+                          {f.changed_at
+                            ? ` on ${dayOn(f.changed_at, zone)}`
+                            : ""}
+                          : {f.reason}
+                        </p>
+                      )}
+                      {!f.locked && f.enabled && !f.effective && (
+                        <p className={s.why}>
+                          Off because it needs{" "}
+                          {f.depends_on.map(label).join(" and ")}, which is off.
+                        </p>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+    </Panel>
   );
 }

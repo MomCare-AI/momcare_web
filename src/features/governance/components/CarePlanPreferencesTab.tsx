@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, ClipboardCheck } from "lucide-react";
+import { AlertCircle, ChevronRight, ClipboardCheck } from "lucide-react";
 
 import { formatDateTime } from "@/shared/lib/formatDateTime";
-import { Card, CardBody } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { Modal } from "@/shared/ui/Modal";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { Loader } from "@/shared/ui/Loader";
+import { Switch } from "@/shared/ui/Switch";
+import { Panel } from "@/features/reports/components/Panel";
 import {
   usePreference,
   usePreferenceActions,
@@ -17,6 +18,7 @@ import type {
   CarePlanPreference,
   PreferenceStatus,
 } from "@/features/care-plans/types";
+import s from "./manage.module.css";
 
 const STATUSES: { value: PreferenceStatus; label: string }[] = [
   { value: "suggested", label: "Suggested" },
@@ -26,8 +28,8 @@ const STATUSES: { value: PreferenceStatus; label: string }[] = [
 ];
 
 const BADGE: Record<PreferenceStatus, string> = {
-  suggested: "mc-badge-info",
-  approved: "mc-badge-stable",
+  suggested: "mc-badge-neutral",
+  approved: "mc-badge-info",
   rejected: "mc-badge-neutral",
   inactive: "mc-badge-neutral",
 };
@@ -70,37 +72,20 @@ export function CarePlanPreferencesTab() {
 
   return (
     <>
-      <Card>
-        <div className="mc-table-toolbar">
-          <div>
-            <div className="mc-card-title">Care plan preferences</div>
-            <div className="mc-card-sub">
-              Corrections three or more staff made the same way. Approve one and
-              the AI follows it in this hospital&rsquo;s future plans.
-            </div>
-          </div>
-          <div className="mc-segmented" role="group" aria-label="Status">
-            {STATUSES.map((s) => (
-              <button
-                key={s.value}
-                type="button"
-                className="mc-segment"
-                aria-pressed={status === s.value}
-                onClick={() => setStatus(s.value)}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {query.isPending && (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={3} variant="plain" />
-            </div>
-          </CardBody>
-        )}
+      <Panel
+        title="Care plan preferences"
+        note="Corrections three or more staff made the same way. Approve one and the AI follows it in this hospital’s future plans."
+        flush
+        controls={
+          <Switch
+            label="Status"
+            value={status}
+            options={STATUSES}
+            onChange={setStatus}
+          />
+        }
+      >
+        {query.isPending && <Loader label="Loading the preferences" />}
 
         {query.isError && (
           <EmptyState
@@ -128,45 +113,41 @@ export function CarePlanPreferencesTab() {
         )}
 
         {query.isSuccess && rows.length > 0 && (
-          <div className="mc-rows">
+          <ul className={s.prefs}>
             {rows.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className="mc-row"
-                onClick={() => setOpenId(p.id)}
-                style={{
-                  width: "100%",
-                  textAlign: "left",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-              >
-                <div className="mc-row-main">
-                  <div className="mc-row-title">{scopeOf(p)}</div>
-                  <div className="mc-row-meta">
-                    {p.guidance || "No guidance wording yet"}
-                  </div>
-                  <div className="mc-row-meta">
-                    Suggested by {staffCount(p)} staff ·{" "}
-                    {formatDateTime(p.created_at)}
-                  </div>
-                </div>
-                <span className={`mc-badge ${BADGE[p.status]}`}>
-                  {cap(p.status)}
-                </span>
-              </button>
+              <li key={p.id}>
+                <button
+                  type="button"
+                  className={s.pref}
+                  onClick={() => setOpenId(p.id)}
+                >
+                  <span className="mc-dot" data-tone="soft" aria-hidden>
+                    <ClipboardCheck size={20} strokeWidth={1.9} />
+                  </span>
+                  <span>
+                    <b>{scopeOf(p)}</b>
+                    <span>{p.guidance || "No guidance wording yet"}</span>
+                    <span>
+                      Suggested by {staffCount(p)} staff ·{" "}
+                      {formatDateTime(p.created_at)}
+                    </span>
+                  </span>
+                  <span className={`mc-badge ${BADGE[p.status]}`}>
+                    {cap(p.status)}
+                  </span>
+                  <ChevronRight size={18} strokeWidth={1.9} aria-hidden />
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
 
         {query.isSuccess && query.data.count > rows.length && (
-          <p className="mc-hint" style={{ padding: "0 20px 14px" }}>
+          <p className="mc-hint" style={{ padding: "0 24px 14px" }}>
             Showing the first {rows.length} of {query.data.count}.
           </p>
         )}
-      </Card>
+      </Panel>
 
       {openId && (
         <PreferenceDetail id={openId} onClose={() => setOpenId(null)} />
@@ -193,7 +174,7 @@ function PreferenceDetail({
       title="Care plan preference"
       subtitle={pref ? scopeOf(pref) : undefined}
     >
-      {query.isPending && <RowSkeleton count={2} variant="plain" />}
+      {query.isPending && <Loader size="sm" label="Loading the preference" />}
 
       {query.isError && (
         <p className="mc-alert mc-alert-error" role="alert">
@@ -295,7 +276,7 @@ function PreferenceForm({
         </p>
       )}
 
-      <div className="mc-actions" style={{ marginTop: 16 }}>
+      <div className="mc-modal-foot">
         {suggested && (
           <>
             <button

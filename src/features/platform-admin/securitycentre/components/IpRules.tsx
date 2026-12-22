@@ -1,6 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import {
+  MapPin,
+  Network,
+  PencilLine,
+  Plus,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 
 import { PlatformApiError } from "@/features/platform-admin/api";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
@@ -9,7 +17,6 @@ import {
   useDecisionNotice,
 } from "@/features/platform-admin/components/DecisionNotice";
 import { fmtDateTime } from "@/features/platform-admin/components/format";
-import { SecurityTabs } from "@/features/platform-admin/securitycentre/components/SecurityTabs";
 import {
   useIpRuleActions,
   useIpRules,
@@ -19,48 +26,58 @@ import type {
   IpRuleInput,
   IpStatus,
 } from "@/features/platform-admin/securitycentre/types";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
+import lines from "@/features/platform-admin/ui/lines.module.css";
+import {
+  LoadError,
+  NoteCard,
+  Nothing,
+  Panel,
+  Row,
+  RowsWait,
+} from "@/features/platform-admin/ui/parts";
+import { Toggle } from "@/features/platform-admin/ui/Toggle";
 import { Modal } from "@/shared/ui/Modal";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { PageHeader } from "@/shared/ui/PageHeader";
 
 function StatusBox({ status }: { status: IpStatus }) {
   return (
-    <Card style={{ marginBottom: 18 }}>
-      <CardHeader>
-        <div>
-          <h2 className="mc-card-title">
-            {status.break_glass
-              ? "Switched off by the emergency override"
-              : status.enforced
-                ? "Enforced"
-                : "Not enforced"}
-          </h2>
-          <p className="mc-card-sub">
-            {status.break_glass
-              ? "The hosting setting that switches the allow-list off is on, so every network is allowed."
-              : status.enforced
-                ? `Sign-in to the console and every console request is refused from any network outside the ${status.active_rules} active ${status.active_rules === 1 ? "rule" : "rules"}.`
-                : "With no active rule there is no restriction. The first active rule starts it."}
-          </p>
-        </div>
-      </CardHeader>
-      <CardBody>
-        <p style={{ margin: 0 }}>
-          Your address is{" "}
-          <strong>{status.your_address ?? "not readable"}</strong>
-          {status.enforced
-            ? status.you_are_allowed
-              ? ", which the active rules allow."
-              : ", which the active rules do not allow."
-            : "."}
-        </p>
-        <p className="mc-hint" style={{ marginTop: 8 }}>
-          Hospital, NGO and app accounts are never affected. A change that would
-          shut out your own address asks you to confirm first.
-        </p>
-      </CardBody>
-    </Card>
+    <NoteCard
+      title={
+        status.break_glass
+          ? "Switched off by the emergency override"
+          : status.enforced
+            ? "Enforced"
+            : "Not enforced"
+      }
+      items={[
+        {
+          Icon: ShieldCheck,
+          text: status.break_glass
+            ? "The hosting setting that switches the allow-list off is on, so every network is allowed."
+            : status.enforced
+              ? `Sign-in to the console and every console request is refused from any network outside the ${status.active_rules} active ${status.active_rules === 1 ? "rule" : "rules"}.`
+              : "With no active rule there is no restriction. The first active rule starts it.",
+        },
+        {
+          Icon: MapPin,
+          text: (
+            <>
+              Your address is{" "}
+              <strong>{status.your_address ?? "not readable"}</strong>
+              {status.enforced
+                ? status.you_are_allowed
+                  ? ", which the active rules allow."
+                  : ", which the active rules do not allow."
+                : "."}
+            </>
+          ),
+        },
+        {
+          Icon: Users,
+          text: "Hospital, NGO and app accounts are never affected. A change that would shut out your own address asks you to confirm first.",
+        },
+      ]}
+    />
   );
 }
 
@@ -259,7 +276,7 @@ function RuleForm({
 
 /** The admin IP allow-list: where the platform console may be used from. */
 export function IpRules() {
-  const { data, isPending, isError, error } = useIpRules();
+  const { data, isPending, isError, error, refetch } = useIpRules();
   const actions = useIpRuleActions();
   const { notice, show, clear } = useDecisionNotice();
   const [editing, setEditing] = useState<IpRule | "new" | null>(null);
@@ -298,30 +315,22 @@ export function IpRules() {
 
   return (
     <>
-      <div className="mc-head">
-        <div style={{ minWidth: 0 }}>
-          <h1 className="mc-h1">Security</h1>
-          <p className="mc-sub">
-            Where the platform console may be used from. While any rule is
-            active, a platform admin signing in, every console request and the
-            Django admin site are refused from any other network.
-          </p>
-        </div>
-      </div>
-      <SecurityTabs />
+      <PageHeader title="Network allow-list" />
 
       {isPending ? (
-        <div className="mc-rows">
-          <RowSkeleton count={4} variant="plain" />
-        </div>
+        <Panel flush>
+          <RowsWait count={4} />
+        </Panel>
       ) : isError ? (
-        <EmptyState
-          title="Could not load the allow-list"
-          text={error?.message ?? "Try again in a moment."}
-        />
+        <Panel>
+          <LoadError
+            title="Could not load the allow-list"
+            message={error?.message}
+            onRetry={() => void refetch()}
+          />
+        </Panel>
       ) : (
         <>
-          <StatusBox status={data.status} />
           <DecisionNotice message={notice} onClose={clear} />
           {problem && (
             <div
@@ -333,94 +342,89 @@ export function IpRules() {
             </div>
           )}
 
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "flex-end",
-              marginBottom: 12,
-            }}
-          >
-            <button
-              type="button"
-              className="mc-btn"
-              onClick={() => setEditing("new")}
+          <Row>
+            <Panel
+              title="Networks"
+              count={data.results.length}
+              sub="While any rule is active, a platform admin signing in, every console request and the Django admin site are refused from any other network."
+              tools={
+                <button
+                  type="button"
+                  className="mc-btn"
+                  onClick={() => setEditing("new")}
+                >
+                  <Plus size={17} strokeWidth={2} aria-hidden />
+                  Add a network
+                </button>
+              }
+              flush
             >
-              Add a network
-            </button>
-          </div>
-
-          <Card>
-            {data.results.length === 0 ? (
-              <CardBody>
-                <EmptyState
+              {data.results.length === 0 ? (
+                <Nothing
+                  Icon={Network}
                   title="No networks yet"
                   text="Add your own network first, then switch others on. Until a rule is active, nothing is restricted."
                 />
-              </CardBody>
-            ) : (
-              <div className="mc-rows">
-                {data.results.map((r) => (
-                  <div key={r.id} className="mc-row">
-                    <div className="mc-row-main">
-                      <div
-                        className="mc-row-title"
-                        style={{
-                          display: "flex",
-                          gap: 10,
-                          alignItems: "center",
-                          flexWrap: "wrap",
-                        }}
+              ) : (
+                <ul className={lines.lines} aria-label="Networks">
+                  {data.results.map((r) => (
+                    <li key={r.id}>
+                      <span
+                        className="mc-dot"
+                        data-tone={r.is_active ? "main" : "none"}
                       >
-                        {r.label}
-                        <span className="mc-hint" style={{ margin: 0 }}>
-                          {r.cidr}
-                        </span>
-                        {r.is_active ? (
-                          <span className="mc-badge mc-badge-stable">
-                            Active
-                          </span>
-                        ) : (
-                          <span className="mc-badge mc-badge-neutral">Off</span>
-                        )}
+                        <Network size={19} strokeWidth={1.9} aria-hidden />
+                      </span>
+                      <div className={lines.text}>
+                        <p className={lines.name}>
+                          {r.label}
+                          <code style={{ fontSize: 14 }}>{r.cidr}</code>
+                          {r.is_active ? (
+                            <span className="mc-badge mc-badge-stable">
+                              Active
+                            </span>
+                          ) : (
+                            <span className="mc-badge mc-badge-neutral">
+                              Off
+                            </span>
+                          )}
+                        </p>
+                        <p className={lines.about}>
+                          {[
+                            r.created_by ? `Added by ${r.created_by}` : null,
+                            r.updated_by
+                              ? `Last changed by ${r.updated_by}`
+                              : null,
+                            fmtDateTime(r.updated_at),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
                       </div>
-                      <div className="mc-row-meta">
-                        {[
-                          r.created_by ? `Added by ${r.created_by}` : null,
-                          r.updated_by
-                            ? `Last changed by ${r.updated_by}`
-                            : null,
-                          fmtDateTime(r.updated_at),
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </div>
-                    </div>
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <button
-                        type="button"
-                        className="mc-btn-ghost"
-                        aria-label={`Change ${r.label}`}
-                        onClick={() => setEditing(r)}
-                      >
-                        Change
-                      </button>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={r.is_active}
-                        aria-label={`${r.label} active`}
-                        className={r.is_active ? "mc-btn" : "mc-btn-ghost"}
-                        disabled={actions.update.isPending}
-                        onClick={() => void toggle(r)}
-                      >
-                        {r.is_active ? "On" : "Off"}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
+                      <span className={lines.end}>
+                        <button
+                          type="button"
+                          className="mc-btn-ghost"
+                          aria-label={`Change ${r.label}`}
+                          onClick={() => setEditing(r)}
+                        >
+                          <PencilLine size={16} strokeWidth={1.9} aria-hidden />
+                          Change
+                        </button>
+                        <Toggle
+                          label={`${r.label} active`}
+                          on={r.is_active}
+                          disabled={actions.update.isPending}
+                          onClick={() => void toggle(r)}
+                        />
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+            <StatusBox status={data.status} />
+          </Row>
 
           {editing && (
             <RuleForm

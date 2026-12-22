@@ -48,15 +48,12 @@ function RecoveryCodes({
         Save these recovery codes now. They are shown only once. Each one signs
         you in once if you cannot use your authenticator app.
       </InfoNote>
-      <ul
-        aria-label="Recovery codes"
-        className="mt-3 grid grid-cols-1 gap-2 font-mono text-sm sm:grid-cols-2"
-      >
+      <ul aria-label="Recovery codes" className="ngo-codes">
         {codes.map((c) => (
           <li key={c}>{c}</li>
         ))}
       </ul>
-      <div className="mt-4 flex flex-wrap gap-3">
+      <div className="ngo-actions ngo-gaptop">
         <button
           type="button"
           className={btnGhost}
@@ -169,15 +166,12 @@ export function MfaSection() {
 
   const codeField = (id: string, label: string, recovery: boolean) => (
     <>
-      <label
-        htmlFor={id}
-        className="mb-1 mt-3 block text-sm font-medium text-slate-700"
-      >
+      <label htmlFor={id} className="ngo-field ngo-gaptop">
         {label}
       </label>
       <input
         id={id}
-        className={`${field} max-w-xs`}
+        className={`${field} ngo-short`}
         value={typed}
         autoComplete={recovery ? "off" : "one-time-code"}
         inputMode={recovery ? undefined : "numeric"}
@@ -191,7 +185,7 @@ export function MfaSection() {
   return (
     <Panel title="Two-step sign-in">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-600">
+        <p className="ngo-text">
           After your password, sign in with a 6-digit code from an authenticator
           app on your phone.
         </p>
@@ -202,36 +196,30 @@ export function MfaSection() {
         )}
       </div>
 
-      <div className="mt-4">
+      <div className="ngo-gaptop">
         {status.isPending ? (
-          <p className="text-sm text-slate-500">Loading…</p>
+          <p className="ngo-text">Loading…</p>
         ) : status.isError || !s ? (
           <ErrorNote error={status.error} />
         ) : codes ? (
           <RecoveryCodes codes={codes} onDone={() => setCodes(null)} />
         ) : setup ? (
           <form onSubmit={finish} noValidate>
-            <p className="text-sm text-slate-700">
+            <p className="ngo-text">
               1. In your authenticator app, add an account using this key (or
               open it directly from this device).
             </p>
-            <p
-              aria-label="Setup key"
-              className="mt-2 break-all font-mono text-base tracking-wide text-slate-900"
-            >
+            <p aria-label="Setup key" className="ngo-secret">
               {groupedSecret(setup.secret)}
             </p>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="ngo-hint">
               {setup.issuer} · {setup.account_name} · {setup.digits} digits,
               every {setup.period} seconds. This key is shown only now.
             </p>
-            <a
-              className="mt-1 inline-block text-sm font-medium text-teal-700 underline"
-              href={setup.provisioning_uri}
-            >
+            <a className="ngo-link" href={setup.provisioning_uri}>
               Open in authenticator app
             </a>
-            <p className="mt-4 text-sm text-slate-700">
+            <p className="ngo-text">
               2. Enter the 6-digit code the app shows to turn it on.
             </p>
             {codeField(
@@ -241,20 +229,20 @@ export function MfaSection() {
             )}
             <label
               htmlFor="ngo-mfa-confirm-password"
-              className="mb-1 mt-3 block text-sm font-medium text-slate-700"
+              className="ngo-field ngo-gaptop"
             >
               Your password
             </label>
             <input
               id="ngo-mfa-confirm-password"
               type="password"
-              className={`${field} max-w-xs`}
+              className={`${field} ngo-short`}
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
             {problem && <ErrorNote error={new Error(problem)} />}
-            <div className="mt-4 flex gap-3">
+            <div className="ngo-actions ngo-gaptop">
               <button type="submit" className={btnPrimary} disabled={busy}>
                 {confirm.isPending ? "Checking…" : "Turn on"}
               </button>
@@ -271,13 +259,13 @@ export function MfaSection() {
                 keep using the portal.
               </InfoNote>
             )}
-            <p className="mt-3 text-sm text-slate-700">
+            <p className="ngo-text">
               It is off. Anyone with your password can sign in. Turning it on
               signs you out of your other devices.
             </p>
             <button
               type="button"
-              className={`${btnPrimary} mt-3`}
+              className={`${btnPrimary} ngo-gaptop`}
               disabled={busy}
               onClick={begin}
             >
@@ -287,7 +275,7 @@ export function MfaSection() {
           </>
         ) : mode === "codes" ? (
           <form onSubmit={newCodes} noValidate>
-            <p className="text-sm text-slate-700">
+            <p className="ngo-text">
               New recovery codes replace the old ones, which stop working.
             </p>
             {codeField(
@@ -296,7 +284,7 @@ export function MfaSection() {
               false
             )}
             {problem && <ErrorNote error={new Error(problem)} />}
-            <div className="mt-4 flex gap-3">
+            <div className="ngo-actions ngo-gaptop">
               <button type="submit" className={btnPrimary} disabled={busy}>
                 {renew.isPending ? "Working…" : "Get new codes"}
               </button>
@@ -307,20 +295,17 @@ export function MfaSection() {
           </form>
         ) : mode === "disable" ? (
           <form onSubmit={turnOff} noValidate>
-            <p className="text-sm text-slate-700">
+            <p className="ngo-text">
               Turning it off signs you out of your other devices. Confirm with
               your password and a code.
             </p>
-            <label
-              htmlFor="ngo-mfa-password"
-              className="mb-1 mt-3 block text-sm font-medium text-slate-700"
-            >
+            <label htmlFor="ngo-mfa-password" className="ngo-field ngo-gaptop">
               Password
             </label>
             <input
               id="ngo-mfa-password"
               type="password"
-              className={`${field} max-w-xs`}
+              className={`${field} ngo-short`}
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -334,7 +319,7 @@ export function MfaSection() {
             )}
             <button
               type="button"
-              className="mt-2 text-sm font-medium text-teal-700 underline"
+              className="ngo-link"
               onClick={() => {
                 setUseRecovery((v) => !v);
                 setTyped("");
@@ -343,7 +328,7 @@ export function MfaSection() {
               {useRecovery ? "Use the app's code" : "Use a recovery code"}
             </button>
             {problem && <ErrorNote error={new Error(problem)} />}
-            <div className="mt-4 flex gap-3">
+            <div className="ngo-actions ngo-gaptop">
               <button type="submit" className={btnSmallDanger} disabled={busy}>
                 {disable.isPending ? "Working…" : "Turn off"}
               </button>
@@ -354,14 +339,14 @@ export function MfaSection() {
           </form>
         ) : (
           <>
-            <p className="text-sm text-slate-700">
+            <p className="ngo-text">
               On since {confirmedOn(s.confirmed_at) || "—"}. Recovery codes
               left: <strong>{s.recovery_codes_remaining}</strong>
               {runningLow(s.recovery_codes_remaining) && (
                 <> — get new ones before you run out.</>
               )}
             </p>
-            <div className="mt-3 flex flex-wrap items-center gap-3">
+            <div className="ngo-actions ngo-gaptop">
               <button
                 type="button"
                 className={btnGhost}
@@ -373,7 +358,7 @@ export function MfaSection() {
                 Get new recovery codes
               </button>
               {s.required ? (
-                <span className="text-xs text-slate-500">
+                <span className="ngo-hint">
                   Required for your account, so it cannot be turned off.
                 </span>
               ) : (

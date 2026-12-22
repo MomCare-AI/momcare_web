@@ -106,9 +106,7 @@ export default function HwStep1Personal({ defaultValues, onSubmit }: Props) {
               placeholder="Min. 8 characters"
               className={`hw-input${errors.password ? " hw-input-err" : ""}`}
             />
-            <span className="hw-hint">
-              Min length + uppercase + number required.
-            </span>
+            <span className="hw-hint">With a capital letter and a number.</span>
             {errors.password && (
               <span className="hw-err-msg">{errors.password.message}</span>
             )}
@@ -147,7 +145,7 @@ export default function HwStep1Personal({ defaultValues, onSubmit }: Props) {
               className="hw-input"
             />
             <span className="hw-hint">
-              Optional. Digits only, with a leading + for a country code.
+              Optional. Start with + and the country code.
             </span>
           </div>
           <div className="hw-field">

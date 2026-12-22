@@ -1,0 +1,178 @@
+.scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 56px repeat(var(--columns), minmax(132px, 1fr));
+  min-width: calc(56px + var(--columns) * 132px);
+}
+.corner {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--c-card);
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0 4px 10px;
+  padding: 9px 12px;
+  border-radius: 16px;
+  background: var(--c-ground);
+  font-size: 13.5px;
+  line-height: 1.3;
+  color: var(--c-body);
+}
+.head b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.head > span {
+  min-width: 0;
+  flex: 1;
+}
+.head em {
+  font-style: normal;
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--c-ink);
+}
+.head[data-today="true"] {
+  background: #040a0a;
+  color: #ffffff;
+}
+.head[data-today="true"] :is(b, em) {
+  color: #ffffff;
+}
+
+.hours {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background: var(--c-card);
+}
+.hours span {
+  position: absolute;
+  right: 12px;
+  transform: translateY(-50%);
+  font-size: 12.5px;
+  color: var(--c-body);
+}
+.hours span:first-child {
+  transform: none;
+}
+.hours span:last-child {
+  transform: translateY(-100%);
+}
+.column {
+  position: relative;
+}
+.column i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--c-border-soft);
+}
+.now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  border-top: 2px solid #040a0a;
+}
+.now::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #040a0a;
+}
+
+/* ── A visit, as long as it takes ── */
+.block {
+  position: absolute;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  overflow: hidden;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 12px;
+  font: inherit;
+  text-align: left;
+  color: #ffffff;
+  background: var(--c-teal);
+  cursor: pointer;
+  transition: transform 0.18s ease;
+}
+.block:hover {
+  transform: translateY(-2px);
+}
+.block[data-short="true"] {
+  align-items: center;
+  padding-block: 0;
+}
+.block > span {
+  min-width: 0;
+}
+.block > svg {
+  flex: none;
+}
+.block b,
+.block small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.block b {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.block small {
+  font-size: 12px;
+  line-height: 1.3;
+}
+/* Video call (and a free slot): soft blue with ink words, beside the solid
+   blue of in person. Lime is kept for one highlight, not a kind of visit. */
+.block[data-tone="soft"] {
+  background: var(--c-teal-soft);
+  color: #040a0a;
+}
+/* Completed: white with a hairline, quiet because it is over. */
+.block[data-tone="green"] {
+  background: var(--c-card);
+  box-shadow: inset 0 0 0 1px var(--c-border-strong);
+  color: #040a0a;
+}
+/* Did not attend: black, not red; red is kept for clinical risk. */
+.block[data-tone="high"] {
+  background: #040a0a;
+  color: #ffffff;
+}
+.block[data-tone="quiet"] {
+  background: var(--c-ground);
+  color: var(--c-body);
+}
+.block[aria-pressed="true"] {
+  box-shadow: 0 0 0 3px #040a0a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .block {
+    transition: none;
+  }
+}

@@ -1,0 +1,115 @@
+.row {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px 18px;
+  padding: 18px 24px;
+  border-top: 1px solid var(--c-border-soft);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.18s ease;
+}
+.row:hover {
+  background: var(--c-ground);
+}
+.name {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+a.name {
+  text-decoration: none;
+}
+a.name:hover {
+  color: var(--c-teal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.line {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.quote {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 8px;
+  padding: 9px 15px;
+  border: 1px solid var(--c-border);
+  border-radius: 6px 18px 18px 18px;
+  background: var(--c-card);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+}
+.copy {
+  font-weight: 500;
+  color: var(--c-teal);
+  text-decoration: none;
+}
+.copy:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.pages {
+  padding: 0 24px 16px;
+  border-top: 1px solid var(--c-border-soft);
+}
+.how {
+  list-style: none;
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+}
+.how li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-ink);
+}
+.search {
+  width: min(320px, 100%);
+}
+
+@media (max-width: 859px) {
+  .row {
+    grid-template-columns: 46px minmax(0, 1fr);
+    gap: 10px 13px;
+    padding: 16px;
+  }
+  .end {
+    grid-column: 1 / -1;
+    align-items: stretch;
+  }
+  .end > :global(.mc-badge) {
+    align-self: flex-start;
+  }
+  .buttons > button {
+    flex: 1 1 40%;
+    min-height: 44px;
+  }
+  .pages {
+    padding: 0 16px 14px;
+  }
+  .search {
+    width: 100%;
+  }
+}

@@ -312,6 +312,25 @@ describe("a paid or voided invoice", () => {
     expect(buttons()).toEqual([]);
     expect(screen.getByText("Drafted for the wrong month.")).toBeTruthy();
   });
+
+  it("a draft voided before issue says so and offers no PDF it cannot make", async () => {
+    // The server empties a voided draft and still says has_file; the file link
+    // then answers 409 "A draft has no file; issue it first."
+    open({
+      ...VOIDED,
+      number: null,
+      lines: [],
+      subtotal: null,
+      usage: {},
+      has_file: true,
+    });
+    await screen.findByRole("heading", { name: "Draft invoice" });
+    expect(screen.getByText("Voided before it was issued")).toBeTruthy();
+    expect(screen.queryByText("Nothing to price yet")).toBeNull();
+    expect(screen.queryByRole("button", { name: /invoice PDF/i })).toBeNull();
+    for (const step of ["Issue", "Mark as paid", "Void"])
+      expect(screen.queryByRole("button", { name: step })).toBeNull();
+  });
 });
 
 describe("loading", () => {

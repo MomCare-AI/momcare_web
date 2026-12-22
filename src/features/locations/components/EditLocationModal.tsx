@@ -117,7 +117,7 @@ export function EditLocationModal({ open, onClose, location }: Props) {
     <Modal
       open={open}
       onClose={onClose}
-      title="Edit Location"
+      title="Edit location"
       subtitle="Update this location's details"
       icon={<MapPin size={17} strokeWidth={2} aria-hidden />}
       tinted
@@ -335,7 +335,7 @@ export function EditLocationModal({ open, onClose, location }: Props) {
 
         {error && (
           <p className="mc-alert mc-alert-error" style={{ marginTop: 16 }}>
-            <AlertCircle size={15} strokeWidth={2} aria-hidden />
+            <AlertCircle size={16} strokeWidth={1.9} aria-hidden />
             {error}
           </p>
         )}
@@ -353,7 +353,6 @@ export function EditLocationModal({ open, onClose, location }: Props) {
           <button
             type="button"
             className="mc-btn-ghost"
-            style={{ marginLeft: "auto" }}
             onClick={onClose}
             disabled={updateLocation.isPending}
           >
@@ -365,7 +364,7 @@ export function EditLocationModal({ open, onClose, location }: Props) {
             disabled={updateLocation.isPending}
           >
             <Save size={15} strokeWidth={2} aria-hidden />
-            {updateLocation.isPending ? "Saving…" : "Save Changes"}
+            {updateLocation.isPending ? "Saving…" : "Save changes"}
           </button>
         </div>
       </form>

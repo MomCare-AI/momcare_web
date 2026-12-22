@@ -74,14 +74,20 @@ describe("a subscribed hospital", () => {
     renderWithClient(<HospitalBilling id="h1" />);
     expect(await screen.findByText("Usage in December 2026")).toBeTruthy();
     const row = screen
-      .getByText("Active pregnancies")
-      .closest(".mc-row") as HTMLElement;
+      .getByText("Active pregnancies", { selector: "p" })
+      .closest("li") as HTMLElement;
     expect(within(row).getByText("Over the included amount")).toBeTruthy();
     expect(within(row).getByText("500 included")).toBeTruthy();
     expect(within(row).getByText("612 pregnancies")).toBeTruthy();
     const files = screen
-      .getByText("Stored files")
-      .closest(".mc-row") as HTMLElement;
+      .getByText("Stored files", { selector: "p" })
+      .closest("li") as HTMLElement;
+    // The same counters drawn as a share of the plan, over it marked apart.
+    expect(
+      screen.getByRole("img", {
+        name: "Active pregnancies: 122 (Within the plan 100, Over it 22)",
+      })
+    ).toBeTruthy();
     expect(
       within(files).getByText(/counted now, not for the month/)
     ).toBeTruthy();

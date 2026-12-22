@@ -1,20 +1,35 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { Building2 } from "lucide-react";
 
+import { DirectoryCharts } from "@/features/platform-admin/components/DirectoryCharts";
 import { Pager } from "@/features/platform-admin/components/Pager";
+import { StatusBadge } from "@/features/platform-admin/components/StatusBadge";
+import { fmtDate, num } from "@/features/platform-admin/components/format";
 import {
-  StatusBadge,
-  TypeChip,
-} from "@/features/platform-admin/components/StatusBadge";
-import { fmtDate } from "@/features/platform-admin/components/format";
-import { useOrganizations } from "@/features/platform-admin/hooks/usePlatformAdmin";
-import type { DirectoryFilters } from "@/features/platform-admin/types";
+  useOrganizations,
+  usePrefetchApplication,
+} from "@/features/platform-admin/hooks/usePlatformAdmin";
+import type {
+  DirectoryFilters,
+  DirectoryRow,
+} from "@/features/platform-admin/types";
+import {
+  FilterBar,
+  DataTable,
+  LoadError,
+  Nothing,
+  OrgDot,
+  Panel,
+  RowsWait,
+  SearchBox,
+  Who,
+  type Column,
+} from "@/features/platform-admin/ui/parts";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
-import { Card, CardBody } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { Loader } from "@/shared/ui/Loader";
+import { PageHeader } from "@/shared/ui/PageHeader";
 import { SelectField } from "@/shared/ui/SelectField";
 
 const ORDERINGS = [
@@ -25,6 +40,69 @@ const ORDERINGS = [
   { value: "-reviewed_at", label: "Recently reviewed" },
 ];
 
+const COLUMNS: Column<DirectoryRow>[] = [
+  {
+    key: "name",
+    label: "Hospital",
+    width: "minmax(0, 2.2fr)",
+    cell: (o) => (
+      <Who
+        picture={<OrgDot type="hospital" />}
+        name={o.name}
+        sub={[o.city, o.state, o.country].filter(Boolean).join(", ")}
+      />
+    ),
+  },
+  {
+    key: "owner",
+    label: "Owner",
+    width: "minmax(0, 1.3fr)",
+    cell: (o) => o.owner_name || o.owner_email || "—",
+    full: true,
+  },
+  {
+    key: "patients",
+    label: "Patients",
+    width: "84px",
+    end: true,
+    cell: (o) => <b>{num(o.patient_total)}</b>,
+  },
+  {
+    key: "staff",
+    label: "Staff",
+    width: "64px",
+    end: true,
+    cell: (o) => num(o.staff_total),
+  },
+  {
+    key: "branches",
+    label: "Branches",
+    width: "76px",
+    end: true,
+    cell: (o) => num(o.location_total),
+  },
+  {
+    key: "approved",
+    label: "Approved on",
+    width: "116px",
+    cell: (o) => fmtDate(o.reviewed_at),
+  },
+  {
+    key: "status",
+    label: "Status",
+    width: "146px",
+    full: true,
+    cell: (o) => (
+      <span className="mc-head-badges">
+        <StatusBadge group={o.status} label={o.status_display} />
+        {!o.is_active && (
+          <span className="mc-badge mc-badge-neutral">Deactivated</span>
+        )}
+      </span>
+    ),
+  },
+];
+
 export default function OrganizationsPage() {
   const [status, setStatus] = useState<DirectoryFilters["status"]>("");
   const [active, setActive] = useState<DirectoryFilters["is_active"]>("");
@@ -33,7 +111,8 @@ export default function OrganizationsPage() {
   const [page, setPage] = useState(1);
   const debounced = useDebouncedValue(search, 250);
 
-  const { data, isPending, isError, error, isPlaceholderData } =
+  const prefetch = usePrefetchApplication();
+  const { data, isPending, isError, error, isPlaceholderData, refetch } =
     useOrganizations({
       status,
       is_active: active,
@@ -44,29 +123,11 @@ export default function OrganizationsPage() {
 
   return (
     <>
-      <div className="mc-head">
-        <div style={{ minWidth: 0 }}>
-          <h1 className="mc-h1">Organizations</h1>
-          <p className="mc-sub">
-            Hospitals that were approved and are, or were, live, with how big
-            each is. Counts only; no patient information. NGOs are listed under
-            Applications.
-          </p>
-        </div>
-      </div>
+      <PageHeader title="Organizations" />
 
-      <div
-        style={{
-          display: "flex",
-          gap: 10,
-          flexWrap: "wrap",
-          alignItems: "center",
-          marginBottom: 16,
-        }}
-      >
+      <FilterBar>
         <SelectField
           className="mc-input"
-          style={{ width: "auto" }}
           aria-label="Filter by status"
           value={status}
           onChange={(e) => {
@@ -80,7 +141,6 @@ export default function OrganizationsPage() {
         </SelectField>
         <SelectField
           className="mc-input"
-          style={{ width: "auto" }}
           aria-label="Filter by access"
           value={active}
           onChange={(e) => {
@@ -94,7 +154,6 @@ export default function OrganizationsPage() {
         </SelectField>
         <SelectField
           className="mc-input"
-          style={{ width: "auto" }}
           aria-label="Sort by"
           value={ordering}
           onChange={(e) => {
@@ -108,88 +167,60 @@ export default function OrganizationsPage() {
             </option>
           ))}
         </SelectField>
-        <input
-          maxLength={100}
-          type="search"
-          className="mc-input"
-          style={{ flex: "1 1 220px", maxWidth: 320, marginLeft: "auto" }}
-          placeholder="Search name, licence, owner or city"
-          aria-label="Search organizations"
+        <SearchBox
+          label="Search organizations"
+          placeholder="Name, licence, owner or city"
           value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
+          onChange={(value) => {
+            setSearch(value);
             setPage(1);
           }}
         />
-      </div>
+      </FilterBar>
 
-      <Card>
+      {isPending ? (
+        <Panel>
+          <Loader kind="report" label="Counting hospitals" />
+        </Panel>
+      ) : (
+        data &&
+        data.results.length > 0 && (
+          <DirectoryCharts rows={data.results} total={data.count} />
+        )
+      )}
+
+      <Panel
+        title="Hospitals"
+        count={data?.count}
+        sub="Approved hospitals, now or before. NGOs are under Applications."
+        flush
+      >
         {isPending ? (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={4} variant="plain" />
-            </div>
-          </CardBody>
+          <RowsWait count={4} />
         ) : isError ? (
-          <CardBody>
-            <EmptyState
-              title="Could not load organizations"
-              text={error?.message ?? "Try again in a moment."}
-            />
-          </CardBody>
+          <LoadError
+            title="Could not load organizations"
+            message={error?.message}
+            onRetry={() => void refetch()}
+          />
         ) : data.results.length === 0 ? (
-          <CardBody>
-            <EmptyState
-              title="No organizations match"
-              text="Approve an application and it will appear here."
-            />
-          </CardBody>
+          <Nothing
+            Icon={Building2}
+            title="No organizations match"
+            text="Approve an application and it will appear here."
+          />
         ) : (
-          <div
-            className="mc-rows"
-            aria-busy={isPlaceholderData}
-            style={{ opacity: isPlaceholderData ? 0.55 : 1 }}
-          >
-            {data.results.map((o) => (
-              <Link
-                key={o.id}
-                href={`/platform/applications/hospital/${o.id}`}
-                className="mc-row mc-row-link"
-                style={{ textDecoration: "none", color: "inherit" }}
-              >
-                <div className="mc-row-main">
-                  <div
-                    className="mc-row-title"
-                    style={{
-                      display: "flex",
-                      gap: 10,
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                    }}
-                  >
-                    {o.name}
-                    <TypeChip type="hospital" />
-                    {!o.is_active && (
-                      <span className="mc-badge mc-badge-neutral">
-                        Deactivated
-                      </span>
-                    )}
-                  </div>
-                  <div className="mc-row-meta">
-                    {[o.city, o.state, o.country].filter(Boolean).join(", ")}
-                    {" · "}
-                    {o.location_total} branches · {o.staff_total} staff ·{" "}
-                    {o.patient_total} patients
-                    {" · "}Owner {o.owner_name || o.owner_email || "—"}
-                    {" · "}Approved {fmtDate(o.reviewed_at)}
-                  </div>
-                </div>
-                <StatusBadge group={o.status} label={o.status_display} />
-              </Link>
-            ))}
-          </div>
+          <DataTable
+            label="Hospitals"
+            columns={COLUMNS}
+            rows={data.results}
+            keyOf={(o) => o.id}
+            hrefOf={(o) => `/platform/applications/hospital/${o.id}`}
+            onWarm={(o) => void prefetch("hospital", o.id)}
+            busy={isPlaceholderData}
+          />
         )}
-      </Card>
+      </Panel>
       {data && (
         <Pager
           page={data.page}

@@ -6,20 +6,14 @@
  * backend contract from the frontend side.
  */
 
-import type { DonutSlice } from "@/shared/charts/StatusDonut";
+import type { ChartTone } from "@/shared/ui/charts";
 
-/** The generic label/count/color shape a donut needs — defined in
- *  shared/charts/StatusDonut (zero MomCare awareness) and reused here
- *  rather than redefined, keeping the core/features/shared dependency
- *  direction one-way. */
-export type DistributionSlice = DonutSlice;
-
-export interface EnrollmentTrendPoint {
-  /** "2026-04" — sorts and groups correctly without a date library. */
-  month: string;
-  /** "Apr 2026" — what's actually shown on the axis. */
+/** One part of a whole: what it is, how many, and which colour it is drawn in. */
+export interface DistributionSlice {
+  key: string;
   label: string;
   count: number;
+  tone: ChartTone;
 }
 
 export interface WorklistGap {

@@ -1,8 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import {
+  Clock3,
+  Info,
+  Lock,
+  PencilLine,
+  ServerCog,
+  SlidersHorizontal,
+} from "lucide-react";
 
-import { ComplianceTabs } from "@/features/platform-admin/compliance/components/ComplianceTabs";
 import {
   useRetention,
   useSetRetention,
@@ -12,10 +19,17 @@ import {
   DecisionNotice,
   useDecisionNotice,
 } from "@/features/platform-admin/components/DecisionNotice";
-import { Card, CardBody } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
+import lines from "@/features/platform-admin/ui/lines.module.css";
+import {
+  Counters,
+  LoadError,
+  NoteCard,
+  Panel,
+  Row,
+  RowsWait,
+} from "@/features/platform-admin/ui/parts";
 import { Modal } from "@/shared/ui/Modal";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { PageHeader } from "@/shared/ui/PageHeader";
 
 const SOURCE: Record<string, string> = {
   console: "Set here",
@@ -153,105 +167,157 @@ function ChangeModal({
   );
 }
 
+function RuleLine({
+  r,
+  onChange,
+}: {
+  r: RetentionRow;
+  onChange: (r: RetentionRow) => void;
+}) {
+  return (
+    <li>
+      <span className="mc-dot" data-tone={r.editable ? "main" : "ink"}>
+        {r.editable ? (
+          <Clock3 size={19} strokeWidth={1.9} aria-hidden />
+        ) : (
+          <Lock size={17} strokeWidth={2} aria-hidden />
+        )}
+      </span>
+      <div className={lines.text}>
+        <p className={lines.name}>{r.label}</p>
+        <p className={lines.about}>{r.rule}</p>
+        <p className={lines.about}>
+          {[
+            r.value !== null ? `Kept ${period(r, r.value)}` : null,
+            r.source ? SOURCE[r.source] : null,
+            r.editable && r.default !== null && r.source === "console"
+              ? `Server default ${period(r, r.default)}`
+              : null,
+            r.enforced_by ? `Applied by ${r.enforced_by}` : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      </div>
+      {r.editable && (
+        <span className={lines.end}>
+          <button
+            type="button"
+            className="mc-btn-ghost"
+            aria-label={`Change ${r.label}`}
+            onClick={() => onChange(r)}
+          >
+            <PencilLine size={16} strokeWidth={1.9} aria-hidden />
+            Change
+          </button>
+        </span>
+      )}
+    </li>
+  );
+}
+
 /** How long each kind of data is kept: fixed rules, and the periods a platform admin may change. */
 export function RetentionList() {
-  const { data, isPending, isError, error } = useRetention();
+  const { data, isPending, isError, error, refetch } = useRetention();
   const { notice, show, clear } = useDecisionNotice();
   const [editing, setEditing] = useState<RetentionRow | null>(null);
+  const rows = data?.results ?? [];
+  const periods = rows.filter((r) => r.editable);
+  const fixed = rows.filter((r) => !r.editable);
 
   return (
     <>
-      <div className="mc-head">
-        <div style={{ minWidth: 0 }}>
-          <h1 className="mc-h1">Compliance</h1>
-          <p className="mc-sub">
-            How long each kind of data is kept. Fixed rules come from a
-            clinical, legal or privacy decision and are shown, never changed
-            here. Operational periods can be changed inside their limits.
-          </p>
-        </div>
-      </div>
-      <ComplianceTabs />
+      <PageHeader title="Data retention" />
       <DecisionNotice message={notice} onClose={clear} />
 
-      <Card>
-        {isPending ? (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={6} variant="plain" />
-            </div>
-          </CardBody>
-        ) : isError ? (
-          <CardBody>
-            <EmptyState
-              title="Could not load the retention settings"
-              text={error?.message ?? "Try again in a moment."}
-            />
-          </CardBody>
-        ) : (
-          <div className="mc-rows">
-            {data.results.map((r) => (
-              <div
-                key={r.key}
-                className="mc-row"
-                style={{ alignItems: "flex-start" }}
-              >
-                <div className="mc-row-main">
-                  <div
-                    className="mc-row-title"
-                    style={{
-                      display: "flex",
-                      gap: 10,
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                    }}
-                  >
-                    {r.label}
-                    {r.editable ? (
-                      <span className="mc-badge mc-badge-info">
-                        Can be changed
-                      </span>
-                    ) : (
-                      <span className="mc-badge mc-badge-neutral">
-                        Fixed rule
-                      </span>
-                    )}
-                  </div>
-                  <div className="mc-row-meta">{r.rule}</div>
-                  <div className="mc-row-meta" style={{ marginTop: 4 }}>
-                    {[
-                      r.value !== null ? `Kept ${period(r, r.value)}` : null,
-                      r.source ? SOURCE[r.source] : null,
-                      r.editable && r.default !== null && r.source === "console"
-                        ? `Server default ${period(r, r.default)}`
-                        : null,
-                      r.enforced_by ? `Applied by ${r.enforced_by}` : null,
+      {isError ? (
+        <Panel>
+          <LoadError
+            title="Could not load the retention settings"
+            message={error?.message}
+            onRetry={() => void refetch()}
+          />
+        </Panel>
+      ) : (
+        <>
+          <Counters
+            columns={3}
+            items={[
+              {
+                label: "Periods that can be changed",
+                value: data && String(periods.length),
+                Icon: SlidersHorizontal,
+                tone: "main",
+              },
+              {
+                label: "Changed here from the server's setting",
+                value:
+                  data &&
+                  String(periods.filter((r) => r.source === "console").length),
+                Icon: ServerCog,
+                tone: "lime",
+              },
+              {
+                label: "Fixed rules",
+                value: data && String(fixed.length),
+                Icon: Lock,
+                tone: "ink",
+              },
+            ]}
+          />
+          <Row>
+            <Panel
+              title="Periods that can be changed"
+              count={data ? periods.length : undefined}
+              sub="Each inside its limits. A change applies from the next run of the job that enforces it."
+              flush
+            >
+              {isPending ? (
+                <RowsWait count={3} />
+              ) : (
+                <ul
+                  className={lines.lines}
+                  aria-label="Periods that can be changed"
+                >
+                  {periods.map((r) => (
+                    <RuleLine key={r.key} r={r} onChange={setEditing} />
+                  ))}
+                </ul>
+              )}
+            </Panel>
+            <NoteCard
+              title="How retention works"
+              items={
+                data && data.notes.length > 0
+                  ? data.notes.map((text) => ({ Icon: Info, text }))
+                  : [
+                      {
+                        Icon: Lock,
+                        text: "Fixed rules come from a clinical, legal or privacy decision. They are shown, never changed here.",
+                      },
                     ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </div>
-                </div>
-                {r.editable && (
-                  <button
-                    type="button"
-                    className="mc-btn-ghost"
-                    aria-label={`Change ${r.label}`}
-                    onClick={() => setEditing(r)}
-                  >
-                    Change
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
-      {data && (
-        <ul className="mc-hint" style={{ marginTop: 14, paddingLeft: 18 }}>
-          {data.notes.map((n) => (
-            <li key={n}>{n}</li>
-          ))}
-        </ul>
+              }
+            />
+          </Row>
+          <Panel
+            title="Fixed rules"
+            count={data ? fixed.length : undefined}
+            flush
+          >
+            {isPending ? (
+              <RowsWait count={3} />
+            ) : (
+              <ul
+                className={`${lines.lines} ${lines.cols}`}
+                aria-label="Fixed rules"
+              >
+                {fixed.map((r) => (
+                  <RuleLine key={r.key} r={r} onChange={setEditing} />
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </>
       )}
 
       {editing && (

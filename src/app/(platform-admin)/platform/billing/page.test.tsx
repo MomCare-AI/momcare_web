@@ -67,14 +67,34 @@ describe("invoice list", () => {
     ).toBeTruthy();
   });
 
+  it("draws the money of the invoices it has, paid apart from waiting, and the steps", async () => {
+    stubNgoApi({
+      [LIST]: { body: page([DRAFT_IN_LIST, ISSUED, PAID, VOIDED]) },
+    });
+    renderWithClient(<BillingPage />);
+    expect(
+      await screen.findByRole("img", {
+        name: /^November 2026: 26,?400 \(Paid 0, Waiting 26,?400\)$/,
+      })
+    ).toBeTruthy();
+    const steps = screen.getByRole("group", { name: "Invoices by step" });
+    expect(
+      within(steps)
+        .getAllByRole("button")
+        .map((b) => b.textContent)
+    ).toEqual(["Draft125%", "Issued125%", "Paid125%", "Void125%"]);
+  });
+
   it("asks the server for the step and the month she picks, starting from page one", async () => {
     const { calls } = stubNgoApi({ [LIST]: { body: page([ISSUED]) } });
     renderWithClient(<BillingPage />);
     await screen.findByRole("link", { name: /MC-2026-00007/ });
 
-    fireEvent.change(screen.getByLabelText("Step"), {
-      target: { value: "issued" },
-    });
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Step" })).getByRole("button", {
+        name: "Issued",
+      })
+    );
     await waitFor(() =>
       expect(calls.some((c) => c.search.get("status") === "issued")).toBe(true)
     );

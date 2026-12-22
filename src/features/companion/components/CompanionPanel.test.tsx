@@ -99,21 +99,32 @@ describe("the birth plan", () => {
     await screen.findByRole("heading", { name: "Birth plan" });
     const text = document.body.textContent ?? "";
     for (const expected of [
-      "A hospital on MomCare · City General Hospital",
-      "Midwife · Rukhsana",
-      "Own vehicle · Imran · 0300 1112223",
+      "A hospital on MomCare, City General Hospital",
+      "Midwife, Rukhsana",
+      "Own vehicle, Imran, 0300 1112223",
       "Partly",
-      "Her mother · 0300 9998887",
-      "Bilal · 0300 5556667",
+      "Her mother, 0300 9998887",
+      "Bilal, 0300 5556667",
       "She read them Sat 5 Dec, 10:00.",
-      "Her pregnancy record or antenatal card; Her identity card",
-      "Clean cloths to dry and wrap the baby",
-      "Imran · Husband · 0300 1112223",
+      "Imran, Husband, 0300 1112223",
       "A neighbour will mind the older children.",
       "She last changed it Sun 6 Dec, 12:00.",
     ]) {
       expect(text).toContain(expected);
     }
+    // What is ready and what is still to get, each thing on its own.
+    const ready = within(screen.getByRole("list", { name: "Ready" }))
+      .getAllByRole("listitem")
+      .map((li) => li.textContent);
+    expect(ready).toEqual([
+      "Her pregnancy record or antenatal card",
+      "Her identity card",
+    ]);
+    expect(
+      within(screen.getByRole("list", { name: "Still to get" })).getByText(
+        "Clean cloths to dry and wrap the baby"
+      )
+    ).toBeTruthy();
   });
 
   it("says the server's note about the blood donor, and only when she named one", async () => {
@@ -419,14 +430,11 @@ describe("the baby movements", () => {
     const usual = await screen.findByRole("article", {
       name: "Movement log on Mon 7 Dec, 12:00",
     });
-    expect(within(usual).getByText("As usual").className).toContain(
-      "mc-badge-stable"
-    );
+    expect(within(usual).getByText("As usual").dataset.tone).toBe("ok");
+    expect(within(usual).getByText("30w 2d")).toBeTruthy();
     expect(
-      within(usual).getByText(
-        "As usual · watched for 30 minutes · 10 movements counted · 30w 2d"
-      )
-    ).toBeTruthy();
+      Array.from(within(usual).getAllByRole("listitem"), (li) => li.textContent)
+    ).toEqual(["Watched for30 minutes", "Movements she counted10"]);
     expect(within(usual).queryByText(/Filed as a danger sign/)).toBeNull();
   });
 
@@ -435,8 +443,8 @@ describe("the baby movements", () => {
     const reduced = await screen.findByRole("article", {
       name: "Movement log on Sun 6 Dec, 11:00",
     });
-    expect(within(reduced).getByText("Less than usual").className).toContain(
-      "mc-badge-high"
+    expect(within(reduced).getByText("Less than usual").dataset.tone).toBe(
+      "concern"
     );
     expect(
       within(reduced).getByText("Her note: Quieter since the morning.")
@@ -460,7 +468,7 @@ describe("the baby movements", () => {
     });
     expect(within(row).getByText(/Filed as a danger sign\./)).toBeTruthy();
     expect(within(row).queryByRole("link")).toBeNull();
-    expect(within(row).queryByText(/watched for/)).toBeNull();
+    expect(within(row).queryByText(/watched for/i)).toBeNull();
   });
 
   it("says there is no number to judge a log by", async () => {
@@ -541,9 +549,10 @@ describe("the contractions", () => {
     });
     expect(
       within(row).getByText(
-        "3 contractions over 20 minutes, on average 1 min 2 s long, starting every 9 min 30 s. · 39w 0d"
+        "3 contractions over 20 minutes, on average 1 min 2 s long, starting every 9 min 30 s."
       )
     ).toBeTruthy();
+    expect(within(row).getByText("39w 0d")).toBeTruthy();
     expect(within(row).queryByText("Before 37 weeks")).toBeNull();
   });
 
@@ -660,18 +669,16 @@ describe("the birth plan, more closely", () => {
   it("marks a plan nobody has reviewed as unremarkable, and a reviewed one as settled", async () => {
     stubNgoApi(base);
     const first = view();
-    expect((await screen.findByText("Not reviewed yet.")).className).toContain(
-      "mc-badge-neutral"
-    );
-    expect(screen.getByText("Not reviewed yet.").className).not.toContain(
-      "mc-badge-stable"
-    );
+    // No tone for a plan nobody has reviewed: grey, with the words beside it.
+    expect(
+      (await screen.findByText("Not reviewed yet.")).dataset.tone
+    ).toBeUndefined();
     first.unmount();
     stubNgoApi({ ...base, [`GET ${P}/birth-plan/`]: { body: REVIEWED } });
     view();
     expect(
-      (await screen.findByText(/^Reviewed Mon 7 Dec, 11:00/)).className
-    ).toContain("mc-badge-stable");
+      (await screen.findByText(/^Reviewed Mon 7 Dec, 11:00/)).dataset.tone
+    ).toBe("ok");
   });
 
   it("names the attendant by the server's label alone when she gave no name, even a blank one", async () => {
@@ -697,7 +704,7 @@ describe("the birth plan, more closely", () => {
     ).toBeTruthy();
   });
 
-  it("lists what is still to get, each on its own, separated by semicolons", async () => {
+  it("lists what is still to get, each on its own", async () => {
     stubNgoApi({
       ...base,
       [`GET ${P}/birth-plan/`]: {
@@ -714,11 +721,12 @@ describe("the birth plan, more closely", () => {
       },
     });
     view();
+    const missing = await screen.findByRole("list", { name: "Still to get" });
     expect(
-      await screen.findByText(
-        "Clean cloths to dry and wrap the baby; Her identity card"
-      )
-    ).toBeTruthy();
+      within(missing)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent)
+    ).toEqual(["Clean cloths to dry and wrap the baby", "Her identity card"]);
   });
 
   it("treats only a 404 with the plan's own code as 'no plan yet'", async () => {

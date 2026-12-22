@@ -21,7 +21,7 @@ import {
   useUpdateOrganization,
   type OrganizationUpdateInput,
 } from "@/features/portal/hooks/usePortalData";
-import { CardBody, CardHeader } from "@/shared/ui/Card";
+import s from "./manage.module.css";
 import { Modal } from "@/shared/ui/Modal";
 import { Pair } from "@/shared/ui/Pair";
 import { TimeZoneSelect } from "@/shared/ui/TimeZoneSelect";
@@ -162,12 +162,10 @@ export function EditOrganizationModal({ open, onClose }: Props) {
       subtitle="Update the hospital's own record"
     >
       <form onSubmit={submit}>
-        <CardHeader style={{ padding: "0 0 16px" }}>
-          <span className="mc-card-title">
-            <Building2 size={16} strokeWidth={1.9} aria-hidden /> Overview
-          </span>
-        </CardHeader>
-        <CardBody style={{ padding: "0 0 20px" }}>
+        <h3 className={s.section}>
+          <Building2 size={18} strokeWidth={1.9} aria-hidden /> Overview
+        </h3>
+        <div className={s.sectionBody}>
           <div className="mc-formgrid">
             <div>
               <label className="mc-label" htmlFor="org-name">
@@ -248,19 +246,12 @@ export function EditOrganizationModal({ open, onClose }: Props) {
             <Pair label="Patients" value={String(org.patient_count)} />
             <Pair label="Locations" value={String(org.location_count)} />
           </div>
-        </CardBody>
+        </div>
 
-        <CardHeader
-          style={{
-            padding: "16px 0",
-            borderTop: "1px solid var(--c-border-soft)",
-          }}
-        >
-          <span className="mc-card-title">
-            <MapPin size={16} strokeWidth={1.9} aria-hidden /> Address
-          </span>
-        </CardHeader>
-        <CardBody style={{ padding: "0 0 20px" }}>
+        <h3 className={s.section}>
+          <MapPin size={18} strokeWidth={1.9} aria-hidden /> Address
+        </h3>
+        <div className={s.sectionBody}>
           <div className="mc-formgrid" style={{ marginBottom: 0 }}>
             <div>
               <label className="mc-label" htmlFor="org-address1">
@@ -375,20 +366,13 @@ export function EditOrganizationModal({ open, onClose }: Props) {
               </span>
             </div>
           </div>
-        </CardBody>
+        </div>
 
-        <CardHeader
-          style={{
-            padding: "16px 0",
-            borderTop: "1px solid var(--c-border-soft)",
-          }}
-        >
-          <span className="mc-card-title">
-            <ShieldCheck size={16} strokeWidth={1.9} aria-hidden /> Region &amp;
-            formatting
-          </span>
-        </CardHeader>
-        <CardBody style={{ padding: "0" }}>
+        <h3 className={s.section}>
+          <ShieldCheck size={18} strokeWidth={1.9} aria-hidden /> Region and
+          formatting
+        </h3>
+        <div className={s.sectionBody}>
           <div className="mc-pairs" style={{ marginBottom: 18 }}>
             <Pair label="Risk model region" value={org.region_display} />
           </div>
@@ -424,18 +408,9 @@ export function EditOrganizationModal({ open, onClose }: Props) {
               </SelectField>
             </div>
           </div>
-        </CardBody>
+        </div>
 
-        <div
-          className="mc-card-foot"
-          style={{
-            padding: "16px 0 0",
-            marginTop: 4,
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-          }}
-        >
+        <div className="mc-modal-foot">
           {formError && (
             <p className="mc-alert mc-alert-error" role="alert">
               {formError}
@@ -451,12 +426,7 @@ export function EditOrganizationModal({ open, onClose }: Props) {
           {saved && !updateOrg.isPending && (
             <p className="mc-alert mc-alert-success">Saved.</p>
           )}
-          <button
-            type="button"
-            className="mc-btn-ghost"
-            onClick={onClose}
-            style={{ marginLeft: "auto" }}
-          >
+          <button type="button" className="mc-btn-ghost" onClick={onClose}>
             Cancel
           </button>
           <button

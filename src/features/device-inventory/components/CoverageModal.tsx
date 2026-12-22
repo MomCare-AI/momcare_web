@@ -4,8 +4,8 @@ import { useState } from "react";
 
 import { refusalMessages } from "@/core/api/request";
 import type { Device } from "@/features/monitoring/types";
+import { Loader } from "@/shared/ui/Loader";
 import { Modal } from "@/shared/ui/Modal";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
 import { useDeviceCoverage } from "../hooks";
 import {
@@ -15,6 +15,7 @@ import {
   monthLabel,
 } from "../words";
 import { SelectField } from "@/shared/ui/SelectField";
+import s from "./bands.module.css";
 
 /** Which days a band delivered data, month by month: a quick way to see a band that has gone quiet. */
 export function CoverageModal({
@@ -50,7 +51,7 @@ export function CoverageModal({
         ))}
       </SelectField>
 
-      {q.isPending && <RowSkeleton count={3} />}
+      {q.isPending && <Loader kind="band" label="Counting the days" />}
       {q.isError && (
         <p className="mc-alert mc-alert-error" role="alert">
           {refusalMessages(q.error, "Could not load the coverage.").join(" ")}
@@ -58,33 +59,22 @@ export function CoverageModal({
       )}
       {q.data && (
         <>
-          <div
-            className="mc-rows"
-            aria-label="Coverage by month"
-            style={{ marginTop: 12 }}
-          >
+          <ul className={s.months} aria-label="Coverage by month">
             {q.data.months.map((row) => (
-              <div key={row.month} className="mc-row">
-                <div className="mc-main">
-                  <div className="mc-title">{monthLabel(row.month)}</div>
-                  <div className="mc-meta tabular-nums">
-                    {coverageLine(row)}
-                  </div>
-                  <div
-                    role="img"
-                    aria-label={`${coveragePercent(row)}% of the days`}
-                    className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-[var(--c-surface-subtle)]"
-                  >
-                    <div
-                      className="h-full rounded-full bg-[var(--c-teal)] transition-[width] duration-200 ease-out"
-                      style={{ width: `${coveragePercent(row)}%` }}
-                    />
-                  </div>
-                </div>
-              </div>
+              <li key={row.month} className={s.month}>
+                <b>{monthLabel(row.month)}</b>
+                <span>{coverageLine(row)}</span>
+                <span
+                  role="img"
+                  aria-label={`${coveragePercent(row)}% of the days`}
+                  className={s.monthBar}
+                >
+                  <i style={{ width: `${coveragePercent(row)}%` }} />
+                </span>
+              </li>
             ))}
-          </div>
-          <p className="mc-hint" style={{ marginTop: 10 }}>
+          </ul>
+          <p className="mc-hint" style={{ marginTop: 16 }}>
             A day counts when the band sent at least one measured window. Days
             are counted on the clock of {q.data.timezone}.
           </p>

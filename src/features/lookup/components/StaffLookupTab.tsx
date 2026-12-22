@@ -1,17 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Briefcase, Search, UserCheck, UserX } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import { Search, X } from "lucide-react";
 
+import { Panel, Side, Split } from "@/features/daily-work/parts";
 import { useLocations } from "@/features/locations/hooks/useLocations";
 import { useQuickLookupKpis } from "@/features/patients/hooks/usePatients";
 import { useStaffList } from "@/features/staff/hooks/useStaff";
+import { Face } from "@/shared/faces/Face";
+import { RankBars, ShareRows } from "@/shared/ui/charts";
 import { EmptyState } from "@/shared/ui/EmptyState";
-import { InitialsAvatar } from "@/shared/ui/InitialsAvatar";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { placeCounts, roleShare } from "../shares";
 import { useDebouncedValue } from "../useDebouncedValue";
+import { LookupHero } from "./LookupHero";
+import s from "./lookup.module.css";
 
-export function StaffLookupTab() {
+export function StaffLookupTab({ areas }: { areas?: ReactNode }) {
   const staffQuery = useStaffList();
   const locationsQuery = useLocations();
   // Organization-wide and uncapped, unlike counting useStaffList's own
@@ -19,7 +24,9 @@ export function StaffLookupTab() {
   // pagination yet) — the same quick-lookup-kpis endpoint the Patients tab
   // uses, so one hospital over 100 staff still sees a correct count here.
   const kpisQuery = useQuickLookupKpis();
+  const counts = kpisQuery.data?.staff;
   const [search, setSearch] = useState("");
+  const [role, setRole] = useState<string | null>(null);
   const debouncedSearch = useDebouncedValue(search, 350);
 
   const staff = useMemo(() => staffQuery.data ?? [], [staffQuery.data]);
@@ -31,20 +38,16 @@ export function StaffLookupTab() {
     return map;
   }, [locationsQuery.data]);
 
-  const total = kpisQuery.data?.staff.total ?? "—";
-  const activeCount = kpisQuery.data?.staff.active ?? "—";
-  const inactiveCount = kpisQuery.data?.staff.inactive ?? "—";
-
   const searching = debouncedSearch.trim().length > 0;
-  const rows = useMemo(() => {
+  const found = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
-    if (!q) return [];
-    return staff.filter((s) =>
+    if (!q) return staff;
+    return staff.filter((person) =>
       [
-        s.full_name,
-        s.role_name,
-        s.email,
-        ...s.location_ids.map((id) => locationNames.get(id) ?? ""),
+        person.full_name,
+        person.role_name,
+        person.email,
+        ...person.location_ids.map((id) => locationNames.get(id) ?? ""),
       ]
         .filter(Boolean)
         .join(" ")
@@ -52,168 +55,144 @@ export function StaffLookupTab() {
         .includes(q)
     );
   }, [staff, debouncedSearch, locationNames]);
+  const rows = role ? found.filter((x) => x.role_code === role) : found;
 
   return (
     <>
-      <section className="mc-kpis mc-kpis-compact">
-        <div className="mc-kpi">
-          <div className="mc-kpi-top">
-            <span className="mc-kpi-label">Total Staff</span>
-            <span className="mc-kpi-icon mc-kpi-icon-brand">
-              <Briefcase size={17} strokeWidth={1.9} aria-hidden />
-            </span>
-          </div>
-          <span className="mc-kpi-value">{total}</span>
-          <span className="mc-kpi-foot">Across all locations</span>
-        </div>
-        <div className="mc-kpi">
-          <div className="mc-kpi-top">
-            <span className="mc-kpi-label">Active Staff</span>
-            <span className="mc-kpi-icon mc-kpi-icon-stable">
-              <UserCheck size={17} strokeWidth={1.9} aria-hidden />
-            </span>
-          </div>
-          <span className="mc-kpi-value">{activeCount}</span>
-          <span className="mc-kpi-foot">{inactiveCount} inactive</span>
-        </div>
-        <div className="mc-kpi">
-          <div className="mc-kpi-top">
-            <span className="mc-kpi-label">Inactive Staff</span>
-            <span className="mc-kpi-icon mc-kpi-icon-attn">
-              <UserX size={17} strokeWidth={1.9} aria-hidden />
-            </span>
-          </div>
-          <span className="mc-kpi-value">{inactiveCount}</span>
-          <span className="mc-kpi-foot">Across all locations</span>
-        </div>
-      </section>
+      <LookupHero
+        areas={areas}
+        title="Find a staff member"
+        hint="Search by name, role, or location."
+        label="Search staff"
+        placeholder="e.g. Sana, Provider, Islamabad G8 Complex…"
+        value={search}
+        onChange={(value) => {
+          setSearch(value);
+          setRole(null);
+        }}
+        numbers={[
+          { label: "All staff", value: counts?.total ?? "—" },
+          { label: "Active", value: counts?.active ?? "—" },
+          { label: "Inactive", value: counts?.inactive ?? "—" },
+        ]}
+      />
 
-      <div className="mc-card">
-        <div className="mc-card-head">
-          <div className="flex items-start gap-3">
-            <span className="mc-kpi-icon mc-kpi-icon-brand" aria-hidden>
-              <Briefcase size={17} strokeWidth={1.9} />
-            </span>
-            <div>
-              <div className="mc-card-title">Find a staff member</div>
-              <div className="mc-card-sub">
-                Search by name, role, or location.
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="mc-card-body">
-          <div className="relative">
-            <Search
-              size={16}
-              strokeWidth={2}
-              aria-hidden
-              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--c-faint)]"
-            />
-            <input
-              maxLength={100}
-              className="mc-input"
-              style={{ paddingLeft: 38, background: "var(--c-ground)" }}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="e.g. Sana, Provider, Islamabad G8 Complex…"
-              aria-label="Search staff"
-            />
-          </div>
-        </div>
-      </div>
-
-      {!searching && (
-        <div className="mc-card mt-4">
+      {staffQuery.isError ? (
+        <Panel>
           <EmptyState
-            icon={<Search size={22} strokeWidth={1.7} aria-hidden />}
-            title="Start typing to search for a staff member"
-            text="Search by name, role, or location to look up a staff member."
-          />
-        </div>
-      )}
-
-      {searching && staffQuery.isPending && (
-        <div className="mc-card mc-rows mt-4 overflow-hidden">
-          <RowSkeleton count={4} variant="plain" />
-        </div>
-      )}
-
-      {searching && staffQuery.isError && (
-        <div className="mc-card mt-4">
-          <EmptyState
-            title="Couldn't search staff"
+            title={searching ? "Couldn't search staff" : "Couldn't load staff"}
             text="This is a problem reaching the server, not an empty result. Try again."
           />
-        </div>
-      )}
-
-      {searching && staffQuery.isSuccess && rows.length === 0 && (
-        <div className="mc-card mt-4">
+        </Panel>
+      ) : staffQuery.isPending ? (
+        <Panel flush title="Staff">
+          <RowSkeleton count={5} variant="plain" />
+        </Panel>
+      ) : found.length === 0 ? (
+        <Panel>
           <EmptyState
-            icon={<Search size={22} strokeWidth={1.7} aria-hidden />}
-            title="No staff match"
-            text="Try a different name, role, or location."
+            icon={<Search size={22} strokeWidth={1.9} aria-hidden />}
+            title={searching ? "No staff match" : "No staff yet"}
+            text={
+              searching
+                ? "Try a different name, role, or location."
+                : "People appear here once an administrator invites them."
+            }
           />
-        </div>
-      )}
-
-      {searching && rows.length > 0 && (
-        <div className="mc-card mt-4 overflow-hidden">
-          <div className="mc-dtable-wrap">
-            <table className="mc-dtable">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Role</th>
-                  <th>Location</th>
-                  <th>Assigned Patients</th>
-                  <th>Email</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((s) => (
-                  <tr key={s.id} className="mc-dtable-row">
-                    <td>
-                      <div
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 10,
-                        }}
-                      >
-                        <InitialsAvatar
-                          name={s.full_name || s.email}
-                          size={32}
-                        />
-                        <div className="mc-dtable-primary">
-                          {s.full_name || s.email}
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <span className="mc-badge mc-badge-info">
-                        {s.role_name}
-                      </span>
-                    </td>
-                    <td>
-                      {s.location_ids.length > 0
-                        ? s.location_ids
-                            .map((id) => locationNames.get(id))
-                            .filter(Boolean)
-                            .join(", ") || "—"
-                        : "—"}
-                    </td>
-                    <td className="mc-dtable-sub" title="Not tracked yet">
-                      —
-                    </td>
-                    <td>{s.email}</td>
+        </Panel>
+      ) : (
+        <Split wide="table">
+          <Panel
+            flush
+            title={searching ? "Results" : "Everyone"}
+            count={found.length}
+            aside={
+              role ? (
+                <button
+                  type="button"
+                  className="mc-picked"
+                  onClick={() => setRole(null)}
+                >
+                  Showing {rows.length} of {found.length}
+                  <X size={16} strokeWidth={1.9} aria-hidden />
+                  <span className="sr-only">Show everyone</span>
+                </button>
+              ) : undefined
+            }
+          >
+            <div className={`mc-dtable-wrap ${s.table}`}>
+              <table className="mc-dtable">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Role</th>
+                    <th>Location</th>
+                    <th>Phone</th>
+                    <th>Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+                </thead>
+                <tbody>
+                  {rows.map((x) => (
+                    <tr key={x.id}>
+                      <td>
+                        <div className="mc-who">
+                          <Face kind="staff" id={x.user_id} size={46} />
+                          <div className="mc-who-text">
+                            <span className={s.name}>
+                              {x.full_name || x.email}
+                            </span>
+                            <span className="mc-who-sub">{x.email}</span>
+                          </div>
+                        </div>
+                      </td>
+                      <td>
+                        <span className="mc-badge mc-badge-info">
+                          {x.role_name}
+                        </span>
+                      </td>
+                      <td>
+                        {x.location_ids
+                          .map((id) => locationNames.get(id))
+                          .filter(Boolean)
+                          .join(", ") || "—"}
+                      </td>
+                      <td>{x.phone || "—"}</td>
+                      <td>
+                        {x.is_active ? (
+                          <span className="mc-badge mc-badge-stable">
+                            Active
+                          </span>
+                        ) : (
+                          <span className="mc-badge mc-badge-neutral">
+                            Inactive
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Panel>
+          <Side>
+            <Panel
+              title="By role"
+              note={searching ? "Of the staff found" : "Of all staff"}
+            >
+              <ShareRows
+                label="Staff by role"
+                slices={roleShare(found)}
+                picked={role}
+                onPick={(key) => setRole(role === key ? null : key)}
+              />
+            </Panel>
+            <Panel title="By location">
+              <RankBars
+                items={placeCounts(rows, (id) => locationNames.get(id) ?? null)}
+              />
+            </Panel>
+          </Side>
+        </Split>
       )}
     </>
   );

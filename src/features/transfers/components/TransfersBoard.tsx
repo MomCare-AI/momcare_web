@@ -2,19 +2,34 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeftRight, Archive } from "lucide-react";
+import {
+  ArrowLeftRight,
+  Archive,
+  Building2,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 
+import { ranked } from "@/features/daily-work/days";
+import {
+  Figures,
+  Filter,
+  Panel,
+  Side,
+  Split,
+} from "@/features/daily-work/parts";
 import { Pager } from "@/features/platform-admin/components/Pager";
 import { formatDateTime } from "@/shared/lib/formatDateTime";
 import { formatDay } from "@/shared/lib/zoned";
-import { Card, CardBody } from "@/shared/ui/Card";
+import { Face } from "@/shared/faces/Face";
+import { RankBars, ShareRows, type Slice } from "@/shared/ui/charts";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
 import { useTransferred, useTransfers } from "../hooks";
 import type { Transfer, TransferStatus } from "../types";
-import { STATUS_BADGE } from "../words";
+import { REASONS, STATUS_BADGE } from "../words";
 import {
   AcceptModal,
   CancelTransferModal,
@@ -22,6 +37,18 @@ import {
   DetailModal,
 } from "./TransferModals";
 import { SelectField } from "@/shared/ui/SelectField";
+import s from "./transfers.module.css";
+
+const REASON_TONES = ["main", "lime", "ink", "green", "soft", "none"] as const;
+
+/** The page's transfers by why she moves, in the form's own words. */
+const reasonShare = (rows: Transfer[]): Slice[] =>
+  REASONS.map((x, i) => ({
+    key: x.value,
+    label: x.label,
+    value: rows.filter((t) => t.reason === x.value).length,
+    tone: REASON_TONES[i],
+  })).filter((x) => x.value > 0);
 
 type TabId = "incoming" | "outgoing" | "history";
 type Dialog =
@@ -48,13 +75,14 @@ function TransferRow({
     `${t.patient_summary.first_name} ${t.patient_summary.last_name}`.trim();
   const incoming = t.direction === "incoming";
   return (
-    <div className="mc-row" style={{ alignItems: "flex-start" }}>
-      <div className="mc-row-main">
-        <div className="mc-row-title">
+    <div className={s.row}>
+      <Face id={t.patient_id ?? t.id} size={46} />
+      <div>
+        <div className={s.name}>
           {t.status === "completed" && incoming && t.patient_id ? (
             <Link
               href={`/dashboard/patients/${t.patient_id}`}
-              className="rounded-sm text-[var(--c-ink)] underline decoration-[var(--c-border-strong)] underline-offset-[3px] transition-colors duration-150 hover:text-[var(--c-teal)] hover:decoration-current"
+              className={s.name}
             >
               {name}
             </Link>
@@ -62,7 +90,7 @@ function TransferRow({
             name
           )}
         </div>
-        <div className="mc-row-meta">
+        <div className={s.line}>
           {[
             t.patient_summary.date_of_birth
               ? `Born ${formatDay(t.patient_summary.date_of_birth)}`
@@ -75,7 +103,7 @@ function TransferRow({
             .filter(Boolean)
             .join(" · ")}
         </div>
-        <div className="mc-row-meta" style={{ marginTop: 4 }}>
+        <div className={s.line}>
           {incoming
             ? `From ${t.from_hospital.name}`
             : `To ${t.to_hospital.name}`}{" "}
@@ -83,24 +111,20 @@ function TransferRow({
           {formatDateTime(t.requested_at)}
           {t.requested_location ? ` · branch ${t.requested_location.name}` : ""}
         </div>
-        {t.note && (
-          <div className="mc-row-meta" style={{ marginTop: 4 }}>
-            Referral note: “{t.note}”
-          </div>
-        )}
+        {t.note && <div className={s.quote}>Referral note: “{t.note}”</div>}
         {t.status === "declined" && t.decline_reason && (
-          <div className="mc-row-meta" style={{ marginTop: 4 }}>
+          <div className={s.line}>
             Declined by {t.decided_by_name}: {t.decline_reason}
           </div>
         )}
         {t.status === "cancelled" && (
-          <div className="mc-row-meta" style={{ marginTop: 4 }}>
+          <div className={s.line}>
             Withdrawn by {t.cancelled_by_name}
             {t.cancel_reason ? `: ${t.cancel_reason}` : ""}
           </div>
         )}
         {t.status === "completed" && (
-          <div className="mc-row-meta" style={{ marginTop: 4 }}>
+          <div className={s.line}>
             Moved {formatDateTime(t.completed_at)}
             {t.final_location ? ` to ${t.final_location.name}` : ""}
             {!incoming && t.snapshot_id && (
@@ -108,7 +132,7 @@ function TransferRow({
                 {" · "}
                 <Link
                   href={`/dashboard/transfers/history/${t.snapshot_id}`}
-                  className="font-medium text-[var(--c-teal)] underline-offset-[3px] hover:underline"
+                  className={s.copy}
                 >
                   Your read-only copy
                 </Link>
@@ -117,46 +141,80 @@ function TransferRow({
           </div>
         )}
       </div>
-      <span className={`mc-badge ${STATUS_BADGE[t.status]}`}>
-        {t.status_display}
-      </span>
-      <div className="flex w-full flex-wrap justify-end gap-1.5">
-        {t.can_accept && (
-          <button
-            type="button"
-            className="mc-btn mc-btn-sm"
-            onClick={() => onDialog({ kind: "accept", t })}
-          >
-            Accept
-          </button>
-        )}
-        {t.can_decline && (
+      <div className={s.end}>
+        <span className={`mc-badge ${STATUS_BADGE[t.status]}`}>
+          {t.status_display}
+        </span>
+        <div className={s.buttons}>
+          {t.can_accept && (
+            <button
+              type="button"
+              className="mc-btn mc-btn-sm"
+              onClick={() => onDialog({ kind: "accept", t })}
+            >
+              Accept
+            </button>
+          )}
+          {t.can_decline && (
+            <button
+              type="button"
+              className="mc-btn-ghost mc-btn-sm"
+              onClick={() => onDialog({ kind: "decline", t })}
+            >
+              Decline
+            </button>
+          )}
+          {t.can_cancel && (
+            <button
+              type="button"
+              className="mc-btn-ghost mc-btn-sm"
+              onClick={() => onDialog({ kind: "cancel", t })}
+            >
+              Withdraw request
+            </button>
+          )}
           <button
             type="button"
             className="mc-btn-ghost mc-btn-sm"
-            onClick={() => onDialog({ kind: "decline", t })}
+            onClick={() => onDialog({ kind: "detail", id: t.id })}
           >
-            Decline
+            History
           </button>
-        )}
-        {t.can_cancel && (
-          <button
-            type="button"
-            className="mc-btn-ghost mc-btn-sm"
-            onClick={() => onDialog({ kind: "cancel", t })}
-          >
-            Withdraw request
-          </button>
-        )}
-        <button
-          type="button"
-          className="mc-btn-ghost mc-btn-sm"
-          onClick={() => onDialog({ kind: "detail", id: t.id })}
-        >
-          History
-        </button>
+        </div>
       </div>
     </div>
+  );
+}
+
+/** What each side sees, step by step. */
+function HowItWorks() {
+  const steps = [
+    {
+      Icon: ShieldCheck,
+      text: "Until a hospital accepts, it sees only her name, date of birth, a masked ID number and city.",
+    },
+    {
+      Icon: Building2,
+      text: "It accepts her into one of its branches, with its own record number.",
+    },
+    {
+      Icon: Archive,
+      text: "Her record moves, and the hospital she left keeps a read-only copy.",
+    },
+  ];
+  return (
+    <Panel title="How a transfer works">
+      <ol className={s.how}>
+        {steps.map(({ Icon, text }) => (
+          <li key={text}>
+            <span className="mc-dot" data-tone="soft" aria-hidden>
+              <Icon size={18} strokeWidth={1.9} />
+            </span>
+            {text}
+          </li>
+        ))}
+      </ol>
+    </Panel>
   );
 }
 
@@ -166,83 +224,135 @@ function TransferList({ direction }: { direction: "incoming" | "outgoing" }) {
   );
   const [page, setPage] = useState(1);
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [why, setWhy] = useState<string | null>(null);
   const { data, isPending, isError, error } = useTransfers(
     direction,
     status,
     page
   );
+  const rows = data?.results ?? [];
+  const shown = why ? rows.filter((t) => t.reason === why) : rows;
+  const partial =
+    data && data.count > rows.length
+      ? `This page: ${rows.length} of ${data.count}`
+      : undefined;
+  const list = (
+    <Panel
+      flush
+      title={direction === "incoming" ? "Asked of us" : "We asked"}
+      count={data?.count}
+      aside={
+        <>
+          {why && (
+            <button
+              type="button"
+              className="mc-picked"
+              onClick={() => setWhy(null)}
+            >
+              Showing {shown.length} of {rows.length}
+              <X size={16} strokeWidth={1.9} aria-hidden />
+              <span className="sr-only">Show every transfer</span>
+            </button>
+          )}
+          <Filter label="Status" htmlFor={`tr-status-${direction}`}>
+            <SelectField
+              id={`tr-status-${direction}`}
+              className="mc-input"
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value as TransferStatus | "");
+                setPage(1);
+                setWhy(null);
+              }}
+            >
+              {STATUSES.map((x) => (
+                <option key={x.value} value={x.value}>
+                  {x.label}
+                </option>
+              ))}
+            </SelectField>
+          </Filter>
+        </>
+      }
+    >
+      {isPending ? (
+        <RowSkeleton count={3} variant="plain" />
+      ) : isError ? (
+        <EmptyState
+          title="Could not load the transfers"
+          text={
+            error instanceof Error ? error.message : "Try again in a moment."
+          }
+        />
+      ) : rows.length === 0 ? (
+        <EmptyState
+          icon={<ArrowLeftRight size={20} strokeWidth={1.9} aria-hidden />}
+          title={
+            direction === "incoming"
+              ? "Nobody is waiting to be accepted"
+              : "No transfers sent"
+          }
+          text={
+            direction === "incoming"
+              ? "When another hospital asks you to take a mother on, it appears here."
+              : "Start a transfer from a patient's page."
+          }
+        />
+      ) : (
+        shown.map((t) => <TransferRow key={t.id} t={t} onDialog={setDialog} />)
+      )}
+      {data && data.total_pages > 1 && (
+        <div className={s.pages}>
+          <Pager
+            page={page}
+            totalPages={data.total_pages}
+            count={data.count}
+            onPage={(next) => {
+              setPage(next);
+              setWhy(null);
+            }}
+          />
+        </div>
+      )}
+    </Panel>
+  );
   return (
     <>
-      <div style={{ marginBottom: 12, maxWidth: 240 }}>
-        <label className="mc-label" htmlFor={`tr-status-${direction}`}>
-          Status
-        </label>
-        <SelectField
-          id={`tr-status-${direction}`}
-          className="mc-input"
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value as TransferStatus | "");
-            setPage(1);
-          }}
-        >
-          {STATUSES.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </SelectField>
-      </div>
-      <Card>
-        {isPending ? (
-          <CardBody>
-            <RowSkeleton count={3} variant="plain" />
-          </CardBody>
-        ) : isError ? (
-          <CardBody>
-            <EmptyState
-              title="Could not load the transfers"
-              text={
-                error instanceof Error
-                  ? error.message
-                  : "Try again in a moment."
-              }
-            />
-          </CardBody>
-        ) : data.results.length === 0 ? (
-          <CardBody>
-            <EmptyState
-              icon={<ArrowLeftRight size={20} strokeWidth={1.9} aria-hidden />}
-              title={
-                direction === "incoming"
-                  ? "Nobody is waiting to be accepted"
-                  : "No transfers sent"
-              }
-              text={
-                direction === "incoming"
-                  ? "When another hospital asks you to take a mother on, it appears here."
-                  : "Start a transfer from a patient's page."
-              }
-            />
-          </CardBody>
-        ) : (
-          <div className="mc-rows">
-            {data.results.map((t) => (
-              <TransferRow key={t.id} t={t} onDialog={setDialog} />
-            ))}
-          </div>
-        )}
-        {data && data.total_pages > 1 && (
-          <div className="border-t border-[var(--c-border-soft)] px-5 pb-3.5">
-            <Pager
-              page={page}
-              totalPages={data.total_pages}
-              count={data.count}
-              onPage={setPage}
-            />
-          </div>
-        )}
-      </Card>
+      <Split wide="list" filterFirst={rows.length > 0}>
+        {list}
+        <Side>
+          {rows.length > 0 && (
+            <Panel title="Where they stand" note={partial}>
+              <Figures
+                items={[
+                  {
+                    label: "Waiting",
+                    value: rows.filter((t) => t.status === "requested").length,
+                    tone: rows.some((t) => t.status === "requested")
+                      ? "medium"
+                      : undefined,
+                  },
+                  {
+                    label: "Completed",
+                    value: rows.filter((t) => t.status === "completed").length,
+                  },
+                ]}
+              />
+            </Panel>
+          )}
+          {rows.length > 0 && (
+            <Panel title="Why they move" note={partial}>
+              <ShareRows
+                label="Transfers by reason"
+                slices={reasonShare(rows)}
+                picked={why}
+                onPick={(key) => setWhy(why === key ? null : key)}
+              />
+            </Panel>
+          )}
+          <HowItWorks />
+        </Side>
+      </Split>
       {dialog?.kind === "accept" && (
         <AcceptModal t={dialog.t} onClose={() => setDialog(null)} />
       )}
@@ -263,91 +373,96 @@ function TransferredOut() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const { data, isPending, isError, error } = useTransferred(search, page);
-  return (
-    <>
-      <div style={{ marginBottom: 12, maxWidth: 320 }}>
-        <label className="mc-label" htmlFor="tr-search-out">
-          Search by name
-        </label>
-        <input
-          maxLength={100}
-          id="tr-search-out"
-          className="mc-input"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPage(1);
-          }}
+  const rows = data?.results ?? [];
+  const list = (
+    <Panel
+      flush
+      title="Transferred out"
+      count={data?.count}
+      note="A read-only copy of what you held, kept after each transfer."
+      aside={
+        <Filter label="Search by name" htmlFor="tr-search-out">
+          <input
+            maxLength={100}
+            id="tr-search-out"
+            className={`mc-input ${s.search}`}
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+          />
+        </Filter>
+      }
+    >
+      {isPending ? (
+        <RowSkeleton count={3} variant="plain" />
+      ) : isError ? (
+        <EmptyState
+          title="Could not load the transferred patients"
+          text={
+            error instanceof Error ? error.message : "Try again in a moment."
+          }
         />
-      </div>
-      <Card>
-        {isPending ? (
-          <CardBody>
-            <RowSkeleton count={3} variant="plain" />
-          </CardBody>
-        ) : isError ? (
-          <CardBody>
-            <EmptyState
-              title="Could not load the transferred patients"
-              text={
-                error instanceof Error
-                  ? error.message
-                  : "Try again in a moment."
-              }
-            />
-          </CardBody>
-        ) : data.results.length === 0 ? (
-          <CardBody>
-            <EmptyState
-              icon={<Archive size={20} strokeWidth={1.9} aria-hidden />}
-              title="No patients transferred out"
-              text="After a transfer completes, you keep a read-only copy of what you held, here."
-            />
-          </CardBody>
-        ) : (
-          <div className="mc-rows">
-            {data.results.map((p) => (
-              <Link
-                key={p.id}
-                href={`/dashboard/transfers/history/${p.id}`}
-                className="mc-row mc-row-link"
-                style={{ color: "inherit" }}
-              >
-                <div className="mc-row-main">
-                  <div className="mc-row-title">{p.patient_name}</div>
-                  <div className="mc-row-meta">
-                    {[
-                      p.date_of_birth
-                        ? `Born ${formatDay(p.date_of_birth)}`
-                        : null,
-                      p.mrn ? `Your MRN ${p.mrn}` : null,
-                      p.from_location_name,
-                      `moved to ${p.transferred_to_name} on ${formatDateTime(p.transferred_at)}`,
-                      `${p.reading_count} readings kept`,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </div>
-                </div>
-                <span className="mc-badge mc-badge-neutral">
-                  Transferred out
-                </span>
-              </Link>
-            ))}
-          </div>
-        )}
-        {data && data.total_pages > 1 && (
-          <div className="border-t border-[var(--c-border-soft)] px-5 pb-3.5">
-            <Pager
-              page={page}
-              totalPages={data.total_pages}
-              count={data.count}
-              onPage={setPage}
-            />
-          </div>
-        )}
-      </Card>
-    </>
+      ) : rows.length === 0 ? (
+        <EmptyState
+          icon={<Archive size={20} strokeWidth={1.9} aria-hidden />}
+          title="No patients transferred out"
+          text="After a transfer completes, you keep a read-only copy of what you held, here."
+        />
+      ) : (
+        rows.map((p) => (
+          <Link
+            key={p.id}
+            href={`/dashboard/transfers/history/${p.id}`}
+            className={s.row}
+          >
+            <Face id={p.patient_ref || p.id} size={46} />
+            <div>
+              <div className={s.name}>{p.patient_name}</div>
+              <div className={s.line}>
+                {[
+                  p.date_of_birth ? `Born ${formatDay(p.date_of_birth)}` : null,
+                  p.mrn ? `Your MRN ${p.mrn}` : null,
+                  p.from_location_name,
+                  `moved to ${p.transferred_to_name} on ${formatDateTime(p.transferred_at)}`,
+                  `${p.reading_count} readings kept`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </div>
+            </div>
+            <span className="mc-badge mc-badge-neutral">Transferred out</span>
+          </Link>
+        ))
+      )}
+      {data && data.total_pages > 1 && (
+        <div className={s.pages}>
+          <Pager
+            page={page}
+            totalPages={data.total_pages}
+            count={data.count}
+            onPage={setPage}
+          />
+        </div>
+      )}
+    </Panel>
+  );
+  return rows.length > 0 ? (
+    <Split wide="list">
+      {list}
+      <Panel title="Where they went">
+        <RankBars
+          items={ranked(
+            rows,
+            (p) => p.transferred_to_name,
+            (p) => p.transferred_to_name
+          )}
+        />
+      </Panel>
+    </Split>
+  ) : (
+    list
   );
 }
 
@@ -365,10 +480,7 @@ export function TransfersBoard({ canManage }: { canManage: boolean }) {
   ];
   return (
     <>
-      <PageHeader
-        title="Transfers"
-        description="Move a mother to another hospital, or take one on. Until a hospital accepts, it sees only her name, date of birth, a masked ID number and city. Once it accepts, her record moves and you keep a read-only copy."
-      />
+      <PageHeader title="Transfers" />
       <nav
         className="mc-tabs"
         aria-label="Transfer views"

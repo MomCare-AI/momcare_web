@@ -37,8 +37,8 @@ export const STATUS_LABEL: Record<ReviewStatus, string> = {
 };
 
 export const STATUS_BADGE: Record<ReviewStatus, string> = {
-  pending: "mc-badge-medium",
-  verified: "mc-badge-stable",
+  pending: "mc-badge-neutral",
+  verified: "mc-badge-info",
   rejected: "mc-badge-high",
 };
 

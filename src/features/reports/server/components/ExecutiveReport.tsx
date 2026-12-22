@@ -1,10 +1,24 @@
 "use client";
 
-import { StatusDonut } from "@/shared/charts/StatusDonut";
-import { formatDay } from "@/shared/lib/zoned";
-import { formatDateTime } from "@/shared/lib/formatDateTime";
+import { useState, type CSSProperties } from "react";
+import { ChevronDown } from "lucide-react";
 
-import type { ExecutiveReport as Report } from "../types";
+import { CountRows } from "@/features/reports/components/CountRows";
+import {
+  Figure,
+  Figures,
+  NoFigures,
+  Panel,
+  PanelRow,
+} from "@/features/reports/components/Panel";
+import { RowBars, type RowBar } from "@/features/reports/components/RowBars";
+import { monthName } from "@/features/reports/lib/trends";
+import { Face } from "@/shared/faces/Face";
+import type { AxisSeries } from "@/shared/ui/charts";
+import { Switch } from "@/shared/ui/Switch";
+
+import { toSlices } from "../slices";
+import type { ExecutiveReport as Report, TrendPoint } from "../types";
 import {
   ALERT_LEVELS,
   ALERT_SOURCES,
@@ -20,498 +34,724 @@ import {
   percentText,
   pick,
 } from "../words";
-import {
-  Breakdown,
-  EVEN_GRID,
-  NUM,
-  Notes,
-  SUBHEAD,
-  Section,
-  Stat,
-  Stats,
-} from "./ReportParts";
+import { Group, JumpTo, NUM, Notes, ReportLine, Shares } from "./ReportParts";
+import s from "./serverReports.module.css";
 
-const entries = (m: Record<string, number>, names: Record<string, string>) =>
-  Object.entries(m).map(([code, n]) => ({
-    label: pick(names, code),
-    value: n,
-  }));
+const GROUPS = [
+  { id: "rep-risk", title: "Risk" },
+  { id: "rep-enrolment", title: "Enrolment and transfers" },
+  { id: "rep-alerts", title: "Alerts" },
+  { id: "rep-team", title: "Care team workload" },
+  { id: "rep-bands", title: "Bands and labs" },
+  { id: "rep-visits", title: "Appointments" },
+  { id: "rep-births", title: "Births and postnatal contacts" },
+  { id: "rep-mind", title: "Mental-health screening" },
+];
 
-const RISK_COLOURS = { high: "#c0392b", medium: "#d98e04", low: "#2f8a72" };
-
-/** The highest level each pregnancy reached in the period, as one bar split by level. */
-function PeakLevels({
-  peaks,
-}: {
-  peaks: Report["risk"]["period"]["pregnancies_by_peak_level"];
-}) {
-  const parts = [
-    {
-      key: "high",
-      label: "Peaked High",
-      count: peaks.high,
-      colour: RISK_COLOURS.high,
-    },
-    {
-      key: "medium",
-      label: "Peaked Medium",
-      count: peaks.medium,
-      colour: RISK_COLOURS.medium,
-    },
-    {
-      key: "low",
-      label: "Stayed Low",
-      count: peaks.low,
-      colour: RISK_COLOURS.low,
-    },
-  ];
-  const total = parts.reduce((sum, p) => sum + p.count, 0);
+export function ExecutiveReport({ report }: { report: Report }) {
   return (
-    <div className="mc-peak">
-      <div className="mc-peak-title">Highest level each pregnancy reached</div>
-      {total === 0 ? (
-        <p className="mc-hint" style={{ margin: 0 }}>
-          No pregnancy was assessed in this period.
-        </p>
-      ) : (
-        <>
-          <div
-            className="mc-peak-bar"
-            role="img"
-            aria-label={parts.map((p) => `${p.label} ${p.count}`).join(", ")}
-          >
-            {parts
-              .filter((p) => p.count > 0)
-              .map((p) => (
-                <span
-                  key={p.key}
-                  style={{ flexGrow: p.count, background: p.colour }}
-                />
-              ))}
-          </div>
-          <ul className="mc-peak-legend">
-            {parts.map((p) => (
-              <li key={p.key}>
-                <span
-                  className="mc-riskbar-dot"
-                  style={{ background: p.colour }}
-                  aria-hidden
-                />
-                {p.label}
-                <strong>{p.count}</strong>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </div>
+    <>
+      <ReportLine
+        period={report.period}
+        generatedAt={report.generated_at}
+        scope={report.scope}
+      />
+      <JumpTo groups={GROUPS} />
+      <RiskGroup risk={report.risk} />
+      <EnrolmentGroup enrolment={report.enrolment} />
+      <AlertsGroup alerts={report.alerts} />
+      <TeamGroup
+        workload={report.staff_workload}
+        active={report.enrolment.active_pregnancies_now}
+      />
+      <BandsAndLabs
+        devices={report.device_coverage}
+        labs={report.lab_reviews}
+      />
+      <VisitsGroup appointments={report.appointments} />
+      <BirthsGroup births={report.births} />
+      <MindGroup screening={report.mental_health_screening} />
+      <Notes notes={report.notes} />
+    </>
   );
 }
 
-export function ExecutiveReport({ report }: { report: Report }) {
-  const { risk, enrolment, alerts, device_coverage: devices } = report;
-  const cur = risk.current;
-  return (
+/** A rate on 0 to 100%; with nothing to divide by it says so instead of drawing 0. */
+const rate = (
+  name: string,
+  percent: number | null,
+  counted: string
+): RowBar => ({
+  key: name,
+  name,
+  label: (
     <>
-      <p className="mc-hint" style={{ marginTop: 0 }}>
-        {formatDay(report.period.from)} to {formatDay(report.period.to)}
-        {report.period.days ? ` · ${report.period.days} days` : ""} · times in{" "}
-        {report.period.timezone} · built {formatDateTime(report.generated_at)}
-        {report.scope.location_ids
-          ? ` · ${report.scope.location_ids.length} branch${report.scope.location_ids.length === 1 ? "" : "es"}`
-          : " · whole hospital"}
-      </p>
+      {name}
+      <span className={s.counted}>{counted}</span>
+    </>
+  ),
+  parts: percent === null ? [] : [{ key: "rate", value: percent }],
+  value: percentText(percent),
+  none: percent === null ? "Nothing to divide by" : undefined,
+});
+const RATE: AxisSeries[] = [{ key: "rate", label: "", tone: "main" }];
 
-      <Section
-        title="Risk"
-        sub="The platform's final level (model plus safety net)."
-      >
-        <div className="mc-risk-layout">
-          <div>
-            <h3 className="mc-risk-heading">Right now</h3>
-            <StatusDonut
-              centerLabel="active pregnancies"
-              slices={[
-                {
-                  key: "high",
-                  label: "High",
-                  count: cur.high,
-                  color: RISK_COLOURS.high,
-                },
-                {
-                  key: "medium",
-                  label: "Medium",
-                  count: cur.medium,
-                  color: RISK_COLOURS.medium,
-                },
-                {
-                  key: "low",
-                  label: "Low",
-                  count: cur.low,
-                  color: RISK_COLOURS.low,
-                },
-                {
-                  key: "not_assessed",
-                  label: "Not assessed yet",
-                  count: cur.not_assessed,
-                  color: "#9aa5b1",
-                },
+function Rates({
+  label,
+  xLabel,
+  rows,
+}: {
+  label: string;
+  xLabel: string;
+  rows: RowBar[];
+}) {
+  return (
+    <RowBars
+      label={label}
+      xLabel={xLabel}
+      rows={rows}
+      series={RATE}
+      max={100}
+      format={(v) => `${v}%`}
+    />
+  );
+}
+
+const LEVELS = {
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+  not_assessed: "Not assessed yet",
+};
+const PEAKS = {
+  high: "Peaked High",
+  medium: "Peaked Medium",
+  low: "Stayed Low",
+};
+
+function RiskGroup({ risk }: { risk: Report["risk"] }) {
+  const { current, period } = risk;
+  const [by, setBy] = useState<"peak" | "all">("peak");
+  const { high, medium, low } =
+    by === "peak" ? period.pregnancies_by_peak_level : period.by_final_level;
+  return (
+    <Group
+      id="rep-risk"
+      title="Risk"
+      note="The platform's final level (model plus safety net)."
+    >
+      <PanelRow>
+        <Panel
+          level={3}
+          title="In this period"
+          controls={
+            <Switch
+              label="What is counted"
+              value={by}
+              onChange={setBy}
+              options={[
+                { value: "peak", label: "Highest per pregnancy" },
+                { value: "all", label: "Every assessment" },
               ]}
-              emptyText="No active pregnancies."
             />
-            <p className="mc-risk-callout">
-              <strong>{countText(cur.needing_attention)}</strong>
-              <span>
-                {cur.needing_attention === 1 ? "needs" : "need"} attention now
-                (High and Medium)
-              </span>
-            </p>
-          </div>
-          <div className="mc-risk-period">
-            <h3 className="mc-risk-heading">In this period</h3>
-            <div className="mc-kpis mc-kpis-compact mc-risk-tiles">
-              <Stat
-                label="Assessments"
-                value={countText(risk.period.assessments)}
-              />
-              <Stat
-                label="Level changes"
-                value={countText(risk.period.level_changes)}
-              />
-              <Stat
-                label="Raised by the safety net"
-                value={countText(risk.period.raised_by_safety_net)}
-              />
-              <Stat
-                label="Flagged, low confidence"
-                value={countText(risk.period.flagged_low_confidence)}
-              />
-            </div>
-            <PeakLevels peaks={risk.period.pregnancies_by_peak_level} />
-          </div>
-        </div>
-      </Section>
+          }
+        >
+          <Figures>
+            <Figure label="Assessments" value={countText(period.assessments)} />
+            <Figure
+              label="Level changes"
+              value={countText(period.level_changes)}
+            />
+            <Figure
+              label="Raised by the safety net"
+              value={countText(period.raised_by_safety_net)}
+            />
+            <Figure
+              label="Flagged, low confidence"
+              value={countText(period.flagged_low_confidence)}
+            />
+          </Figures>
+          <Shares
+            label={
+              by === "peak"
+                ? "Highest level each pregnancy reached"
+                : "Assessments by level"
+            }
+            slices={toSlices(
+              { high, medium, low },
+              by === "peak" ? PEAKS : LEVELS
+            )}
+            empty="No pregnancy was assessed in this period."
+          />
+        </Panel>
+        <Panel level={3} title="Right now">
+          <p className={s.lead}>
+            <strong>{countText(current.needing_attention)}</strong>
+            <span>
+              {current.needing_attention === 1 ? "needs" : "need"} attention now
+              (High and Medium)
+            </span>
+          </p>
+          <Shares
+            label="Active pregnancies by risk"
+            slices={toSlices(
+              {
+                high: current.high,
+                medium: current.medium,
+                low: current.low,
+                not_assessed: current.not_assessed,
+              },
+              LEVELS
+            )}
+            empty="No active pregnancies."
+          />
+        </Panel>
+      </PanelRow>
+    </Group>
+  );
+}
 
-      <Section title="Enrolment and transfers">
-        <Stats>
-          <Stat
-            label="Active pregnancies now"
-            value={countText(enrolment.active_pregnancies_now)}
-          />
-          <Stat
-            label="New pregnancies"
-            value={countText(enrolment.totals.new_pregnancies)}
-          />
-          <Stat
-            label="New patients"
-            value={countText(enrolment.totals.new_patients)}
-          />
-          <Stat
-            label="Transferred in"
-            value={countText(enrolment.totals.transferred_in)}
-          />
-          <Stat
-            label="Transferred out"
-            value={countText(enrolment.totals.transferred_out)}
-          />
-        </Stats>
-        {enrolment.trend.length === 0 ? (
-          <p className="mc-hint">No months in this period.</p>
-        ) : (
-          <div className="mc-dtable-wrap">
-            <table className="mc-dtable" aria-label="Enrolment by month">
-              <thead>
-                <tr>
-                  <th>Month</th>
-                  <th style={NUM}>New pregnancies</th>
-                  <th style={NUM}>New patients</th>
-                  <th style={NUM}>Transferred in</th>
-                  <th style={NUM}>Transferred out</th>
-                </tr>
-              </thead>
-              <tbody>
-                {enrolment.trend.map((t) => (
-                  <tr key={t.month}>
-                    <td>{t.month}</td>
-                    <td style={NUM}>{t.new_pregnancies}</td>
-                    <td style={NUM}>{t.new_patients}</td>
-                    <td style={NUM}>{t.transferred_in}</td>
-                    <td style={NUM}>{t.transferred_out}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <h3 className="mc-card-title" style={{ ...SUBHEAD, marginTop: 20 }}>
-          All pregnancies by status
-        </h3>
-        <Breakdown
-          rows={entries(enrolment.pregnancies_by_status, PREGNANCY_STATUS)}
-        />
-      </Section>
+type TrendView = "pregnancies" | "patients" | "transfers";
+type TrendSeries = AxisSeries & { of: keyof TrendPoint };
+const TREND: Record<
+  TrendView,
+  { label: string; yLabel: string; series: TrendSeries[] }
+> = {
+  pregnancies: {
+    label: "Pregnancies",
+    yLabel: "New pregnancies",
+    series: [
+      {
+        key: "p",
+        label: "New pregnancies",
+        tone: "main",
+        of: "new_pregnancies",
+      },
+    ],
+  },
+  patients: {
+    label: "Patients",
+    yLabel: "New patients",
+    series: [
+      { key: "n", label: "New patients", tone: "main", of: "new_patients" },
+    ],
+  },
+  transfers: {
+    label: "Transfers",
+    yLabel: "Patients transferred",
+    series: [
+      {
+        key: "in",
+        label: "Transferred in",
+        tone: "main",
+        of: "transferred_in",
+      },
+      {
+        key: "out",
+        label: "Transferred out",
+        tone: "pink",
+        of: "transferred_out",
+      },
+    ],
+  },
+};
 
-      <Section title="Alerts" sub="Alerts raised in the period.">
-        <Stats>
-          <Stat label="Raised" value={countText(alerts.raised)} />
-          <Stat label="Acknowledged" value={countText(alerts.acknowledged)} />
-          <Stat label="Resolved" value={countText(alerts.resolved)} />
-          <Stat label="Still open" value={countText(alerts.still_open)} />
-          <Stat
-            label="Median time to acknowledge"
-            value={minutesText(alerts.time_to_acknowledge.median_minutes)}
-            foot={`90% within ${minutesText(alerts.time_to_acknowledge.p90_minutes)}`}
+function EnrolmentGroup({ enrolment }: { enrolment: Report["enrolment"] }) {
+  const [view, setView] = useState<TrendView>("pregnancies");
+  const { series, yLabel } = TREND[view];
+  const { totals, trend } = enrolment;
+  return (
+    <Group id="rep-enrolment" title="Enrolment and transfers">
+      <PanelRow>
+        <Panel
+          level={3}
+          title="Month by month"
+          controls={
+            <Switch
+              label="What is counted"
+              value={view}
+              onChange={setView}
+              options={(Object.keys(TREND) as TrendView[]).map((v) => ({
+                value: v,
+                label: TREND[v].label,
+              }))}
+            />
+          }
+        >
+          <Figures>
+            <Figure
+              label="Active pregnancies now"
+              value={countText(enrolment.active_pregnancies_now)}
+            />
+            <Figure
+              label="New pregnancies"
+              value={countText(totals.new_pregnancies)}
+            />
+            <Figure
+              label="New patients"
+              value={countText(totals.new_patients)}
+            />
+            <Figure
+              label="Transferred in"
+              value={countText(totals.transferred_in)}
+            />
+            <Figure
+              label="Transferred out"
+              value={countText(totals.transferred_out)}
+            />
+          </Figures>
+          {trend.length === 0 ? (
+            <NoFigures>No months in this period.</NoFigures>
+          ) : (
+            <>
+              <CountRows
+                key={view}
+                label={`${yLabel} by month, newest first`}
+                series={series}
+                rows={[...trend].reverse().map((t) => ({
+                  key: t.month,
+                  label: monthName(t.month).slice(0, 3),
+                  title: monthName(t.month),
+                  parts: series.map((x) => ({
+                    key: x.key,
+                    value: Number(t[x.of]),
+                  })),
+                }))}
+              />
+              <TrendTable trend={trend} />
+            </>
+          )}
+        </Panel>
+        <Panel level={3} title="All pregnancies by status">
+          <Shares
+            label="All pregnancies by status"
+            slices={toSlices(enrolment.pregnancies_by_status, PREGNANCY_STATUS)}
           />
-        </Stats>
-        <div className="mc-grid-even" style={EVEN_GRID}>
-          <div>
-            <h3 className="mc-card-title" style={SUBHEAD}>
-              By level
-            </h3>
-            <Breakdown rows={entries(alerts.by_level, ALERT_LEVELS)} />
-          </div>
-          <div>
-            <h3 className="mc-card-title" style={SUBHEAD}>
-              By source
-            </h3>
-            <Breakdown rows={entries(alerts.by_source, ALERT_SOURCES)} />
-          </div>
-          <div>
-            <h3 className="mc-card-title" style={SUBHEAD}>
-              How they ended
-            </h3>
-            <Breakdown rows={entries(alerts.by_resolution, RESOLUTIONS)} />
-          </div>
-          <div>
-            <h3 className="mc-card-title" style={SUBHEAD}>
-              Escalation
-            </h3>
-            <Breakdown
+        </Panel>
+      </PanelRow>
+    </Group>
+  );
+}
+
+function TrendTable({ trend }: { trend: TrendPoint[] }) {
+  return (
+    <details className={s.table}>
+      <summary>
+        The numbers as a table
+        <ChevronDown size={16} strokeWidth={1.9} aria-hidden />
+      </summary>
+      <div className="mc-dtable-wrap">
+        <table className="mc-dtable" aria-label="Enrolment by month">
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th style={NUM}>New pregnancies</th>
+              <th style={NUM}>New patients</th>
+              <th style={NUM}>Transferred in</th>
+              <th style={NUM}>Transferred out</th>
+            </tr>
+          </thead>
+          <tbody>
+            {trend.map((t) => (
+              <tr key={t.month}>
+                <td>{monthName(t.month)}</td>
+                <td style={NUM}>{t.new_pregnancies}</td>
+                <td style={NUM}>{t.new_patients}</td>
+                <td style={NUM}>{t.transferred_in}</td>
+                <td style={NUM}>{t.transferred_out}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  );
+}
+
+const STEPS: AxisSeries[] = [
+  { key: "main", label: "Alerts", tone: "main" },
+  { key: "teal", label: "Alerts", tone: "teal" },
+  { key: "lime", label: "Alerts", tone: "lime" },
+  { key: "pink", label: "Alerts", tone: "pink" },
+  { key: "ink", label: "Alerts", tone: "ink" },
+];
+
+function AlertsGroup({ alerts }: { alerts: Report["alerts"] }) {
+  const time = alerts.time_to_acknowledge;
+  const step = (name: string, value: number, tone: string): RowBar => ({
+    key: name,
+    name,
+    parts: [{ key: tone, value }],
+  });
+  return (
+    <Group id="rep-alerts" title="Alerts" note="Alerts raised in the period.">
+      <PanelRow>
+        <Panel level={3} title="From raised to resolved">
+          <Figures>
+            <Figure label="Raised" value={countText(alerts.raised)} />
+            <Figure
+              label="Median time to acknowledge"
+              value={minutesText(time.median_minutes)}
+              note={`90% within ${minutesText(time.p90_minutes)}`}
+            />
+            <Figure label="Still open" value={countText(alerts.still_open)} />
+          </Figures>
+          {alerts.raised === 0 ? (
+            <NoFigures>No alerts were raised in this period.</NoFigures>
+          ) : (
+            <RowBars
+              label="Alerts by how far they got"
+              xLabel="Alerts"
+              legend={false}
+              series={STEPS}
               rows={[
-                {
-                  label: "Reached tier 2",
-                  value: alerts.alerts_that_reached_tier["2"] ?? 0,
-                },
-                {
-                  label: "Reached tier 3",
-                  value: alerts.alerts_that_reached_tier["3"] ?? 0,
-                },
+                step("Raised", alerts.raised, "main"),
+                step("Acknowledged", alerts.acknowledged, "teal"),
+                step("Resolved", alerts.resolved, "lime"),
+                step("Still open", alerts.still_open, "pink"),
+                step(
+                  "Reached tier 2",
+                  alerts.alerts_that_reached_tier["2"] ?? 0,
+                  "ink"
+                ),
+                step(
+                  "Reached tier 3",
+                  alerts.alerts_that_reached_tier["3"] ?? 0,
+                  "ink"
+                ),
               ]}
             />
-          </div>
-        </div>
-      </Section>
+          )}
+        </Panel>
+        <Panel level={3} title="Where they came from">
+          <Shares
+            label="Alerts by source"
+            slices={toSlices(alerts.by_source, ALERT_SOURCES)}
+          />
+        </Panel>
+      </PanelRow>
+      <PanelRow even>
+        <Panel level={3} title="By level">
+          <Shares
+            label="Alerts by level"
+            slices={toSlices(alerts.by_level, ALERT_LEVELS)}
+          />
+        </Panel>
+        <Panel level={3} title="How they ended">
+          <Shares
+            label="How alerts ended"
+            slices={toSlices(alerts.by_resolution, RESOLUTIONS)}
+          />
+        </Panel>
+      </PanelRow>
+    </Group>
+  );
+}
 
-      <Section title="Care team workload">
-        <Stats>
-          <Stat
-            label="Without a doctor"
-            value={countText(
-              report.staff_workload.active_pregnancies_without.provider
-            )}
-            foot="active pregnancies"
-          />
-          <Stat
-            label="Without a nurse"
-            value={countText(
-              report.staff_workload.active_pregnancies_without.nurse
-            )}
-            foot="active pregnancies"
-          />
-          <Stat
-            label="Without a care manager"
-            value={countText(
-              report.staff_workload.active_pregnancies_without.care_manager
-            )}
-            foot="active pregnancies"
-          />
-        </Stats>
-        {report.staff_workload.members.length === 0 ? (
-          <p className="mc-hint">No care-team members in this scope.</p>
+/** A number with a bar beside it, so a column of them can be compared at a glance. */
+function Load({ value, top }: { value: number; top: number }) {
+  return (
+    <span
+      className={s.load}
+      style={{ "--share": `${(value / top) * 100}%` } as CSSProperties}
+    >
+      <i aria-hidden />
+      {value}
+    </span>
+  );
+}
+
+const WITHOUT = [
+  { key: "provider", label: "Without a doctor" },
+  { key: "nurse", label: "Without a nurse" },
+  { key: "care_manager", label: "Without a care manager" },
+];
+
+function TeamGroup({
+  workload,
+  active,
+}: {
+  workload: Report["staff_workload"];
+  active: number;
+}) {
+  const { members, active_pregnancies_without: without } = workload;
+  const others = workload.alerts_acknowledged_by_others;
+  const mostPatients = Math.max(1, ...members.map((m) => m.active_patients));
+  const mostAlerts = Math.max(1, ...members.map((m) => m.alerts_acknowledged));
+  return (
+    <Group id="rep-team" title="Care team workload">
+      <Panel level={3} title="Who carries what" flush>
+        <div style={{ padding: "0 24px" }}>
+          <Figures plain>
+            {WITHOUT.map((x) => (
+              <Figure
+                key={x.key}
+                label={x.label}
+                value={countText(without[x.key])}
+                note={`of ${countText(active)} active pregnancies`}
+              />
+            ))}
+          </Figures>
+        </div>
+        {members.length === 0 ? (
+          <div style={{ padding: "0 24px" }}>
+            <NoFigures>No care-team members in this scope.</NoFigures>
+          </div>
         ) : (
           <div className="mc-dtable-wrap">
             <table className="mc-dtable" aria-label="Care team workload">
               <thead>
                 <tr>
                   <th>Name</th>
-                  <th>Role</th>
                   <th style={NUM}>Active patients</th>
                   <th style={NUM}>Alerts acknowledged</th>
                 </tr>
               </thead>
               <tbody>
-                {report.staff_workload.members.map((m) => (
+                {members.map((m) => (
                   <tr key={m.staff_id}>
-                    <td>{m.name || "—"}</td>
-                    <td>{pick(ROLE_NAMES, m.role)}</td>
-                    <td style={NUM}>{m.active_patients}</td>
-                    <td style={NUM}>{m.alerts_acknowledged}</td>
+                    <td>
+                      <div className="mc-who">
+                        <Face kind="staff" id={m.user_id} size={40} />
+                        <div className="mc-who-text">
+                          <span className="mc-dtable-primary">
+                            {m.name || "—"}
+                          </span>
+                          <span className="mc-who-sub">
+                            {pick(ROLE_NAMES, m.role)}
+                          </span>
+                        </div>
+                      </div>
+                    </td>
+                    <td style={NUM}>
+                      <Load value={m.active_patients} top={mostPatients} />
+                    </td>
+                    <td style={NUM}>
+                      <Load value={m.alerts_acknowledged} top={mostAlerts} />
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-        {report.staff_workload.alerts_acknowledged_by_others > 0 ? (
-          <p className="mc-hint">
-            {report.staff_workload.alerts_acknowledged_by_others} alert
-            {report.staff_workload.alerts_acknowledged_by_others === 1
-              ? " was"
-              : "s were"}{" "}
-            acknowledged by someone not on this list (a former member, or staff
-            of another hospital). They are counted, never named.
+        {others > 0 ? (
+          <p className={s.note} style={{ padding: "0 24px 12px" }}>
+            {others} alert{others === 1 ? " was" : "s were"} acknowledged by
+            someone not on this list (a former member, or staff of another
+            hospital). They are counted, never named.
           </p>
         ) : null}
-      </Section>
+      </Panel>
+    </Group>
+  );
+}
 
-      <Section
-        title="Band coverage"
-        sub="Days with at least one reading over the days a pregnancy was open here."
-      >
-        <Stats>
-          <Stat
-            label="Band coverage"
-            value={percentText(devices.band_coverage_percent)}
-            foot={`${devices.band_reading_days} of ${devices.patient_days} patient-days`}
-          />
-          <Stat
-            label="Any reading"
-            value={percentText(devices.any_reading_coverage_percent)}
-            foot={`${devices.any_reading_days} of ${devices.patient_days} patient-days`}
-          />
-          <Stat
-            label="With a band now"
-            value={countText(devices.active_pregnancies_with_band_now)}
-            foot="active pregnancies"
-          />
-        </Stats>
-      </Section>
-
-      <Section title="Lab reports">
-        <Stats>
-          <Stat
-            label="Submitted"
-            value={countText(report.lab_reviews.submitted)}
-          />
-          <Stat
-            label="Verified"
-            value={countText(report.lab_reviews.verified)}
-          />
-          <Stat
-            label="Rejected"
-            value={countText(report.lab_reviews.rejected)}
-          />
-          <Stat
-            label="Waiting now"
-            value={countText(report.lab_reviews.pending_now)}
-          />
-          <Stat
-            label="Median time to verify"
-            value={hoursText(report.lab_reviews.submit_to_verify.median_hours)}
-            foot={`90% within ${hoursText(report.lab_reviews.submit_to_verify.p90_hours)}`}
-          />
-        </Stats>
-      </Section>
-
-      <Section
-        title="Appointments"
-        sub="Appointments whose time fell in the period and has passed."
-      >
-        <Stats>
-          <Stat label="Kept" value={countText(report.appointments.kept)} />
-          <Stat
-            label="No show"
-            value={countText(report.appointments.no_show)}
-          />
-          <Stat
-            label="Kept, of those marked"
-            value={percentText(report.appointments.kept_percent)}
-          />
-          <Stat
-            label="Past, never marked"
-            value={countText(report.appointments.past_still_unmarked)}
-            foot="Counted, not guessed"
-          />
-        </Stats>
-        <Breakdown
-          rows={entries(report.appointments.by_status, APPOINTMENT_STATUS)}
-        />
-      </Section>
-
-      <Section title="Births and postnatal contacts">
-        <Stats>
-          <Stat
-            label="Births recorded"
-            value={countText(report.births.births)}
-          />
-          <Stat label="Babies" value={countText(report.births.babies)} />
-          <Stat
-            label="Caesarean"
-            value={percentText(report.births.caesarean_percent)}
-          />
-          <Stat
-            label="Low birth weight"
-            value={percentText(report.births.low_birth_weight.percent)}
-            foot={`${report.births.low_birth_weight.babies} of ${report.births.low_birth_weight.of_weighed} weighed, under ${report.births.low_birth_weight.line_g} g`}
-          />
-          <Stat
-            label="Postnatal contact within 24 h"
-            value={percentText(report.births.pnc_within_24h.percent)}
-            foot={`${report.births.pnc_within_24h.births} of ${report.births.pnc_within_24h.of}`}
-          />
-          <Stat
-            label="Postnatal contact at 48–72 h"
-            value={percentText(report.births.pnc_48_72h.percent)}
-            foot={`${report.births.pnc_48_72h.births} of ${report.births.pnc_48_72h.of}`}
-          />
-        </Stats>
-        <div className="mc-grid-even" style={EVEN_GRID}>
-          <div>
-            <h3 className="mc-card-title" style={SUBHEAD}>
-              How babies were born
-            </h3>
-            <Breakdown rows={entries(report.births.by_mode, BIRTH_MODES)} />
-          </div>
-          <div>
-            <h3 className="mc-card-title" style={SUBHEAD}>
-              Outcomes
-            </h3>
-            <Breakdown
-              rows={entries(report.births.by_outcome, BIRTH_OUTCOMES)}
+function BandsAndLabs({
+  devices,
+  labs,
+}: {
+  devices: Report["device_coverage"];
+  labs: Report["lab_reviews"];
+}) {
+  return (
+    <Group id="rep-bands" title="Bands and labs">
+      <PanelRow even>
+        <Panel
+          level={3}
+          title="Days with a reading"
+          note="Days with at least one reading over the days a pregnancy was open here."
+        >
+          <Figures plain>
+            <Figure
+              label="With a band now"
+              value={countText(devices.active_pregnancies_with_band_now)}
+              note="active pregnancies"
             />
-          </div>
-        </div>
-        <p className="mc-hint">{report.births.definition}</p>
-      </Section>
+            <Figure
+              label="Patient-days"
+              value={countText(devices.patient_days)}
+            />
+          </Figures>
+          <Rates
+            label="Days with a reading"
+            xLabel="Share of patient-days"
+            rows={[
+              rate(
+                "Band coverage",
+                devices.band_coverage_percent,
+                `${devices.band_reading_days} of ${devices.patient_days} patient-days`
+              ),
+              rate(
+                "Any reading",
+                devices.any_reading_coverage_percent,
+                `${devices.any_reading_days} of ${devices.patient_days} patient-days`
+              ),
+            ]}
+          />
+        </Panel>
+        <Panel level={3} title="Lab reports">
+          <Figures plain>
+            <Figure label="Submitted" value={countText(labs.submitted)} />
+            <Figure label="Waiting now" value={countText(labs.pending_now)} />
+            <Figure
+              label="Median time to verify"
+              value={hoursText(labs.submit_to_verify.median_hours)}
+              note={`90% within ${hoursText(labs.submit_to_verify.p90_hours)}`}
+            />
+          </Figures>
+          <Shares
+            label="Lab reports by decision"
+            empty="No lab report was verified or rejected in this period."
+            slices={[
+              {
+                key: "verified",
+                label: "Verified",
+                value: labs.verified,
+                tone: "main",
+              },
+              {
+                key: "rejected",
+                label: "Rejected",
+                value: labs.rejected,
+                tone: "ink",
+              },
+            ]}
+          />
+        </Panel>
+      </PanelRow>
+    </Group>
+  );
+}
 
-      <Section
-        title="Mental-health screening"
-        sub="Counts only. The administrator never sees a screening."
-      >
-        <Stats>
-          <Stat
-            label="Screenings"
-            value={countText(report.mental_health_screening.screenings)}
+function VisitsGroup({
+  appointments,
+}: {
+  appointments: Report["appointments"];
+}) {
+  return (
+    <Group
+      id="rep-visits"
+      title="Appointments"
+      note="Appointments whose time fell in the period and has passed."
+    >
+      <PanelRow even>
+        <Panel level={3} title="Kept or missed">
+          <Figures plain>
+            <Figure label="Kept" value={countText(appointments.kept)} />
+            <Figure label="No show" value={countText(appointments.no_show)} />
+            <Figure
+              label="Past, never marked"
+              value={countText(appointments.past_still_unmarked)}
+              note="Counted, not guessed"
+            />
+          </Figures>
+          <Rates
+            label="Appointments kept"
+            xLabel="Share of the appointments marked"
+            rows={[
+              rate(
+                "Kept, of those marked",
+                appointments.kept_percent,
+                `${appointments.kept} kept, ${appointments.no_show} missed`
+              ),
+            ]}
           />
-          <Stat
-            label="Positive"
-            value={countText(report.mental_health_screening.positive)}
+        </Panel>
+        <Panel level={3} title="By status">
+          <Shares
+            label="Appointments by status"
+            slices={toSlices(appointments.by_status, APPOINTMENT_STATUS)}
           />
-          <Stat
+        </Panel>
+      </PanelRow>
+    </Group>
+  );
+}
+
+function BirthsGroup({ births }: { births: Report["births"] }) {
+  const low = births.low_birth_weight;
+  return (
+    <Group id="rep-births" title="Births and postnatal contacts">
+      <Panel level={3} title="How births went" className={s.wide}>
+        <Figures plain>
+          <Figure label="Births recorded" value={countText(births.births)} />
+          <Figure label="Babies" value={countText(births.babies)} />
+        </Figures>
+        <Rates
+          label="Births and postnatal contacts"
+          xLabel="Share of births or babies"
+          rows={[
+            rate(
+              "Caesarean",
+              births.caesarean_percent,
+              `of ${countText(births.births)} births`
+            ),
+            rate(
+              "Low birth weight",
+              low.percent,
+              `${low.babies} of ${low.of_weighed} weighed, under ${low.line_g} g`
+            ),
+            rate(
+              "Postnatal contact within 24 h",
+              births.pnc_within_24h.percent,
+              `${births.pnc_within_24h.births} of ${births.pnc_within_24h.of}`
+            ),
+            rate(
+              "Postnatal contact at 48–72 h",
+              births.pnc_48_72h.percent,
+              `${births.pnc_48_72h.births} of ${births.pnc_48_72h.of}`
+            ),
+          ]}
+        />
+        <p className={s.note}>{births.definition}</p>
+      </Panel>
+      <PanelRow even>
+        <Panel level={3} title="How babies were born">
+          <Shares
+            label="Births by mode"
+            slices={toSlices(births.by_mode, BIRTH_MODES)}
+          />
+        </Panel>
+        <Panel level={3} title="Outcomes">
+          <Shares
+            label="Births by outcome"
+            slices={toSlices(births.by_outcome, BIRTH_OUTCOMES)}
+          />
+        </Panel>
+      </PanelRow>
+    </Group>
+  );
+}
+
+function MindGroup({
+  screening,
+}: {
+  screening: Report["mental_health_screening"];
+}) {
+  return (
+    <Group
+      id="rep-mind"
+      title="Mental-health screening"
+      note="Counts only. The administrator never sees a screening."
+    >
+      <Panel level={3} title="Screenings in this period">
+        <Figures plain>
+          <Figure label="Screenings" value={countText(screening.screenings)} />
+          <Figure label="Positive" value={countText(screening.positive)} />
+          <Figure
             label="Positive, followed up"
-            value={countText(
-              report.mental_health_screening.positive_followed_up
-            )}
+            value={countText(screening.positive_followed_up)}
           />
-          <Stat
+          <Figure
             label="Self-harm answers"
-            value={countText(report.mental_health_screening.self_harm_answers)}
+            value={countText(screening.self_harm_answers)}
           />
-        </Stats>
-        <p className="mc-hint">{report.mental_health_screening.note}</p>
-      </Section>
-
-      <Notes notes={report.notes} />
-    </>
+        </Figures>
+        <p className={s.note} style={{ marginTop: 0 }}>
+          {screening.note}
+        </p>
+      </Panel>
+    </Group>
   );
 }

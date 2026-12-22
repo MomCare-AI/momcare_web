@@ -1,5 +1,7 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
+
 import { formatDay } from "@/shared/lib/zoned";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
@@ -11,11 +13,11 @@ import {
   FEATURE_OFF_TEXT,
   MISSING_LABEL,
   NO_VALUE,
-  WEIGHT_BADGE,
   WEIGHT_LABEL,
   decimalText,
   isFeatureOff,
 } from "../words";
+import s from "./visits.module.css";
 
 const W = 560;
 const H = 220;
@@ -62,72 +64,76 @@ function GainChart({ points }: { points: WeightPoint[] }) {
     .map((p) => `${sx(weeksOf(p))},${sy(Number(p.gain_kg))}`)
     .join(" ");
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      role="img"
-      aria-label="Weight gained so far, by week of pregnancy, with the expected range shaded"
-      style={{
-        width: "100%",
-        maxWidth: W,
-        height: "auto",
-        display: "block",
-        margin: "4px 0 14px",
-        fontVariantNumeric: "tabular-nums",
-      }}
-    >
-      {band && (
-        <polygon
-          points={band}
-          fill="var(--c-stable-soft)"
-          stroke="var(--c-stable-border)"
-        />
-      )}
-      <polyline
-        points={line}
-        fill="none"
-        stroke="var(--c-ink)"
-        strokeWidth={2}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-      {usable.map((p) => (
-        <circle
-          key={p.visit_id}
-          cx={sx(weeksOf(p))}
-          cy={sy(Number(p.gain_kg))}
-          r={4}
-          stroke="var(--c-card)"
-          strokeWidth={1.5}
-          fill={
-            p.status === "within"
-              ? "var(--c-stable)"
-              : p.status === "unknown"
-                ? "var(--c-faint)"
-                : "var(--c-moderate)"
-          }
-        >
-          <title>{`Week ${p.gestational_age_weeks}: ${decimalText(p.gain_kg, "kg")} gained`}</title>
-        </circle>
-      ))}
-      <text x={PAD.l} y={H - 6} fontSize="11" fill="var(--c-faint)">
-        week {x0}
-      </text>
-      <text
-        x={W - PAD.r}
-        y={H - 6}
-        fontSize="11"
-        fill="var(--c-faint)"
-        textAnchor="end"
+    <figure className={s.chart}>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label="Weight gained so far, by week of pregnancy, with the expected range shaded"
       >
-        week {x1}
-      </text>
-      <text x={4} y={sy(y1) + 4} fontSize="11" fill="var(--c-faint)">
-        {y1} kg
-      </text>
-      <text x={4} y={sy(y0)} fontSize="11" fill="var(--c-faint)">
-        {y0} kg
-      </text>
-    </svg>
+        {band && <polygon points={band} fill="var(--c-soft-card)" />}
+        <polyline
+          points={line}
+          fill="none"
+          stroke="var(--c-teal)"
+          strokeWidth={2.5}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        {usable.map((p) => (
+          <circle
+            key={p.visit_id}
+            cx={sx(weeksOf(p))}
+            cy={sy(Number(p.gain_kg))}
+            r={5}
+            stroke={
+              p.status === "above" || p.status === "below"
+                ? "var(--c-ink)"
+                : "var(--c-card)"
+            }
+            strokeWidth={1.5}
+            fill={
+              p.status === "within"
+                ? "var(--c-teal)"
+                : p.status === "unknown"
+                  ? "var(--c-faint)"
+                  : "var(--c-lime)"
+            }
+          >
+            <title>{`Week ${p.gestational_age_weeks}: ${decimalText(p.gain_kg, "kg")} gained`}</title>
+          </circle>
+        ))}
+        <text x={PAD.l} y={H - 6} fontSize="11" fill="var(--c-faint)">
+          week {x0}
+        </text>
+        <text
+          x={W - PAD.r}
+          y={H - 6}
+          fontSize="11"
+          fill="var(--c-faint)"
+          textAnchor="end"
+        >
+          week {x1}
+        </text>
+        <text x={4} y={sy(y1) + 4} fontSize="11" fill="var(--c-faint)">
+          {y1} kg
+        </text>
+        <text x={4} y={sy(y0)} fontSize="11" fill="var(--c-faint)">
+          {y0} kg
+        </text>
+      </svg>
+      <ul className={s.key}>
+        <li>
+          <i />
+          Her gain
+        </li>
+        {band && (
+          <li>
+            <i data-key="band" />
+            Expected range
+          </li>
+        )}
+      </ul>
+    </figure>
   );
 }
 
@@ -141,7 +147,7 @@ function Body({ w }: { w: WeightGain }) {
           {missing.join(" and ")}.
         </p>
       )}
-      <p className="mc-note-line" style={{ margin: "0 0 12px" }}>
+      <p className={s.basis}>
         {w.bmi_category
           ? `Starting from ${BMI_LABEL[w.bmi_category]?.toLowerCase() ?? w.bmi_category} (BMI ${decimalText(w.bmi)}), ${w.basis === "twins" ? "twins" : "one baby"}.`
           : "Her body mass index is not known yet."}
@@ -155,7 +161,7 @@ function Body({ w }: { w: WeightGain }) {
           No visit has a weight yet.
         </p>
       ) : (
-        <>
+        <div className={s.weightGrid}>
           <GainChart points={w.points} />
           <div className="mc-dtable-wrap">
             <table className="mc-dtable" aria-label="Weight at each visit">
@@ -182,7 +188,7 @@ function Body({ w }: { w: WeightGain }) {
                         : NO_VALUE}
                     </td>
                     <td>
-                      <span className={`mc-badge ${WEIGHT_BADGE[p.status]}`}>
+                      <span className={s.chip} data-weight={p.status}>
                         {WEIGHT_LABEL[p.status]}
                       </span>
                     </td>
@@ -191,20 +197,12 @@ function Body({ w }: { w: WeightGain }) {
               </tbody>
             </table>
           </div>
-        </>
+        </div>
       )}
-      <details
-        style={{
-          marginTop: 12,
-          paddingTop: 12,
-          borderTop: "1px solid var(--c-border-soft)",
-        }}
-      >
-        <summary
-          className="mc-hint"
-          style={{ cursor: "pointer", marginTop: 0 }}
-        >
+      <details className={s.why}>
+        <summary>
           Where the expected range comes from
+          <ChevronDown size={16} strokeWidth={2} aria-hidden />
         </summary>
         <ul className="mc-hint" style={{ paddingLeft: 18 }}>
           {[...w.sources, ...w.builder_calls, w.clinical_review].map((t) => (

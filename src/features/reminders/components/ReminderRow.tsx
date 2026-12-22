@@ -1,18 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { CalendarRange, ChevronDown, ClipboardList } from "lucide-react";
 
 import { PRIORITY_LABEL } from "@/features/tasks/words";
+import { Face } from "@/shared/faces/Face";
 import { formatDay, formatZoned } from "@/shared/lib/zoned";
 
+import { GROUP_OF } from "../groups";
 import type { Reminder } from "../types";
-import {
-  STATE_BADGE,
-  STATE_LABEL,
-  actionSummary,
-  canMakeTask,
-  windowText,
-} from "../words";
+import { STATE_LABEL, actionSummary, canMakeTask, windowText } from "../words";
+import s from "./reminders.module.css";
 
 /** The facts the server shows beside a reminder. Possible evidence is only shown, never counted as an answer. */
 function Context({ r }: { r: Reminder }) {
@@ -38,9 +36,9 @@ function Context({ r }: { r: Reminder }) {
     lines.push(
       `Dose ${d.dose_number ?? NO} given ${d.done_on ? formatDay(d.done_on) : NO}${d.next_due_on ? `, next due ${formatDay(d.next_due_on)}` : ""}`
     );
-  for (const s of c.screenings ?? [])
+  for (const sc of c.screenings ?? [])
     lines.push(
-      `${s.instrument.toUpperCase()} completed ${formatDay(s.completed_at.slice(0, 10))} (${s.phase})`
+      `${sc.instrument.toUpperCase()} completed ${formatDay(sc.completed_at.slice(0, 10))} (${sc.phase})`
     );
   if (c.next_contact)
     lines.push(
@@ -49,12 +47,9 @@ function Context({ r }: { r: Reminder }) {
   if (lines.length === 0 && !c.note) return null;
   return (
     <>
-      {c.note && <div className="mc-meta">{c.note}</div>}
+      {c.note && <p>{c.note}</p>}
       {lines.length > 0 && (
-        <ul
-          className="mc-meta"
-          style={{ paddingLeft: 18, margin: "4px 0", listStyle: "disc" }}
-        >
+        <ul>
           {lines.map((l) => (
             <li key={l}>{l}</li>
           ))}
@@ -65,6 +60,11 @@ function Context({ r }: { r: Reminder }) {
 }
 const NO = "—";
 
+/**
+ * One reminder: its name and state in words, why it is showing, its window,
+ * what was last recorded and the two actions. Its purpose, the evidence, what
+ * it never does, the earlier entries and the sources sit behind two toggles.
+ */
 export function ReminderRow({
   reminder: r,
   zone,
@@ -80,96 +80,109 @@ export function ReminderRow({
   onRecord: () => void;
   onTask: () => void;
 }) {
-  const window = windowText(r.window);
+  const dates = windowText(r.window);
   const earlier = r.history.filter((h) => h.id !== r.current_action?.id);
+  const done = r.current_action;
   return (
-    <article
-      className="mc-row"
-      aria-label={r.label}
-      style={{ alignItems: "flex-start" }}
-    >
-      <div className="mc-main">
-        <div className="mc-title">
-          {r.label}{" "}
-          <span
-            className={`mc-badge ${STATE_BADGE[r.state]}`}
-            style={{ marginLeft: 4, verticalAlign: "1px" }}
-          >
-            {STATE_LABEL[r.state]}
-          </span>
+    <article className={s.card} aria-label={r.label}>
+      <div className={s.cardHead}>
+        <h3>{r.label}</h3>
+        <span className={s.state} data-state={r.state}>
+          {STATE_LABEL[r.state]}
+        </span>
+      </div>
+      {r.reason && <p className={s.reason}>{r.reason}</p>}
+      {dates && (
+        <p className={s.line}>
+          <CalendarRange size={16} strokeWidth={1.9} aria-hidden />
+          Window: {dates}
+        </p>
+      )}
+
+      {done && (
+        <div className={s.recorded}>
+          <p>Recorded: {actionSummary(done)}</p>
+          <p className={s.by}>
+            {done.recorded_by && (
+              <Face kind="staff" id={done.recorded_by.id} size={24} />
+            )}
+            {done.recorded_by ? `${done.recorded_by.name}, ` : ""}
+            {formatZoned(done.created_at, zone)}
+          </p>
         </div>
-        {r.reason && (
-          <div className="mc-meta" style={{ color: "var(--c-body)" }}>
-            {r.reason}
-          </div>
-        )}
-        <div className="mc-meta">{r.purpose}</div>
-        {window && <div className="mc-meta">Window: {window}</div>}
-        <Context r={r} />
-        {r.current_action && (
-          <div className="mc-meta">
-            Recorded: {actionSummary(r.current_action)}
-            {r.current_action.recorded_by
-              ? ` · by ${r.current_action.recorded_by.name}`
-              : ""}{" "}
-            · {formatZoned(r.current_action.created_at, zone)}
-          </div>
-        )}
-        {r.open_task && (
-          <div className="mc-meta">
+      )}
+      {r.open_task && (
+        <p className={s.task}>
+          <ClipboardList size={16} strokeWidth={1.9} aria-hidden />
+          <span>
             Task open ({PRIORITY_LABEL[r.open_task.priority].toLowerCase()}
             {r.open_task.due_at
               ? `, due ${formatZoned(r.open_task.due_at, zone)}`
               : ""}
-            ) ·{" "}
-            <Link href="/dashboard/tasks" className="mc-link">
-              Open the tasks
-            </Link>
+            )
+          </span>
+          <Link href="/dashboard/tasks" className="mc-link">
+            Open the tasks
+          </Link>
+        </p>
+      )}
+
+      <div className={s.more}>
+        <details>
+          <summary>
+            Why
+            <ChevronDown size={15} strokeWidth={2} aria-hidden />
+          </summary>
+          <div className={s.panel}>
+            <p>{r.purpose}</p>
+            <Context r={r} />
+            <p className={s.never}>{r.never_does}</p>
           </div>
-        )}
-        <div className="mc-hint" style={{ fontStyle: "italic" }}>
-          {r.never_does}
-        </div>
+        </details>
         {(earlier.length > 0 || r.sources.length > 0) && (
-          <details style={{ marginTop: 6 }}>
-            <summary
-              className="mc-link"
-              style={{ cursor: "pointer", fontSize: 13, width: "fit-content" }}
-            >
+          <details>
+            <summary>
               History and sources
+              <ChevronDown size={15} strokeWidth={2} aria-hidden />
             </summary>
-            {earlier.length > 0 && (
-              <ul
-                className="mc-hint"
-                style={{ paddingLeft: 18, listStyle: "disc" }}
-              >
-                {earlier.map((h) => (
-                  <li key={h.id}>
-                    {actionSummary(h)}
-                    {h.recorded_by ? ` · by ${h.recorded_by.name}` : ""} ·{" "}
-                    {formatZoned(h.created_at, zone)}
-                  </li>
-                ))}
-              </ul>
-            )}
-            {r.sources.length > 0 && (
-              <ul
-                className="mc-hint"
-                style={{ paddingLeft: 18, listStyle: "disc" }}
-              >
-                {r.sources.map((s) => (
-                  <li key={s}>{sourceTexts[s] ?? s}</li>
-                ))}
-              </ul>
-            )}
+            <div className={s.panel}>
+              {earlier.length > 0 && (
+                <>
+                  <h4>Recorded before</h4>
+                  <ul>
+                    {earlier.map((h) => (
+                      <li key={h.id}>
+                        {`${actionSummary(h)} (recorded ${h.recorded_by ? `by ${h.recorded_by.name}, ` : ""}${formatZoned(h.created_at, zone)})`}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {r.sources.length > 0 && (
+                <>
+                  <h4>Sources</h4>
+                  <ul>
+                    {r.sources.map((src) => (
+                      <li key={src}>{sourceTexts[src] ?? src}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
           </details>
         )}
       </div>
+
       {canRecord && r.actions_allowed && (
-        <div className="mc-row-actions" style={{ flexWrap: "wrap" }}>
+        <div className={s.actions}>
+          {/* Blue only where something is to be done now; a closed or later reminder keeps the quiet button. */}
           <button
             type="button"
-            className="mc-btn-ghost mc-btn-sm"
+            className={
+              GROUP_OF[r.state] === "act" || GROUP_OF[r.state] === "due"
+                ? "mc-btn mc-btn-sm"
+                : "mc-btn-ghost mc-btn-sm"
+            }
             onClick={onRecord}
           >
             Record what was done

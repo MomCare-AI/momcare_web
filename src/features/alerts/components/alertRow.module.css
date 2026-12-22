@@ -1,0 +1,294 @@
+.row {
+  border-top: 1px solid var(--c-border-soft);
+  transition: background-color 0.18s ease;
+}
+.row[data-open="true"] {
+  background: var(--c-ground);
+}
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  padding-right: 24px;
+}
+.head {
+  display: grid;
+  grid-template-columns:
+    minmax(170px, 1.05fr) 92px minmax(0, 1.9fr) minmax(130px, 0.9fr)
+    minmax(136px, 0.8fr) 18px;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  padding: 14px 18px 14px 24px;
+  border: none;
+  background: none;
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 14.5px;
+  line-height: 1.4;
+  text-align: left;
+  cursor: pointer;
+}
+.row:not([data-open="true"]):has(.head:hover) {
+  background: var(--c-ground);
+}
+.head:focus-visible {
+  outline-offset: -3px;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+.whoText,
+.level,
+.found,
+.hands,
+.time {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+.name {
+  font-size: 15.5px;
+  font-weight: 600;
+}
+.quiet {
+  font-size: 13px;
+  color: var(--c-faint);
+}
+.level {
+  gap: 5px;
+}
+.level .quiet {
+  padding-left: 3px;
+}
+.found {
+  color: var(--c-body);
+}
+.reason {
+  display: flex;
+  flex-direction: column;
+  color: var(--c-ink);
+}
+.doctor {
+  font-weight: 500;
+}
+.nobody {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  color: var(--c-high-text);
+}
+.ambulance {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 2px;
+  font-weight: 500;
+  color: var(--c-critical-text);
+}
+.late {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-critical-text);
+}
+.next {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-info-text);
+}
+.chevron {
+  color: var(--c-faint);
+  transition: transform 0.2s ease;
+}
+.row[data-open="true"] .chevron {
+  transform: rotate(180deg);
+}
+/* When any row on the list can be acknowledged, every row keeps that column,
+   so an acknowledged row's columns line up with the rest. */
+:global(section:has([data-alert-answer])) .line {
+  grid-template-columns: minmax(0, 1fr) minmax(160px, max-content);
+}
+.answer {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+/* Soft blue in every row: a column of solid blue buttons out-shouted the
+   risk chips, which are what a clinician scans this list for. */
+.ack {
+  border-color: var(--c-info-border);
+  background: var(--c-teal-wash);
+  color: var(--c-info-text);
+}
+.ack:hover:not(:disabled) {
+  border-color: var(--c-teal);
+  background: var(--c-teal);
+  color: #ffffff;
+}
+.failed {
+  max-width: 220px;
+  margin: 0;
+  font-size: 13px;
+  text-align: right;
+  color: var(--c-high-text);
+}
+
+/* ── What happened, and what to do ── */
+.trail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 16px;
+  padding: 4px 24px 24px;
+}
+.trail > section {
+  padding: 20px 22px;
+  border-radius: 22px;
+  background: var(--c-card);
+}
+.trailTitle {
+  margin: 0 0 14px;
+  font-size: 16.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--c-ink);
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 14px;
+  padding-bottom: 18px;
+}
+.steps li:last-child {
+  padding-bottom: 0;
+}
+/* One line down the dots: the steps are one story. */
+.steps li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  top: 34px;
+  bottom: 0;
+  width: 2px;
+  background: var(--c-border);
+}
+.steps :global(.mc-dot) {
+  width: 34px;
+  height: 34px;
+}
+.stepWhat {
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.stepDetail {
+  font-size: 14px;
+  color: var(--c-body);
+}
+.advice {
+  margin: 0 0 12px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--c-body);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+@media (max-width: 1240px) {
+  .head {
+    grid-template-columns:
+      minmax(170px, 1fr) minmax(0, 1.5fr) minmax(136px, 0.8fr)
+      18px;
+    grid-template-areas:
+      "who found hands chev"
+      "level found time chev";
+    row-gap: 8px;
+  }
+  .who {
+    grid-area: who;
+  }
+  .level {
+    grid-area: level;
+    flex-direction: row;
+    align-items: center;
+    padding-left: 61px;
+  }
+  .found {
+    grid-area: found;
+  }
+  .hands {
+    grid-area: hands;
+    align-self: start;
+  }
+  .time {
+    grid-area: time;
+  }
+  .chevron {
+    grid-area: chev;
+  }
+}
+@media (max-width: 859px) {
+  .line,
+  :global(section:has([data-alert-answer])) .line {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0;
+  }
+  .head {
+    grid-template-columns: minmax(0, 1fr) auto 18px;
+    grid-template-areas:
+      "who level chev"
+      "found found found"
+      "hands time time";
+    gap: 12px 14px;
+    padding: 16px;
+  }
+  .level {
+    flex-direction: column;
+    align-items: flex-end;
+    padding: 0;
+  }
+  .answer {
+    justify-items: stretch;
+    padding: 0 16px 16px;
+  }
+  .answer button {
+    min-height: 46px;
+  }
+  .failed {
+    max-width: none;
+    text-align: left;
+  }
+  .trail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 0 12px 14px;
+  }
+  .trail > section {
+    padding: 18px 16px;
+  }
+  .actions > * {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

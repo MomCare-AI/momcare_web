@@ -1,11 +1,11 @@
 "use client";
 
 import { Fragment } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { LayoutGroup } from "motion/react";
 import { ChevronLeft, LogOut, Settings } from "lucide-react";
 
+import { LogoIcon, LogoWordmark } from "@/core/brand/Logo";
 import { LocationSwitcher } from "@/features/locations/components/LocationSwitcher";
 import { pathIsUnder } from "./pathIsUnder";
 import { SidebarNavItem, type NavItem } from "./SidebarNavItem";
@@ -34,6 +34,13 @@ export interface SidebarOptions {
   navLabel?: string;
   /** Keeps the menu scrollable (wheel, keys, touch) but draws no scrollbar. */
   hideScrollbar?: boolean;
+  /** The menu sits on black (the admin console), so the logo's letters are white. */
+  onDark?: boolean;
+  /** Name and role at the bottom. Off where the top bar already shows them. */
+  showIdentity?: boolean;
+  /** The logo, the hospital and its branch picker at the top. Off where the
+   *  top bar already shows them, leaving only the menu itself. */
+  showBrand?: boolean;
 }
 
 interface Props extends SidebarIdentity, SidebarOptions {
@@ -84,6 +91,9 @@ export function Sidebar({
   settingsHref = "/dashboard/settings",
   navLabel = "Main",
   hideScrollbar = false,
+  onDark = false,
+  showIdentity = true,
+  showBrand = true,
 }: Props) {
   // The drawer is always full width, so "collapsed" only ever applies to the
   // desktop column — collapsing it here would just hide labels on mobile
@@ -95,54 +105,69 @@ export function Sidebar({
       className="mc-sidebar"
       data-variant={variant}
       data-collapsed={iconOnly}
+      data-plain={showBrand ? undefined : "true"}
       data-scrollbar={hideScrollbar ? "hidden" : undefined}
     >
-      <div className="mc-sidebar-brand">
-        <span
-          className="mc-sidebar-mark"
-          title={iconOnly ? orgName : undefined}
-        >
-          <Image
-            src="/icon.png"
-            alt="MomCare"
-            width={32}
-            height={32}
-            priority
-          />
-          {iconOnly && (
-            <span className="mc-sidebar-tooltip" role="tooltip">
-              {orgName}
+      {showBrand && (
+        <>
+          <div className="mc-sidebar-brand">
+            {/* The full name when there is room, the app icon on the rail. Both
+            stay mounted so one fades into the other. */}
+            <LogoWordmark
+              className="mc-sidebar-wordmark mc-sidebar-fade"
+              tone={onDark ? "onBlue" : "color"}
+            />
+            <span className="mc-sidebar-mark">
+              <LogoIcon labelled={iconOnly} />
+              {iconOnly && (
+                <span className="mc-sidebar-tooltip" role="tooltip">
+                  {orgName}
+                </span>
+              )}
             </span>
-          )}
-        </span>
-        <span className="mc-sidebar-brandtext mc-sidebar-fade">
-          <span className="mc-sidebar-brand-momcare">MomCare</span>
-          {/* Truncated with the full name on hover/focus — a long
-              hospital name must never push the nav below the fold to
-              stay legible. */}
-          <span className="mc-sidebar-brand-org" title={orgName}>
-            {orgName}
-          </span>
-        </span>
-        {/* One button in both states: it glides from the brand row's far
+            {/* One button in both states: it glides from the brand row's far
             edge to its own spot under the mark, rather than one unmounting
             while another mounts. */}
-        {variant === "desktop" && onToggleCollapse && (
-          <button
-            type="button"
-            className="mc-sidebar-collapse-btn"
-            onClick={onToggleCollapse}
-            aria-label={iconOnly ? "Expand sidebar" : "Collapse sidebar"}
-            aria-expanded={!iconOnly}
-          >
-            <ChevronLeft size={14} strokeWidth={2.2} aria-hidden />
-          </button>
-        )}
-      </div>
+            {variant === "desktop" && onToggleCollapse && (
+              <button
+                type="button"
+                className="mc-sidebar-collapse-btn"
+                onClick={onToggleCollapse}
+                aria-label={iconOnly ? "Expand sidebar" : "Collapse sidebar"}
+                aria-expanded={!iconOnly}
+              >
+                <ChevronLeft size={14} strokeWidth={2.2} aria-hidden />
+              </button>
+            )}
+          </div>
 
-      {showLocationSwitcher && <LocationSwitcher collapsed={iconOnly} />}
+          {/* Whose portal this is; where there are branches, the same block
+          chooses one. A long name is cut, with the whole of it on hover. */}
+          {showLocationSwitcher ? (
+            <LocationSwitcher collapsed={iconOnly} orgName={orgName} />
+          ) : (
+            !iconOnly && (
+              <p className="mc-sidebar-org" title={orgName}>
+                {orgName}
+              </p>
+            )
+          )}
+        </>
+      )}
 
-      <div className="mc-sidebar-divider" />
+      {/* Without the brand block (the portal frame), the open/close button
+          sits at the top of the bar itself, where people look for it. */}
+      {!showBrand && variant === "desktop" && onToggleCollapse && (
+        <button
+          type="button"
+          className="mc-sidebar-bartoggle"
+          onClick={onToggleCollapse}
+          aria-label={iconOnly ? "Expand sidebar" : "Collapse sidebar"}
+          aria-expanded={!iconOnly}
+        >
+          <ChevronLeft size={16} strokeWidth={2.2} aria-hidden />
+        </button>
+      )}
 
       <LayoutGroup id={`mc-sidebar-${variant}`}>
         <nav className="mc-sidebar-nav" aria-label={navLabel}>
@@ -172,20 +197,22 @@ export function Sidebar({
       </LayoutGroup>
 
       <div className="mc-sidebar-footer">
-        <div className="mc-sidebar-divider" />
-
-        <div
-          className="mc-sidebar-identity"
-          title={iconOnly ? `${userDisplayName} · ${roleLabel}` : undefined}
-        >
-          <span className="mc-avatar" aria-hidden>
-            {initials}
-          </span>
-          <span className="mc-sidebar-identity-text mc-sidebar-fade">
-            <span className="mc-sidebar-identity-name">{userDisplayName}</span>
-            <span className="mc-sidebar-identity-role">{roleLabel}</span>
-          </span>
-        </div>
+        {showIdentity && (
+          <div
+            className="mc-sidebar-identity"
+            title={iconOnly ? `${userDisplayName} · ${roleLabel}` : undefined}
+          >
+            <span className="mc-avatar" aria-hidden>
+              {initials}
+            </span>
+            <span className="mc-sidebar-identity-text mc-sidebar-fade">
+              <span className="mc-sidebar-identity-name">
+                {userDisplayName}
+              </span>
+              <span className="mc-sidebar-identity-role">{roleLabel}</span>
+            </span>
+          </div>
+        )}
 
         {settingsHref !== null && (
           <Link

@@ -1,0 +1,261 @@
+.page {
+  display: grid;
+  gap: 16px;
+}
+.notice {
+  margin: 0;
+}
+.panel {
+  padding: 22px 24px 24px;
+  border-radius: 28px;
+  background: var(--c-card);
+}
+.head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--c-ink);
+}
+.head p {
+  margin: 4px 0 0;
+  max-width: 90ch;
+  font-size: 14.5px;
+  color: var(--c-body);
+}
+.count {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 18px 0 14px;
+}
+.count > div {
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: var(--c-ground);
+}
+.count dt {
+  font-size: 13px;
+  color: rgba(4, 10, 10, 0.62);
+}
+.count dd {
+  margin: 4px 0 0;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  color: #040a0a;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: 12px;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  padding: 18px 20px 20px;
+  border-radius: 24px;
+  background: var(--c-ground);
+}
+.tileTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
+  gap: 10px;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--c-teal-wash);
+  color: var(--c-teal);
+}
+.tile h3 {
+  margin: 14px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--c-ink);
+}
+.help {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.meta {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--c-faint);
+  font-variant-numeric: tabular-nums;
+}
+.wording {
+  margin: 8px 0 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  font-size: 13px;
+  color: var(--c-ink);
+}
+.record {
+  margin-top: auto;
+
+  background: #ffffff;
+}
+.tile > .record {
+  margin-top: 16px;
+}
+
+/* ── History ── */
+.historyHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.show {
+  width: 240px;
+}
+.changes {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 26px;
+  display: grid;
+  gap: 10px;
+}
+.changes::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 7px;
+  width: 2px;
+  background: var(--c-border-soft);
+}
+.changes > li {
+  position: relative;
+  padding: 14px 18px;
+  border-radius: 20px;
+  background: var(--c-ground);
+}
+.changes > li::before {
+  content: "";
+  position: absolute;
+  top: 18px;
+  left: -25px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  background: var(--c-faint);
+}
+.changes > li[data-status="granted"]::before {
+  background: var(--c-teal);
+}
+.changes > li[data-status="withdrawn"]::before {
+  background: #040a0a;
+}
+.changeTitle {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.changeWhat {
+  margin-top: 2px;
+  font-size: 14.5px;
+  color: var(--c-ink);
+}
+.note {
+  margin-top: 6px;
+  font-size: 13.5px;
+  color: var(--c-body);
+}
+
+/* ── Emergency contacts ── */
+.contactsHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+.contacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
+  gap: 12px;
+}
+.contact {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 24px;
+  background: var(--c-ground);
+}
+.contact[data-primary="true"] {
+  background: var(--c-soft-card);
+}
+.contactMain {
+  flex: 1;
+  min-width: 0;
+}
+.contactName {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.first {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #040a0a;
+  vertical-align: 2px;
+}
+.contactActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 100%;
+  padding-left: 66px;
+}
+.contactActions button {
+  background: #ffffff;
+}
+
+@media (max-width: 859px) {
+  .contactActions {
+    padding-left: 0;
+  }
+  .contactActions button {
+    min-height: 44px;
+  }
+
+  .panel {
+    padding: 18px;
+    border-radius: 24px;
+  }
+  .count dd {
+    font-size: 24px;
+  }
+  .show {
+    width: 100%;
+  }
+  .record {
+    min-height: 44px;
+  }
+}

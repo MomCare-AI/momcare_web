@@ -1,0 +1,124 @@
+.day {
+  margin: 0;
+  padding: 18px 24px 8px;
+  border-top: 1px solid var(--c-border-soft);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.day:first-child {
+  border-top: none;
+  padding-top: 4px;
+}
+/* One notification: what it is about, what it says, where it leads. */
+.note {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px 16px;
+  padding: 14px 24px;
+  border-top: none;
+  border-bottom: none;
+  transition: background-color 0.18s ease;
+}
+.note:hover {
+  background: var(--c-ground);
+}
+.message {
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--c-body);
+  overflow-wrap: anywhere;
+}
+.note[data-unread="true"] .message {
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: var(--c-body);
+}
+.new {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.new::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-teal);
+}
+.go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-teal);
+  text-decoration: none;
+}
+.go:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.go svg {
+  transition: transform 0.18s ease;
+}
+.go:hover svg {
+  transform: translateX(3px);
+}
+.end {
+  align-self: center;
+}
+.pages {
+  padding: 0 24px 16px;
+  border-top: 1px solid var(--c-border-soft);
+}
+.prefs {
+  display: grid;
+  gap: 12px;
+}
+.prefs :global(.mc-check) {
+  align-items: flex-start;
+  line-height: 1.45;
+}
+
+@media (max-width: 859px) {
+  .day {
+    padding-inline: 16px;
+  }
+  .note {
+    grid-template-columns: 42px minmax(0, 1fr);
+    gap: 8px 13px;
+    padding: 14px 16px;
+  }
+  .end {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .end:is(button) {
+    min-height: 44px;
+  }
+  .go {
+    min-height: 44px;
+    margin-top: 2px;
+  }
+  .pages {
+    padding: 0 16px 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .go svg {
+    transition: none;
+  }
+}

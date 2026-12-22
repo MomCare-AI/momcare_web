@@ -15,6 +15,8 @@ interface Props {
   /** Tints the header with the brand wash color instead of the plain card
    *  background — optional, defaults to the existing plain look. */
   tinted?: boolean;
+  /** "lg" for a table or a large graph. */
+  size?: "lg";
   children: ReactNode;
 }
 
@@ -31,6 +33,7 @@ export function Modal({
   subtitle,
   icon,
   tinted,
+  size,
   children,
 }: Props) {
   const reduceMotion = useReducedMotion();
@@ -93,6 +96,7 @@ export function Modal({
             <motion.div
               ref={panelRef}
               className="mc-modal-panel"
+              data-size={size}
               role="dialog"
               aria-modal="true"
               aria-label={title}

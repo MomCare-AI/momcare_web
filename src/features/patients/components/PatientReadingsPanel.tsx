@@ -10,31 +10,48 @@ import {
   Plus,
 } from "lucide-react";
 
+import { useDataBounds } from "@/features/data-bounds/hooks/useDataBounds";
+import type { EffectiveBound } from "@/features/data-bounds/types";
 import {
   useReadings,
   useReadingStatistics,
   useRiskHistory,
 } from "@/features/monitoring/hooks/useMonitoring";
+import { RiskBadge } from "@/features/monitoring/components/RiskBadge";
+import { levelOf, VITALS } from "@/features/monitoring/readingLevels";
 import type { ReadingPeriod } from "@/features/monitoring/api";
 import { ScoreResult } from "@/features/monitoring/components/ScoreVitalsForm";
-import { VitalsChart } from "@/features/monitoring/components/VitalsChart";
-import { VitalTrendGrid } from "./VitalTrendGrid";
+import {
+  seriesFor,
+  VITAL_SERIES,
+  VitalsChart,
+  type SeriesKey,
+  type VitalSeries,
+} from "@/features/monitoring/components/VitalsChart";
 import { usePatient } from "../hooks/usePatients";
 import { AddReadingModal } from "./AddReadingModal";
 import { AISummaryPanel } from "./AISummaryPanel";
 import { AverageVitalSummary } from "./AverageVitalSummary";
 import { PatientQuickLogPanel } from "./PatientQuickLogPanel";
 import {
+  riskLabel,
+  riskRank,
   VITAL_METRICS,
   vitalValue,
+  type RiskAssessment,
+  type RiskHistory,
+  type RiskLevel,
   type VitalMetric,
   type VitalReading,
 } from "@/features/monitoring/types";
 import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { formatDateTime } from "@/shared/lib/formatDateTime";
 import { Modal } from "@/shared/ui/Modal";
 import { Select } from "@/shared/ui/Select";
 import { LoadingLines } from "./LoadingLines";
+import s from "./readings.module.css";
+import c from "./categories.module.css";
 
 type Range = "2d" | "1w" | "1m" | "3m" | "6m";
 
@@ -45,6 +62,16 @@ type Range = "2d" | "1w" | "1m" | "3m" | "6m";
 function rangeCutoff(days: number): number {
   return Date.now() - days * 24 * 60 * 60 * 1000;
 }
+
+/** The vitals with clinical categories, in the order their lines are listed
+ *  under the graph. Stress and activity scores have none. */
+const CATEGORY_ORDER: VitalMetric[] = [
+  "blood_pressure",
+  "heart_rate",
+  "body_temp_f",
+  "blood_glucose",
+  "hemoglobin",
+];
 
 const RANGE_OPTIONS: { value: Range; label: string; days: number }[] = [
   { value: "2d", label: "2 Days", days: 2 },
@@ -87,11 +114,87 @@ function allocatePercentages(counts: number[]): number[] {
   return result;
 }
 
-function toCsv(readings: VitalReading[], metric: VitalMetric): string {
+/**
+ * How serious one reading was, from real data only, in this order:
+ * - the AI model's assessment of that very reading, when it scored it;
+ * - otherwise the worst of its vitals against this patient's normal ranges
+ *   (the same comparison the Overview's vitals snapshot makes), labelled as
+ *   coming from the ranges so it is never read as the model's answer;
+ * - otherwise nothing: "Not assessed". A level is never guessed.
+ * `bounds` is null while the ranges are loading or could not be loaded.
+ */
+type ReadingRisk =
+  | { from: "model" | "ranges"; level: RiskLevel }
+  | { from: "none" }
+  | { from: "loading" | "failed" };
+
+function readingRisk(
+  r: VitalReading,
+  assessment: RiskAssessment | undefined,
+  bounds: EffectiveBound[] | null,
+  boundsFailed: boolean
+): ReadingRisk {
+  if (assessment?.final_risk_level)
+    return { from: "model", level: assessment.final_risk_level };
+  if (bounds === null) return { from: boundsFailed ? "failed" : "loading" };
+  let worst: RiskLevel | null = null;
+  for (const v of VITALS) {
+    const level = levelOf(v.key, r, undefined, bounds);
+    if (level && riskRank(level) > riskRank(worst)) worst = level;
+  }
+  return worst ? { from: "ranges", level: worst } : { from: "none" };
+}
+
+/** The model's assessment of each reading it scored, by reading. */
+function assessmentsByReading(
+  risk: RiskHistory | undefined
+): Map<string, RiskAssessment> {
+  const byReading = new Map<string, RiskAssessment>();
+  const all = [risk?.current, ...(risk?.history ?? [])];
+  for (const a of all)
+    if (a?.reading && !byReading.has(a.reading.id))
+      byReading.set(a.reading.id, a);
+  return byReading;
+}
+
+function riskText(risk: ReadingRisk): string {
+  switch (risk.from) {
+    case "model":
+      return `${riskLabel(risk.level)} (AI model)`;
+    case "ranges":
+      return `${riskLabel(risk.level)} (normal ranges)`;
+    case "none":
+      return "Not assessed";
+    default:
+      return "Not checked";
+  }
+}
+
+function RiskCell({ risk }: { risk: ReadingRisk }) {
+  switch (risk.from) {
+    case "model":
+      return <RiskBadge level={risk.level} />;
+    case "ranges":
+      return <RiskBadge level={risk.level} suffix="ranges" />;
+    case "none":
+      return <span className="mc-dtable-sub">Not assessed</span>;
+    case "loading":
+      return <span className="mc-dtable-sub">Checking…</span>;
+    default:
+      // The ranges could not be loaded: say so, never "Not assessed".
+      return <span className="mc-dtable-sub">Ranges unavailable</span>;
+  }
+}
+
+function toCsv(
+  readings: VitalReading[],
+  metric: VitalMetric,
+  risk: (r: VitalReading) => string
+): string {
   const spec = VITAL_METRICS.find((m) => m.metric === metric)!;
   const header = spec.secondaryField
-    ? `Recorded at,${spec.label} (systolic),${spec.label} (diastolic),Source\n`
-    : `Recorded at,${spec.label},Source\n`;
+    ? `Recorded at,${spec.label} (systolic),${spec.label} (diastolic),Source,Risk level\n`
+    : `Recorded at,${spec.label},Source,Risk level\n`;
   const rows = readings
     .map((r) => {
       const value = vitalValue(r, spec.field);
@@ -99,8 +202,14 @@ function toCsv(readings: VitalReading[], metric: VitalMetric): string {
         ? vitalValue(r, spec.secondaryField)
         : null;
       const cells = spec.secondaryField
-        ? [r.recorded_at, value ?? "", secondary ?? "", r.source_display]
-        : [r.recorded_at, value ?? "", r.source_display];
+        ? [
+            r.recorded_at,
+            value ?? "",
+            secondary ?? "",
+            r.source_display,
+            risk(r),
+          ]
+        : [r.recorded_at, value ?? "", r.source_display, risk(r)];
       return cells.join(",");
     })
     .join("\n");
@@ -127,18 +236,55 @@ function allVitalsCell(
   return `${value} ${spec.unit}`;
 }
 
-function toAllVitalsCsv(readings: VitalReading[]): string {
-  const header = `Recorded at,${ALL_VITAL_COLUMNS.map((c) => c.title).join(",")},Source\n`;
+function toAllVitalsCsv(
+  readings: VitalReading[],
+  risk: (r: VitalReading) => string
+): string {
+  const header = `Recorded at,${ALL_VITAL_COLUMNS.map((c) => c.title).join(",")},Source,Risk level\n`;
   const rows = readings
     .map((r) =>
       [
         r.recorded_at,
         ...ALL_VITAL_COLUMNS.map((c) => allVitalsCell(r, c.spec)),
         r.source_display,
+        risk(r),
       ].join(",")
     )
     .join("\n");
   return header + rows;
+}
+
+/** The graph's legend, as tick boxes: each line's colour and name, and a box
+ *  to draw or hide it. */
+function SeriesTicks({
+  series,
+  shown,
+  onToggle,
+}: {
+  series: VitalSeries[];
+  shown: Partial<Record<SeriesKey, boolean>>;
+  onToggle: (key: SeriesKey, on: boolean) => void;
+}) {
+  return (
+    <div className={s.ticks} role="group" aria-label="Lines on the graph">
+      {series.map((line) => (
+        <label key={line.key} className={s.tick}>
+          <input
+            type="checkbox"
+            checked={shown[line.key] ?? true}
+            onChange={(e) => onToggle(line.key, e.target.checked)}
+            style={{ accentColor: line.colour }}
+          />
+          <span
+            className={s.swatch}
+            style={{ background: line.colour }}
+            aria-hidden
+          />
+          {line.label}
+        </label>
+      ))}
+    </div>
+  );
 }
 
 function downloadCsv(csv: string, filename: string) {
@@ -177,24 +323,27 @@ export function PatientReadingsPanel({
 }: Props) {
   const [range, setRange] = useState<Range>("1m");
   const [metric, setMetric] = useState<VitalMetric>("blood_pressure");
-  // Opens as a table of every vital; the chart is one vital at a time (the
-  // scales differ too much to share an axis), so picking it narrows to one.
+  // Opens as a table of every vital. The graph shows one vital, or every
+  // vital on one chart with a tick box per line.
   const [view, setView] = useState<"chart" | "table">("table");
   const [allVitals, setAllVitals] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
   const [showChartModal, setShowChartModal] = useState(false);
-  // Only meaningful for the Blood Pressure chart — see VitalsChart's own
-  // comment on why Heart Rate is the one vital combined with it, not every
-  // vital regardless of scale.
-  const [showSystolic, setShowSystolic] = useState(true);
-  const [showDiastolic, setShowDiastolic] = useState(true);
-  const [showHeartRateLine, setShowHeartRateLine] = useState(true);
+  // The lines the graph draws, by tick box. "All vitals" starts with the ones
+  // on blood pressure's scale; haemoglobin, breathing and the two scores
+  // would lie flat along the bottom of it, so they start unticked.
+  const [shown, setShown] = useState<Partial<Record<SeriesKey, boolean>>>(() =>
+    Object.fromEntries(VITAL_SERIES.map((s) => [s.key, s.sharesScale]))
+  );
 
   // The patient page already holds this in the query cache, so it costs no
   // extra request.
   const patientQuery = usePatient(patientId);
   const readingsQuery = useReadings(pregnancyId);
   const riskQuery = useRiskHistory(pregnancyId);
+  // This patient's normal ranges, for readings the model did not score. The
+  // Overview asks for the same ones, so this is usually already cached.
+  const boundsQuery = useDataBounds({ level: "patient", id: patientId });
 
   // Every vital's category breakdown at once, independent of which one the
   // chart above happens to be showing — four calls because the backend
@@ -213,11 +362,9 @@ export function PatientReadingsPanel({
     period
   );
 
-  // One bar, one segment per vital, widths summing to 100% — each vital's
-  // share of the readings actually taken in this range. Not a risk-weight:
-  // no per-vital "contribution to risk" exists anywhere in the model, so
-  // this only ever answers "what did we measure most," never "what mattered
-  // most."
+  // Which vitals have readings in this range, from the statistics counts,
+  // with each one's share of the readings taken. Only says what was measured,
+  // never what mattered most: the model has no per-vital weight.
   const readingShare = useMemo(() => {
     const counts: Partial<Record<VitalMetric, number>> = {
       blood_pressure: bpStats.data?.readings_count.systolic_bp ?? 0,
@@ -235,6 +382,14 @@ export function PatientReadingsPanel({
       .sort((a, b) => b.count - a.count);
   }, [bpStats.data, tempStats.data, glucoseStats.data, hemoglobinStats.data]);
 
+  // The category lines under the graph: every vital with readings in this
+  // period on "All vitals", otherwise only the one picked.
+  const categoryMetrics = allVitals
+    ? CATEGORY_ORDER.filter((m) => readingShare.some((e) => e.metric === m))
+    : CATEGORY_ORDER.includes(metric)
+      ? [metric]
+      : [];
+
   const cutoff = rangeCutoff(
     RANGE_OPTIONS.find((r) => r.value === range)!.days
   );
@@ -251,25 +406,39 @@ export function PatientReadingsPanel({
 
   const isPending = readingsQuery.isPending;
 
+  const assessmentByReading = useMemo(
+    () => assessmentsByReading(riskQuery.data),
+    [riskQuery.data]
+  );
+  const bounds = boundsQuery.data?.results ?? null;
+
+  // What the graph draws: every vital, or the one picked.
+  const chartMetric = allVitals ? "all" : metric;
+  // The lines it could draw that have a reading in this range, each with a
+  // tick box. A single vital other than blood pressure is one line, no box.
+  const lines = seriesFor(chartMetric, true).filter((line) =>
+    filteredReadings.some((r) => line.read(r) !== null)
+  );
+  const chartVisible = lines.length > 1 ? shown : undefined;
+  const riskOf = (r: VitalReading) =>
+    readingRisk(r, assessmentByReading.get(r.id), bounds, boundsQuery.isError);
+
   return (
     <>
-      <div className="mc-grid-2">
+      <div className={`mc-grid-2 ${s.charts}`} data-twocol>
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <Card>
             <CardHeader style={{ flexWrap: "wrap", gap: 12 }}>
               <div>
-                <div
-                  className="mc-card-title"
-                  style={{ textTransform: "uppercase", letterSpacing: 0.3 }}
-                >
+                <h2 className={s.title}>
                   {allVitals ? "All vitals" : spec.label}
-                </div>
-                <div className="mc-card-sub">
+                </h2>
+                <p className={s.sub}>
                   {RANGE_OPTIONS.find((r) => r.value === range)?.label}
-                </div>
+                </p>
               </div>
-              <div className="mc-actions mc-actions-compact">
-                <div style={{ width: 88, flex: "none" }}>
+              <div className={`mc-actions ${s.toolbar}`}>
+                <div style={{ width: 132, flex: "none" }}>
                   <Select
                     aria-label="Time range"
                     value={range}
@@ -281,14 +450,13 @@ export function PatientReadingsPanel({
                     }))}
                   />
                 </div>
-                <div style={{ width: 124, flex: "none" }}>
+                <div style={{ width: 184, flex: "none" }}>
                   <Select
                     aria-label="Vital"
                     value={allVitals ? "all" : metric}
                     onChange={(v) => {
                       if (v === "all") {
                         setAllVitals(true);
-                        setView("table");
                       } else {
                         setAllVitals(false);
                         setMetric(v as VitalMetric);
@@ -296,11 +464,7 @@ export function PatientReadingsPanel({
                     }}
                     placeholder="Vital"
                     options={[
-                      // The graph draws one vital at a time, so only the list
-                      // offers "All vitals".
-                      ...(view === "table"
-                        ? [{ value: "all", label: "All vitals" }]
-                        : []),
+                      { value: "all", label: "All vitals" },
                       ...VITAL_METRICS.map((m) => ({
                         value: m.metric,
                         label: m.label,
@@ -313,13 +477,10 @@ export function PatientReadingsPanel({
                     type="button"
                     className="mc-segment"
                     aria-pressed={view === "chart"}
-                    onClick={() => {
-                      setAllVitals(false);
-                      setView("chart");
-                    }}
+                    onClick={() => setView("chart")}
                     aria-label="Chart view"
                   >
-                    <LineChartIcon size={15} strokeWidth={2} aria-hidden />
+                    <LineChartIcon size={18} strokeWidth={2} aria-hidden />
                   </button>
                   <button
                     type="button"
@@ -328,7 +489,7 @@ export function PatientReadingsPanel({
                     onClick={() => setView("table")}
                     aria-label="Table view"
                   >
-                    <List size={15} strokeWidth={2} aria-hidden />
+                    <List size={18} strokeWidth={2} aria-hidden />
                   </button>
                 </div>
                 <button
@@ -340,20 +501,24 @@ export function PatientReadingsPanel({
                   onClick={() =>
                     downloadCsv(
                       allVitals
-                        ? toAllVitalsCsv(filteredReadings)
-                        : toCsv(filteredReadings, metric),
+                        ? toAllVitalsCsv(filteredReadings, (r) =>
+                            riskText(riskOf(r))
+                          )
+                        : toCsv(filteredReadings, metric, (r) =>
+                            riskText(riskOf(r))
+                          ),
                       `${patientName.replace(/\s+/g, "_")}_${allVitals ? "all_vitals" : metric}_${range}.csv`
                     )
                   }
                 >
-                  <Download size={15} strokeWidth={2} aria-hidden />
+                  <Download size={18} strokeWidth={2} aria-hidden />
                 </button>
                 <button
                   type="button"
                   className="mc-btn mc-btn-sm"
                   onClick={() => setShowAdd(true)}
                 >
-                  <Plus size={13} strokeWidth={2} aria-hidden />
+                  <Plus size={18} strokeWidth={2} aria-hidden />
                   Add Reading
                 </button>
               </div>
@@ -389,58 +554,44 @@ export function PatientReadingsPanel({
                   onClick={() => setShowChartModal(true)}
                   style={{
                     position: "absolute",
-                    top: 10,
+                    // Above the plot, so it never covers a reference line's
+                    // name at the top right ("160 severe").
+                    top: -8,
                     right: 10,
                     zIndex: 1,
                   }}
                 >
-                  <Expand size={13} strokeWidth={2} aria-hidden />
+                  <Expand size={16} strokeWidth={2} aria-hidden />
                 </button>
-                <VitalsChart
-                  readings={filteredReadings}
-                  metric={metric}
-                  showHeartRate={metric === "blood_pressure"}
-                  visibleLines={{
-                    systolic: showSystolic,
-                    diastolic: showDiastolic,
-                    heartRate: showHeartRateLine,
-                  }}
-                />
-                {metric === "blood_pressure" && (
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: 18,
-                      marginTop: 14,
-                      paddingTop: 14,
-                      borderTop: "1px solid var(--c-border-soft)",
-                    }}
-                  >
-                    <label style={{ display: "flex", gap: 6, fontSize: 13 }}>
-                      <input
-                        type="checkbox"
-                        checked={showSystolic}
-                        onChange={(e) => setShowSystolic(e.target.checked)}
-                      />
-                      Systolic
-                    </label>
-                    <label style={{ display: "flex", gap: 6, fontSize: 13 }}>
-                      <input
-                        type="checkbox"
-                        checked={showDiastolic}
-                        onChange={(e) => setShowDiastolic(e.target.checked)}
-                      />
-                      Diastolic
-                    </label>
-                    <label style={{ display: "flex", gap: 6, fontSize: 13 }}>
-                      <input
-                        type="checkbox"
-                        checked={showHeartRateLine}
-                        onChange={(e) => setShowHeartRateLine(e.target.checked)}
-                      />
-                      Heart Rate
-                    </label>
-                  </div>
+                <div className={s.main}>
+                  <VitalsChart
+                    readings={filteredReadings}
+                    metric={chartMetric}
+                    height={320}
+                    showHeartRate={metric === "blood_pressure"}
+                    visible={chartVisible}
+                    legend={false}
+                  />
+                  {lines.length > 1 && !lines.some((l) => shown[l.key]) && (
+                    <p className={s.scaleNote}>
+                      Tick a vital below to draw it.
+                    </p>
+                  )}
+                </div>
+                {lines.length > 1 && (
+                  <SeriesTicks
+                    series={lines}
+                    shown={shown}
+                    onToggle={(key, on) =>
+                      setShown((was) => ({ ...was, [key]: on }))
+                    }
+                  />
+                )}
+                {allVitals && lines.some((l) => !l.sharesScale) && (
+                  <p className={s.scaleNote}>
+                    Some vitals sit low on this scale — tick them to compare, or
+                    pick one vital above to see it on its own scale.
+                  </p>
                 )}
               </CardBody>
             ) : (
@@ -462,6 +613,7 @@ export function PatientReadingsPanel({
                         <th>Value</th>
                       )}
                       <th>Source</th>
+                      <th>Risk level</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -472,7 +624,7 @@ export function PatientReadingsPanel({
                         : null;
                       return (
                         <tr key={r.id} className="mc-dtable-row">
-                          <td>{new Date(r.recorded_at).toLocaleString()}</td>
+                          <td>{formatDateTime(r.recorded_at)}</td>
                           {allVitals ? (
                             ALL_VITAL_COLUMNS.map((c) => (
                               <td key={c.key}>{allVitalsCell(r, c.spec)}</td>
@@ -497,46 +649,53 @@ export function PatientReadingsPanel({
                             {r.source_display}
                             <BandWindowNote reading={r} />
                           </td>
+                          <td>
+                            <RiskCell risk={riskOf(r)} />
+                          </td>
                         </tr>
                       );
                     })}
                   </tbody>
                 </table>
                 <p className="mc-hint" style={{ padding: "12px 20px" }}>
+                  Risk level is the AI model&apos;s assessment of that reading:
+                  decision support, not a diagnosis. Marked
+                  &ldquo;ranges&rdquo;, the model did not score it and the level
+                  is its most serious vital against this patient&apos;s normal
+                  ranges.
+                  <br />
                   Readings are permanent records — an observation of a moment in
                   time isn&apos;t editable or deletable. A correction is a new
                   reading.
                 </p>
               </div>
             )}
-            {!allVitals && !isPending && filteredReadings.length > 0 && (
-              <AverageVitalSummary
-                pregnancyId={pregnancyId}
-                metric={metric}
-                period={period}
-              />
-            )}
+            {!isPending &&
+              filteredReadings.length > 0 &&
+              categoryMetrics.length > 0 && (
+                <section className={c.section} aria-labelledby="by-category">
+                  <div className={c.head}>
+                    <h3 id="by-category" className={c.title}>
+                      By category
+                    </h3>
+                    <span className={c.sub}>
+                      Where her readings fell,{" "}
+                      {RANGE_OPTIONS.find(
+                        (r) => r.value === range
+                      )?.label.toLowerCase()}
+                    </span>
+                  </div>
+                  {categoryMetrics.map((m) => (
+                    <AverageVitalSummary
+                      key={m}
+                      pregnancyId={pregnancyId}
+                      metric={m}
+                      period={period}
+                    />
+                  ))}
+                </section>
+              )}
           </Card>
-
-          {readingShare.length > 0 && (
-            <Card>
-              <CardHeader>
-                <div className="mc-card-title">Each vital</div>
-                <div className="mc-card-sub">
-                  One line per vital, for{" "}
-                  {RANGE_OPTIONS.find(
-                    (r) => r.value === range
-                  )?.label.toLowerCase()}
-                </div>
-              </CardHeader>
-              <CardBody>
-                <VitalTrendGrid
-                  readings={filteredReadings}
-                  metrics={readingShare.map((e) => e.metric)}
-                />
-              </CardBody>
-            </Card>
-          )}
 
           {riskQuery.data?.current && (
             <Card>
@@ -579,30 +738,15 @@ export function PatientReadingsPanel({
             text="Try a wider time range, or record one above."
           />
         ) : (
-          <>
+          <div className={s.charts}>
             <VitalsChart
               readings={filteredReadings}
-              metric={metric}
-              height={340}
+              metric={chartMetric}
+              height={420}
               showHeartRate={metric === "blood_pressure"}
-              visibleLines={{
-                systolic: showSystolic,
-                diastolic: showDiastolic,
-                heartRate: showHeartRateLine,
-              }}
+              visible={chartVisible}
             />
-            {readingShare.length > 0 && (
-              <div style={{ marginTop: 20 }}>
-                <div className="mc-card-title" style={{ marginBottom: 10 }}>
-                  Each vital
-                </div>
-                <VitalTrendGrid
-                  readings={filteredReadings}
-                  metrics={readingShare.map((e) => e.metric)}
-                />
-              </div>
-            )}
-          </>
+          </div>
         )}
       </Modal>
 

@@ -167,9 +167,8 @@ describe("account closures", () => {
     expect(screen.getByText(/5 account details cleared/)).toBeTruthy();
     expect(screen.queryByText(/first_name/)).toBeNull();
     expect(screen.getByText(/Medical record kept unchanged/)).toBeTruthy();
-    expect(
-      screen.getByText(/by Sam Admin · Note: Requested in the app/)
-    ).toBeTruthy();
+    expect(screen.getByText(/by Sam Admin/)).toBeTruthy();
+    expect(screen.getByText("Note: Requested in the app")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Complete" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
   });

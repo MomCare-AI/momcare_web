@@ -1,18 +1,29 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { appointmentsApi } from "./api";
 import type { AppointmentFilters, SlotFilters, SlotInput } from "./types";
 
 const KEY = ["appointments"] as const;
 
-export const useAppointments = (f: AppointmentFilters, enabled = true) =>
+/** `steady` keeps the last answer on screen while the next one loads, so a schedule does not jump away. */
+export const useAppointments = (
+  f: AppointmentFilters,
+  enabled = true,
+  steady = false
+) =>
   useQuery({
     queryKey: [...KEY, "list", f],
     queryFn: () => appointmentsApi.list(f),
     enabled,
     retry: false,
+    placeholderData: steady ? keepPreviousData : undefined,
   });
 
 export const useTodaysAppointments = (mine: boolean, page = 1) =>
@@ -22,12 +33,13 @@ export const useTodaysAppointments = (mine: boolean, page = 1) =>
     retry: false,
   });
 
-export const useSlots = (f: SlotFilters, enabled = true) =>
+export const useSlots = (f: SlotFilters, enabled = true, steady = false) =>
   useQuery({
     queryKey: [...KEY, "slots", f],
     queryFn: () => appointmentsApi.slots(f),
     enabled,
     retry: false,
+    placeholderData: steady ? keepPreviousData : undefined,
   });
 
 /** Anything that changes a booking changes the calendar, the slots, and a patient's care activities. */

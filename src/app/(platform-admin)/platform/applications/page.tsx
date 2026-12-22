@@ -2,22 +2,40 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Inbox } from "lucide-react";
 
-import { OrgRowItem } from "@/features/platform-admin/components/OrgRowItem";
+import { ApplicationCharts } from "@/features/platform-admin/components/ApplicationCharts";
 import { PlatformPageSkeleton } from "@/features/platform-admin/components/PlatformSkeletons";
 import { Pager } from "@/features/platform-admin/components/Pager";
-import { useApplications } from "@/features/platform-admin/hooks/usePlatformAdmin";
+import { StatusBadge } from "@/features/platform-admin/components/StatusBadge";
+import { fmtDate } from "@/features/platform-admin/components/format";
+import {
+  useApplications,
+  usePrefetchApplication,
+} from "@/features/platform-admin/hooks/usePlatformAdmin";
 import {
   GROUP_LABEL,
   type ApplicationFilters,
+  type ApplicationRow,
   type OrgType,
   type StatusGroup,
 } from "@/features/platform-admin/types";
+import {
+  FilterBar,
+  DataTable,
+  LoadError,
+  Nothing,
+  OrgDot,
+  Panel,
+  RowsWait,
+  SearchBox,
+  Segments,
+  Who,
+  type Column,
+} from "@/features/platform-admin/ui/parts";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
-import { Card, CardBody } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
-import { TagChip } from "@/shared/ui/TagChip";
+import { Loader } from "@/shared/ui/Loader";
+import { PageHeader } from "@/shared/ui/PageHeader";
 
 const TYPE_TABS: { value: OrgType | "all"; label: string }[] = [
   { value: "all", label: "All" },
@@ -38,6 +56,54 @@ const asType = (v: string | null): OrgType | "all" =>
 
 const asGroup = (v: string | null): StatusGroup | "all" =>
   GROUPS.includes(v as StatusGroup) && v !== "all" ? (v as StatusGroup) : "all";
+
+const COLUMNS: Column<ApplicationRow>[] = [
+  {
+    key: "name",
+    label: "Organization",
+    width: "minmax(0, 2.4fr)",
+    cell: (r) => (
+      <Who
+        picture={<OrgDot type={r.type} />}
+        name={r.name}
+        sub={[r.type === "hospital" ? "Hospital" : "NGO", r.location]
+          .filter(Boolean)
+          .join(" · ")}
+      />
+    ),
+  },
+  {
+    key: "number",
+    label: "Licence or registration",
+    width: "minmax(0, 1.3fr)",
+    cell: (r) => r.identifier || "Not given",
+    full: true,
+  },
+  {
+    key: "submitted",
+    label: "Submitted",
+    width: "minmax(0, 0.9fr)",
+    cell: (r) => fmtDate(r.submitted_at),
+  },
+  {
+    key: "decided",
+    label: "Decided",
+    width: "minmax(0, 0.9fr)",
+    cell: (r) =>
+      r.reviewed_at
+        ? fmtDate(r.reviewed_at)
+        : r.group === "pending"
+          ? "Not yet"
+          : "No date kept",
+  },
+  {
+    key: "status",
+    label: "Status",
+    width: "184px",
+    cell: (r) => <StatusBadge group={r.group} label={r.status_label} />,
+    full: true,
+  },
+];
 
 function Applications() {
   const router = useRouter();
@@ -76,8 +142,9 @@ function Applications() {
     if (qs !== current) router.replace(url, { scroll: false });
   }, [type, group, debouncedSearch, pathname, params, router]);
 
-  const { data, isPending, isError, error, isPlaceholderData } =
+  const { data, isPending, isError, error, isPlaceholderData, refetch } =
     useApplications(filters);
+  const prefetch = usePrefetchApplication();
   const filtered = type !== "all" || group !== "all" || search.trim() !== "";
 
   const clear = () => {
@@ -89,119 +156,83 @@ function Applications() {
 
   return (
     <>
-      <div className="mc-head">
-        <div style={{ minWidth: 0 }}>
-          <h1 className="mc-h1">Applications</h1>
-          <p className="mc-sub">
-            Hospitals and NGOs that have applied to use MomCare. Open one to
-            review it.
-          </p>
-        </div>
-      </div>
+      <PageHeader title="Applications" />
 
-      <div className="mc-tabs" role="tablist" aria-label="Organization type">
-        {TYPE_TABS.map((t) => (
-          <button
-            key={t.value}
-            type="button"
-            role="tab"
-            aria-selected={type === t.value}
-            className="mc-tab aria-selected:after:hidden!"
-            style={
-              type === t.value
-                ? {
-                    color: "var(--c-teal)",
-                    fontWeight: 600,
-                    boxShadow: "inset 0 -2px 0 var(--c-teal)",
-                  }
-                : undefined
-            }
-            onClick={() => changeFilter(setType)(t.value)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          gap: 10,
-          flexWrap: "wrap",
-          alignItems: "center",
-          marginBottom: 16,
-        }}
-      >
-        {GROUPS.map((g) => (
-          <TagChip
-            key={g}
-            label={g === "all" ? "Any status" : GROUP_LABEL[g]}
-            active={group === g}
-            onClick={() => changeFilter(setGroup)(g)}
-          />
-        ))}
-        <input
-          maxLength={100}
-          type="search"
-          className="mc-input"
-          style={{ flex: "1 1 220px", maxWidth: 320, marginLeft: "auto" }}
-          placeholder="Search name, number or place"
-          aria-label="Search applications"
-          value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
-            setPageNo(1);
-          }}
+      <FilterBar>
+        <Segments
+          tabs
+          label="Organization type"
+          options={TYPE_TABS}
+          value={type}
+          onChange={changeFilter(setType)}
         />
-      </div>
+        <Segments
+          label="Status"
+          options={GROUPS.map((g) => ({
+            value: g,
+            label: g === "all" ? "Any status" : GROUP_LABEL[g],
+          }))}
+          value={group}
+          onChange={changeFilter(setGroup)}
+        />
+        <SearchBox
+          label="Search applications"
+          placeholder="Name, number or place"
+          value={search}
+          onChange={changeFilter(setSearch)}
+        />
+      </FilterBar>
 
-      <Card>
+      {isPending ? (
+        <Panel>
+          <Loader kind="report" label="Counting applications" />
+        </Panel>
+      ) : (
+        data &&
+        data.results.length > 0 && (
+          <ApplicationCharts
+            rows={data.results}
+            total={data.count}
+            group={group}
+            onGroup={changeFilter(setGroup)}
+          />
+        )
+      )}
+
+      <Panel title="Applications" count={data?.count} flush>
         {isPending ? (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={5} variant="plain" />
-            </div>
-          </CardBody>
+          <RowsWait />
         ) : isError ? (
-          <CardBody>
-            <EmptyState
-              title="Could not load applications"
-              text={error?.message ?? "Try again in a moment."}
-            />
-          </CardBody>
+          <LoadError
+            title="Could not load applications"
+            message={error?.message}
+            onRetry={() => void refetch()}
+          />
         ) : data.results.length === 0 ? (
-          <CardBody>
-            <EmptyState
-              title="No applications match"
-              text="Try a different status or clear the search."
-              actions={
-                filtered ? (
-                  <button
-                    type="button"
-                    className="mc-btn-ghost"
-                    onClick={clear}
-                  >
-                    Clear filters
-                  </button>
-                ) : undefined
-              }
-            />
-          </CardBody>
+          <Nothing
+            Icon={Inbox}
+            title="No applications match"
+            text="Try a different status or clear the search."
+            actions={
+              filtered ? (
+                <button type="button" className="mc-btn-ghost" onClick={clear}>
+                  Clear filters
+                </button>
+              ) : undefined
+            }
+          />
         ) : (
-          <div
-            className="mc-rows"
-            aria-busy={isPlaceholderData}
-            style={{
-              opacity: isPlaceholderData ? 0.55 : 1,
-              transition: "opacity 0.15s ease",
-            }}
-          >
-            {data.results.map((r) => (
-              <OrgRowItem key={r.key} row={r} />
-            ))}
-          </div>
+          <DataTable
+            label="Applications"
+            columns={COLUMNS}
+            rows={data.results}
+            keyOf={(r) => r.key}
+            hrefOf={(r) => `/platform/applications/${r.type}/${r.id}`}
+            onWarm={(r) => void prefetch(r.type, r.id)}
+            busy={isPlaceholderData}
+          />
         )}
-      </Card>
+      </Panel>
       {data && (
         <Pager
           page={data.page}

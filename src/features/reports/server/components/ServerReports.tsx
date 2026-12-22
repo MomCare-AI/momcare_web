@@ -3,18 +3,16 @@
 import { useState } from "react";
 
 import { ApiError } from "@/core/api/request";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
-import { TabActions, useOnTabRow } from "@/shared/ui/TabActions";
+import { Loader } from "@/shared/ui/Loader";
 
 import { useAlertResponse, useAncReport, useExecutiveReport } from "../hooks";
 import type { GroupBy, ReportFilters } from "../types";
-import { GROUPS, reportErrorText } from "../words";
+import { reportErrorText } from "../words";
 import { AlertResponseReport } from "./AlertResponseReport";
 import { AncReport } from "./AncReport";
 import { ExecutiveReport } from "./ExecutiveReport";
 import { ExportsPanel } from "./ExportsPanel";
 import { PeriodPicker, type BranchOption } from "./PeriodBar";
-import { SelectField } from "@/shared/ui/SelectField";
 
 export type ServerTab = "executive" | "anc" | "alert-response" | "files";
 
@@ -59,9 +57,7 @@ function ExecutivePane({ branches }: { branches: BranchOption[] }) {
         serverError={dateProblem(q.error)}
       />
       {q.isPending ? (
-        <div className="grid gap-2">
-          <RowSkeleton count={4} />
-        </div>
+        <Loader kind="report" label="Building the report" />
       ) : (
         <Outcome error={q.error}>
           {q.data ? <ExecutiveReport report={q.data} /> : null}
@@ -83,50 +79,13 @@ function AncPane({ branches }: { branches: BranchOption[] }) {
         serverError={dateProblem(q.error)}
       />
       {q.isPending ? (
-        <div className="grid gap-2">
-          <RowSkeleton count={4} />
-        </div>
+        <Loader kind="report" label="Building the report" />
       ) : (
         <Outcome error={q.error}>
           {q.data ? <AncReport report={q.data} /> : null}
         </Outcome>
       )}
     </>
-  );
-}
-
-/** "Group by" for the alert response report: on the tab row as a compact picker, or labelled above the report. */
-function GroupByPicker({
-  value,
-  onChange,
-}: {
-  value: GroupBy;
-  onChange: (g: GroupBy) => void;
-}) {
-  const onTabRow = useOnTabRow();
-  const select = (
-    <SelectField
-      id="rep-group"
-      className="mc-input"
-      aria-label={onTabRow ? "Group by" : undefined}
-      value={value}
-      onChange={(e) => onChange(e.target.value as GroupBy)}
-    >
-      {GROUPS.map((g) => (
-        <option key={g.value} value={g.value}>
-          {onTabRow ? `By ${g.label.toLowerCase()}` : g.label}
-        </option>
-      ))}
-    </SelectField>
-  );
-  if (onTabRow) return <TabActions>{select}</TabActions>;
-  return (
-    <div style={{ marginBottom: 16, maxWidth: 260 }}>
-      <label className="mc-label" htmlFor="rep-group">
-        Group by
-      </label>
-      {select}
-    </div>
   );
 }
 
@@ -142,14 +101,18 @@ function AlertResponsePane({ branches }: { branches: BranchOption[] }) {
         branches={branches}
         serverError={dateProblem(q.error)}
       />
-      <GroupByPicker value={groupBy} onChange={setGroupBy} />
       {q.isPending ? (
-        <div className="grid gap-2">
-          <RowSkeleton count={4} />
-        </div>
+        <Loader kind="report" label="Building the report" />
       ) : (
         <Outcome error={q.error}>
-          {q.data ? <AlertResponseReport report={q.data} /> : null}
+          {q.data ? (
+            <AlertResponseReport
+              report={q.data}
+              groupBy={groupBy}
+              onGroupBy={setGroupBy}
+              loading={q.isPlaceholderData}
+            />
+          ) : null}
         </Outcome>
       )}
     </>

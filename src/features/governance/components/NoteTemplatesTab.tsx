@@ -2,14 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { checkLabel, checkText, useFieldChecks } from "@/shared/lib/validation";
-import {
-  AlertCircle,
-  FileText,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-} from "lucide-react";
+import { AlertCircle, FileText, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { usePortal } from "@/app/(portal)/dashboard/portal";
 import {
@@ -20,10 +13,12 @@ import {
 } from "@/features/note-templates/hooks/useNoteTemplates";
 import type { NoteTemplate } from "@/features/note-templates/types";
 import { ActionMenu, ActionMenuItem } from "@/shared/ui/ActionMenu";
-import { Card, CardBody } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { Loader } from "@/shared/ui/Loader";
 import { Modal } from "@/shared/ui/Modal";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { Panel } from "@/features/reports/components/Panel";
+import { SearchBox } from "./SearchBox";
+import s from "./manage.module.css";
 
 function timeAgo(iso: string): string {
   const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
@@ -63,79 +58,55 @@ export function NoteTemplatesTab() {
 
   return (
     <>
-      <Card>
-        {templatesQuery.isSuccess && (
-          <div className="mc-table-toolbar">
-            <div className="mc-table-toolbar-search">
-              <Search
-                size={14}
-                strokeWidth={2}
-                aria-hidden
-                style={{
-                  position: "absolute",
-                  left: 10,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  opacity: 0.5,
-                }}
-              />
-              <input
-                maxLength={100}
-                className="mc-input"
-                style={{ paddingLeft: 30 }}
+      {templatesQuery.isPending && <Loader label="Loading the templates" />}
+
+      {templatesQuery.isError && (
+        <Panel title="Note templates">
+          <EmptyState
+            icon={<AlertCircle size={20} strokeWidth={1.9} aria-hidden />}
+            title="Couldn't load templates"
+            text="This is a problem reaching the server, not an empty list. Refresh to try again."
+          />
+        </Panel>
+      )}
+
+      {templatesQuery.isSuccess && (
+        <Panel
+          title="Note templates"
+          note="Ready text for the Log a Contact form"
+          controls={
+            <>
+              <SearchBox
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={setSearch}
                 placeholder="Search templates…"
-                aria-label="Search templates"
+                label="Search templates"
               />
-            </div>
-
-            {isHospitalAdmin && (
-              <button className="mc-btn" onClick={() => setShowCreate(true)}>
-                <Plus size={15} strokeWidth={2} aria-hidden />
-                Add template
-              </button>
-            )}
-          </div>
-        )}
-
-        {templatesQuery.isPending && (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={3} variant="plain" />
-            </div>
-          </CardBody>
-        )}
-
-        {templatesQuery.isError && (
-          <CardBody>
+              {isHospitalAdmin && (
+                <button className="mc-btn" onClick={() => setShowCreate(true)}>
+                  <Plus size={16} strokeWidth={1.9} aria-hidden />
+                  Add template
+                </button>
+              )}
+            </>
+          }
+        >
+          {rows.length === 0 ? (
             <EmptyState
-              icon={<AlertCircle size={20} strokeWidth={1.9} aria-hidden />}
-              title="Couldn't load templates"
-              text="This is a problem reaching the server, not an empty list. Refresh to try again."
+              icon={<FileText size={20} strokeWidth={1.9} aria-hidden />}
+              title={
+                templates.length === 0
+                  ? "No templates yet"
+                  : "No templates match"
+              }
+              text={
+                templates.length === 0
+                  ? "Templates created here show up in the template picker on the Log a Contact form, for every clinician at this hospital."
+                  : "Try a different search term."
+              }
             />
-          </CardBody>
-        )}
-
-        {templatesQuery.isSuccess &&
-          (rows.length === 0 ? (
-            <CardBody>
-              <EmptyState
-                icon={<FileText size={20} strokeWidth={1.9} aria-hidden />}
-                title={
-                  templates.length === 0
-                    ? "No templates yet"
-                    : "No templates match"
-                }
-                text={
-                  templates.length === 0
-                    ? "Templates created here show up in the template picker on the Log a Contact form, for every clinician at this hospital."
-                    : "Try a different search term."
-                }
-              />
-            </CardBody>
           ) : (
-            <div className="mc-rows" style={{ padding: "14px 20px 20px" }}>
+            <div className={s.notes}>
               {rows.map((t) => (
                 <TemplateRow
                   key={t.id}
@@ -148,8 +119,9 @@ export function NoteTemplatesTab() {
                 />
               ))}
             </div>
-          ))}
-      </Card>
+          )}
+        </Panel>
+      )}
 
       <TemplateFormModal
         open={showCreate}
@@ -176,8 +148,7 @@ function TemplateRow({
 
   return (
     <div
-      className="mc-row"
-      style={{ cursor: "pointer", flexWrap: "wrap" }}
+      className={s.noteCard}
       role="button"
       tabIndex={0}
       aria-expanded={expanded}
@@ -190,9 +161,12 @@ function TemplateRow({
         }
       }}
     >
-      <div className="mc-row-main">
-        <div className="mc-row-title">{template.title}</div>
-        <div className="mc-row-meta">
+      <span className="mc-dot" data-tone="soft" aria-hidden>
+        <FileText size={19} strokeWidth={1.9} />
+      </span>
+      <div>
+        <h3>{template.title}</h3>
+        <p>
           {expanded || !long
             ? template.content
             : `${template.content.slice(0, 140)}…`}
@@ -209,23 +183,23 @@ function TemplateRow({
               {expanded ? "Show less" : "Show more"}
             </button>
           )}
-        </div>
-        <div className="mc-row-meta" style={{ marginTop: 4 }}>
+        </p>
+        <small>
           {template.updated_by_name
             ? `${template.updated_by_name} · ${timeAgo(template.updated_at)}`
             : timeAgo(template.updated_at)}
-        </div>
+        </small>
       </div>
       {canManage && (
         <div onClick={(e) => e.stopPropagation()}>
           <ActionMenu label="Template actions">
             <ActionMenuItem
-              icon={<Pencil size={13} strokeWidth={2} aria-hidden />}
+              icon={<Pencil size={16} strokeWidth={1.9} aria-hidden />}
               label="Edit"
               onClick={() => setShowEdit(true)}
             />
             <ActionMenuItem
-              icon={<Trash2 size={13} strokeWidth={2} aria-hidden />}
+              icon={<Trash2 size={16} strokeWidth={1.9} aria-hidden />}
               label="Delete"
               danger
               onClick={() => setShowDelete(true)}
@@ -340,7 +314,7 @@ function TemplateFormModal({
             required
             value={form.title}
             onChange={(e) => setForm({ ...form, title: e.target.value })}
-            placeholder="e.g. Missed Appointment Follow-up"
+            placeholder="e.g. Missed appointment follow-up"
             onBlur={() => checks.touch("title")}
           />
           {checks.error("title") && (
@@ -374,33 +348,22 @@ function TemplateFormModal({
 
         {error && (
           <p className="mc-alert mc-alert-error" style={{ marginTop: 16 }}>
-            <AlertCircle size={15} strokeWidth={2} aria-hidden />
+            <AlertCircle size={16} strokeWidth={1.9} aria-hidden />
             {error}
           </p>
         )}
 
-        <div
-          style={{
-            background: "var(--c-teal-wash)",
-            margin: "20px -20px -20px",
-            padding: "14px 20px",
-            borderTop: "1px solid var(--c-border-soft)",
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-          }}
-        >
+        <div className="mc-modal-foot">
           <button
             type="button"
             className="mc-btn-ghost"
-            style={{ marginLeft: "auto" }}
             onClick={onClose}
             disabled={pending}
           >
             Cancel
           </button>
           <button type="submit" className="mc-btn" disabled={pending}>
-            <Plus size={15} strokeWidth={2} aria-hidden />
+            {isEdit ? null : <Plus size={16} strokeWidth={1.9} aria-hidden />}
             {pending ? "Saving…" : isEdit ? "Save changes" : "Add template"}
           </button>
         </div>
@@ -441,20 +404,10 @@ function DeleteTemplateModal({
         </p>
       )}
 
-      <div
-        className="mc-card-foot"
-        style={{
-          padding: "12px 0 0",
-          marginTop: 16,
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-        }}
-      >
+      <div className="mc-modal-foot">
         <button
           type="button"
           className="mc-btn-ghost"
-          style={{ marginLeft: "auto" }}
           onClick={onClose}
           disabled={deleteTemplate.isPending}
         >
@@ -462,8 +415,7 @@ function DeleteTemplateModal({
         </button>
         <button
           type="button"
-          className="mc-btn"
-          style={{ background: "var(--c-high)" }}
+          className="mc-btn-danger"
           disabled={deleteTemplate.isPending}
           onClick={() =>
             deleteTemplate.mutate(template.id, { onSuccess: onClose })

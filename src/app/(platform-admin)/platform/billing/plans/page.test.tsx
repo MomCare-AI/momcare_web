@@ -42,31 +42,30 @@ describe("plan list", () => {
     stubs();
     renderWithClient(<PlansPage />);
 
-    const row = (await screen.findByText("District Standard")).closest(
-      ".mc-row"
-    ) as HTMLElement;
-    expect(within(row).getByText("district-standard")).toBeTruthy();
-    expect(within(row).getByText("Offered")).toBeTruthy();
-    expect(
-      within(row).getByText(
-        "PKR 26,000.00 a month · 30-day free trial · Includes 500 active pregnancies, 20,000 readings received, 40 active staff accounts · 2 features"
-      )
-    ).toBeTruthy();
+    const card = await screen.findByRole("article", {
+      name: "District Standard",
+    });
+    expect(within(card).getByText("district-standard")).toBeTruthy();
+    expect(within(card).getByText("Offered")).toBeTruthy();
+    const said = (card.textContent ?? "").replace(/\s+/g, " ");
+    expect(said).toContain("PKR 26,000.00 a month");
+    expect(said).toContain("30-day free trial");
+    expect(said).toContain("500 active pregnancies");
+    expect(said).toContain("20,000 readings received, then PKR 0.40 each");
+    expect(said).toContain("40 active staff accounts");
+    expect(said).toContain("2 features");
 
-    const old = screen.getByText("Legacy").closest(".mc-row") as HTMLElement;
+    const old = screen.getByRole("article", { name: "Legacy" });
     expect(within(old).getByText("Retired")).toBeTruthy();
-    expect(
-      within(old).getByText(/No free trial · No included limits/)
-    ).toBeTruthy();
+    expect(within(old).getByText("No free trial")).toBeTruthy();
+    expect(within(old).getByText("No included limits")).toBeTruthy();
   });
 
   it("asks the server for only offered or only retired plans", async () => {
     const { calls } = stubs();
     renderWithClient(<PlansPage />);
     await screen.findByText("District Standard");
-    fireEvent.change(screen.getByLabelText("Show"), {
-      target: { value: "false" },
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Retired" }));
     await waitFor(() =>
       expect(calls.some((c) => c.search.get("is_active") === "false")).toBe(
         true

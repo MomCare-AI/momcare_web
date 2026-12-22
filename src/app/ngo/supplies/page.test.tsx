@@ -103,17 +103,20 @@ describe("NGO supplies page", () => {
   it("lists items with stock and flags the one running low", async () => {
     stubNgoApi(ROUTES);
     renderWithClient(<NgoSuppliesPage />);
-    const row = (await screen.findByText(IFA.name)).closest("tr")!;
+    // A low item is also in the "Order now" list: read the table's row.
+    const row = (await screen.findByLabelText(`Open ${IFA.name}`)).closest(
+      "tr"
+    )!;
     expect(within(row).getByText("40 tablet")).toBeTruthy();
     expect(within(row).getByText("Running low")).toBeTruthy();
-    const other = screen.getByText(ORS.name).closest("tr")!;
+    const other = screen.getByLabelText(`Open ${ORS.name}`).closest("tr")!;
     expect(within(other).getByText("OK")).toBeTruthy();
   });
 
   it("sends the filters the server understands", async () => {
     const { calls } = stubNgoApi(ROUTES);
     renderWithClient(<NgoSuppliesPage />);
-    await screen.findByText(IFA.name);
+    await screen.findByLabelText(`Open ${IFA.name}`);
     // Default: items in use only.
     expect(
       calls.some(
@@ -152,7 +155,9 @@ describe("NGO supplies page", () => {
       },
     });
     renderWithClient(<NgoSuppliesPage />);
-    const row = (await screen.findByText(OLD.name)).closest("tr")!;
+    const row = (await screen.findByLabelText(`Open ${OLD.name}`)).closest(
+      "tr"
+    )!;
     expect(within(row).getByText("Retired")).toBeTruthy();
     expect(within(row).queryByText("Running low")).toBeNull();
   });
@@ -166,7 +171,7 @@ describe("NGO supplies page", () => {
       "GET /api/ngo/supplies/": { body: page([IFA, created]) },
     });
     renderWithClient(<NgoSuppliesPage />);
-    await screen.findByText(IFA.name);
+    await screen.findByLabelText(`Open ${IFA.name}`);
     fireEvent.click(screen.getByRole("button", { name: "Add an item" }));
     fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "  Calcium 500 " },
@@ -206,7 +211,7 @@ describe("NGO supplies page", () => {
       "GET /api/ngo/supplies/s9/movements/": { body: page([]) },
     });
     renderWithClient(<NgoSuppliesPage />);
-    await screen.findByText(IFA.name);
+    await screen.findByLabelText(`Open ${IFA.name}`);
     fireEvent.click(screen.getByRole("button", { name: "Add an item" }));
     fireEvent.change(screen.getByLabelText("Name"), {
       target: { value: "Calcium 500" },
@@ -247,7 +252,7 @@ describe("NGO supplies page", () => {
     ).toBeTruthy();
     expect(
       within(dialog).getByText(
-        /Batch B-77 · Expires 2027-06-30 · By Nadia Rauf/
+        /Batch B-77 · Expires 30 Jun 2027 · By Nadia Rauf/
       )
     ).toBeTruthy();
   });

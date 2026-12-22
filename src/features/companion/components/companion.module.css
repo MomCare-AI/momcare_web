@@ -1,0 +1,421 @@
+.tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 100%;
+  margin-bottom: 16px;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--c-card);
+}
+.tab {
+  min-height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-body);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tab:hover {
+  color: var(--c-ink);
+}
+.tab[aria-selected="true"] {
+  background: #040a0a;
+  color: #ffffff;
+}
+.tab:focus-visible {
+  outline: 2px solid var(--c-teal);
+  outline-offset: 2px;
+}
+
+.stack {
+  display: grid;
+  gap: 16px;
+}
+.card {
+  min-width: 0;
+  padding: 22px 24px;
+  border-radius: 28px;
+  background: var(--c-card);
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin-bottom: 18px;
+}
+.head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--c-ink);
+}
+.head p {
+  margin: 4px 0 0;
+  max-width: 64ch;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.card :global(.mc-alert) {
+  margin: 0;
+}
+
+/* ── State words, with their colour ── */
+.pill {
+  --tone: #8a9696;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--c-ground);
+  color: #040a0a;
+  font-size: 13px;
+  font-weight: 500;
+}
+.pill::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+.pill[data-tone="ok"] {
+  --tone: var(--c-teal);
+  background: var(--c-soft-card);
+}
+.pill[data-tone="concern"] {
+  --tone: #040a0a;
+  background: var(--c-surface-subtle);
+}
+.pill[data-tone="note"] {
+  --tone: #040a0a;
+  background: var(--c-surface-subtle);
+}
+.plain {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--c-soft-card);
+  color: #040a0a;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ── The birth plan ── */
+.review {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.reviewNote {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--c-ground);
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-ink);
+}
+.topics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.topic {
+  min-width: 0;
+  padding: 18px;
+  border-radius: 22px;
+  background: var(--c-ground);
+}
+.topicHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.topicHead h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.topic dl {
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+.topic dt {
+  font-size: 12.5px;
+  color: var(--c-faint);
+}
+.topic dd {
+  margin: 2px 0 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.topic dd small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--c-faint);
+}
+.chips {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chips li {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #ffffff;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.chips[data-tone="ok"] li {
+  background: var(--c-soft-card);
+  color: #040a0a;
+}
+.people {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.other {
+  margin-top: 12px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: var(--c-ground);
+}
+.other h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.other p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--c-ink);
+}
+.hint {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--c-faint);
+}
+
+/* ── The figures above a chart ── */
+.figs {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+.figs li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--c-ground);
+  font-size: 13px;
+  color: var(--c-body);
+}
+.figs b {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--c-ink);
+  font-variant-numeric: tabular-nums;
+}
+.figure {
+  margin: 0;
+}
+.numbersNote {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--c-faint);
+}
+.chartNote {
+  margin: 10px 0 18px;
+  font-size: 13px;
+  color: var(--c-faint);
+}
+.quiet {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--c-ground);
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.quiet b {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+
+/* ── Her logs and sessions ── */
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 10px;
+}
+.entry {
+  height: 100%;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: var(--c-ground);
+}
+.entryHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.entryHead h3 {
+  margin: 0 4px 0 0;
+  font-size: 16.5px;
+  font-weight: 600;
+  color: var(--c-ink);
+  font-variant-numeric: tabular-nums;
+}
+.facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.facts li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 120px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: #ffffff;
+}
+.facts span {
+  font-size: 12.5px;
+  color: var(--c-faint);
+}
+.facts b {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.line {
+  margin: 8px 0 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--c-ink);
+}
+.filed {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--c-high-soft);
+  color: var(--c-high-text);
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.filed :global(.mc-link) {
+  color: var(--c-high-text);
+  text-decoration: underline;
+}
+
+@media (max-width: 1240px) {
+  .topics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 859px) {
+  .tabs {
+    display: flex;
+    border-radius: 24px;
+  }
+  .tab {
+    flex: 1 1 auto;
+    min-height: 44px;
+  }
+  .stack {
+    gap: 12px;
+  }
+  .card {
+    padding: 18px;
+    border-radius: 24px;
+  }
+  .topics {
+    grid-template-columns: 1fr;
+  }
+  .figs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .head :global(.mc-btn) {
+    min-height: 44px;
+  }
+}
+
+/* ── Inside a dialog: on a phone, field text at 16px (no zoom on focus) and every button 44px tall ── */
+.dialog {
+  display: contents;
+}
+@media (max-width: 859px) {
+  .dialog :global(.mc-input) {
+    font-size: 16px;
+  }
+  .dialog :global(.mc-btn),
+  .dialog :global(.mc-btn-ghost),
+  .dialog :global(.mc-btn-danger) {
+    min-height: 44px;
+  }
+  /* The shared dialog's Close button, 34px tall, in this feature's dialogs only. */
+  :global(.mc-modal-panel):has(.dialog) :global(.mc-modal-close) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

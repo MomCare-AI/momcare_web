@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { GraduationCap, Plus, ShieldCheck } from "lucide-react";
 
 import { useNgoMembers } from "../../account/hooks";
 import {
   ErrorNote,
   InfoNote,
-  Panel,
   Pill,
   btnGhost,
   btnPrimary,
@@ -14,12 +14,31 @@ import {
   btnSmallDanger,
   field,
 } from "../../components/ui";
+import {
+  Card,
+  Empty,
+  EmptyRow,
+  Facts,
+  Figures,
+  FormCard,
+  Item,
+  Person,
+  TableCard,
+  useSteps,
+} from "../../components/blocks";
+import { TableRowsSkeleton } from "../../components/NgoSkeletons";
+import { ReasonForm } from "../../components/ReasonForm";
+import { expiryBars } from "../numbers";
+import { Face } from "@/shared/faces/Face";
+import { HubAside } from "@/shared/ui/HubAside";
+import { AxisBars } from "@/shared/ui/charts";
 import { useCrew } from "../../fleet/hooks";
 import { dayString } from "../../outreach/dates";
 import { useNgoSession } from "../../hooks/useNgoSession";
 import { formatDay } from "@/shared/lib/zoned";
 import { useTraining, useTrainingMutations } from "../hooks";
 import type { TrainingFilters, TrainingRecord, TrainingStatus } from "../types";
+import type { CrewMember } from "../../fleet/types";
 import { SelectField } from "@/shared/ui/SelectField";
 
 interface RecordForm {
@@ -88,7 +107,6 @@ export function TrainingTab() {
   const [editing, setEditing] = useState<null | "new" | string>(null);
   const [form, setForm] = useState<RecordForm>(BLANK);
   const [withdrawing, setWithdrawing] = useState<string | null>(null);
-  const [reason, setReason] = useState("");
   const today = dayString(new Date());
 
   const close = () => {
@@ -107,6 +125,7 @@ export function TrainingTab() {
     });
     setEditing(r.id);
   };
+  const steps = useSteps(list.data);
   const saving = create.isPending || update.isPending;
 
   // The person who holds a certificate never verifies it (the server refuses).
@@ -141,49 +160,9 @@ export function TrainingTab() {
   };
 
   return (
-    <div className="mt-6 space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="text-sm font-medium text-slate-700">
-            Show
-            <SelectField
-              aria-label="Filter by status"
-              value={filters.status}
-              onChange={(e) =>
-                setFilters({
-                  ...filters,
-                  status: e.target.value as TrainingFilters["status"],
-                })
-              }
-              className={`${field} mt-1`}
-            >
-              {STATUS_FILTERS.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </SelectField>
-          </label>
-          <label className="text-sm font-medium text-slate-700">
-            Records
-            <SelectField
-              aria-label="Filter by state"
-              disabled={filters.status === "needs_renewal"}
-              value={filters.active}
-              onChange={(e) =>
-                setFilters({
-                  ...filters,
-                  active: e.target.value as TrainingFilters["active"],
-                })
-              }
-              className={`${field} mt-1`}
-            >
-              <option value="true">In use</option>
-              <option value="false">Withdrawn</option>
-            </SelectField>
-          </label>
-        </div>
-        {editing === null && (
+    <>
+      {editing === null && (
+        <HubAside>
           <button
             type="button"
             className={btnPrimary}
@@ -192,296 +171,401 @@ export function TrainingTab() {
               setEditing("new");
             }}
           >
+            <Plus size={17} strokeWidth={1.9} aria-hidden />
             Add a record
           </button>
-        )}
-      </div>
+        </HubAside>
+      )}
 
       {editing !== null && (
-        <Panel
+        <FormCard
+          icon={GraduationCap}
           title={editing === "new" ? "Add a training record" : "Edit record"}
+          text="A colleague checks the certificate after you save it."
+          onSubmit={submit}
         >
-          <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-            <label className="text-sm font-medium text-slate-700 sm:col-span-2">
-              Who holds it
-              <SelectField
-                required
-                disabled={editing !== "new"}
-                value={form.holder}
-                onChange={(e) => setForm({ ...form, holder: e.target.value })}
-                className={`${field} mt-1`}
-              >
-                <option value="">Choose…</option>
-                <optgroup label="Crew members">
-                  {crew.data
-                    ?.filter(
-                      (m) => m.is_active || `crew:${m.id}` === form.holder
-                    )
-                    .map((m) => (
-                      <option key={m.id} value={`crew:${m.id}`}>
-                        {m.name}
-                      </option>
-                    ))}
-                </optgroup>
-                <optgroup label="Team accounts">
-                  {members.data
-                    ?.filter(
-                      (m) => m.is_active || `user:${m.id}` === form.holder
-                    )
-                    .map((m) => (
-                      <option key={m.id} value={`user:${m.id}`}>
-                        {`${m.first_name} ${m.last_name}`.trim() || m.email}
-                      </option>
-                    ))}
-                </optgroup>
-              </SelectField>
-            </label>
-            <label className="text-sm font-medium text-slate-700 sm:col-span-2">
-              Course
-              <input
-                required
-                maxLength={150}
-                value={form.course}
-                onChange={(e) => setForm({ ...form, course: e.target.value })}
-                className={`${field} mt-1`}
-              />
-            </label>
-            <label className="text-sm font-medium text-slate-700">
-              Given by (optional)
-              <input
-                maxLength={150}
-                value={form.provider}
-                onChange={(e) => setForm({ ...form, provider: e.target.value })}
-                className={`${field} mt-1`}
-              />
-            </label>
-            <label className="text-sm font-medium text-slate-700">
-              Certificate number (optional)
-              <input
-                maxLength={60}
-                value={form.certificate_number}
-                onChange={(e) =>
-                  setForm({ ...form, certificate_number: e.target.value })
-                }
-                className={`${field} mt-1`}
-              />
-            </label>
-            <label className="text-sm font-medium text-slate-700">
-              Completed on
-              <input
-                required
-                type="date"
-                max={today}
-                value={form.completed_on}
-                onChange={(e) =>
-                  setForm({ ...form, completed_on: e.target.value })
-                }
-                className={`${field} mt-1`}
-              />
-            </label>
-            <label className="text-sm font-medium text-slate-700">
-              Expires on (leave empty if it does not expire)
-              <input
-                type="date"
-                min={form.completed_on || undefined}
-                value={form.expires_on}
-                onChange={(e) =>
-                  setForm({ ...form, expires_on: e.target.value })
-                }
-                className={`${field} mt-1`}
-              />
-            </label>
-            <label className="text-sm font-medium text-slate-700 sm:col-span-2">
-              Note (optional)
-              <input
-                maxLength={500}
-                value={form.note}
-                onChange={(e) => setForm({ ...form, note: e.target.value })}
-                className={`${field} mt-1`}
-              />
-            </label>
-            {editing !== "new" && (
-              <p className="text-xs text-slate-500 sm:col-span-2">
-                Changing the course, dates or certificate number clears the
-                verification, so someone checks the new details.
-              </p>
-            )}
-            <div className="sm:col-span-2">
-              <ErrorNote error={create.error ?? update.error} />
-              <div className="mt-3 flex gap-2">
-                <button type="submit" className={btnPrimary} disabled={saving}>
-                  {saving ? "Saving…" : "Save"}
-                </button>
-                <button type="button" className={btnGhost} onClick={close}>
-                  Cancel
-                </button>
-              </div>
+          <label className="ngo-field ngo-wide">
+            Who holds it
+            <SelectField
+              required
+              disabled={editing !== "new"}
+              value={form.holder}
+              onChange={(e) => setForm({ ...form, holder: e.target.value })}
+              className={field}
+            >
+              <option value="">Choose…</option>
+              <optgroup label="Crew members">
+                {crew.data
+                  ?.filter((m) => m.is_active || `crew:${m.id}` === form.holder)
+                  .map((m) => (
+                    <option key={m.id} value={`crew:${m.id}`}>
+                      {m.name}
+                    </option>
+                  ))}
+              </optgroup>
+              <optgroup label="Team accounts">
+                {members.data
+                  ?.filter((m) => m.is_active || `user:${m.id}` === form.holder)
+                  .map((m) => (
+                    <option key={m.id} value={`user:${m.id}`}>
+                      {`${m.first_name} ${m.last_name}`.trim() || m.email}
+                    </option>
+                  ))}
+              </optgroup>
+            </SelectField>
+          </label>
+          <label className="ngo-field ngo-wide">
+            Course
+            <input
+              required
+              maxLength={150}
+              value={form.course}
+              onChange={(e) => setForm({ ...form, course: e.target.value })}
+              className={field}
+            />
+          </label>
+          <label className="ngo-field">
+            Given by (optional)
+            <input
+              maxLength={150}
+              value={form.provider}
+              onChange={(e) => setForm({ ...form, provider: e.target.value })}
+              className={field}
+            />
+          </label>
+          <label className="ngo-field">
+            Certificate number (optional)
+            <input
+              maxLength={60}
+              value={form.certificate_number}
+              onChange={(e) =>
+                setForm({ ...form, certificate_number: e.target.value })
+              }
+              className={field}
+            />
+          </label>
+          <label className="ngo-field">
+            Completed on
+            <input
+              required
+              type="date"
+              max={today}
+              value={form.completed_on}
+              onChange={(e) =>
+                setForm({ ...form, completed_on: e.target.value })
+              }
+              className={field}
+            />
+          </label>
+          <label className="ngo-field">
+            Expires on (leave empty if it does not expire)
+            <input
+              type="date"
+              min={form.completed_on || undefined}
+              value={form.expires_on}
+              onChange={(e) => setForm({ ...form, expires_on: e.target.value })}
+              className={field}
+            />
+          </label>
+          <label className="ngo-field ngo-wide">
+            Note (optional)
+            <input
+              maxLength={500}
+              value={form.note}
+              onChange={(e) => setForm({ ...form, note: e.target.value })}
+              className={field}
+            />
+          </label>
+          {editing !== "new" && (
+            <p className="ngo-hint ngo-wide">
+              Changing the course, dates or certificate number clears the
+              verification, so someone checks the new details.
+            </p>
+          )}
+          <div className="ngo-wide ngo-stackgap">
+            <ErrorNote error={create.error ?? update.error} />
+            <div className="ngo-actions">
+              <button type="submit" className={btnPrimary} disabled={saving}>
+                {saving ? "Saving…" : "Save"}
+              </button>
+              <button type="button" className={btnGhost} onClick={close}>
+                Cancel
+              </button>
             </div>
-          </form>
-        </Panel>
+          </div>
+        </FormCard>
       )}
 
       <ErrorNote error={list.error ?? verify.error} />
+
+      {!!list.data?.length && filters.active === "true" && (
+        <Overview records={list.data} crew={crew.data} />
+      )}
+
+      <TableCard
+        title="Certificates"
+        count={list.data?.length}
+        more={steps.more}
+        tools={
+          <>
+            <div className="ngo-select" data-wide="true">
+              <SelectField
+                aria-label="Filter by status"
+                value={filters.status}
+                onChange={(e) =>
+                  setFilters({
+                    ...filters,
+                    status: e.target.value as TrainingFilters["status"],
+                  })
+                }
+                className={field}
+              >
+                {STATUS_FILTERS.map((s) => (
+                  <option key={s.value} value={s.value}>
+                    {s.label}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+            <div className="ngo-select">
+              <SelectField
+                aria-label="Filter by state"
+                disabled={filters.status === "needs_renewal"}
+                value={filters.active}
+                onChange={(e) =>
+                  setFilters({
+                    ...filters,
+                    active: e.target.value as TrainingFilters["active"],
+                  })
+                }
+                className={field}
+              >
+                <option value="true">In use</option>
+                <option value="false">Withdrawn</option>
+              </SelectField>
+            </div>
+          </>
+        }
+      >
+        <thead>
+          <tr>
+            <th>Holder</th>
+            <th>Course</th>
+            <th>Completed</th>
+            <th>Expires</th>
+            <th>Checked</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {list.isLoading && <TableRowsSkeleton cols={6} rows={5} />}
+          {list.data?.length === 0 && (
+            <EmptyRow cols={6} icon={GraduationCap} title="No records match." />
+          )}
+          {steps.rows?.map((r) => (
+            <tr key={r.id}>
+              <td className="mc-dtable-primary">
+                <Person
+                  staff
+                  id={holderUserId(r) ?? r.holder.id}
+                  name={r.holder.name}
+                />
+              </td>
+              <td>
+                {r.course}
+                <span className="ngo-item-sub">
+                  {[r.provider, r.certificate_number]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </td>
+              <td>{formatDay(r.completed_on)}</td>
+              <td>
+                <Pill tone={STATUS_TONE[r.status]}>
+                  {STATUS_LABEL[r.status]}
+                </Pill>
+                <span className="ngo-item-sub">{expiryText(r)}</span>
+              </td>
+              <td>
+                {r.verified ? (
+                  <span>Checked by {r.verified_by?.name ?? "a colleague"}</span>
+                ) : (
+                  <span className="ngo-hint">Not checked yet</span>
+                )}
+              </td>
+              <td>
+                {!r.is_active ? (
+                  <span className="ngo-hint">
+                    Withdrawn
+                    {r.withdrawn_reason ? `: ${r.withdrawn_reason}` : ""}
+                  </span>
+                ) : withdrawing === r.id ? (
+                  <ReasonForm
+                    label="Why is it withdrawn?"
+                    back="Back"
+                    busy={withdraw.isPending}
+                    error={withdraw.error}
+                    onBack={() => setWithdrawing(null)}
+                    onConfirm={(reason) =>
+                      withdraw.mutate(
+                        { id: r.id, reason },
+                        { onSuccess: () => setWithdrawing(null) }
+                      )
+                    }
+                  />
+                ) : (
+                  <div className="ngo-actions" data-nowrap>
+                    {!r.verified &&
+                      session &&
+                      (holderUserId(r) === session.userId ? (
+                        <span className="ngo-hint">
+                          A colleague checks your certificate
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className={btnSmall}
+                          aria-label={`Mark ${r.course} of ${r.holder.name} as checked`}
+                          disabled={verify.isPending}
+                          onClick={() => verify.mutate(r.id)}
+                        >
+                          Mark as checked
+                        </button>
+                      ))}
+                    <button
+                      type="button"
+                      className={btnSmall}
+                      aria-label={`Edit ${r.course} of ${r.holder.name}`}
+                      onClick={() => edit(r)}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      type="button"
+                      className={btnSmallDanger}
+                      aria-label={`Withdraw ${r.course} of ${r.holder.name}`}
+                      onClick={() => setWithdrawing(r.id)}
+                    >
+                      Withdraw
+                    </button>
+                  </div>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </TableCard>
       {filters.status === "needs_renewal" && (
         <InfoNote>
           Certificates already expired are listed with those expiring soon,
           because they need renewing most.
         </InfoNote>
       )}
+    </>
+  );
+}
 
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-            <tr>
-              <th className="px-4 py-3">Holder</th>
-              <th className="px-4 py-3">Course</th>
-              <th className="px-4 py-3">Completed</th>
-              <th className="px-4 py-3">Expires</th>
-              <th className="px-4 py-3">Checked</th>
-              <th className="px-4 py-3">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {list.isLoading && (
-              <tr>
-                <td className="px-4 py-6 text-slate-500" colSpan={6}>
-                  Loading…
-                </td>
-              </tr>
-            )}
-            {list.data?.length === 0 && (
-              <tr>
-                <td className="px-4 py-6 text-slate-500" colSpan={6}>
-                  No records match.
-                </td>
-              </tr>
-            )}
-            {list.data?.map((r) => (
-              <tr key={r.id} className="align-top">
-                <td className="px-4 py-3 font-medium text-slate-900">
-                  {r.holder.name}
-                </td>
-                <td className="px-4 py-3 text-slate-700">
-                  {r.course}
-                  <p className="text-xs text-slate-500">
-                    {[r.provider, r.certificate_number]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                </td>
-                <td className="px-4 py-3 text-slate-600">
-                  {formatDay(r.completed_on)}
-                </td>
-                <td className="px-4 py-3">
+/** `ran out 3 days ago`, `runs out in 10 days`, `runs out today`. */
+function runsOut(days: number) {
+  if (days === 0) return "runs out today";
+  const n = Math.abs(days);
+  const words = `${n} day${n === 1 ? "" : "s"}`;
+  return days < 0 ? `ran out ${words} ago` : `runs out in ${words}`;
+}
+
+/** When certificates run out, and whose come first. */
+function Overview({
+  records,
+  crew,
+}: {
+  records: TrainingRecord[];
+  crew?: CrewMember[];
+}) {
+  const renew = records
+    .filter((r) => r.status === "expired" || r.status === "expiring")
+    .sort((a, b) => (a.days_to_expiry ?? 0) - (b.days_to_expiry ?? 0));
+  return (
+    <div className="ngo-split">
+      <Card title="When they run out">
+        <div className="ngo-plot">
+          <Figures
+            items={[
+              { label: "certificates", value: records.length },
+              {
+                label: "already out of date",
+                value: records.filter((r) => r.status === "expired").length,
+              },
+              {
+                label: "not checked yet",
+                value: records.filter((r) => !r.verified).length,
+              },
+            ]}
+          />
+          <AxisBars
+            label="When certificates run out"
+            yLabel="Certificates"
+            xLabel="Time left"
+            height={214}
+            bars={expiryBars(records)}
+            series={[
+              { key: "expired", label: STATUS_LABEL.expired, tone: "high" },
+              { key: "expiring", label: STATUS_LABEL.expiring, tone: "medium" },
+              { key: "valid", label: "In date", tone: "main" },
+            ]}
+          />
+        </div>
+      </Card>
+      <Card title="Renew first" count={renew.length || undefined}>
+        {renew.length === 0 ? (
+          <Empty
+            icon={ShieldCheck}
+            tone="lime"
+            title="Nothing to renew"
+            text="No certificate in this list has run out or is about to."
+          />
+        ) : (
+          <ul className="ngo-list ngo-scroll">
+            {renew.map((r) => (
+              <Item
+                key={r.id}
+                lead={
+                  <Face id={r.holder.id} kind="staff" size={40} palette="ngo" />
+                }
+                title={`${r.holder.name}'s certificate`}
+                sub={`${r.course}, ${runsOut(r.days_to_expiry ?? 0)}`}
+                end={
                   <Pill tone={STATUS_TONE[r.status]}>
-                    {STATUS_LABEL[r.status]}
+                    {r.status === "expired" ? "Out" : "Soon"}
                   </Pill>
-                  <p className="mt-1 text-xs text-slate-500">{expiryText(r)}</p>
-                </td>
-                <td className="px-4 py-3 text-slate-600">
-                  {r.verified ? (
-                    <span>
-                      Checked by {r.verified_by?.name ?? "a colleague"}
-                    </span>
-                  ) : (
-                    <span className="text-slate-500">Not checked yet</span>
-                  )}
-                </td>
-                <td className="px-4 py-3">
-                  {!r.is_active ? (
-                    <span className="text-xs text-slate-500">
-                      Withdrawn
-                      {r.withdrawn_reason ? `: ${r.withdrawn_reason}` : ""}
-                    </span>
-                  ) : withdrawing === r.id ? (
-                    <form
-                      className="flex flex-col gap-2"
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        withdraw.mutate(
-                          { id: r.id, reason },
-                          {
-                            onSuccess: () => {
-                              setWithdrawing(null);
-                              setReason("");
-                            },
-                          }
-                        );
-                      }}
-                    >
-                      <label className="text-xs font-medium text-slate-700">
-                        Why is it withdrawn?
-                        <input
-                          maxLength={500}
-                          value={reason}
-                          onChange={(e) => setReason(e.target.value)}
-                          className={`${field} mt-1 py-1.5 text-xs`}
-                        />
-                      </label>
-                      <ErrorNote error={withdraw.error} />
-                      <div className="flex gap-2">
-                        <button
-                          type="submit"
-                          className={btnSmallDanger}
-                          disabled={!reason.trim() || withdraw.isPending}
-                        >
-                          Confirm
-                        </button>
-                        <button
-                          type="button"
-                          className={btnSmall}
-                          onClick={() => setWithdrawing(null)}
-                        >
-                          Back
-                        </button>
-                      </div>
-                    </form>
-                  ) : (
-                    <div className="flex flex-wrap gap-2">
-                      {!r.verified &&
-                        session &&
-                        (holderUserId(r) === session.userId ? (
-                          <span className="text-xs text-slate-500">
-                            A colleague checks your certificate
-                          </span>
-                        ) : (
-                          <button
-                            type="button"
-                            className={btnSmall}
-                            aria-label={`Mark ${r.course} of ${r.holder.name} as checked`}
-                            disabled={verify.isPending}
-                            onClick={() => verify.mutate(r.id)}
-                          >
-                            Mark as checked
-                          </button>
-                        ))}
-                      <button
-                        type="button"
-                        className={btnSmall}
-                        aria-label={`Edit ${r.course} of ${r.holder.name}`}
-                        onClick={() => edit(r)}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className={btnSmallDanger}
-                        aria-label={`Withdraw ${r.course} of ${r.holder.name}`}
-                        onClick={() => {
-                          setWithdrawing(r.id);
-                          setReason("");
-                        }}
-                      >
-                        Withdraw
-                      </button>
-                    </div>
-                  )}
-                </td>
-              </tr>
+                }
+              />
             ))}
-          </tbody>
-        </table>
-      </div>
+          </ul>
+        )}
+        <div className="ngo-card-foot">
+          <Facts
+            items={[
+              {
+                label: "Crew with none in this list",
+                value: crew
+                  ? crew.filter(
+                      (c) =>
+                        !records.some(
+                          (r) =>
+                            r.holder.kind === "crew_member" &&
+                            r.holder.id === c.id
+                        )
+                    ).length
+                  : "Not known",
+              },
+              {
+                label: "Checked by a colleague",
+                value: records.filter((r) => r.verified).length,
+              },
+            ]}
+          />
+        </div>
+      </Card>
     </div>
   );
 }

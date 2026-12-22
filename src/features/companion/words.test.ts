@@ -4,6 +4,7 @@ import {
   BARE_PLAN,
   CHANGED,
   MOVEMENT_REDUCED,
+  MOVEMENT_REDUCED_NO_ALERT,
   MOVEMENT_USUAL,
   PLAN,
   REVIEWED,
@@ -18,8 +19,11 @@ import {
   ambulanceText,
   buildReview,
   contractionLine,
+  dayOn,
+  intervalBars,
   isFeatureOff,
   moneyText,
+  movementBars,
   movementLine,
   personText,
   placeText,
@@ -149,21 +153,21 @@ describe("money set aside", () => {
 
 describe("a person and their number", () => {
   it("gives both, or whichever she gave, or nothing", () => {
-    expect(personText("Sana", "0300 1234567")).toBe("Sana · 0300 1234567");
+    expect(personText("Sana", "0300 1234567")).toBe("Sana, 0300 1234567");
     expect(personText("Sana", "")).toBe("Sana");
     expect(personText("", "0300 1234567")).toBe("0300 1234567");
     expect(personText("  ", " ")).toBeNull();
   });
 
   it("trims what she typed", () => {
-    expect(personText("  Sana ", " 0300 ")).toBe("Sana · 0300");
+    expect(personText("  Sana ", " 0300 ")).toBe("Sana, 0300");
   });
 });
 
 describe("the place", () => {
   it("adds the facility's name when she gave one", () => {
     expect(placeText(PLAN)).toBe(
-      "A hospital on MomCare · City General Hospital"
+      "A hospital on MomCare, City General Hospital"
     );
     expect(placeText(BARE_PLAN)).toBe("Not decided yet");
     expect(
@@ -289,6 +293,50 @@ describe("the lines, more closely", () => {
         planned_place_display: "A hospital",
         planned_facility_name: "  City General  ",
       })
-    ).toBe("A hospital · City General");
+    ).toBe("A hospital, City General");
+  });
+});
+
+describe("the charts", () => {
+  it("counts each day's logs by what she felt, on the hospital's clock, oldest first", () => {
+    const late = {
+      ...MOVEMENT_USUAL,
+      id: "late",
+      // 20:00 UTC on the 6th is already the 7th in Karachi.
+      started_at: "2026-12-06T20:00:00Z",
+    };
+    const bars = movementBars([MOVEMENT_USUAL, late, MOVEMENT_REDUCED], ZONE);
+    expect(bars.map((b) => b.key)).toEqual(["2026-12-06", "2026-12-07"]);
+    expect(bars[0].parts).toEqual([
+      { key: "as_usual", value: 0 },
+      { key: "less_than_usual", value: 1 },
+      { key: "none", value: 0 },
+    ]);
+    expect(bars[1].parts[0]).toEqual({ key: "as_usual", value: 2 });
+    expect(bars[1].label).toBe("7 Dec");
+    // A day with no log between two that have one keeps its place, empty.
+    const gap = movementBars([MOVEMENT_USUAL, MOVEMENT_REDUCED_NO_ALERT], ZONE);
+    expect(gap.map((b) => b.key)).toEqual([
+      "2026-12-05",
+      "2026-12-06",
+      "2026-12-07",
+    ]);
+    expect(gap[1].parts.every((p) => p.value === 0)).toBe(true);
+    expect(movementBars([], ZONE)).toEqual([]);
+  });
+
+  it("reads a moment as the day it was on her hospital's clock", () => {
+    expect(dayOn("2026-12-06T20:00:00Z", ZONE)).toBe("2026-12-07");
+    expect(dayOn("2026-12-06T20:00:00Z", "UTC")).toBe("2026-12-06");
+  });
+
+  it("draws one bar for each gap between contractions, in minutes", () => {
+    const bars = intervalBars(SESSION.numbers);
+    expect(bars.map((b) => [b.label, b.parts[0].value, b.title])).toEqual([
+      ["1 to 2", 10, "10 min"],
+      ["2 to 3", 9, "9 min"],
+    ]);
+    // One contraction has no gap, so nothing is drawn.
+    expect(intervalBars(SESSION_ONE.numbers)).toEqual([]);
   });
 });

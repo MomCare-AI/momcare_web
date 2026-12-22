@@ -48,6 +48,11 @@ const panel = (over: Partial<Parameters<typeof MentalHealthPanel>[0]> = {}) =>
   );
 
 const dialog = () => within(screen.getByRole("dialog"));
+/** How a screening was asked, as its row lists it. */
+const asked = (row: HTMLElement) =>
+  within(within(row).getByRole("list", { name: "How it was asked" }))
+    .getAllByRole("listitem")
+    .map((li) => li.textContent);
 const click = (name: string | RegExp) =>
   fireEvent.click(dialog().getByRole("button", { name }));
 const alertText = async () => (await screen.findByRole("alert")).textContent;
@@ -71,16 +76,41 @@ describe("the screenings", () => {
     const row = await screen.findByRole("article", {
       name: "EPDS screening on Mon 7 Dec, 11:00",
     });
-    expect(within(row).getByText("EPDS · Mon 7 Dec, 11:00")).toBeTruthy();
+    expect(within(row).getByRole("heading", { name: "EPDS" })).toBeTruthy();
+    expect(within(row).getByText("Mon 7 Dec, 11:00")).toBeTruthy();
+    expect(asked(row)).toEqual([
+      "Asked at a visit",
+      "After the birth",
+      "Dr Sana Malik",
+    ]);
+    expect(within(row).getByText("Score 14 of 30")).toBeTruthy();
     expect(
-      within(row).getByText(
-        "Asked at a visit · After the birth · Dr Sana Malik"
-      )
+      within(row).getByText("At or above the follow-up line (13)")
     ).toBeTruthy();
+  });
+
+  it("shows her latest score large, and one questionnaire at a time on the chart", async () => {
+    stubNgoApi(base);
+    panel();
+    const latest = await screen.findByRole("region", {
+      name: "Her latest screening",
+    });
+    expect(latest.textContent).toContain("EPDS, Mon 7 Dec, 11:00");
+    expect(latest.textContent).toContain("14of 30");
+    expect(within(latest).getByText("Follow-up needed")).toBeTruthy();
     expect(
-      within(row).getByText(
-        "Score 14 of 30 · At or above the follow-up line (13)"
+      screen.getByRole("img", { name: /^EPDS scores over time, out of 30/ })
+    ).toBeTruthy();
+    fireEvent.click(
+      within(screen.getByRole("group", { name: "Questionnaire" })).getByRole(
+        "button",
+        { name: "PHQ-9" }
       )
+    );
+    expect(
+      screen.getByRole("img", {
+        name: "PHQ-9 scores over time, out of 27, with the follow-up line at 10",
+      })
     ).toBeTruthy();
   });
 
@@ -112,16 +142,16 @@ describe("the screenings", () => {
     stubNgoApi(base);
     panel();
     const row = await screen.findByRole("article", { name: /PHQ-9 screening/ });
+    expect(asked(row)).toEqual([
+      "Completed in her app",
+      "During the pregnancy",
+      "Dr Sana Malik",
+    ]);
+    expect(within(row).getByText("Score 12 of 27")).toBeTruthy();
     expect(
-      within(row).getByText(
-        "Completed in her app · During the pregnancy · Dr Sana Malik"
-      )
+      within(row).getByText("At or above the follow-up line (10)")
     ).toBeTruthy();
-    expect(
-      within(row).getByText(
-        "Score 12 of 27 · At or above the follow-up line (10) · Moderate"
-      )
-    ).toBeTruthy();
+    expect(within(row).getByText("Moderate")).toBeTruthy();
   });
 
   it("shows a score below the line as below it, and no band for the EPDS", async () => {
@@ -130,9 +160,9 @@ describe("the screenings", () => {
     const row = await screen.findByRole("article", {
       name: /EPDS screening on Fri 20 Nov/,
     });
-    expect(
-      within(row).getByText("Score 4 of 30 · Below the follow-up line (13)")
-    ).toBeTruthy();
+    expect(within(row).getByText("Score 4 of 30")).toBeTruthy();
+    expect(within(row).getByText("Below the follow-up line (13)")).toBeTruthy();
+    expect(within(row).queryByText(/Minimal|Mild|Moderate|Severe/)).toBeNull();
   });
 
   it("says a self-harm answer raised a High alert, and links to the alerts", async () => {
@@ -177,7 +207,7 @@ describe("the screenings", () => {
       )
     ).toBeTruthy();
     expect(
-      within(row).getByText(/Dr Sana Malik Wed 2 Dec, 11:00/)
+      within(row).getByText("Dr Sana Malik, Wed 2 Dec, 11:00")
     ).toBeTruthy();
   });
 

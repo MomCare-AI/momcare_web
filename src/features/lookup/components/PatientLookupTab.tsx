@@ -1,20 +1,31 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { Search, User, UserCheck, UserX } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Search } from "lucide-react";
 
+import { Panel } from "@/features/daily-work/parts";
 import {
   usePatientList,
   useQuickLookupKpis,
 } from "@/features/patients/hooks/usePatients";
-import { latestRisk } from "@/features/patients/types";
-import { RiskBadge } from "@/features/monitoring/components/RiskBadge";
+import { type PatientListItem } from "@/features/patients/types";
+import {
+  PatientWho,
+  PregnancyCell,
+  RiskCell,
+  StaffName,
+} from "@/features/patients/components/patientCells";
+import { faceRun } from "@/shared/faces/pickFace";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 import { useDebouncedValue } from "../useDebouncedValue";
+import { LookupHero } from "./LookupHero";
+import s from "./lookup.module.css";
 
-export function PatientLookupTab() {
+/** Rows shown before anything is typed. */
+const NEWEST = 8;
+
+export function PatientLookupTab({ areas }: { areas?: ReactNode }) {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebouncedValue(search, 350);
 
@@ -22,175 +33,128 @@ export function PatientLookupTab() {
   // patient server-side, never undercounting past a fetched page's size.
   const kpisQuery = useQuickLookupKpis();
   const searchQuery = usePatientList(debouncedSearch.trim(), 1, false, 50);
+  const counts = kpisQuery.data?.patients;
 
-  const total = kpisQuery.data?.patients.total ?? "—";
-  const activeCount = kpisQuery.data?.patients.active ?? "—";
-  const inactiveCount = kpisQuery.data?.patients.inactive ?? "—";
-
-  const rows = searchQuery.data?.results ?? [];
+  const found = searchQuery.data?.results ?? [];
   const searching = debouncedSearch.trim().length > 0;
+  const rows = searching ? found : found.slice(0, NEWEST);
+  const total = searchQuery.data?.count ?? found.length;
 
   return (
     <>
-      <section className="mc-kpis mc-kpis-compact">
-        <div className="mc-kpi">
-          <div className="mc-kpi-top">
-            <span className="mc-kpi-label">Total Patients</span>
-            <span className="mc-kpi-icon mc-kpi-icon-brand">
-              <User size={17} strokeWidth={1.9} aria-hidden />
-            </span>
-          </div>
-          <span className="mc-kpi-value">{total}</span>
-          <span className="mc-kpi-foot">Across all locations</span>
-        </div>
-        <div className="mc-kpi">
-          <div className="mc-kpi-top">
-            <span className="mc-kpi-label">Active Patients</span>
-            <span className="mc-kpi-icon mc-kpi-icon-stable">
-              <UserCheck size={17} strokeWidth={1.9} aria-hidden />
-            </span>
-          </div>
-          <span className="mc-kpi-value">{activeCount}</span>
-          <span className="mc-kpi-foot">Across all locations</span>
-        </div>
-        <div className="mc-kpi">
-          <div className="mc-kpi-top">
-            <span className="mc-kpi-label">Inactive Patients</span>
-            <span className="mc-kpi-icon mc-kpi-icon-attn">
-              <UserX size={17} strokeWidth={1.9} aria-hidden />
-            </span>
-          </div>
-          <span className="mc-kpi-value">{inactiveCount}</span>
-          <span className="mc-kpi-foot">Across all locations</span>
-        </div>
-      </section>
+      <LookupHero
+        areas={areas}
+        title="Find a patient"
+        hint="Search by name, MRN, or phone."
+        label="Search patients"
+        placeholder="e.g. Ayesha Bibi, MRN-10234, 0300…"
+        value={search}
+        onChange={setSearch}
+        numbers={[
+          { label: "All patients", value: counts?.total ?? "—" },
+          { label: "Active", value: counts?.active ?? "—" },
+          { label: "Inactive", value: counts?.inactive ?? "—" },
+        ]}
+      />
 
-      <div className="mc-card">
-        <div className="mc-card-head">
-          <div className="flex items-start gap-3">
-            <span className="mc-kpi-icon mc-kpi-icon-brand" aria-hidden>
-              <Search size={17} strokeWidth={1.9} />
-            </span>
-            <div>
-              <div className="mc-card-title">Find a patient</div>
-              <div className="mc-card-sub">Search by name, MRN, or phone.</div>
-            </div>
-          </div>
-        </div>
-        <div className="mc-card-body">
-          <div className="relative">
-            <Search
-              size={16}
-              strokeWidth={2}
-              aria-hidden
-              className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--c-faint)]"
-            />
-            <input
-              maxLength={100}
-              className="mc-input"
-              style={{ paddingLeft: 38, background: "var(--c-ground)" }}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="e.g. Ayesha Bibi, MRN-10234, 0300…"
-              aria-label="Search patients"
-            />
-          </div>
-        </div>
-      </div>
-
-      {!searching && (
-        <div className="mc-card mt-4">
+      {searchQuery.isError ? (
+        <Panel>
           <EmptyState
-            icon={<Search size={22} strokeWidth={1.7} aria-hidden />}
-            title="Start typing to search for a patient"
-            text="Search by name, MRN, or phone to look up a patient."
-          />
-        </div>
-      )}
-
-      {searching && searchQuery.isPending && (
-        <div className="mc-card mc-rows mt-4 overflow-hidden">
-          <RowSkeleton count={4} variant="plain" />
-        </div>
-      )}
-
-      {searching && searchQuery.isError && (
-        <div className="mc-card mt-4">
-          <EmptyState
-            title="Couldn't search patients"
+            title={
+              searching ? "Couldn't search patients" : "Couldn't load patients"
+            }
             text="This is a problem reaching the server, not an empty result. Try again."
           />
-        </div>
-      )}
-
-      {searching && searchQuery.isSuccess && rows.length === 0 && (
-        <div className="mc-card mt-4">
+        </Panel>
+      ) : searchQuery.isPending ? (
+        <Panel flush title={searching ? "Searching" : "Newest patients"}>
+          <RowSkeleton count={5} variant="plain" />
+        </Panel>
+      ) : found.length === 0 ? (
+        <Panel>
           <EmptyState
-            icon={<Search size={22} strokeWidth={1.7} aria-hidden />}
-            title="No patients match"
-            text="Try a different name, MRN, or phone number."
+            icon={<Search size={22} strokeWidth={1.9} aria-hidden />}
+            title={searching ? "No patients match" : "No patients yet"}
+            text={
+              searching
+                ? "Try a different name, MRN, or phone number."
+                : "A patient appears here once she is enrolled."
+            }
           />
-        </div>
-      )}
-
-      {searching && searchQuery.isSuccess && rows.length > 0 && (
-        <div className="mc-card mt-4 overflow-hidden">
-          <div className="mc-dtable-wrap">
-            <table className="mc-dtable">
-              <thead>
-                <tr>
-                  <th>Patient Name</th>
-                  <th>MRN</th>
-                  <th>Status</th>
-                  <th>Location</th>
-                  <th>Email</th>
-                  <th>Phone</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((p) => (
-                  <tr key={p.id} className="mc-dtable-row">
-                    <td>
-                      <Link
-                        href={`/dashboard/patients/${p.id}`}
-                        className="mc-dtable-primary"
-                        style={{ color: "var(--c-teal)" }}
-                      >
-                        {p.full_name}
-                      </Link>
-                      {latestRisk(p) && (
-                        <div style={{ marginTop: 4 }}>
-                          <RiskBadge level={latestRisk(p)} />
-                        </div>
-                      )}
-                    </td>
-                    <td>{p.mrn || "—"}</td>
-                    <td>
-                      {p.is_active ? (
-                        <span className="mc-badge mc-badge-stable">Active</span>
-                      ) : (
-                        <span className="mc-badge mc-badge-neutral">
-                          Inactive
-                        </span>
-                      )}
-                    </td>
-                    <td className="mc-dtable-sub" title="Not shown yet">
-                      —
-                    </td>
-                    <td
-                      className="mc-dtable-sub"
-                      title="Not yet available — no email field exists on a patient record"
-                    >
-                      —
-                    </td>
-                    <td>{p.phone || "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        </Panel>
+      ) : (
+        <Panel
+          className="mc-listcard"
+          flush
+          title={searching ? "Results" : "Newest patients"}
+          count={searching ? total : undefined}
+        >
+          <PatientTable rows={rows} />
+          {!searching && found.length > NEWEST && (
+            <p className={s.more}>
+              Type a name above to search all {counts?.total ?? "the patients"}.
+            </p>
+          )}
+          {searching && total > found.length && (
+            <p className={s.more}>
+              The first {found.length} are listed. Type more of the name to
+              narrow it down.
+            </p>
+          )}
+        </Panel>
       )}
     </>
+  );
+}
+
+/** The same rows as the Overview's list, with the columns a lookup needs. */
+function PatientTable({ rows }: { rows: PatientListItem[] }) {
+  // Neighbours never share a face.
+  const faces = faceRun(rows.map((p) => ({ id: p.id, born: p.date_of_birth })));
+  return (
+    <div className={`mc-dtable-wrap ${s.table}`}>
+      <table className="mc-dtable mc-ptable">
+        <thead>
+          <tr>
+            <th>Patient</th>
+            <th>Risk</th>
+            <th>Pregnancy</th>
+            <th>Doctor</th>
+            <th>Phone</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((p) => (
+            <tr key={p.id} className={s.link}>
+              <td>
+                <PatientWho
+                  patient={p}
+                  href={`/dashboard/patients/${p.id}`}
+                  faceKey={faces.get(p.id)}
+                />
+              </td>
+              <td>
+                <RiskCell patient={p} />
+              </td>
+              <td>
+                <PregnancyCell patient={p} />
+              </td>
+              <td>
+                <StaffName name={p.provider_name} role="provider" />
+              </td>
+              <td className="mc-dtable-sub">{p.phone || "—"}</td>
+              <td>
+                {p.is_active ? (
+                  <span className="mc-badge mc-badge-stable">Active</span>
+                ) : (
+                  <span className="mc-badge mc-badge-neutral">Inactive</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

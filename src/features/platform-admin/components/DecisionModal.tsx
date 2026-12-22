@@ -93,12 +93,7 @@ export function DecisionModal({
         </button>
         <button
           type="button"
-          className="mc-btn"
-          style={
-            danger
-              ? { background: "#b42318", borderColor: "#b42318" }
-              : undefined
-          }
+          className={danger ? "mc-btn-danger" : "mc-btn"}
           disabled={busy || (required && !text.trim())}
           onClick={confirm}
         >

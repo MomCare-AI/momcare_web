@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { LifeBuoy, MessageSquareDot } from "lucide-react";
 
 import { Pager } from "@/features/platform-admin/components/Pager";
 import { fmtDateTime } from "@/features/platform-admin/components/format";
@@ -14,17 +15,31 @@ import {
   CATEGORIES,
   PRIORITIES,
   type DeskFilters,
+  type DeskTicket,
 } from "@/features/platform-admin/desk/types";
 import {
   PRIORITY_BADGE,
   PRIORITY_LABEL,
   STATUS_BADGE,
+  STATUS_LABEL,
 } from "@/features/platform-admin/desk/words";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
-import { TagChip } from "@/shared/ui/TagChip";
+import { DeskCharts } from "@/features/platform-admin/desk/components/DeskCharts";
+import {
+  DataTable,
+  FilterBar,
+  LoadError,
+  Nothing,
+  Panel,
+  PersonWho,
+  RowsWait,
+  SearchBox,
+  Segments,
+  Who,
+  type Column,
+} from "@/features/platform-admin/ui/parts";
+import { Loader } from "@/shared/ui/Loader";
+import { PageHeader } from "@/shared/ui/PageHeader";
 import { SelectField } from "@/shared/ui/SelectField";
 
 const STATES = [
@@ -45,12 +60,11 @@ function Notifications() {
   const mark = useMarkNotifications();
   if (!data || data.results.length === 0) return null;
   return (
-    <Card style={{ marginBottom: 18 }}>
-      <CardHeader>
-        <div>
-          <h2 className="mc-card-title">New for you</h2>
-          <p className="mc-card-sub">{data.unread_count} unread</p>
-        </div>
+    <Panel
+      title="New for you"
+      sub={`${data.unread_count} unread`}
+      flush
+      tools={
         <button
           type="button"
           className="mc-btn-ghost"
@@ -59,18 +73,26 @@ function Notifications() {
         >
           Mark all as read
         </button>
-      </CardHeader>
-      <div className="mc-rows">
+      }
+    >
+      <div className="mc-rows" style={{ paddingBottom: 8 }}>
         {data.results.map((n) => (
           <div key={n.id} className="mc-row">
             <div className="mc-row-main">
-              <div className="mc-row-title">{n.message}</div>
-              <div className="mc-row-meta">{fmtDateTime(n.created_at)}</div>
+              <Who
+                picture={
+                  <span className="mc-dot" data-tone="lime">
+                    <MessageSquareDot size={20} strokeWidth={1.9} aria-hidden />
+                  </span>
+                }
+                name={n.message}
+                sub={fmtDateTime(n.created_at)}
+              />
             </div>
             {n.target?.kind === "support_ticket" ? (
               <Link
                 href={`/platform/support/${n.target.id}`}
-                className="mc-btn-ghost"
+                className="mc-btn-ghost mc-btn-sm"
                 onClick={() => mark.one.mutate(n.id)}
               >
                 Open
@@ -78,7 +100,7 @@ function Notifications() {
             ) : (
               <button
                 type="button"
-                className="mc-btn-ghost"
+                className="mc-btn-ghost mc-btn-sm"
                 onClick={() => mark.one.mutate(n.id)}
               >
                 Mark as read
@@ -87,9 +109,66 @@ function Notifications() {
           </div>
         ))}
       </div>
-    </Card>
+    </Panel>
   );
 }
+
+const COLUMNS: Column<DeskTicket>[] = [
+  {
+    key: "request",
+    label: "Request",
+    width: "minmax(0, 3fr)",
+    cell: (t) => (
+      <PersonWho
+        id={t.requester.id}
+        name={t.subject_redacted ? "Subject removed" : t.subject}
+        sub={`${t.reference} · ${t.tenant.name} (${
+          t.tenant.kind === "ngo" ? "NGO" : "hospital"
+        }) · ${t.requester.name}`}
+      />
+    ),
+  },
+  {
+    key: "topic",
+    label: "Topic",
+    width: "minmax(0, 1.2fr)",
+    full: true,
+    cell: (t) => t.category_display,
+  },
+  {
+    key: "priority",
+    label: "Priority",
+    width: "92px",
+    cell: (t) => (
+      <span className={PRIORITY_BADGE[t.priority]}>
+        {PRIORITY_LABEL[t.priority]}
+      </span>
+    ),
+  },
+  {
+    key: "status",
+    label: "Status",
+    width: "176px",
+    cell: (t) => (
+      <span className={STATUS_BADGE[t.status]}>
+        {STATUS_LABEL[t.status] ?? t.status_display}
+      </span>
+    ),
+  },
+  {
+    key: "owner",
+    label: "Handled by",
+    width: "minmax(0, 1fr)",
+    cell: (t) =>
+      t.assigned_to ? `Assigned to ${t.assigned_to.name}` : "Unassigned",
+  },
+  {
+    key: "last",
+    label: "Last activity",
+    width: "148px",
+    cell: (t) => fmtDateTime(t.last_message_at),
+  },
+];
 
 export default function SupportQueuePage() {
   const [status, setStatus] = useState("open,waiting_on_platform");
@@ -108,7 +187,7 @@ export default function SupportQueuePage() {
     q: debounced,
     page,
   };
-  const { data, isPending, isError, error, isPlaceholderData } =
+  const { data, isPending, isError, error, isPlaceholderData, refetch } =
     useDeskTickets(filters);
   const reset =
     <T,>(set: (v: T) => void) =>
@@ -119,39 +198,19 @@ export default function SupportQueuePage() {
 
   return (
     <>
-      <div className="mc-head">
-        <div style={{ minWidth: 0 }}>
-          <h1 className="mc-h1">Support</h1>
-          <p className="mc-sub">
-            Requests from hospitals and NGOs. They are told never to write
-            patient details; if one slips through, open the request and remove
-            it.
-          </p>
-        </div>
-      </div>
+      <PageHeader title="Support" />
 
       <Notifications />
 
-      <div
-        style={{
-          display: "flex",
-          gap: 10,
-          flexWrap: "wrap",
-          alignItems: "center",
-          marginBottom: 16,
-        }}
-      >
-        {STATES.map((s) => (
-          <TagChip
-            key={s.label}
-            label={s.label}
-            active={status === s.value}
-            onClick={() => reset(setStatus)(s.value)}
-          />
-        ))}
+      <FilterBar>
+        <Segments
+          label="Status"
+          options={STATES}
+          value={status}
+          onChange={reset(setStatus)}
+        />
         <SelectField
           className="mc-input"
-          style={{ width: "auto" }}
           aria-label="Filter by who it is assigned to"
           value={owner}
           onChange={(e) => reset(setOwner)(e.target.value)}
@@ -164,7 +223,6 @@ export default function SupportQueuePage() {
         </SelectField>
         <SelectField
           className="mc-input"
-          style={{ width: "auto" }}
           aria-label="Filter by priority"
           value={priority}
           onChange={(e) => reset(setPriority)(e.target.value)}
@@ -178,7 +236,6 @@ export default function SupportQueuePage() {
         </SelectField>
         <SelectField
           className="mc-input"
-          style={{ width: "auto" }}
           aria-label="Filter by topic"
           value={category}
           onChange={(e) => reset(setCategory)(e.target.value)}
@@ -190,87 +247,59 @@ export default function SupportQueuePage() {
             </option>
           ))}
         </SelectField>
-        <input
-          maxLength={100}
-          type="search"
-          className="mc-input"
-          style={{ flex: "1 1 200px", minWidth: 200, maxWidth: 320 }}
+        <SearchBox
+          label="Search requests"
           placeholder="Reference, subject or hospital"
-          aria-label="Search requests"
           value={search}
-          onChange={(e) => reset(setSearch)(e.target.value)}
+          onChange={reset(setSearch)}
         />
-      </div>
+      </FilterBar>
 
-      <Card>
+      {isPending ? (
+        <Panel>
+          <Loader kind="chat" label="Opening the inbox" />
+        </Panel>
+      ) : (
+        data &&
+        data.results.length > 0 && (
+          <DeskCharts rows={data.results} total={data.count} />
+        )
+      )}
+
+      <Panel
+        title="Requests"
+        count={data?.count}
+        sub="People are told never to write patient details. If one slips through, open the request and remove it."
+        flush
+      >
         {isPending ? (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={4} variant="plain" />
-            </div>
-          </CardBody>
+          <RowsWait count={4} />
         ) : isError ? (
-          <CardBody>
-            <EmptyState
-              title="Could not load the requests"
-              text={error?.message ?? "Try again in a moment."}
-            />
-          </CardBody>
+          <LoadError
+            title="Could not load the requests"
+            message={error?.message}
+            onRetry={() => void refetch()}
+          />
         ) : data.results.length === 0 ? (
-          <CardBody>
-            <EmptyState
-              title="No requests here"
-              text="Nothing matches these filters."
-            />
-          </CardBody>
+          <Nothing
+            Icon={LifeBuoy}
+            title="No requests here"
+            text="Nothing matches these filters."
+          />
         ) : (
-          <div
-            className="mc-rows"
-            aria-busy={isPlaceholderData}
-            style={{ opacity: isPlaceholderData ? 0.55 : 1 }}
-          >
-            {data.results.map((t) => (
-              <Link
-                key={t.id}
-                href={`/platform/support/${t.id}`}
-                className="mc-row mc-row-link"
-                aria-label={`${t.reference} ${t.subject_redacted ? "subject removed" : t.subject}`}
-              >
-                <div className="mc-row-main">
-                  <div
-                    className="mc-row-title"
-                    style={{
-                      display: "flex",
-                      gap: 10,
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                    }}
-                  >
-                    {t.subject_redacted ? "Subject removed" : t.subject}
-                    <span className={STATUS_BADGE[t.status]}>
-                      {t.status_display}
-                    </span>
-                    <span className={PRIORITY_BADGE[t.priority]}>
-                      {PRIORITY_LABEL[t.priority]}
-                    </span>
-                  </div>
-                  <div className="mc-row-meta">
-                    {t.reference} · {t.tenant.name} (
-                    {t.tenant.kind === "ngo" ? "NGO" : "hospital"}) ·{" "}
-                    {t.requester.name} · {t.category_display}
-                  </div>
-                  <div className="mc-row-meta" style={{ marginTop: 4 }}>
-                    {t.assigned_to
-                      ? `Assigned to ${t.assigned_to.name}`
-                      : "Unassigned"}
-                    {" · "}Last activity {fmtDateTime(t.last_message_at)}
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
+          <DataTable
+            label="Requests"
+            columns={COLUMNS}
+            rows={data.results}
+            keyOf={(t) => t.id}
+            hrefOf={(t) => `/platform/support/${t.id}`}
+            nameOf={(t) =>
+              `${t.reference} ${t.subject_redacted ? "subject removed" : t.subject}`
+            }
+            busy={isPlaceholderData}
+          />
         )}
-      </Card>
+      </Panel>
       {data && (
         <Pager
           page={data.page}

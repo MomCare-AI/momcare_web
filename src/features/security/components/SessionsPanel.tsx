@@ -1,21 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { MonitorSmartphone } from "lucide-react";
+import { LogOut, Monitor, Smartphone } from "lucide-react";
 
 import { clearAccessToken } from "@/core/api/authFetch";
 import { clearQueryCache } from "@/core/query/queryClient";
 import { Pager } from "@/features/platform-admin/components/Pager";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import { Panel } from "@/features/reports/components/Panel";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
 import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { Loader } from "@/shared/ui/Loader";
 
 import { useRevokeAllSessions, useRevokeSession, useSessions } from "../hooks";
 import { clientWords, deviceTitle, endedBecause, when } from "../sessionWords";
+import x from "./security.module.css";
 
 const message = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong.";
+
+/** Sessions shown before "Show all": the list is newest first, and this device is always shown. */
+const FIRST = 5;
 
 /** After this device itself is signed out the token is dead: leave with a full load, as a password change does. */
 function leave(signInPath: string) {
@@ -36,6 +40,7 @@ export function SessionsPanel({
   onSignedOutEverywhere?: (signInPath: string) => void;
 }) {
   const [includeEnded, setIncludeEnded] = useState(false);
+  const [everyRow, setEveryRow] = useState(false);
   const [page, setPage] = useState(1);
   const { data, isPending, isError, error } = useSessions(includeEnded, page);
   const revoke = useRevokeSession();
@@ -85,110 +90,114 @@ export function SessionsPanel({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <div>
-          <h2 className="mc-card-title flex items-center gap-2">
-            <MonitorSmartphone size={17} strokeWidth={1.9} aria-hidden /> Where
-            you are signed in
-          </h2>
-          <p className="mc-card-sub">
-            Each device that has signed in to your account. If you do not
-            recognise one, sign it out and change your password.
-          </p>
-        </div>
-      </CardHeader>
-      <CardBody>
+    <Panel
+      title="Where you are signed in"
+      note="Each device that has signed in to your account. If you do not recognise one, sign it out and change your password."
+      flush
+      controls={
+        <label className={`mc-check ${x.ended}`}>
+          <input
+            type="checkbox"
+            checked={includeEnded}
+            onChange={(e) => {
+              setIncludeEnded(e.target.checked);
+              setPage(1);
+              setEveryRow(false);
+            }}
+          />
+          Show ended sessions
+        </label>
+      }
+    >
+      <div className={x.inset}>
         {leaving && (
-          <div
-            className="mc-alert mc-alert-success"
-            role="status"
-            style={{ marginBottom: 12 }}
-          >
+          <div className="mc-alert mc-alert-success" role="status">
             You were signed out everywhere. Taking you to the sign-in page…
           </div>
         )}
         {notice && !leaving && (
-          <div
-            className="mc-alert mc-alert-success"
-            role="status"
-            style={{ marginBottom: 12 }}
-          >
+          <div className="mc-alert mc-alert-success" role="status">
             {notice}
           </div>
         )}
         {problem && (
-          <div
-            className="mc-alert mc-alert-error"
-            role="alert"
-            style={{ marginBottom: 12 }}
-          >
+          <div className="mc-alert mc-alert-error" role="alert">
             {problem}
           </div>
         )}
+      </div>
 
-        {isPending ? (
-          <div className="mc-rows">
-            <RowSkeleton count={3} variant="plain" />
-          </div>
-        ) : isError ? (
-          <EmptyState
-            title="Could not load your sessions"
-            text={error?.message ?? "Try again in a moment."}
-          />
-        ) : data.results.length === 0 ? (
-          <EmptyState title="No sessions" text="Nothing to show." />
-        ) : (
-          <div className="mc-rows">
-            {data.results.map((s) => (
-              <div
-                key={s.id}
-                className="mc-row"
-                style={{ alignItems: "flex-start", paddingInline: 0 }}
-              >
-                <div className="mc-row-main">
-                  <div
-                    className="mc-row-title"
-                    style={{
-                      display: "flex",
-                      gap: 8,
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                    }}
-                  >
-                    {deviceTitle(s)}
-                    {s.is_current && (
-                      <span className="mc-badge mc-badge-info">
-                        This device
-                      </span>
-                    )}
-                    {!s.is_active && (
-                      <span className="mc-badge mc-badge-neutral">Ended</span>
-                    )}
+      {isPending ? (
+        <Loader size="sm" label="Loading your sessions" />
+      ) : isError ? (
+        <EmptyState
+          title="Could not load your sessions"
+          text={error?.message ?? "Try again in a moment."}
+        />
+      ) : data.results.length === 0 ? (
+        <EmptyState title="No sessions" text="Nothing to show." />
+      ) : (
+        <div>
+          {data.results
+            .filter((s, i) => everyRow || i < FIRST || s.is_current)
+            .map((s) => {
+              const Icon = s.client_type === "mobile" ? Smartphone : Monitor;
+              return (
+                <article
+                  key={s.id}
+                  className={x.session}
+                  aria-label={deviceTitle(s)}
+                  data-ended={s.is_active ? undefined : "true"}
+                >
+                  <span className="mc-dot" data-tone="soft" aria-hidden>
+                    <Icon size={19} strokeWidth={1.9} />
+                  </span>
+                  <div>
+                    <b>
+                      {deviceTitle(s)}
+                      {s.is_current && (
+                        <span className="mc-badge mc-badge-info">
+                          This device
+                        </span>
+                      )}
+                      {!s.is_active && (
+                        <span className="mc-badge mc-badge-neutral">Ended</span>
+                      )}
+                    </b>
+                    <p>{clientWords(s)}</p>
+                    <p className={x.faint}>
+                      {s.is_active
+                        ? `Last used ${when(s.last_used_at)} · started ${when(s.created_at)}`
+                        : `${endedBecause(s.revoked_reason)} · ${when(s.revoked_at)}`}
+                    </p>
                   </div>
-                  <div className="mc-row-meta">{clientWords(s)}</div>
-                  <div className="mc-row-meta">
-                    {s.is_active
-                      ? `Last used ${when(s.last_used_at)} · started ${when(s.created_at)}`
-                      : `${endedBecause(s.revoked_reason)} · ${when(s.revoked_at)}`}
-                  </div>
-                </div>
-                {s.is_active && !s.is_current && (
-                  <button
-                    type="button"
-                    className="mc-btn-ghost mc-btn-sm"
-                    aria-label={`Sign out ${deviceTitle(s)}`}
-                    disabled={revoke.isPending}
-                    onClick={() => void signOutOne(s.id, deviceTitle(s))}
-                  >
-                    Sign out
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
+                  {s.is_active && !s.is_current && (
+                    <button
+                      type="button"
+                      className="mc-btn-ghost mc-btn-sm"
+                      aria-label={`Sign out ${deviceTitle(s)}`}
+                      disabled={revoke.isPending}
+                      onClick={() => void signOutOne(s.id, deviceTitle(s))}
+                    >
+                      Sign out
+                    </button>
+                  )}
+                </article>
+              );
+            })}
+          {!everyRow && data.results.length > FIRST + 1 && (
+            <button
+              type="button"
+              className={`mc-btn-ghost mc-btn-sm ${x.more}`}
+              onClick={() => setEveryRow(true)}
+            >
+              Show all {data.results.length} on this page
+            </button>
+          )}
+        </div>
+      )}
 
+      <div className={x.foot}>
         {data && (
           <Pager
             page={data.page}
@@ -197,18 +206,7 @@ export function SessionsPanel({
             onPage={setPage}
           />
         )}
-
-        <div
-          style={{
-            display: "flex",
-            gap: 10,
-            flexWrap: "wrap",
-            alignItems: "center",
-            marginTop: 16,
-            paddingTop: 16,
-            borderTop: "1px solid var(--c-border-soft)",
-          }}
-        >
+        <div className={x.buttons}>
           <button
             type="button"
             className="mc-btn-ghost"
@@ -223,21 +221,11 @@ export function SessionsPanel({
             disabled={revokeAll.isPending || leaving}
             onClick={() => setConfirming("everywhere")}
           >
+            <LogOut size={16} strokeWidth={1.9} aria-hidden />
             Sign out everywhere
           </button>
-          <label className="mc-check" style={{ marginLeft: "auto" }}>
-            <input
-              type="checkbox"
-              checked={includeEnded}
-              onChange={(e) => {
-                setIncludeEnded(e.target.checked);
-                setPage(1);
-              }}
-            />
-            Show ended sessions
-          </label>
         </div>
-      </CardBody>
+      </div>
 
       <ConfirmDialog
         open={confirming === "others"}
@@ -257,6 +245,6 @@ export function SessionsPanel({
         onConfirm={() => void signOutMany(false)}
         onClose={() => setConfirming(null)}
       />
-    </Card>
+    </Panel>
   );
 }

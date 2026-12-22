@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { SearchX, UserRound } from "lucide-react";
 
-import { Drawer } from "../../components/Drawer";
+import { DayLeaf, Dot, Empty, Figures } from "../../components/blocks";
+import { Drawer, DrawerPart } from "../../components/Drawer";
+import { ListSkeleton } from "../../components/NgoSkeletons";
 import {
   ErrorNote,
   InfoNote,
@@ -36,6 +39,9 @@ import {
   type ScreeningFilters,
   type ScreeningOutcome,
 } from "../types";
+import { Face } from "@/shared/faces/Face";
+import { Loader } from "@/shared/ui/Loader";
+import { dayTime } from "../../components/when";
 import { nowInput } from "@/shared/lib/inputDates";
 import {
   VITAL_LIMITS,
@@ -80,15 +86,6 @@ function prefillOf(s: CampScreening): ReferralPrefill | null {
   };
 }
 
-function Figure({ label, value }: { label: string; value: number | string }) {
-  return (
-    <div className="rounded-xl bg-slate-50 px-3 py-2">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className="text-lg font-semibold text-slate-900">{value}</p>
-    </div>
-  );
-}
-
 function Outcome({
   outcome,
   onRefer,
@@ -97,36 +94,29 @@ function Outcome({
   onRefer: (p: ReferralPrefill) => void;
 }) {
   if (outcome.status === "rejected" || !outcome.data)
-    return (
-      <p
-        role="alert"
-        className="rounded-xl border border-[var(--c-high-border)] bg-[var(--c-high-soft)] px-4 py-3 text-sm text-[var(--c-high-text)]"
-      >
-        {rejectionText(outcome.errors)}
-      </p>
-    );
+    return <ErrorNote error={new Error(rejectionText(outcome.errors))} />;
   const d = outcome.data;
   return (
-    <div className="space-y-2 rounded-xl border border-slate-200 p-3 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="ngo-box ngo-answer">
+      <div className="ngo-actions">
         {d.level && (
           <Pill tone={LEVEL_TONE[d.level]}>{LEVEL_TEXT[d.level]}</Pill>
         )}
-        <span className="text-slate-600">
+        <span>
           {outcome.status === "duplicate" ? "Already recorded." : "Recorded."}
         </span>
       </div>
       {d.reasons.length > 0 && (
-        <ul className="space-y-1 text-slate-700">
+        <ul>
           {d.reasons.map((r) => (
             <li key={r.metric}>
               {r.label}: {r.value} {r.unit}{" "}
-              <span className="text-xs text-slate-500">({r.rule})</span>
+              <span className="ngo-hint">({r.rule})</span>
             </li>
           ))}
         </ul>
       )}
-      {d.advice && <p className="text-slate-700">{d.advice}</p>}
+      {d.advice && <p>{d.advice}</p>}
       {d.referral_prefill && (
         <button
           type="button"
@@ -219,24 +209,30 @@ function Body({ camp }: { camp: Camp }) {
   const set = (patch: Partial<Form>) => form && setForm({ ...form, ...patch });
 
   return (
-    <div className="space-y-6 px-5 pb-8">
-      <section>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Figures
-        </h3>
+    <>
+      <DrawerPart title="Figures">
         <ErrorNote error={summary.error} />
+        {summary.isLoading && (
+          <Loader kind="report" size="sm" label="Loading figures" />
+        )}
         {s && (
           <>
-            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <Figure label="Screened" value={s.screened} />
-              <Figure label="In your register" value={s.registered_women} />
-              <Figure label="Walk-ins" value={s.walk_ins} />
-              <Figure label="Out of range" value={s.out_of_range} />
-              <Figure label="Refer today" value={s.refer_today} />
-              <Figure label="Referred" value={s.referred} />
-              <Figure label="Enrolled" value={s.enrolled} />
-            </div>
-            <p className="mt-2 text-xs text-slate-500">
+            <Figures
+              items={[
+                { label: "Screened", value: s.screened, tone: "main" },
+                { label: "In your register", value: s.registered_women },
+                { label: "Walk-ins", value: s.walk_ins },
+                {
+                  label: "Out of range",
+                  value: s.out_of_range,
+                  tone: "medium",
+                },
+                { label: "Refer today", value: s.refer_today, tone: "high" },
+                { label: "Referred", value: s.referred },
+                { label: "Enrolled", value: s.enrolled },
+              ]}
+            />
+            <p className="ngo-hint">
               Counts of 1 to 4 people show as &quot;&lt;5&quot;. Levels come
               from MomCare&apos;s general safety table, not from a
               hospital&apos;s settings; they guide who to refer and are not a
@@ -244,24 +240,21 @@ function Body({ camp }: { camp: Camp }) {
             </p>
           </>
         )}
-      </section>
+      </DrawerPart>
 
       {referring && (
         <NewReferral prefill={referring} onDone={() => setReferring(null)} />
       )}
 
-      <section>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Record a screening
-        </h3>
+      <DrawerPart title="Record a screening">
         {cancelled ? (
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="ngo-text">
             This camp was cancelled, so nothing can be recorded for it.
           </p>
         ) : form === null ? (
           <button
             type="button"
-            className={`${btnSmall} mt-2`}
+            className={btnPrimary}
             onClick={() => {
               setForm(blank());
               setProblem(null);
@@ -270,16 +263,13 @@ function Body({ camp }: { camp: Camp }) {
             Record a screening
           </button>
         ) : (
-          <form
-            onSubmit={submit}
-            className="mt-3 grid gap-3 rounded-xl border border-slate-200 p-3 sm:grid-cols-2"
-          >
-            <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+          <form onSubmit={submit} className="ngo-box ngo-form">
+            <label className="ngo-field ngo-wide">
               Who was measured
               <SelectField
                 value={form.member}
                 onChange={(e) => set({ member: e.target.value })}
-                className={`${field} mt-1`}
+                className={field}
               >
                 <option value="">A walk-in, no name kept</option>
                 {members.data
@@ -292,13 +282,13 @@ function Body({ camp }: { camp: Camp }) {
               </SelectField>
             </label>
             {form.member === "" && (
-              <p className="text-xs text-slate-500 sm:col-span-2">
+              <p className="ngo-hint ngo-wide">
                 Her values count in the camp&apos;s figures only. With her
                 agreement, add her to your register first so a referral can be
                 sent for her.
               </p>
             )}
-            <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+            <label className="ngo-field ngo-wide">
               Measured at
               <input
                 required
@@ -306,10 +296,10 @@ function Body({ camp }: { camp: Camp }) {
                 value={form.measured_at}
                 max={nowInput()}
                 onChange={(e) => set({ measured_at: e.target.value })}
-                className={`${field} mt-1`}
+                className={field}
               />
             </label>
-            <label className="text-sm font-medium text-slate-700">
+            <label className="ngo-field">
               Systolic blood pressure (mmHg)
               <input
                 type="number"
@@ -318,10 +308,10 @@ function Body({ camp }: { camp: Camp }) {
                 min={VITAL_LIMITS.systolic_bp.min}
                 max={VITAL_LIMITS.systolic_bp.max}
                 onChange={(e) => set({ systolic: e.target.value })}
-                className={`${field} mt-1`}
+                className={field}
               />
             </label>
-            <label className="text-sm font-medium text-slate-700">
+            <label className="ngo-field">
               Diastolic blood pressure (mmHg)
               <input
                 type="number"
@@ -330,10 +320,10 @@ function Body({ camp }: { camp: Camp }) {
                 min={VITAL_LIMITS.diastolic_bp.min}
                 max={VITAL_LIMITS.diastolic_bp.max}
                 onChange={(e) => set({ diastolic: e.target.value })}
-                className={`${field} mt-1`}
+                className={field}
               />
             </label>
-            <label className="text-sm font-medium text-slate-700">
+            <label className="ngo-field">
               Heart rate (beats per minute)
               <input
                 type="number"
@@ -342,10 +332,10 @@ function Body({ camp }: { camp: Camp }) {
                 min={VITAL_LIMITS.heart_rate.min}
                 max={VITAL_LIMITS.heart_rate.max}
                 onChange={(e) => set({ heart_rate: e.target.value })}
-                className={`${field} mt-1`}
+                className={field}
               />
             </label>
-            <label className="text-sm font-medium text-slate-700">
+            <label className="ngo-field">
               Temperature (°F)
               <input
                 type="number"
@@ -355,10 +345,10 @@ function Body({ camp }: { camp: Camp }) {
                 min={VITAL_LIMITS.body_temp_f.min}
                 max={VITAL_LIMITS.body_temp_f.max}
                 onChange={(e) => set({ temp: e.target.value })}
-                className={`${field} mt-1`}
+                className={field}
               />
             </label>
-            <label className="text-sm font-medium text-slate-700">
+            <label className="ngo-field">
               Haemoglobin (g/dL)
               <input
                 type="number"
@@ -368,10 +358,10 @@ function Body({ camp }: { camp: Camp }) {
                 min={VITAL_LIMITS.hemoglobin.min}
                 max={VITAL_LIMITS.hemoglobin.max}
                 onChange={(e) => set({ hb: e.target.value })}
-                className={`${field} mt-1`}
+                className={field}
               />
             </label>
-            <label className="text-sm font-medium text-slate-700">
+            <label className="ngo-field">
               Blood glucose (mg/dL)
               <input
                 type="number"
@@ -381,16 +371,16 @@ function Body({ camp }: { camp: Camp }) {
                 min={VITAL_LIMITS.blood_glucose.min}
                 max={VITAL_LIMITS.blood_glucose.max}
                 onChange={(e) => set({ glucose: e.target.value })}
-                className={`${field} mt-1`}
+                className={field}
               />
             </label>
             {form.glucose.trim() !== "" && (
-              <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+              <label className="ngo-field ngo-wide">
                 When the glucose was taken
                 <SelectField
                   value={form.glucose_context}
                   onChange={(e) => set({ glucose_context: e.target.value })}
-                  className={`${field} mt-1`}
+                  className={field}
                 >
                   {GLUCOSE_CONTEXTS.map((c) => (
                     <option key={c.value} value={c.value}>
@@ -400,26 +390,17 @@ function Body({ camp }: { camp: Camp }) {
                 </SelectField>
               </label>
             )}
-            <div className="sm:col-span-2">
-              <p className="text-xs text-slate-500">
+            <div className="ngo-wide ngo-stackgap">
+              <p className="ngo-hint">
                 This is a record of a screening, not a reading in a hospital
                 chart, and it raises no alert.
               </p>
-              {problem && (
-                <p
-                  role="alert"
-                  className="mt-3 rounded-xl border border-[var(--c-high-border)] bg-[var(--c-high-soft)] px-4 py-3 text-sm text-[var(--c-high-text)]"
-                >
-                  {problem}
-                </p>
-              )}
+              {problem && <ErrorNote error={new Error(problem)} />}
               <ErrorNote error={record.error} />
               {outcome?.status === "rejected" && (
-                <div className="mt-3">
-                  <Outcome outcome={outcome} onRefer={setReferring} />
-                </div>
+                <Outcome outcome={outcome} onRefer={setReferring} />
               )}
-              <div className="mt-3 flex gap-2">
+              <div className="ngo-actions">
                 <button
                   type="submit"
                   className={btnPrimary}
@@ -442,17 +423,14 @@ function Body({ camp }: { camp: Camp }) {
           </form>
         )}
         {outcome && outcome.status !== "rejected" && (
-          <div className="mt-3">
+          <div className="ngo-gaptop">
             <Outcome outcome={outcome} onRefer={setReferring} />
           </div>
         )}
-      </section>
+      </DrawerPart>
 
-      <section>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Everyone screened here
-        </h3>
-        <div className="mt-2 flex flex-wrap gap-3">
+      <DrawerPart title="Everyone screened here">
+        <div className="ngo-pairrow">
           <SelectField
             aria-label="Filter by level"
             value={filters.level}
@@ -462,7 +440,7 @@ function Body({ camp }: { camp: Camp }) {
                 level: e.target.value as ScreeningFilters["level"],
               })
             }
-            className={`${field} max-w-xs`}
+            className={field}
           >
             <option value="">Any result</option>
             <option value="low">In range</option>
@@ -478,7 +456,7 @@ function Body({ camp }: { camp: Camp }) {
                 walkIn: e.target.value as ScreeningFilters["walkIn"],
               })
             }
-            className={`${field} max-w-xs`}
+            className={field}
           >
             <option value="">Everyone</option>
             <option value="false">Women in your register</option>
@@ -486,13 +464,11 @@ function Body({ camp }: { camp: Camp }) {
           </SelectField>
         </div>
         <ErrorNote error={list.error} />
-        {list.isLoading && (
-          <p className="mt-3 text-sm text-slate-500">Loading…</p>
-        )}
+        {list.isLoading && <ListSkeleton rows={3} />}
         {list.data?.length === 0 && (
-          <p className="mt-3 text-sm text-slate-500">Nobody matches.</p>
+          <Empty icon={SearchX} title="Nobody matches." />
         )}
-        <ul className="mt-3 space-y-2">
+        <ul className="ngo-boxes">
           {list.data?.map((r) => {
             // A screening a later entry corrected is never referred from
             // (review batch 46): the hospital's frozen summary would carry the
@@ -500,13 +476,17 @@ function Body({ camp }: { camp: Camp }) {
             const corrected = list.data?.some((o) => o.corrects === r.id);
             const prefill = corrected ? null : prefillOf(r);
             return (
-              <li
-                key={r.id}
-                className="rounded-xl bg-slate-50 px-3 py-2 text-sm"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-medium text-slate-900">
-                    {r.member ? r.member.name : "Walk-in"}
+              <li key={r.id} className="ngo-box">
+                <div className="ngo-part-head">
+                  <span className="ngo-who">
+                    {r.member ? (
+                      <Face id={r.member.id} size={40} palette="ngo" />
+                    ) : (
+                      <Dot icon={UserRound} size={18} />
+                    )}
+                    <span className="ngo-who-name">
+                      {r.member ? r.member.name : "Walk-in"}
+                    </span>
                   </span>
                   {r.level && (
                     <Pill tone={LEVEL_TONE[r.level]}>
@@ -514,21 +494,20 @@ function Body({ camp }: { camp: Camp }) {
                     </Pill>
                   )}
                 </div>
-                <p className="text-xs text-slate-600">{valuesText(r)}</p>
-                <p className="text-xs text-slate-500">
-                  {new Date(r.measured_at).toLocaleString()} · by{" "}
-                  {r.measured_by}
+                <p className="ngo-text">{valuesText(r)}</p>
+                <p className="ngo-hint">
+                  {dayTime(r.measured_at)} · by {r.measured_by}
                   {r.corrects ? " · corrects an earlier entry" : ""}
                 </p>
                 {r.referral && (
-                  <p className="text-xs text-slate-600">
+                  <p className="ngo-hint">
                     Referral {r.referral.status.replace(/_/g, " ")}
                   </p>
                 )}
                 {prefill && (
                   <button
                     type="button"
-                    className={`${btnSmall} mt-2`}
+                    className={`${btnSmall} ngo-gaptop`}
                     aria-label={`Refer ${r.member?.name ?? "her"} from this screening`}
                     onClick={() => setReferring(prefill)}
                   >
@@ -539,12 +518,12 @@ function Body({ camp }: { camp: Camp }) {
             );
           })}
         </ul>
-      </section>
+      </DrawerPart>
       <InfoNote>
         Sending a referral is always a person&apos;s choice, with her agreement.
         Nothing here reaches a hospital by itself.
       </InfoNote>
-    </div>
+    </>
   );
 }
 
@@ -556,7 +535,13 @@ export function CampScreeningsDrawer({
   onClose: () => void;
 }) {
   return (
-    <Drawer label="Camp screenings" title={camp.title} onClose={onClose}>
+    <Drawer
+      label="Camp screenings"
+      title={camp.title}
+      lead={<DayLeaf iso={camp.starts_at} tone="lime" />}
+      badges={camp.address}
+      onClose={onClose}
+    >
       <Body camp={camp} />
     </Drawer>
   );

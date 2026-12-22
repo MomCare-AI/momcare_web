@@ -3,7 +3,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { SessionExpiredError } from "@/core/api/authFetch";
-import { acknowledgeAlert, getAlert, listAlerts, resolveAlert } from "../api";
+import {
+  acknowledgeAlert,
+  getAlert,
+  listAlerts,
+  listAlertsSince,
+  resolveAlert,
+} from "../api";
+import { trendStart } from "../trend";
 
 const ALERTS_ROOT = ["alerts"] as const;
 
@@ -11,6 +18,8 @@ export const alertKeys = {
   all: ALERTS_ROOT,
   list: (status: string, assignedToMe: boolean, page = 1) =>
     [...ALERTS_ROOT, "list", status, assignedToMe, page] as const,
+  trend: (assignedToMe: boolean) =>
+    [...ALERTS_ROOT, "trend", assignedToMe] as const,
   detail: (id: string) => [...ALERTS_ROOT, "detail", id] as const,
 };
 
@@ -39,6 +48,16 @@ export function useAlerts(
     staleTime: 15 * 1000,
     refetchInterval: status === "live" ? 30 * 1000 : false,
     refetchOnWindowFocus: true,
+  });
+}
+
+/** The last 30 days of alerts, open and closed, for the per-day chart. */
+export function useAlertTrend(assignedToMe: boolean) {
+  return useQuery({
+    queryKey: alertKeys.trend(assignedToMe),
+    queryFn: () => listAlertsSince(trendStart(), assignedToMe),
+    retry: retryUnlessSessionExpired,
+    staleTime: 5 * 60 * 1000,
   });
 }
 

@@ -4,7 +4,6 @@ import { CalendarPlus } from "lucide-react";
 import { useState } from "react";
 
 import { useLocations } from "@/features/locations/hooks/useLocations";
-import { Card, CardBody } from "@/shared/ui/Card";
 
 import { useAppointments } from "../hooks";
 import { AppointmentList } from "./AppointmentList";
@@ -38,36 +37,29 @@ export function PatientAppointmentsPanel({
   });
   return (
     <>
-      <Card>
-        <CardBody>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="mc-hint" style={{ margin: 0 }}>
-              Every appointment she has had or has booked at this hospital.
-            </p>
-            {canBook && (
-              <button
-                type="button"
-                className="mc-btn"
-                onClick={() => setBooking(true)}
-              >
-                <CalendarPlus size={15} strokeWidth={2.1} aria-hidden="true" />
-                Book an appointment
-              </button>
-            )}
-          </div>
-        </CardBody>
-      </Card>
-      <div className="mt-3">
-        <AppointmentList
-          query={query}
-          zone={{ hospitalZone, locations: locations.data?.results }}
-          myStaffId={myStaffId}
-          showPatient={false}
-          empty="She has no appointments yet."
-          page={page}
-          onPage={setPage}
-        />
-      </div>
+      <AppointmentList
+        title="Her appointments"
+        note="Every one she has had or has booked at this hospital."
+        aside={
+          canBook && (
+            <button
+              type="button"
+              className="mc-btn"
+              onClick={() => setBooking(true)}
+            >
+              <CalendarPlus size={17} strokeWidth={1.9} aria-hidden="true" />
+              Book an appointment
+            </button>
+          )
+        }
+        query={query}
+        zone={{ hospitalZone, locations: locations.data?.results }}
+        myStaffId={myStaffId}
+        showPatient={false}
+        empty="She has no appointments yet."
+        page={page}
+        onPage={setPage}
+      />
       {booking && (
         <BookModal
           patient={{ id: patientId, name: patientName }}

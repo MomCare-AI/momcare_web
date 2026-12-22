@@ -1,0 +1,190 @@
+.banner {
+  position: relative;
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+  min-height: 196px;
+  margin-bottom: 16px;
+  padding: 0 28px 0 20px;
+  overflow: hidden;
+  border-radius: 28px;
+  background: var(--c-soft-card);
+  color: var(--c-ink);
+}
+/* The character stands on the card's lower edge in front of a lime disc. */
+.stage {
+  position: relative;
+  align-self: end;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 186px;
+}
+.stage::before {
+  content: "";
+  position: absolute;
+  bottom: -46px;
+  left: 50%;
+  width: 184px;
+  height: 184px;
+  margin-left: -92px;
+  border-radius: 50%;
+  background: var(--c-lime);
+}
+.stage img {
+  position: relative;
+  width: auto;
+  height: 182px;
+  max-width: none;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+.text {
+  min-width: 0;
+  padding: 22px 0;
+}
+.text h2 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.role {
+  margin: 4px 0 0;
+  font-size: 16px;
+  color: var(--c-body);
+}
+.note {
+  max-width: 640px;
+  margin: 14px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--c-body);
+}
+.facts {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 5px 14px 5px 12px;
+  border-radius: 17px;
+  background: var(--c-card);
+  font-size: 14px;
+  color: var(--c-ink);
+}
+.facts li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.facts svg {
+  flex: none;
+  color: var(--c-teal);
+}
+.side {
+  display: grid;
+  gap: 12px;
+  width: 270px;
+  padding: 22px 0;
+}
+
+@media (max-width: 1100px) {
+  .banner {
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 0 20px;
+  }
+  .side {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: auto;
+    margin: 0 -28px 0 -20px;
+    padding: 16px 20px;
+    background: var(--c-card);
+  }
+}
+@media (max-width: 620px) {
+  .banner {
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 0 14px;
+    min-height: 0;
+    margin-bottom: 12px;
+    padding: 0 16px 0 10px;
+    border-radius: 24px;
+  }
+  .stage {
+    height: 124px;
+  }
+  .stage::before {
+    bottom: -30px;
+    width: 112px;
+    height: 112px;
+    margin-left: -56px;
+  }
+  .stage img {
+    height: 120px;
+  }
+  /* The name sits beside the character; the facts and the note use the
+     card's whole width below them. */
+  .text {
+    display: contents;
+  }
+  /* Off the card's edge here, so the character stands in a lime tile. */
+  .stage {
+    grid-row: 1 / span 2;
+    align-self: start;
+    height: 104px;
+    margin-top: 14px;
+    overflow: hidden;
+    border-radius: 22px;
+    background: var(--c-lime);
+  }
+  .stage::before {
+    display: none;
+  }
+  .stage img {
+    height: 100px;
+  }
+  .text h2 {
+    grid-column: 2;
+    align-self: end;
+    padding-top: 18px;
+    font-size: 22px;
+  }
+  .role {
+    grid-column: 2;
+    align-self: start;
+    font-size: 15px;
+  }
+  .facts {
+    grid-column: 1 / -1;
+    gap: 6px;
+    margin: 12px 0 0 6px;
+  }
+  .note {
+    grid-column: 1 / -1;
+    margin: 10px 0 16px 6px;
+  }
+  .facts:last-child {
+    margin-bottom: 16px;
+  }
+  .facts li {
+    padding: 4px 11px 4px 10px;
+    font-size: 13.5px;
+  }
+  .side {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0 -16px 0 -10px;
+    padding: 14px 16px 16px;
+  }
+}

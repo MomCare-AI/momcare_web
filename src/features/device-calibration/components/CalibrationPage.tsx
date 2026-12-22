@@ -22,18 +22,14 @@ export function CalibrationPage({
   const [tab, setTab] = useState<Tab>("checks");
   return (
     <>
-      <div
-        role="tablist"
-        aria-label="Cuff checks"
-        className="mb-4 flex flex-wrap gap-2"
-      >
+      <div role="tablist" aria-label="Cuff checks" className="mc-tabs">
         {TABS.map((t) => (
           <button
             key={t.key}
             type="button"
             role="tab"
             aria-selected={tab === t.key}
-            className={tab === t.key ? "mc-btn" : "mc-btn-ghost"}
+            className="mc-tab"
             onClick={() => setTab(t.key)}
           >
             {t.label}

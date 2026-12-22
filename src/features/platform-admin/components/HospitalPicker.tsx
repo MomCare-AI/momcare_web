@@ -1,11 +1,20 @@
 "use client";
 
 import { useState } from "react";
+import { ArrowRight, Building2 } from "lucide-react";
 
 import { useOrganizations } from "@/features/platform-admin/hooks/usePlatformAdmin";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+
+import {
+  LoadError,
+  Nothing,
+  OrgDot,
+  RowsWait,
+  SearchBox,
+  Who,
+} from "../ui/parts";
+import s from "./picker.module.css";
 
 /** Approved and suspended hospitals, searched by name: the hospitals a switch or a subscription can belong to. */
 export function HospitalPicker({
@@ -17,7 +26,7 @@ export function HospitalPicker({
 }) {
   const [search, setSearch] = useState("");
   const debounced = useDebouncedValue(search, 250);
-  const { data, isPending, isError, error } = useOrganizations({
+  const { data, isPending, isError, error, refetch } = useOrganizations({
     status: "",
     is_active: "",
     search: debounced,
@@ -26,52 +35,47 @@ export function HospitalPicker({
   });
 
   return (
-    <div>
-      <input
-        maxLength={100}
-        type="search"
-        className="mc-input"
-        style={{ maxWidth: 360 }}
+    <div className={s.picker}>
+      <SearchBox
+        label="Search hospitals"
         placeholder="Search for a hospital"
-        aria-label="Search hospitals"
         value={search}
-        onChange={(e) => setSearch(e.target.value)}
+        onChange={setSearch}
       />
       {isPending ? (
-        <div className="mc-rows" style={{ marginTop: 12 }}>
-          <RowSkeleton count={3} variant="plain" />
-        </div>
+        <RowsWait count={3} />
       ) : isError ? (
-        <div
-          className="mc-alert mc-alert-error"
-          role="alert"
-          style={{ marginTop: 12 }}
-        >
-          {error?.message ?? "The hospitals could not be loaded."}
-        </div>
+        <LoadError
+          title="Could not load the hospitals"
+          message={error?.message}
+          onRetry={() => void refetch()}
+        />
       ) : data.results.length === 0 ? (
-        <EmptyState title="No hospitals match" text={emptyText} />
+        <Nothing Icon={Building2} title="No hospitals match" text={emptyText} />
       ) : (
-        <div className="mc-rows" style={{ marginTop: 12 }}>
+        <ul className={s.list} aria-label="Hospitals">
           {data.results.map((o) => (
-            <button
-              key={o.id}
-              type="button"
-              className="mc-row mc-row-link border-x-0 border-t-0 bg-transparent"
-              style={{ textAlign: "left", width: "100%" }}
-              aria-label={`Choose ${o.name}`}
-              onClick={() => onPick({ id: o.id, name: o.name })}
-            >
-              <div className="mc-row-main">
-                <div className="mc-row-title">{o.name}</div>
-                <div className="mc-row-meta">
-                  {[o.city, o.state].filter(Boolean).join(", ")} ·{" "}
-                  {o.status_display}
-                </div>
-              </div>
-            </button>
+            <li key={o.id}>
+              <button
+                type="button"
+                aria-label={`Choose ${o.name}`}
+                onClick={() => onPick({ id: o.id, name: o.name })}
+              >
+                <Who
+                  picture={<OrgDot type="hospital" />}
+                  name={o.name}
+                  sub={[
+                    [o.city, o.state].filter(Boolean).join(", "),
+                    o.status_display,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                />
+                <ArrowRight size={18} strokeWidth={1.9} aria-hidden />
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

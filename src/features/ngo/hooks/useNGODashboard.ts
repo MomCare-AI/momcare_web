@@ -13,3 +13,7 @@ export const dashboardQuery = {
 export function useNGODashboard() {
   return useQuery({ ...dashboardQuery, select: (d) => d.summary });
 }
+
+/** The rest of the same answer, for the dashboard's charts and lists. */
+export const useNgoCounts = () =>
+  useQuery({ ...dashboardQuery, select: (d) => d.counts });

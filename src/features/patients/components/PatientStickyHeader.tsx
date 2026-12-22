@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useParams } from "next/navigation";
 
 /**
  * Keeps the patient header and its tabs at the top while the record scrolls,
@@ -17,16 +18,35 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
  *
  * The collapse has two thresholds (down past 90px, back up under 16px), so the
  * header cannot flicker open and shut around a single scroll position.
+ *
+ * With `small` it is the slim row from the start and takes only that row's
+ * height: on every page but the overview, the page itself comes first.
  */
 export function PatientStickyHeader({
+  small = false,
   children,
 }: {
+  small?: boolean;
   children: (collapsed: boolean) => ReactNode;
 }) {
-  const [collapsed, setCollapsed] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const collapsed = small || scrolled;
   const [fullHeight, setFullHeight] = useState<number | undefined>(undefined);
   const innerRef = useRef<HTMLDivElement>(null);
   const collapsedRef = useRef(false);
+  const smallRef = useRef(small);
+  useEffect(() => {
+    smallRef.current = small;
+  }, [small]);
+
+  // Opening a patient (or the next one in the list) starts at the top with
+  // her full header, wherever the page before was scrolled to.
+  const { id } = useParams<{ id?: string }>() ?? {};
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+    collapsedRef.current = false;
+    setScrolled(false);
+  }, [id]);
 
   useEffect(() => {
     let ticking = false;
@@ -38,7 +58,7 @@ export function PatientStickyHeader({
       else if (next && y < 16) next = false;
       if (next !== collapsedRef.current) {
         collapsedRef.current = next;
-        setCollapsed(next);
+        setScrolled(next);
       }
     };
     const onScroll = () => {
@@ -63,11 +83,12 @@ export function PatientStickyHeader({
     // shorter does not leave a blank strip behind.
     let settle: ReturnType<typeof setTimeout> | undefined;
     const observer = new ResizeObserver(() => {
-      if (collapsedRef.current) return;
+      if (collapsedRef.current || smallRef.current) return;
       setFullHeight((prev) => Math.max(prev ?? 0, el.offsetHeight));
       clearTimeout(settle);
       settle = setTimeout(() => {
-        if (!collapsedRef.current) setFullHeight(el.offsetHeight);
+        if (!collapsedRef.current && !smallRef.current)
+          setFullHeight(el.offsetHeight);
       }, 400);
     });
     observer.observe(el);
@@ -86,9 +107,9 @@ export function PatientStickyHeader({
   return (
     <div
       className="mc-patient-sticky-head"
-      style={fullHeight ? { height: fullHeight } : undefined}
+      style={fullHeight && !small ? { height: fullHeight } : undefined}
     >
-      <div ref={innerRef} className="mc-patient-sticky-inner">
+      <div ref={innerRef} className="mc-patient-sticky-inner" data-stuck-bar>
         {children(collapsed)}
       </div>
     </div>

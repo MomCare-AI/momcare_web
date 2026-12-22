@@ -1,14 +1,21 @@
 "use client";
 
 import { useState } from "react";
+import {
+  Camera,
+  FileLock2,
+  HandHeart,
+  MapPin,
+  Mail,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 
 import { refusalMessages } from "@/core/api/request";
 import { Pager } from "@/features/platform-admin/components/Pager";
 import { formatZoned } from "@/shared/lib/zoned";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { Modal } from "@/shared/ui/Modal";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
 import { useConsentHistory, useConsents, useRecordConsent } from "../hooks";
 import type { ConsentPurpose, ConsentState } from "../types";
@@ -26,6 +33,16 @@ import {
   recordedText,
 } from "../words";
 import { SelectField } from "@/shared/ui/SelectField";
+import { Loader } from "@/shared/ui/Loader";
+import s from "./consents.module.css";
+
+const ICON: Record<ConsentPurpose, LucideIcon> = {
+  family_alerts: Mail,
+  ngo_band_programme: HandHeart,
+  emergency_location: MapPin,
+  document_storage: FileLock2,
+  ai_meal_recognition: Camera,
+};
 
 function RecordModal({
   patientId,
@@ -156,15 +173,13 @@ function History({
   const [page, setPage] = useState(1);
   const q = useConsentHistory(patientId, purpose, page);
   return (
-    <Card style={{ marginTop: 18 }}>
-      <CardHeader>
-        <div>
-          <h2 className="mc-card-title">History of her answers</h2>
-          <p className="mc-card-sub">
-            Newest first. Nothing here can be edited or removed.
-          </p>
+    <section className={s.panel} aria-label="History of her answers">
+      <header className={s.historyHead}>
+        <div className={s.head}>
+          <h2>History of her answers</h2>
+          <p>Newest first. Nothing here can be edited or removed.</p>
         </div>
-        <div>
+        <div className={s.show}>
           <label className="mc-label" htmlFor="consent-history-purpose">
             Show
           </label>
@@ -185,53 +200,48 @@ function History({
             ))}
           </SelectField>
         </div>
-      </CardHeader>
+      </header>
       {q.isPending ? (
-        <div className="mc-rows">
-          <RowSkeleton count={3} variant="plain" />
-        </div>
+        <Loader kind="report" size="sm" label="Loading the history" />
       ) : q.isError ? (
-        <CardBody>
-          <p className="mc-alert mc-alert-error" role="alert">
-            {q.error instanceof Error
-              ? q.error.message
-              : "Could not load the history."}
-          </p>
-        </CardBody>
+        <p className="mc-alert mc-alert-error" role="alert">
+          {q.error instanceof Error
+            ? q.error.message
+            : "Could not load the history."}
+        </p>
       ) : q.data.results.length === 0 ? (
-        <CardBody>
-          <EmptyState
-            title="No answers yet"
-            text="Nothing has been recorded for this consent."
-          />
-        </CardBody>
+        <EmptyState
+          title="No answers yet"
+          text="Nothing has been recorded for this consent."
+        />
       ) : (
         <>
-          <div className="mc-rows">
+          <ol className={s.changes}>
             {q.data.results.map((h) => (
-              <article
-                key={h.id}
-                className="mc-row"
-                aria-label={`${purposeLabel(h.purpose, labels)} on ${formatZoned(h.created_at, zone)}`}
-              >
-                <div className="mc-main">
-                  <div className="mc-title">
-                    {purposeLabel(h.purpose, labels)}
+              <li key={h.id} data-status={h.status}>
+                <article
+                  aria-label={`${purposeLabel(h.purpose, labels)} on ${formatZoned(h.created_at, zone)}`}
+                >
+                  <div className={s.change}>
+                    <div className={s.changeTitle}>
+                      {purposeLabel(h.purpose, labels)}
+                    </div>
+                    <div className={s.changeWhat}>
+                      {historyChangeText(h.status, h.previous_status)}
+                    </div>
+                    <div className={s.meta}>
+                      {recordedText(h.recorded_via, h.recorded_by)} ·{" "}
+                      {formatZoned(h.created_at, zone)} · wording{" "}
+                      {h.text_version}
+                    </div>
+                    {h.note && <div className={s.note}>{h.note}</div>}
                   </div>
-                  <div className="mc-meta">
-                    {historyChangeText(h.status, h.previous_status)}
-                  </div>
-                  <div className="mc-meta">
-                    {recordedText(h.recorded_via, h.recorded_by)} ·{" "}
-                    {formatZoned(h.created_at, zone)} · wording {h.text_version}
-                  </div>
-                  {h.note && <div className="mc-hint">{h.note}</div>}
-                </div>
-              </article>
+                </article>
+              </li>
             ))}
-          </div>
+          </ol>
           {q.data.total_pages > 1 && (
-            <div style={{ padding: "0 20px 16px" }}>
+            <div>
               <Pager
                 page={page}
                 totalPages={q.data.total_pages}
@@ -242,7 +252,7 @@ function History({
           )}
         </>
       )}
-    </Card>
+    </section>
   );
 }
 
@@ -264,88 +274,98 @@ export function ConsentsPanel({
   const [notice, setNotice] = useState<string | null>(null);
 
   return (
-    <>
+    <div className={s.page}>
       {notice && (
-        <p
-          className="mc-alert mc-alert-success"
-          role="status"
-          style={{ marginBottom: 14 }}
-        >
+        <p className={`mc-alert mc-alert-success ${s.notice}`} role="status">
           {notice}
         </p>
       )}
-      <Card>
-        <CardHeader>
-          <div>
-            <h2 className="mc-card-title">Her consents</h2>
-            <p className="mc-card-sub">
-              Including the answers she gave in her app before this hospital
-              enrolled her. {NOT_RECORDED_TEXT}
-            </p>
-          </div>
-        </CardHeader>
+      <section className={s.panel} aria-label="Her consents">
+        <header className={s.head}>
+          <h2>Her consents</h2>
+          <p>
+            Including the answers she gave in her app before this hospital
+            enrolled her. {NOT_RECORDED_TEXT}
+          </p>
+        </header>
         {q.isPending ? (
-          <div className="mc-rows">
-            <RowSkeleton count={5} variant="plain" />
-          </div>
+          <Loader kind="report" label="Reading her consents" />
         ) : q.isError ? (
-          <CardBody>
-            <p className="mc-alert mc-alert-error" role="alert">
-              {q.error instanceof Error
-                ? q.error.message
-                : "Could not load her consents."}
-            </p>
-          </CardBody>
+          <p className="mc-alert mc-alert-error" role="alert">
+            {q.error instanceof Error
+              ? q.error.message
+              : "Could not load her consents."}
+          </p>
         ) : (
-          <div className="mc-rows">
-            {q.data.results.map((c) => (
-              <article
-                key={c.purpose}
-                className="mc-row"
-                aria-label={c.label}
-                style={{ alignItems: "flex-start" }}
-              >
-                <div className="mc-main">
-                  <div className="mc-title">
-                    {c.label}{" "}
-                    <span className={`mc-badge ${STATUS_BADGE[c.status]}`}>
-                      {STATUS_LABEL[c.status]}
-                    </span>
+          <>
+            <dl className={s.count}>
+              {(["granted", "withdrawn", "not_recorded"] as const).map(
+                (status) => (
+                  <div key={status} data-status={status}>
+                    <dt>{STATUS_LABEL[status]}</dt>
+                    <dd className="mc-kpi-number">
+                      {q.data.results.filter((c) => c.status === status).length}
+                    </dd>
                   </div>
-                  <div className="mc-meta">{helpFor(c.purpose)}</div>
-                  {c.status !== "not_recorded" && (
-                    <div className="mc-meta">
-                      {recordedText(c.recorded_via, c.recorded_by)}
-                      {c.changed_at
-                        ? ` · ${formatZoned(c.changed_at, zone)}`
-                        : ""}
+                )
+              )}
+            </dl>
+            <div className={s.tiles}>
+              {q.data.results.map((c) => {
+                const Icon =
+                  ICON[c.purpose] ??
+                  (c.purpose.includes("family") ? Users : FileLock2);
+                return (
+                  <article
+                    key={c.purpose}
+                    className={s.tile}
+                    data-status={c.status}
+                    aria-label={c.label}
+                  >
+                    <div className={s.tileTop}>
+                      <span className={s.icon} aria-hidden>
+                        <Icon size={20} strokeWidth={1.8} />
+                      </span>
+                      <span className={`mc-badge ${STATUS_BADGE[c.status]}`}>
+                        {STATUS_LABEL[c.status]}
+                      </span>
                     </div>
-                  )}
-                  {c.status === "granted" &&
-                    c.text_version &&
-                    c.text_version !== c.current_text_version && (
-                      <div className="mc-hint">
-                        She agreed to wording {c.text_version}; the current
-                        wording is {c.current_text_version}.
-                      </div>
+                    <h3>{c.label}</h3>
+                    <p className={s.help} data-line="help">
+                      {helpFor(c.purpose)}
+                    </p>
+                    {c.status !== "not_recorded" && (
+                      <p className={s.meta} data-line="recorded">
+                        {recordedText(c.recorded_via, c.recorded_by)}
+                        {c.changed_at
+                          ? ` · ${formatZoned(c.changed_at, zone)}`
+                          : ""}
+                      </p>
                     )}
-                </div>
-                {canRecord && (
-                  <div className="mc-actions">
-                    <button
-                      type="button"
-                      className="mc-btn-ghost mc-btn-sm"
-                      onClick={() => setRecording(c)}
-                    >
-                      Record her answer
-                    </button>
-                  </div>
-                )}
-              </article>
-            ))}
-          </div>
+                    {c.status === "granted" &&
+                      c.text_version &&
+                      c.text_version !== c.current_text_version && (
+                        <p className={s.wording}>
+                          She agreed to wording {c.text_version}; the current
+                          wording is {c.current_text_version}.
+                        </p>
+                      )}
+                    {canRecord && (
+                      <button
+                        type="button"
+                        className={`mc-btn-ghost mc-btn-sm ${s.record}`}
+                        onClick={() => setRecording(c)}
+                      >
+                        Record her answer
+                      </button>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          </>
         )}
-      </Card>
+      </section>
       {q.data && (
         <History patientId={patientId} zone={zone} labels={q.data.results} />
       )}
@@ -360,6 +380,6 @@ export function ConsentsPanel({
           }}
         />
       )}
-    </>
+    </div>
   );
 }

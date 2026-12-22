@@ -1,0 +1,35 @@
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.column {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.column > * {
+  margin-bottom: 0;
+}
+.password {
+  display: grid;
+  gap: 16px;
+}
+.password > :global(.mc-alert) {
+  margin: 0;
+}
+.password > button {
+  justify-self: start;
+  min-height: 46px;
+}
+@media (max-width: 1099px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 620px) {
+  .password > button {
+    justify-self: stretch;
+  }
+}

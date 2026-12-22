@@ -1,0 +1,9 @@
+.type {
+  background: var(--c-teal-wash);
+  color: var(--c-info-text);
+}
+.type[data-type="ngo"] {
+  background: var(--c-leaf-card);
+  /* Also on the black card, where --c-ink is white. */
+  color: #040a0a;
+}

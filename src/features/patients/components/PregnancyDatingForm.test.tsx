@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
-import { PregnancyDatingForm } from "./PregnancyDatingForm";
+import { PregnancyDatingForm, termOf } from "./PregnancyDatingForm";
 import type { Pregnancy } from "../types";
 
 const create = vi.fn();
@@ -94,5 +94,25 @@ describe("PregnancyDatingForm (review batch 42)", () => {
       <PregnancyDatingForm patientId="p1" pregnancy={null} canWrite={false} />
     );
     expect(container.innerHTML).toBe("");
+  });
+});
+
+describe("termOf", () => {
+  it("counts the days done and left of the 40 weeks, and where today sits", () => {
+    expect(termOf(31, 5)).toEqual({
+      done: 222,
+      left: 58,
+      at: (222 / 280) * 100,
+    });
+    expect(termOf(20, 0)?.at).toBe(50);
+  });
+
+  it("goes below nought after the due date and keeps today at the end", () => {
+    expect(termOf(41, 2)).toMatchObject({ left: -9, at: 100 });
+  });
+
+  it("says nothing without a due date", () => {
+    expect(termOf(null, null)).toBeNull();
+    expect(termOf(undefined, undefined)).toBeNull();
   });
 });

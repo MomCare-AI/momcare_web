@@ -4,12 +4,74 @@ import { useState } from "react";
 
 import { Pager } from "@/features/platform-admin/components/Pager";
 import { formatZoned } from "@/shared/lib/zoned";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import { AxisBars } from "@/shared/ui/charts";
 import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { Loader } from "@/shared/ui/Loader";
 
 import { useContractions } from "../hooks";
-import { OFF, contractionLine, isFeatureOff } from "../words";
+import type { ContractionSession } from "../types";
+import {
+  OFF,
+  contractionLine,
+  intervalBars,
+  isFeatureOff,
+  secondsText,
+} from "../words";
+import s from "./companion.module.css";
+
+/** The newest session drawn: how far apart her contractions started. Numbers only, no conclusion. */
+function Newest({
+  session,
+  zone,
+}: {
+  session: ContractionSession;
+  zone: string | null;
+}) {
+  const n = session.numbers;
+  return (
+    <figure className={s.figure}>
+      <ul
+        className={s.figs}
+        aria-label={`Her newest session, ${formatZoned(session.started_at, zone)}`}
+      >
+        <li>
+          <span>Contractions timed</span>
+          <b>{n.count}</b>
+        </li>
+        <li>
+          <span>Average length</span>
+          <b>{secondsText(n.average_duration_seconds) ?? "Not known"}</b>
+        </li>
+        <li>
+          <span>Starting every</span>
+          <b>
+            {n.count < 2
+              ? "No gap"
+              : (secondsText(n.average_interval_seconds) ?? "Not known")}
+          </b>
+        </li>
+      </ul>
+      {n.intervals_seconds.length > 0 ? (
+        <AxisBars
+          label="Minutes from the start of one contraction to the start of the next, in her newest session"
+          yLabel="Minutes apart"
+          xLabel="Contractions"
+          height={170}
+          series={[{ key: "gap", label: "Minutes apart", tone: "main" }]}
+          bars={intervalBars(n)}
+        />
+      ) : (
+        <p className={s.quiet}>
+          There is no gap to draw: she timed fewer than two contractions in her
+          newest session.
+        </p>
+      )}
+      <figcaption className={s.chartNote}>
+        Her newest session, started {formatZoned(session.started_at, zone)}.
+      </figcaption>
+    </figure>
+  );
+}
 
 /** The contraction-timer sessions she saved. Arithmetic only: when to come in is the maternity unit's advice, not a number's. */
 export function ContractionsList({
@@ -21,86 +83,75 @@ export function ContractionsList({
 }) {
   const [page, setPage] = useState(1);
   const q = useContractions(pregnancyId, page);
-  const note = q.data?.results[0]?.numbers_note;
+  const sessions = q.data?.results ?? [];
+  const note = sessions[0]?.numbers_note;
   return (
-    <Card>
-      <CardHeader>
+    <section className={s.card} aria-label="Contractions">
+      <div className={s.head}>
         <div>
-          <h2 className="mc-card-title">Contractions</h2>
-          <p className="mc-card-sub">
-            The sessions she timed in her app, newest first.
-          </p>
+          <h2>Contractions</h2>
+          <p>The sessions she timed in her app, newest first.</p>
         </div>
-      </CardHeader>
-      <CardBody>
-        {q.isPending ? (
-          <RowSkeleton count={3} />
-        ) : q.isError ? (
-          isFeatureOff(q.error) ? (
-            <EmptyState
-              title={OFF.contraction_timer.title}
-              text={OFF.contraction_timer.text}
-            />
-          ) : (
-            <p className="mc-alert mc-alert-error" role="alert">
-              {q.error instanceof Error
-                ? q.error.message
-                : "Could not load the contraction sessions."}
-            </p>
-          )
-        ) : q.data.results.length === 0 ? (
+      </div>
+      {q.isPending ? (
+        <Loader kind="pulse" label="Loading her contraction sessions" />
+      ) : q.isError ? (
+        isFeatureOff(q.error) ? (
           <EmptyState
-            title="No contraction sessions"
-            text="She has not timed any contractions in her app."
+            title={OFF.contraction_timer.title}
+            text={OFF.contraction_timer.text}
           />
         ) : (
-          <>
-            {note && (
-              <p className="mc-hint" style={{ margin: "0 0 10px" }}>
-                {note}
-              </p>
-            )}
-            <div className="mc-rows -my-2 [&>.mc-row]:px-0!">
-              {q.data.results.map((s) => (
-                <article
-                  key={s.id}
-                  className="mc-row"
-                  aria-label={`Contraction session on ${formatZoned(s.started_at, zone)}`}
-                >
-                  <div className="mc-main">
-                    <div className="mc-title tabular-nums">
-                      {formatZoned(s.started_at, zone)}{" "}
-                      {s.before_37_weeks === true && (
-                        <span
-                          className="mc-badge mc-badge-medium"
-                          style={{ marginLeft: 4, verticalAlign: "1px" }}
-                        >
+          <p className="mc-alert mc-alert-error" role="alert">
+            {q.error instanceof Error
+              ? q.error.message
+              : "Could not load the contraction sessions."}
+          </p>
+        )
+      ) : sessions.length === 0 ? (
+        <p className={s.quiet}>
+          <b>No contraction sessions</b>
+          She has not timed any contractions in her app.
+        </p>
+      ) : (
+        <>
+          {note && <p className={s.numbersNote}>{note}</p>}
+          {page === 1 && <Newest session={sessions[0]} zone={zone} />}
+          <ul className={s.list}>
+            {sessions.map((x) => {
+              const when = formatZoned(x.started_at, zone);
+              return (
+                <li key={x.id}>
+                  <article
+                    className={s.entry}
+                    aria-label={`Contraction session on ${when}`}
+                  >
+                    <div className={s.entryHead}>
+                      <h3>{when}</h3>
+                      {x.gestational_age && (
+                        <span className={s.plain}>{x.gestational_age}</span>
+                      )}
+                      {x.before_37_weeks === true && (
+                        <span className={s.pill} data-tone="note">
                           Before 37 weeks
                         </span>
                       )}
                     </div>
-                    <div className="mc-meta">
-                      {contractionLine(s.numbers)}
-                      {s.gestational_age ? ` · ${s.gestational_age}` : ""}
-                    </div>
-                    {s.note && (
-                      <div className="mc-meta" style={{ marginTop: 4 }}>
-                        Her note: {s.note}
-                      </div>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-            <Pager
-              page={page}
-              totalPages={q.data.total_pages}
-              count={q.data.count}
-              onPage={setPage}
-            />
-          </>
-        )}
-      </CardBody>
-    </Card>
+                    <p className={s.line}>{contractionLine(x.numbers)}</p>
+                    {x.note && <p className={s.line}>Her note: {x.note}</p>}
+                  </article>
+                </li>
+              );
+            })}
+          </ul>
+          <Pager
+            page={page}
+            totalPages={q.data.total_pages}
+            count={q.data.count}
+            onPage={setPage}
+          />
+        </>
+      )}
+    </section>
   );
 }

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { CalibrationPage } from "@/features/device-calibration/components/CalibrationPage";
@@ -19,14 +18,5 @@ export default function CalibrationRoute() {
     if (!allowed) router.replace("/dashboard/devices");
   }, [allowed, router]);
   if (!allowed) return null;
-  return (
-    <>
-      <p style={{ margin: "0 0 14px" }}>
-        <Link href="/dashboard/devices" className="mc-link">
-          Back to devices
-        </Link>
-      </p>
-      <CalibrationPage zone={org.timezone || null} canWork={isClinician} />
-    </>
-  );
+  return <CalibrationPage zone={org.timezone || null} canWork={isClinician} />;
 }

@@ -4,6 +4,7 @@ import { ApiError } from "@/core/api/request";
 
 import {
   HOMEMADE,
+  NOT_LOGGED_DAY,
   PARTIAL_DAY,
   ROTI,
   SCORED_DAY,
@@ -15,6 +16,7 @@ import {
   fromFor,
   isFeatureOff,
   nutrientText,
+  scoreBars,
   servingText,
   trimesterText,
 } from "./words";
@@ -48,7 +50,7 @@ describe("the range", () => {
 describe("foods", () => {
   it("lists the figures a food has, in a fixed order, with whole numbers kept whole", () => {
     expect(nutrientText(ROTI)).toBe(
-      "Energy 240 kcal · Protein 7.5 g · Carbohydrate 46.2 g · Fat 3 g · Fibre 5.1 g · Calcium 20 mg · Iron 2.4 mg · Sodium 4 mg"
+      "Energy 240 kcal, Protein 7.5 g, Carbohydrate 46.2 g, Fat 3 g, Fibre 5.1 g, Calcium 20 mg, Iron 2.4 mg, Sodium 4 mg"
     );
   });
 
@@ -108,10 +110,10 @@ describe("what was counted", () => {
 
   it("states a limit as a limit, never as a target", () => {
     expect(componentText(find("sodium_mg"))).toBe(
-      "8 mg counted · limit 2300 mg"
+      "8 mg counted, limit 2300 mg"
     );
     expect(componentText(PARTIAL_DAY.components[1])).toBe(
-      "At least 3100 mg counted · limit 2300 mg"
+      "At least 3100 mg counted, limit 2300 mg"
     );
   });
 
@@ -150,5 +152,19 @@ describe("dates and words", () => {
       false
     );
     expect(isFeatureOff(new Error("off"))).toBe(false);
+  });
+});
+
+describe("the score chart", () => {
+  it("draws the days oldest first, and gives a day with nothing logged no bar and its own words", () => {
+    const bars = scoreBars([SCORED_DAY, NOT_LOGGED_DAY, PARTIAL_DAY]);
+    expect(bars.map((b) => [b.key, b.parts[0].value])).toEqual([
+      ["2026-12-05", 0],
+      ["2026-12-06", 0],
+      ["2026-12-07", 72],
+    ]);
+    expect(bars[1].title).toBe("Sun 6 Dec 2026: nothing logged");
+    expect(bars[2].title).toBe("Mon 7 Dec 2026");
+    expect(bars[2].label).toBe("7 Dec");
   });
 });

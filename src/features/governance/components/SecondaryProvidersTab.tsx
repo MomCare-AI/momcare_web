@@ -9,7 +9,7 @@ import {
   keepPhone,
   useFieldChecks,
 } from "@/shared/lib/validation";
-import { AlertCircle, Contact, Plus, Search } from "lucide-react";
+import { AlertCircle, Contact, Plus } from "lucide-react";
 
 import { usePortal } from "@/app/(portal)/dashboard/portal";
 import {
@@ -18,11 +18,14 @@ import {
 } from "@/features/secondary-providers/hooks/useSecondaryProviders";
 import type { SecondaryProviderInput } from "@/features/secondary-providers/types";
 import { SortableHeader, type SortDirection } from "@/shared/ui/SortableHeader";
-import { Card, CardBody } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { Loader } from "@/shared/ui/Loader";
 import { Modal } from "@/shared/ui/Modal";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { Panel } from "@/features/reports/components/Panel";
+import { Face } from "@/shared/faces/Face";
 import { ProviderActionMenu } from "./ProviderActionMenu";
+import { SearchBox } from "./SearchBox";
+import s from "./manage.module.css";
 
 const EMPTY_FORM: SecondaryProviderInput = {
   name: "",
@@ -95,109 +98,98 @@ export function SecondaryProvidersTab() {
 
   return (
     <>
-      <Card>
-        {providersQuery.isSuccess && (
-          <div className="mc-table-toolbar">
-            <div className="mc-table-toolbar-search">
-              <Search
-                size={14}
-                strokeWidth={2}
-                aria-hidden
-                style={{
-                  position: "absolute",
-                  left: 10,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  opacity: 0.5,
-                }}
-              />
-              <input
-                maxLength={100}
-                className="mc-input"
-                style={{ paddingLeft: 30 }}
+      {providersQuery.isPending && (
+        <Loader label="Loading the secondary providers" />
+      )}
+
+      {providersQuery.isError && (
+        <Panel title="Secondary providers">
+          <EmptyState
+            icon={<Contact size={20} strokeWidth={1.9} aria-hidden />}
+            title="Couldn't load secondary providers"
+            text="This is a problem reaching the server, not an empty list. Refresh to try again."
+          />
+        </Panel>
+      )}
+
+      {providersQuery.isSuccess && (
+        <Panel
+          title="Secondary providers"
+          note="Clinicians elsewhere whom a patient can be linked to"
+          flush
+          controls={
+            <>
+              <SearchBox
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by name, email or phone…"
-                aria-label="Search secondary providers"
+                onChange={setSearch}
+                placeholder="Name, email or phone…"
+                label="Search secondary providers"
               />
-            </div>
-
-            {canWrite && (
-              <button className="mc-btn" onClick={() => setShowForm(true)}>
-                <Plus size={15} strokeWidth={2} aria-hidden />
-                Add provider
-              </button>
-            )}
-          </div>
-        )}
-
-        {providersQuery.isPending && (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={3} variant="plain" />
-            </div>
-          </CardBody>
-        )}
-
-        {providersQuery.isError && (
-          <CardBody>
+              {canWrite && (
+                <button className="mc-btn" onClick={() => setShowForm(true)}>
+                  <Plus size={16} strokeWidth={1.9} aria-hidden />
+                  Add provider
+                </button>
+              )}
+            </>
+          }
+        >
+          {rows.length === 0 ? (
             <EmptyState
               icon={<Contact size={20} strokeWidth={1.9} aria-hidden />}
-              title="Couldn't load secondary providers"
-              text="This is a problem reaching the server, not an empty list. Refresh to try again."
+              title={
+                providers.length === 0
+                  ? "No secondary providers yet"
+                  : "No providers match"
+              }
+              text={
+                providers.length === 0
+                  ? "Nearby clinicians a patient sees when the main hospital isn't reachable will appear here once added."
+                  : "Try a different search term."
+              }
             />
-          </CardBody>
-        )}
-
-        {providersQuery.isSuccess &&
-          (rows.length === 0 ? (
-            <CardBody>
-              <EmptyState
-                icon={<Contact size={20} strokeWidth={1.9} aria-hidden />}
-                title={
-                  providers.length === 0
-                    ? "No secondary providers yet"
-                    : "No providers match"
-                }
-                text={
-                  providers.length === 0
-                    ? "Nearby clinicians a patient sees when the main hospital isn't reachable will appear here once added."
-                    : "Try a different search term."
-                }
-              />
-            </CardBody>
           ) : (
-            <div className="mc-dtable-wrap" style={{ marginTop: 16 }}>
-              <table className="mc-dtable">
+            <div className="mc-dtable-wrap">
+              <table className="mc-dtable" aria-label="Secondary providers">
                 <thead>
                   <tr>
                     <SortableHeader
                       label="Name"
                       direction={sort.dir}
                       onClick={() =>
-                        setSort((s) => ({
+                        setSort((was) => ({
                           key: "name",
-                          dir: s.dir === "asc" ? "desc" : "asc",
+                          dir: was.dir === "asc" ? "desc" : "asc",
                         }))
                       }
                     />
                     <th>Affiliation</th>
-                    <th>Email</th>
-                    <th>Phone</th>
+                    <th>Contact</th>
                     <th>Patients</th>
-                    <th>Action</th>
+                    <th aria-label="Actions" />
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((provider) => (
-                    <tr key={provider.id} className="mc-dtable-row">
+                    <tr key={provider.id}>
                       <td>
-                        <div className="mc-dtable-primary">{provider.name}</div>
+                        <div className="mc-who">
+                          <Face kind="staff" id={provider.id} size={44} />
+                          <span className="mc-dtable-primary">
+                            {provider.name}
+                          </span>
+                        </div>
                       </td>
                       <td>{provider.affiliation || "—"}</td>
-                      <td>{provider.email || "—"}</td>
-                      <td>{provider.phone || "—"}</td>
-                      <td>{provider.patient_count}</td>
+                      <td>
+                        <span className={s.contact}>
+                          <span>{provider.phone || "No phone on file"}</span>
+                          <span>{provider.email || "No email on file"}</span>
+                        </span>
+                      </td>
+                      <td className="mc-dtable-primary">
+                        {provider.patient_count}
+                      </td>
                       <td>
                         {canWrite && <ProviderActionMenu provider={provider} />}
                       </td>
@@ -206,8 +198,9 @@ export function SecondaryProvidersTab() {
                 </tbody>
               </table>
             </div>
-          ))}
-      </Card>
+          )}
+        </Panel>
+      )}
 
       {canWrite && (
         <Modal
@@ -301,26 +294,15 @@ export function SecondaryProvidersTab() {
 
             {formError && (
               <p className="mc-alert mc-alert-error" style={{ marginTop: 12 }}>
-                <AlertCircle size={15} strokeWidth={2} aria-hidden />
+                <AlertCircle size={16} strokeWidth={1.9} aria-hidden />
                 {formError}
               </p>
             )}
 
-            <div
-              style={{
-                background: "var(--c-teal-wash)",
-                margin: "20px -20px -20px",
-                padding: "14px 20px",
-                borderTop: "1px solid var(--c-border-soft)",
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-              }}
-            >
+            <div className="mc-modal-foot">
               <button
                 type="button"
                 className="mc-btn-ghost"
-                style={{ marginLeft: "auto" }}
                 onClick={() => setShowForm(false)}
                 disabled={createProvider.isPending}
               >
@@ -331,7 +313,7 @@ export function SecondaryProvidersTab() {
                 className="mc-btn"
                 disabled={createProvider.isPending}
               >
-                <Plus size={15} strokeWidth={2} aria-hidden />
+                <Plus size={16} strokeWidth={1.9} aria-hidden />
                 {createProvider.isPending ? "Adding…" : "Add provider"}
               </button>
             </div>

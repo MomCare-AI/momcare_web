@@ -1,19 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { Briefcase, Search, Watch } from "lucide-react";
+import { Stethoscope, UsersRound, Watch, type LucideIcon } from "lucide-react";
 
 import { DeviceLookupTab } from "@/features/lookup/components/DeviceLookupTab";
 import { PatientLookupTab } from "@/features/lookup/components/PatientLookupTab";
 import { StaffLookupTab } from "@/features/lookup/components/StaffLookupTab";
+import s from "@/features/lookup/components/lookup.module.css";
 import { usePageTitle } from "@/hooks/usePageTitle";
 
 type Tab = "patients" | "devices" | "staff";
 
-const TABS: { key: Tab; label: string; Icon: typeof Search }[] = [
-  { key: "patients", label: "Search Patients", Icon: Search },
-  { key: "devices", label: "Device Look Up", Icon: Watch },
-  { key: "staff", label: "Staff", Icon: Briefcase },
+const TABS: { key: Tab; label: string; Icon: LucideIcon }[] = [
+  { key: "patients", label: "Patients", Icon: UsersRound },
+  { key: "devices", label: "Devices", Icon: Watch },
+  { key: "staff", label: "Staff", Icon: Stethoscope },
 ];
 
 /**
@@ -26,36 +27,28 @@ export default function QuickLookupPage() {
   usePageTitle("Quick Lookup");
   const [tab, setTab] = useState<Tab>("patients");
 
+  const areas = (
+    <div className={s.areas} role="tablist" aria-label="Look up">
+      {TABS.map(({ key, label, Icon }) => (
+        <button
+          key={key}
+          type="button"
+          role="tab"
+          aria-selected={key === tab}
+          onClick={() => setTab(key)}
+        >
+          <Icon size={18} strokeWidth={1.9} aria-hidden />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <>
-      <div className="mc-tabs" role="tablist" aria-label="Look up">
-        {TABS.map(({ key, label, Icon }) => {
-          const active = key === tab;
-          return (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              aria-current={active ? "page" : undefined}
-              className="mc-tab"
-              onClick={() => setTab(key)}
-            >
-              <Icon
-                size={14}
-                strokeWidth={2}
-                aria-hidden
-                style={{ marginRight: 6, verticalAlign: -2 }}
-              />
-              {label}
-            </button>
-          );
-        })}
-      </div>
-
-      {tab === "patients" && <PatientLookupTab />}
-      {tab === "devices" && <DeviceLookupTab />}
-      {tab === "staff" && <StaffLookupTab />}
+      {tab === "patients" && <PatientLookupTab areas={areas} />}
+      {tab === "devices" && <DeviceLookupTab areas={areas} />}
+      {tab === "staff" && <StaffLookupTab areas={areas} />}
     </>
   );
 }

@@ -5,7 +5,7 @@ import Link from "next/link";
 
 import { API_BASE } from "@/core/api/apiBase";
 import { AuthSplitLayout } from "../../_components/AuthSplitLayout";
-import styles from "../../login/login.module.css";
+import f from "@/shared/auth/authForm.module.css";
 
 export function ForgotPasswordPageClient() {
   const [sent, setSent] = useState(false);
@@ -59,46 +59,35 @@ export function ForgotPasswordPageClient() {
 
   return (
     <AuthSplitLayout
-      headline={
-        <>
-          Back in, <span className="text-blue-200">safely</span>.
-        </>
-      }
-      pillars={[
-        { k: "One hour", v: "Before the link expires" },
-        { k: "Once", v: "Then it stops working" },
-        { k: "Your inbox", v: "And nowhere else" },
-      ]}
+      headline={["Back in safely, with a", "link only you receive"]}
     >
       {sent ? (
-        <div className={styles.form}>
-          <span className={styles.eyebrow}>Check your email</span>
-          <h1 className={styles.heading}>Link sent</h1>
-          <p className={styles.sub}>
+        <div className={f.form}>
+          <h1 className={f.title}>Link sent</h1>
+          <p className={f.sub}>
             If that address belongs to a MomCare account, a link to set a new
             password is on its way. It works once and expires in an hour.
           </p>
-          <p className={styles.sub}>
+          <p className={f.sub}>
             Nothing arrived? Check the spam folder, and confirm you used the
             address your hospital invited you with.
           </p>
-          <p className={styles.footer}>
-            <Link href="/login" className={styles.link}>
+          <p className={f.foot}>
+            <Link href="/login" className={f.link}>
               Back to sign in
             </Link>
           </p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} noValidate className={styles.form}>
-          <span className={styles.eyebrow}>Account recovery</span>
-          <h1 className={styles.heading}>Forgot your password</h1>
-          <p className={styles.sub}>
+        <form onSubmit={handleSubmit} noValidate className={f.form}>
+          <h1 className={f.title}>Forgot your password</h1>
+          <p className={f.sub}>
             Enter the address you sign in with and we will send a link to set a
             new one.
           </p>
 
-          <div className={styles.field2}>
-            <label htmlFor="email" className={styles.label}>
+          <div>
+            <label htmlFor="email" className={f.label}>
               Email address
             </label>
             <input
@@ -109,19 +98,23 @@ export function ForgotPasswordPageClient() {
               placeholder="you@yourhospital.com"
               required
               autoFocus
-              className={styles.input}
+              className={f.input}
             />
           </div>
 
-          {error && <p className={styles.error}>{error}</p>}
+          {error && (
+            <p role="alert" className={f.error}>
+              {error}
+            </p>
+          )}
 
-          <button type="submit" disabled={loading} className={styles.button}>
+          <button type="submit" disabled={loading} className={f.cta}>
             {loading ? "Sending…" : "Send reset link"}
           </button>
 
-          <p className={styles.footer}>
+          <p className={f.foot}>
             Remembered it?{" "}
-            <Link href="/login" className={styles.link}>
+            <Link href="/login" className={f.link}>
               Back to sign in
             </Link>
           </p>

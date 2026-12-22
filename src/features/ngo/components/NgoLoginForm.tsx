@@ -7,25 +7,21 @@ import { Eye, EyeOff, Lock, Mail } from "lucide-react";
 
 import { MfaError, type MfaChallenge, type MfaInput } from "@/core/api/mfa";
 import { MfaStep, type MfaStepTheme } from "@/shared/auth/MfaStep";
-import stage from "@/shared/auth/authStage.module.css";
+import f from "@/shared/auth/authForm.module.css";
 
 import { NgoAuthError, completeNgoMfa, signInNgo } from "../services/ngoAuth";
 
 const REMEMBERED_KEY = "momcare_ngo_remembered_email";
-const INPUT =
-  "w-full pl-11 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50/50 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-teal-600 focus:border-transparent outline-none transition-all";
-
 const MFA_THEME: MfaStepTheme = {
-  heading: "text-2xl font-bold text-slate-900 mb-2",
-  text: "text-sm text-slate-500",
-  input: `${INPUT} pl-4 tracking-widest`,
-  button:
-    "w-full rounded-xl bg-teal-600 py-3.5 font-medium text-white shadow-sm transition-all duration-200 hover:bg-teal-700 hover:shadow disabled:bg-slate-300 disabled:cursor-progress",
-  link: "font-medium text-teal-600 hover:text-teal-700",
-  error: "rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700",
+  heading: f.title,
+  text: f.sub,
+  input: f.input,
+  button: f.cta,
+  link: f.link,
+  error: f.error,
 };
 
-/** The back face of the login card. Signs in through the platform login. */
+/** The NGO side of the login card. Signs in through the platform login. */
 export function NgoLoginForm() {
   const router = useRouter();
   const [challenge, setChallenge] = useState<MfaChallenge | null>(null);
@@ -111,63 +107,37 @@ export function NgoLoginForm() {
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      className="w-full max-w-md space-y-6"
-    >
+    <form onSubmit={handleSubmit} noValidate className={f.form}>
       <div>
-        <span className="block text-xs font-semibold uppercase tracking-wider text-teal-600 mb-3">
-          NGO Access
-        </span>
-        <h2 className="text-3xl font-bold text-slate-900 mb-2">Sign in</h2>
-        <p className="text-sm text-slate-500">
-          For registered NGO organizations. Your organization&rsquo;s account is
-          created for authorized NGO staff.
-        </p>
+        <h2 className={f.title}>Welcome back</h2>
+        <p className={f.sub}>For authorized staff of registered NGOs.</p>
       </div>
 
       <div>
-        <label
-          htmlFor="ngo-email"
-          className="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2"
-        >
+        <label htmlFor="ngo-email" className={f.label}>
           Business email
         </label>
-        <div className={`relative ${stage.fieldWrap}`}>
-          <Mail
-            size={17}
-            strokeWidth={2}
-            className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 ${stage.fieldIcon}`}
-            aria-hidden
-          />
+        <div className={f.field}>
+          <Mail size={19} strokeWidth={1.8} className={f.icon} aria-hidden />
           <input
             ref={emailRef}
             id="ngo-email"
             name="email"
             type="email"
             autoComplete="username"
-            placeholder="ngo@example.org"
+            placeholder="you@yourngo.org"
             required
-            className={INPUT}
+            className={f.input}
           />
         </div>
       </div>
 
       <div>
-        <label
-          htmlFor="ngo-password"
-          className="block text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2"
-        >
+        <label htmlFor="ngo-password" className={f.label}>
           Password
         </label>
-        <div className={`relative ${stage.fieldWrap}`}>
-          <Lock
-            size={17}
-            strokeWidth={2}
-            className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 ${stage.fieldIcon}`}
-            aria-hidden
-          />
+        <div className={f.field}>
+          <Lock size={19} strokeWidth={1.8} className={f.icon} aria-hidden />
           <input
             id="ngo-password"
             name="password"
@@ -175,53 +145,49 @@ export function NgoLoginForm() {
             autoComplete="current-password"
             placeholder="Enter your password"
             required
-            className={`${INPUT} pr-11`}
+            className={`${f.input} ${f.hasReveal}`}
           />
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
             aria-label={showPassword ? "Hide password" : "Show password"}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+            className={f.reveal}
           >
             {showPassword ? (
-              <EyeOff size={17} strokeWidth={2} aria-hidden />
+              <EyeOff size={19} strokeWidth={1.8} aria-hidden />
             ) : (
-              <Eye size={17} strokeWidth={2} aria-hidden />
+              <Eye size={19} strokeWidth={1.8} aria-hidden />
             )}
           </button>
         </div>
       </div>
 
-      <div className="flex items-center justify-between">
-        <label className="flex items-center gap-2 text-sm text-slate-600">
-          <input
-            ref={rememberRef}
-            name="remember"
-            type="checkbox"
-            className="rounded border-slate-300 text-teal-600 focus:ring-teal-600"
-          />
+      <div className={f.row}>
+        <label className={f.check}>
+          <input ref={rememberRef} name="remember" type="checkbox" />
           Remember me
         </label>
-        <Link
-          href="/forgot-password/ngo"
-          className="text-sm font-medium text-teal-600 hover:text-teal-700"
-        >
+        <Link href="/forgot-password/ngo" className={f.link}>
           Forgot password?
         </Link>
       </div>
 
       {error && (
-        <p
-          role="alert"
-          className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
+        <p role="alert" className={f.error}>
           {error}
         </p>
       )}
 
-      <button type="submit" disabled={loading} className={stage.cta}>
+      <button type="submit" disabled={loading} className={f.cta}>
         {loading ? "Signing in…" : "Sign in"}
       </button>
+
+      <p className={f.foot}>
+        New to MomCare?{" "}
+        <Link href="/register/ngo" className={f.link}>
+          Register your NGO
+        </Link>
+      </p>
     </form>
   );
 }

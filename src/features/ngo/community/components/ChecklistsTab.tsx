@@ -1,11 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { ListChecks, Plus } from "lucide-react";
 
+import { Card, Dot, Empty, FormCard } from "../../components/blocks";
+import { HubAside } from "@/shared/ui/HubAside";
+import { Loader } from "@/shared/ui/Loader";
 import { useNgoSession } from "../../hooks/useNgoSession";
 import {
   ErrorNote,
-  Panel,
   Pill,
   btnGhost,
   btnPrimary,
@@ -149,155 +152,153 @@ function ChecklistForm({
   };
 
   return (
-    <div className="mt-6">
-      <Panel title={editingId ? "Edit draft" : "New checklist"}>
-        <form onSubmit={submit} className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="text-sm font-medium text-slate-700">
-              Name
-              <input
-                maxLength={100}
-                required
-                disabled={editingId !== null}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className={`${field} mt-1`}
-              />
-            </label>
-            <label className="text-sm font-medium text-slate-700">
-              Used for
-              <SelectField
-                value={phase}
-                onChange={(e) => setPhase(e.target.value as ChecklistPhase)}
-                className={`${field} mt-1`}
-              >
-                {(Object.keys(PHASE_LABEL) as ChecklistPhase[]).map((p) => (
-                  <option key={p} value={p}>
-                    {PHASE_LABEL[p]}
-                  </option>
-                ))}
-              </SelectField>
-            </label>
-            <label className="text-sm font-medium text-slate-700 sm:col-span-2">
-              What it is for (optional)
-              <input
-                maxLength={500}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className={`${field} mt-1`}
-              />
-            </label>
-          </div>
+    <FormCard
+      icon={ListChecks}
+      title={editingId ? "Edit draft" : "New checklist"}
+      text="Write the questions in the words your field workers use. Publish it when it is ready."
+      onSubmit={submit}
+    >
+      <label className="ngo-field">
+        Name
+        <input
+          maxLength={100}
+          required
+          disabled={editingId !== null}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className={field}
+        />
+      </label>
+      <label className="ngo-field">
+        Used for
+        <SelectField
+          value={phase}
+          onChange={(e) => setPhase(e.target.value as ChecklistPhase)}
+          className={field}
+        >
+          {(Object.keys(PHASE_LABEL) as ChecklistPhase[]).map((p) => (
+            <option key={p} value={p}>
+              {PHASE_LABEL[p]}
+            </option>
+          ))}
+        </SelectField>
+      </label>
+      <label className="ngo-field ngo-wide">
+        What it is for (optional)
+        <input
+          maxLength={500}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          className={field}
+        />
+      </label>
 
-          <fieldset>
-            <legend className="text-sm font-medium text-slate-700">
-              Questions the worker asks
-            </legend>
-            {rows.map((r, i) => (
-              <div
-                key={i}
-                className="mt-2 grid gap-2 rounded-xl bg-slate-50 p-3 sm:grid-cols-6"
-              >
-                <input
-                  maxLength={200}
-                  aria-label={`Question ${i + 1}`}
-                  placeholder="Question"
-                  value={r.label}
-                  onChange={(e) => set(i, { label: e.target.value })}
-                  className={`${field} sm:col-span-3`}
-                />
-                <SelectField
-                  aria-label={`Answer type ${i + 1}`}
-                  value={r.type}
-                  onChange={(e) => set(i, { type: e.target.value as ItemType })}
-                  className={`${field} sm:col-span-2`}
-                >
-                  {(Object.keys(TYPE_LABEL) as ItemType[]).map((t) => (
-                    <option key={t} value={t}>
-                      {TYPE_LABEL[t]}
-                    </option>
-                  ))}
-                </SelectField>
-                <label className="flex items-center gap-2 text-sm text-slate-700">
-                  <input
-                    type="checkbox"
-                    className="h-4 w-4 accent-teal-600"
-                    checked={r.required}
-                    onChange={(e) => set(i, { required: e.target.checked })}
-                  />
-                  Required
-                </label>
-                {r.type === "choice" && (
-                  <input
-                    maxLength={1000}
-                    aria-label={`Choices ${i + 1}`}
-                    placeholder="Choices, separated by commas"
-                    value={r.choices}
-                    onChange={(e) => set(i, { choices: e.target.value })}
-                    className={`${field} sm:col-span-6`}
-                  />
-                )}
-                {r.type === "number" && (
-                  <>
-                    <input
-                      aria-label={`Lowest ${i + 1}`}
-                      type="number"
-                      placeholder="Lowest"
-                      value={r.min}
-                      onChange={(e) => set(i, { min: e.target.value })}
-                      className={`${field} sm:col-span-2`}
-                    />
-                    <input
-                      aria-label={`Highest ${i + 1}`}
-                      type="number"
-                      placeholder="Highest"
-                      value={r.max}
-                      onChange={(e) => set(i, { max: e.target.value })}
-                      className={`${field} sm:col-span-2`}
-                    />
-                    <input
-                      maxLength={20}
-                      aria-label={`Unit ${i + 1}`}
-                      placeholder="Unit"
-                      value={r.unit}
-                      onChange={(e) => set(i, { unit: e.target.value })}
-                      className={`${field} sm:col-span-2`}
-                    />
-                  </>
-                )}
-                <div className="sm:col-span-6">
-                  <button
-                    type="button"
-                    className={btnSmall}
-                    disabled={rows.length === 1}
-                    onClick={() => setRows(rows.filter((_, j) => j !== i))}
-                  >
-                    Remove question {i + 1}
-                  </button>
-                </div>
-              </div>
-            ))}
-            <button
-              type="button"
-              className={`${btnSmall} mt-2`}
-              onClick={() => setRows([...rows, blankRow()])}
+      <fieldset className="ngo-wide ngo-group">
+        <legend>Questions the worker asks</legend>
+        {rows.map((r, i) => (
+          <div key={i} className="ngo-box ngo-question">
+            <input
+              maxLength={200}
+              aria-label={`Question ${i + 1}`}
+              placeholder="Question"
+              value={r.label}
+              onChange={(e) => set(i, { label: e.target.value })}
+              className={`${field} ngo-q-text`}
+            />
+            <SelectField
+              aria-label={`Answer type ${i + 1}`}
+              value={r.type}
+              onChange={(e) => set(i, { type: e.target.value as ItemType })}
+              className={`${field} ngo-q-type`}
             >
-              Add a question
-            </button>
-          </fieldset>
-
-          <ErrorNote error={create.error ?? update.error} />
-          <div className="flex gap-2">
-            <button type="submit" className={btnPrimary} disabled={saving}>
-              {saving ? "Saving…" : "Save draft"}
-            </button>
-            <button type="button" className={btnGhost} onClick={onDone}>
-              Cancel
-            </button>
+              {(Object.keys(TYPE_LABEL) as ItemType[]).map((t) => (
+                <option key={t} value={t}>
+                  {TYPE_LABEL[t]}
+                </option>
+              ))}
+            </SelectField>
+            <label className="ngo-check">
+              <input
+                type="checkbox"
+                checked={r.required}
+                onChange={(e) => set(i, { required: e.target.checked })}
+              />
+              Required
+            </label>
+            {r.type === "choice" && (
+              <input
+                maxLength={1000}
+                aria-label={`Choices ${i + 1}`}
+                placeholder="Choices, separated by commas"
+                value={r.choices}
+                onChange={(e) => set(i, { choices: e.target.value })}
+                className={`${field} ngo-q-all`}
+              />
+            )}
+            {r.type === "number" && (
+              <>
+                <input
+                  aria-label={`Lowest ${i + 1}`}
+                  type="number"
+                  placeholder="Lowest"
+                  value={r.min}
+                  onChange={(e) => set(i, { min: e.target.value })}
+                  className={`${field} ngo-q-type`}
+                />
+                <input
+                  aria-label={`Highest ${i + 1}`}
+                  type="number"
+                  placeholder="Highest"
+                  value={r.max}
+                  onChange={(e) => set(i, { max: e.target.value })}
+                  className={`${field} ngo-q-type`}
+                />
+                <input
+                  maxLength={20}
+                  aria-label={`Unit ${i + 1}`}
+                  placeholder="Unit"
+                  value={r.unit}
+                  onChange={(e) => set(i, { unit: e.target.value })}
+                  className={`${field} ngo-q-type`}
+                />
+              </>
+            )}
+            <div className="ngo-q-all">
+              <button
+                type="button"
+                className={btnSmall}
+                disabled={rows.length === 1}
+                onClick={() => setRows(rows.filter((_, j) => j !== i))}
+              >
+                Remove question {i + 1}
+              </button>
+            </div>
           </div>
-        </form>
-      </Panel>
-    </div>
+        ))}
+        <button
+          type="button"
+          className={btnSmall}
+          onClick={() => setRows([...rows, blankRow()])}
+        >
+          <Plus size={15} strokeWidth={1.9} aria-hidden />
+          Add a question
+        </button>
+      </fieldset>
+
+      {!!(create.error ?? update.error) && (
+        <div className="ngo-wide">
+          <ErrorNote error={create.error ?? update.error} />
+        </div>
+      )}
+      <div className="ngo-actions ngo-wide">
+        <button type="submit" className={btnPrimary} disabled={saving}>
+          {saving ? "Saving…" : "Save draft"}
+        </button>
+        <button type="button" className={btnGhost} onClick={onDone}>
+          Cancel
+        </button>
+      </div>
+    </FormCard>
   );
 }
 
@@ -332,12 +333,7 @@ export function ChecklistsTab() {
 
   return (
     <>
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
-        <p className="max-w-2xl text-sm text-slate-500">
-          The questions your field workers ask on a home visit. Nothing is
-          pre-written: they are yours. A published version cannot be changed;
-          make a new version instead.
-        </p>
+      <HubAside>
         {isAdmin && form === null && (
           <button
             type="button"
@@ -354,10 +350,15 @@ export function ChecklistsTab() {
               })
             }
           >
+            <Plus size={17} strokeWidth={1.9} aria-hidden />
             New checklist
           </button>
         )}
-      </div>
+      </HubAside>
+      <p className="ngo-text">
+        The questions your field workers ask on a home visit. A published
+        version cannot be changed; make a new version instead.
+      </p>
 
       {form && (
         <ChecklistForm
@@ -370,22 +371,39 @@ export function ChecklistsTab() {
 
       <ErrorNote error={list.error ?? action.error} />
 
-      <div className="mt-4 space-y-3">
-        {list.isLoading && <p className="text-sm text-slate-500">Loading…</p>}
+      <div className="ngo-programs">
+        {list.isLoading && (
+          <div className="ngo-waiting">
+            <Loader kind="water" label="Loading" />
+          </div>
+        )}
         {list.data?.length === 0 && (
-          <p className="text-sm text-slate-500">No checklists yet.</p>
+          <Card>
+            <Empty
+              icon={ListChecks}
+              title="No checklists yet."
+              text="Nothing is pre-written. Your administrator writes the first one."
+            />
+          </Card>
         )}
         {list.data?.map((c) => (
-          <section
-            key={c.id}
-            className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h3 className="font-semibold text-slate-900">
-                  {c.name} <span className="text-slate-500">v{c.version}</span>
+          <section key={c.id} className="ngo-card">
+            <div className="ngo-program-head">
+              <Dot
+                icon={ListChecks}
+                tone={
+                  c.status === "published"
+                    ? "main"
+                    : c.status === "draft"
+                      ? "lime"
+                      : undefined
+                }
+              />
+              <div className="ngo-item-main">
+                <h3 className="ngo-card-title">
+                  {c.name} <span className="ngo-card-total">v{c.version}</span>
                 </h3>
-                <p className="text-xs text-slate-500">
+                <p className="ngo-card-note">
                   {PHASE_LABEL[c.phase]} · {c.items.length} question
                   {c.items.length === 1 ? "" : "s"}
                 </p>
@@ -398,10 +416,8 @@ export function ChecklistsTab() {
                     : "Retired"}
               </Pill>
             </div>
-            {c.description && (
-              <p className="mt-2 text-sm text-slate-600">{c.description}</p>
-            )}
-            <div className="mt-3 flex flex-wrap gap-2">
+            {c.description && <p className="ngo-text">{c.description}</p>}
+            <div className="ngo-actions">
               <button
                 type="button"
                 className={btnSmall}
@@ -454,11 +470,11 @@ export function ChecklistsTab() {
               )}
             </div>
             {open === c.id && (
-              <ol className="mt-3 list-inside list-decimal space-y-1 text-sm text-slate-700">
+              <ol className="ngo-questions">
                 {c.items.map((i) => (
                   <li key={i.code}>
                     {i.label}{" "}
-                    <span className="text-slate-500">
+                    <span className="ngo-hint">
                       ({TYPE_LABEL[i.type]}
                       {i.required ? ", required" : ""})
                     </span>

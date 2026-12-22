@@ -1,18 +1,31 @@
 "use client";
 
 import { useState } from "react";
+import {
+  Ambulance as AmbulanceIcon,
+  CalendarClock,
+  ChevronLeft,
+  ChevronRight,
+  Pencil,
+  PhoneCall,
+  Plus,
+  X,
+} from "lucide-react";
 
 import {
   ErrorNote,
   InfoNote,
-  Panel,
   Pill,
   btnGhost,
   btnPrimary,
-  btnSmall,
-  btnSmallDanger,
   field,
 } from "../../components/ui";
+import { Card, Dot, Empty, FormCard, Person } from "../../components/blocks";
+import { ReasonForm } from "../../components/ReasonForm";
+import { day as dayName } from "../../components/when";
+import { onDay, shiftHours } from "../numbers";
+import { HubAside } from "@/shared/ui/HubAside";
+import { Loader } from "@/shared/ui/Loader";
 import { useAmbulances, useCrew } from "../../fleet/hooks";
 import { CREW_ROLES, type CrewRole } from "../../fleet/types";
 import { dayString, isoToLocal, localToIso } from "../../outreach/dates";
@@ -38,58 +51,81 @@ const BLANK: ShiftForm = {
   note: "",
 };
 
-const time = (iso: string) =>
-  new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const HOURS = [0, 6, 12, 18, 24];
+const hour = (h: number) => `${String(h).padStart(2, "0")}:00`;
+
+/** Another day as the date field writes it. */
+function shiftDay(day: string, by: number) {
+  const d = new Date(`${day}T00:00:00`);
+  d.setDate(d.getDate() + by);
+  return dayString(d);
+}
 
 function ShiftRow({
   shift,
+  day,
   onEdit,
   onCancel,
 }: {
   shift: Shift;
+  day: string;
   onEdit: (s: Shift) => void;
   onCancel: (s: Shift) => void;
 }) {
   // A shift that has ended is part of the record; the server refuses to edit it.
   const editable =
     shift.status === "scheduled" && new Date(shift.ends_at) > new Date();
+  const { left, width } = onDay(shift, day);
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-sm">
-      <div>
-        <p className="font-medium text-slate-900">
-          {shift.crew_member.name}{" "}
-          <span className="font-normal text-slate-500">
-            · {shift.role_label}
-          </span>
-        </p>
-        <p className="text-xs text-slate-600">
-          {time(shift.starts_at)} to {time(shift.ends_at)}
-          {shift.note ? ` · ${shift.note}` : ""}
-        </p>
-      </div>
-      <div className="flex items-center gap-2">
-        {shift.on_duty_now && <Pill tone="green">On duty now</Pill>}
+    <li className="ngo-shift">
+      <Person
+        staff
+        id={shift.crew_member.id}
+        name={shift.crew_member.name}
+        sub={`${shift.role_label} · ${shiftHours(shift, day)}${
+          shift.note ? ` · ${shift.note}` : ""
+        }`}
+        size={38}
+      />
+      <span className="ngo-hours" aria-hidden>
+        {width <= 0 && <span className="ngo-hint">Not on this day</span>}
+        {width > 0 && (
+          <span
+            className="ngo-tone"
+            data-tone={shift.on_duty_now ? "lime" : editable ? "main" : "soft"}
+            style={{ left: `${left}%`, width: `${width}%` }}
+          />
+        )}
+      </span>
+      {shift.on_duty_now && (
+        <span className="ngo-shift-now">
+          <Pill tone="green">On duty now</Pill>
+        </span>
+      )}
+      <span className="ngo-actions">
         {editable && (
           <>
             <button
               type="button"
-              className={btnSmall}
+              className="mc-iconbtn"
               aria-label={`Edit shift of ${shift.crew_member.name}`}
+              title="Edit"
               onClick={() => onEdit(shift)}
             >
-              Edit
+              <Pencil size={16} strokeWidth={1.9} aria-hidden />
             </button>
             <button
               type="button"
-              className={btnSmallDanger}
+              className="mc-iconbtn"
               aria-label={`Cancel shift of ${shift.crew_member.name}`}
+              title="Cancel this shift"
               onClick={() => onCancel(shift)}
             >
-              Cancel
+              <X size={17} strokeWidth={1.9} aria-hidden />
             </button>
           </>
         )}
-      </div>
+      </span>
     </li>
   );
 }
@@ -104,7 +140,6 @@ export function RotaTab() {
   const [editing, setEditing] = useState<null | "new" | string>(null);
   const [form, setForm] = useState<ShiftForm>(BLANK);
   const [cancelling, setCancelling] = useState<Shift | null>(null);
-  const [reason, setReason] = useState("");
 
   const close = () => {
     setEditing(null);
@@ -146,32 +181,33 @@ export function RotaTab() {
   };
 
   const isToday = day === today;
+  const vans = rota.data?.ambulances ?? [];
+  const fleet = vans.length;
+  const covered = vans.filter((v) => v.uncovered_now === false).length;
+  // The server only says who is on duty now for its own today.
+  const nowKnown = isToday && vans.some((v) => v.on_duty_now !== null);
+  const count =
+    vans.reduce((n, v) => n + v.shifts.length, 0) +
+    (rota.data?.on_call.length ?? 0);
+  const shifts = (rows: Shift[]) => (
+    <ul className="ngo-shifts">
+      {rows.map((s) => (
+        <ShiftRow
+          key={s.id}
+          shift={s}
+          day={day}
+          onEdit={edit}
+          onCancel={setCancelling}
+        />
+      ))}
+    </ul>
+  );
   const activeCrew = crew.data?.filter((m) => m.is_active) ?? [];
 
   return (
-    <div className="mt-6 space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="text-sm font-medium text-slate-700">
-            Day
-            <input
-              type="date"
-              value={day}
-              onChange={(e) => e.target.value && setDay(e.target.value)}
-              className={`${field} mt-1`}
-            />
-          </label>
-          {!isToday && (
-            <button
-              type="button"
-              className={btnGhost}
-              onClick={() => setDay(today)}
-            >
-              Today
-            </button>
-          )}
-        </div>
-        {editing === null && (
+    <>
+      {editing === null && (
+        <HubAside>
           <button
             type="button"
             className={btnPrimary}
@@ -180,190 +216,216 @@ export function RotaTab() {
               setEditing("new");
             }}
           >
+            <Plus size={17} strokeWidth={1.9} aria-hidden />
             Add a shift
           </button>
-        )}
-      </div>
+        </HubAside>
+      )}
 
       {editing !== null && (
-        <Panel title={editing === "new" ? "Add a shift" : "Edit shift"}>
-          <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
-            <label className="text-sm font-medium text-slate-700">
-              Crew member
-              <SelectField
-                required
-                disabled={editing !== "new"}
-                value={form.crew_member}
-                onChange={(e) =>
-                  setForm({ ...form, crew_member: e.target.value })
-                }
-                className={`${field} mt-1`}
-              >
-                <option value="">Choose…</option>
-                {(editing === "new" ? activeCrew : (crew.data ?? [])).map(
-                  (m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.name}
-                    </option>
-                  )
-                )}
-              </SelectField>
-            </label>
-            <label className="text-sm font-medium text-slate-700">
-              Ambulance
-              <SelectField
-                value={form.ambulance}
-                onChange={(e) =>
-                  setForm({ ...form, ambulance: e.target.value })
-                }
-                className={`${field} mt-1`}
-              >
-                <option value="">On call, no ambulance</option>
-                {ambulances.data
-                  ?.filter((a) => a.is_active)
-                  .map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.registration_number}
-                    </option>
-                  ))}
-              </SelectField>
-            </label>
-            <label className="text-sm font-medium text-slate-700">
-              Starts
-              <input
-                required
-                type="datetime-local"
-                value={form.starts_at}
-                onChange={(e) =>
-                  setForm({ ...form, starts_at: e.target.value })
-                }
-                className={`${field} mt-1`}
-              />
-            </label>
-            <label className="text-sm font-medium text-slate-700">
-              Ends
-              <input
-                required
-                type="datetime-local"
-                value={form.ends_at}
-                onChange={(e) => setForm({ ...form, ends_at: e.target.value })}
-                className={`${field} mt-1`}
-              />
-            </label>
-            <label className="text-sm font-medium text-slate-700">
-              Role on this shift
-              <SelectField
-                value={form.role}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    role: e.target.value as ShiftForm["role"],
-                  })
-                }
-                className={`${field} mt-1`}
-              >
-                <option value="">Their usual role</option>
-                {CREW_ROLES.map((r) => (
-                  <option key={r.value} value={r.value}>
-                    {r.label}
+        <FormCard
+          icon={CalendarClock}
+          title={editing === "new" ? "Add a shift" : "Edit shift"}
+          text="The person on a shift cannot be changed. Cancel it and add another."
+          onSubmit={submit}
+        >
+          <label className="ngo-field">
+            Crew member
+            <SelectField
+              required
+              disabled={editing !== "new"}
+              value={form.crew_member}
+              onChange={(e) =>
+                setForm({ ...form, crew_member: e.target.value })
+              }
+              className={field}
+            >
+              <option value="">Choose…</option>
+              {(editing === "new" ? activeCrew : (crew.data ?? [])).map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.name}
+                </option>
+              ))}
+            </SelectField>
+          </label>
+          <label className="ngo-field">
+            Ambulance
+            <SelectField
+              value={form.ambulance}
+              onChange={(e) => setForm({ ...form, ambulance: e.target.value })}
+              className={field}
+            >
+              <option value="">On call, no ambulance</option>
+              {ambulances.data
+                ?.filter((a) => a.is_active)
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.registration_number}
                   </option>
                 ))}
-              </SelectField>
-            </label>
-            <label className="text-sm font-medium text-slate-700">
-              Note (optional)
-              <input
-                value={form.note}
-                maxLength={300}
-                onChange={(e) => setForm({ ...form, note: e.target.value })}
-                className={`${field} mt-1`}
-              />
-            </label>
-            <div className="sm:col-span-2">
-              <ErrorNote error={create.error ?? update.error} />
-              <div className="mt-3 flex gap-2">
-                <button type="submit" className={btnPrimary} disabled={saving}>
-                  {saving ? "Saving…" : "Save"}
-                </button>
-                <button type="button" className={btnGhost} onClick={close}>
-                  Cancel
-                </button>
-              </div>
+            </SelectField>
+          </label>
+          <label className="ngo-field">
+            Starts
+            <input
+              required
+              type="datetime-local"
+              value={form.starts_at}
+              onChange={(e) => setForm({ ...form, starts_at: e.target.value })}
+              className={field}
+            />
+          </label>
+          <label className="ngo-field">
+            Ends
+            <input
+              required
+              type="datetime-local"
+              value={form.ends_at}
+              onChange={(e) => setForm({ ...form, ends_at: e.target.value })}
+              className={field}
+            />
+          </label>
+          <label className="ngo-field">
+            Role on this shift
+            <SelectField
+              value={form.role}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  role: e.target.value as ShiftForm["role"],
+                })
+              }
+              className={field}
+            >
+              <option value="">Their usual role</option>
+              {CREW_ROLES.map((r) => (
+                <option key={r.value} value={r.value}>
+                  {r.label}
+                </option>
+              ))}
+            </SelectField>
+          </label>
+          <label className="ngo-field">
+            Note (optional)
+            <input
+              value={form.note}
+              maxLength={300}
+              onChange={(e) => setForm({ ...form, note: e.target.value })}
+              className={field}
+            />
+          </label>
+          <div className="ngo-wide ngo-stackgap">
+            <ErrorNote error={create.error ?? update.error} />
+            <div className="ngo-actions">
+              <button type="submit" className={btnPrimary} disabled={saving}>
+                {saving ? "Saving…" : "Save"}
+              </button>
+              <button type="button" className={btnGhost} onClick={close}>
+                Cancel
+              </button>
             </div>
-          </form>
-        </Panel>
+          </div>
+        </FormCard>
       )}
 
       {cancelling && (
-        <Panel title={`Cancel ${cancelling.crew_member.name}'s shift`}>
-          <form
-            className="space-y-2"
-            onSubmit={(e) => {
-              e.preventDefault();
+        <Card title={`Cancel ${cancelling.crew_member.name}'s shift`}>
+          <ReasonForm
+            label="Why is the shift cancelled?"
+            confirm="Confirm cancel"
+            back="Back"
+            busy={cancel.isPending}
+            error={cancel.error}
+            onBack={() => setCancelling(null)}
+            onConfirm={(reason) =>
               cancel.mutate(
                 { id: cancelling.id, reason },
-                {
-                  onSuccess: () => {
-                    setCancelling(null);
-                    setReason("");
-                  },
-                }
-              );
-            }}
-          >
-            <label className="block text-sm font-medium text-slate-700">
-              Why is the shift cancelled?
-              <input
-                maxLength={500}
-                required
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                className={`${field} mt-1`}
-              />
-            </label>
-            <ErrorNote error={cancel.error} />
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                className={btnSmallDanger}
-                disabled={!reason.trim() || cancel.isPending}
-              >
-                Confirm cancel
-              </button>
-              <button
-                type="button"
-                className={btnSmall}
-                onClick={() => setCancelling(null)}
-              >
-                Back
-              </button>
-            </div>
-          </form>
-        </Panel>
+                { onSuccess: () => setCancelling(null) }
+              )
+            }
+          />
+        </Card>
       )}
 
       <ErrorNote error={rota.error} />
-      {rota.isLoading && <p className="text-sm text-slate-500">Loading…</p>}
 
-      {rota.data && (
-        <>
-          <InfoNote>
-            {rota.data.note} Cancelled shifts are kept on record but not shown
-            here.
-          </InfoNote>
-          <div className="grid gap-4 lg:grid-cols-2">
+      <Card
+        className="ngo-rota"
+        title={isToday ? "Who is on today" : `Who is on, ${dayName(day)}`}
+        note={
+          rota.data &&
+          `${count} shift${count === 1 ? "" : "s"}${
+            nowKnown
+              ? ` · ${covered} of ${fleet} ambulances have someone on duty now`
+              : ""
+          }`
+        }
+        tools={
+          <>
+            {!isToday && (
+              <button
+                type="button"
+                className={btnGhost}
+                onClick={() => setDay(today)}
+              >
+                Today
+              </button>
+            )}
+            <button
+              type="button"
+              className="mc-iconbtn"
+              aria-label="Day before"
+              onClick={() => setDay(shiftDay(day, -1))}
+            >
+              <ChevronLeft size={18} strokeWidth={1.9} aria-hidden />
+            </button>
+            <input
+              type="date"
+              aria-label="Day"
+              value={day}
+              onChange={(e) => e.target.value && setDay(e.target.value)}
+              className={`${field} ngo-date`}
+            />
+            <button
+              type="button"
+              className="mc-iconbtn"
+              aria-label="Day after"
+              onClick={() => setDay(shiftDay(day, 1))}
+            >
+              <ChevronRight size={18} strokeWidth={1.9} aria-hidden />
+            </button>
+          </>
+        }
+      >
+        {rota.isLoading && <Loader kind="water" label="Loading the rota" />}
+        {rota.data && (
+          <>
+            <div className="ngo-hourline" aria-hidden>
+              {HOURS.map((h) => (
+                <span key={h} style={{ left: `${(h / 24) * 100}%` }}>
+                  {hour(h)}
+                </span>
+              ))}
+            </div>
             {rota.data.ambulances.length === 0 && (
-              <p className="text-sm text-slate-500">
-                No ambulances in the fleet yet.
-              </p>
+              <Empty
+                icon={AmbulanceIcon}
+                title="No ambulances in the fleet yet."
+              />
             )}
             {rota.data.ambulances.map((v) => (
-              <Panel key={v.ambulance.id}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-base font-semibold text-slate-900">
-                    {v.ambulance.registration_number}
-                  </h3>
+              <section key={v.ambulance.id} className="ngo-rota-van">
+                <div className="ngo-rota-head">
+                  <Dot
+                    icon={AmbulanceIcon}
+                    size={18}
+                    tone={
+                      isToday && v.uncovered_now === false ? "main" : undefined
+                    }
+                  />
+                  <h3 className="ngo-h3">{v.ambulance.registration_number}</h3>
                   {isToday &&
+                    v.on_duty_now &&
                     (v.uncovered_now ? (
                       <Pill tone="amber">No one on duty now</Pill>
                     ) : (
@@ -373,50 +435,32 @@ export function RotaTab() {
                     ))}
                 </div>
                 {v.shifts.length === 0 ? (
-                  <p className="mt-3 text-sm text-slate-500">
-                    No shifts on this day.
-                  </p>
+                  <p className="ngo-hint">No shifts on this day.</p>
                 ) : (
-                  <ul className="mt-3 space-y-2">
-                    {v.shifts.map((s) => (
-                      <ShiftRow
-                        key={s.id}
-                        shift={s}
-                        onEdit={edit}
-                        onCancel={(x) => {
-                          setCancelling(x);
-                          setReason("");
-                        }}
-                      />
-                    ))}
-                  </ul>
+                  shifts(v.shifts)
                 )}
-              </Panel>
+              </section>
             ))}
-            <Panel title="On call (no ambulance)">
+            <section className="ngo-rota-van">
+              <div className="ngo-rota-head">
+                <Dot icon={PhoneCall} size={18} />
+                <h3 className="ngo-h3">On call (no ambulance)</h3>
+              </div>
               {rota.data.on_call.length === 0 ? (
-                <p className="text-sm text-slate-500">
-                  No one is on call on this day.
-                </p>
+                <p className="ngo-hint">No one is on call on this day.</p>
               ) : (
-                <ul className="space-y-2">
-                  {rota.data.on_call.map((s) => (
-                    <ShiftRow
-                      key={s.id}
-                      shift={s}
-                      onEdit={edit}
-                      onCancel={(x) => {
-                        setCancelling(x);
-                        setReason("");
-                      }}
-                    />
-                  ))}
-                </ul>
+                shifts(rota.data.on_call)
               )}
-            </Panel>
-          </div>
-        </>
+            </section>
+          </>
+        )}
+      </Card>
+      {rota.data && (
+        <InfoNote>
+          {rota.data.note} Cancelled shifts are kept on record but not shown
+          here.
+        </InfoNote>
       )}
-    </div>
+    </>
   );
 }

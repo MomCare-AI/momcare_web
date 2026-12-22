@@ -1,8 +1,29 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, Check, FileText, Plus, Sparkles } from "lucide-react";
+import {
+  AlertCircle,
+  Check,
+  FileText,
+  PencilLine,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 
+import { Pager } from "@/features/platform-admin/components/Pager";
+import {
+  fmtDate,
+  fmtDateTime,
+} from "@/features/platform-admin/components/format";
+import history from "@/features/platform-admin/components/history.module.css";
+import {
+  LoadError,
+  Nothing,
+  Panel,
+  Row,
+  RowsWait,
+  Stack,
+} from "@/features/platform-admin/ui/parts";
 import { ModelSettings } from "@/features/platform-ai/components/ModelSettings";
 import {
   useActivateSummaryTemplate,
@@ -15,10 +36,11 @@ import type {
   AISummaryTemplate,
   TemplateReviewResult,
 } from "@/features/platform-ai/types";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
+import { AxisBars } from "@/shared/ui/charts";
 import { Modal } from "@/shared/ui/Modal";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { PageHeader } from "@/shared/ui/PageHeader";
+
+import s from "./templates.module.css";
 
 export default function PlatformAISummaryTemplatesPage() {
   const [page, setPage] = useState(1);
@@ -31,148 +53,137 @@ export default function PlatformAISummaryTemplatesPage() {
 
   return (
     <>
-      <div className="mc-head">
-        <div style={{ minWidth: 0 }}>
-          <h1 className="mc-h1">AI Summary Templates</h1>
-          <p className="mc-sub">
-            The plain-language guidance that shapes every patient&rsquo;s AI
-            Summary, platform-wide. Exactly one template is active at a time —
-            writing a new one replaces it immediately.
-          </p>
-        </div>
-        <button className="mc-btn" onClick={() => setShowCreate(true)}>
-          <Plus size={15} strokeWidth={2} aria-hidden />
-          Write new template
-        </button>
-      </div>
+      <PageHeader title="AI summary templates" />
 
-      <ModelSettings />
-
-      {active && (
-        <Card style={{ marginBottom: 20 }}>
-          <CardHeader>
-            <div>
-              <div className="mc-card-title">
-                <Sparkles
-                  size={15}
-                  strokeWidth={1.9}
-                  style={{ verticalAlign: -2, marginRight: 6 }}
-                  aria-hidden
-                />
-                Active template
-              </div>
-              <div className="mc-card-sub">
-                {active.word_count} words · written by{" "}
-                {active.created_by_name || "—"} ·{" "}
-                {active.activated_at
-                  ? new Date(active.activated_at).toLocaleString()
-                  : "—"}
-              </div>
-            </div>
-          </CardHeader>
-          <CardBody>
-            <p style={{ whiteSpace: "pre-wrap", margin: 0, fontSize: 13.5 }}>
-              {active.content}
-            </p>
-          </CardBody>
-        </Card>
-      )}
-
-      <Card>
-        <CardHeader>
-          <div className="mc-card-title">
-            <FileText
-              size={15}
-              strokeWidth={1.9}
-              style={{ verticalAlign: -2, marginRight: 6 }}
-              aria-hidden
-            />
-            History
-          </div>
-        </CardHeader>
-
-        {templatesQuery.isPending && (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={3} variant="plain" />
-            </div>
-          </CardBody>
-        )}
-
-        {templatesQuery.isError && (
-          <CardBody>
-            <EmptyState
-              icon={<AlertCircle size={20} strokeWidth={1.9} aria-hidden />}
-              title="Couldn't load templates"
-              text="This is a problem reaching the server, not an empty list. Refresh to try again."
-            />
-          </CardBody>
-        )}
-
-        {activate.isError && (
-          <CardBody>
-            <p role="alert" className="mc-alert mc-alert-error">
-              {activate.error instanceof Error
-                ? activate.error.message
-                : "Could not activate this template."}
-            </p>
-          </CardBody>
-        )}
-
-        {templatesQuery.isSuccess &&
-          (templates.length === 0 ? (
-            <CardBody>
-              <EmptyState
-                icon={<FileText size={20} strokeWidth={1.9} aria-hidden />}
-                title="No templates yet"
-                text="Write the first one — it becomes active the moment it's saved."
-              />
-            </CardBody>
-          ) : (
-            <div className="mc-rows" style={{ padding: "0 20px 20px" }}>
-              {templates.map((t) => (
-                <TemplateRow
-                  key={t.id}
-                  template={t}
-                  onActivate={() => activate.mutate(t.id)}
-                  activating={activate.isPending && activate.variables === t.id}
-                />
-              ))}
-            </div>
-          ))}
-
-        {templatesQuery.data && templatesQuery.data.total_pages > 1 && (
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "flex-end",
-              gap: 8,
-              padding: "0 20px 20px",
-            }}
+      <Row split="side">
+        <Stack>
+          <section
+            className={`mc-tone-leaf ${s.active}`}
+            aria-label="Active template"
           >
-            <button
-              type="button"
-              className="mc-btn-ghost mc-btn-sm"
-              disabled={!templatesQuery.data.previous}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              Previous
-            </button>
-            <span className="mc-pager-label">
-              Page {templatesQuery.data.page} of{" "}
-              {templatesQuery.data.total_pages}
-            </span>
-            <button
-              type="button"
-              className="mc-btn-ghost mc-btn-sm"
-              disabled={!templatesQuery.data.next}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              Next
-            </button>
-          </div>
-        )}
-      </Card>
+            <header>
+              <span className="mc-dot" data-tone="ink">
+                <Sparkles size={22} strokeWidth={1.9} aria-hidden />
+              </span>
+              <div>
+                <h2>
+                  {active ? "Active template" : "No active template here"}
+                </h2>
+                {active && (
+                  <p>
+                    {active.word_count} words · written by{" "}
+                    {active.created_by_name || "—"} ·{" "}
+                    {fmtDateTime(active.activated_at)}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                className="mc-btn-dark"
+                onClick={() => setShowCreate(true)}
+              >
+                <PencilLine size={17} strokeWidth={1.9} aria-hidden />
+                Write new template
+              </button>
+            </header>
+            {active ? (
+              <p className={s.words}>{active.content}</p>
+            ) : (
+              <p className={s.words}>
+                {templatesQuery.isPending
+                  ? "Loading the guidance the AI follows."
+                  : templatesQuery.isError
+                    ? "The templates could not be loaded, so the active one cannot be shown."
+                    : page > 1
+                      ? "The active template is on another page of the history."
+                      : "Write one. It becomes active the moment it is saved."}
+              </p>
+            )}
+            <p className={s.rule}>
+              <ShieldCheck size={18} strokeWidth={1.9} aria-hidden />
+              This guidance shapes every patient&rsquo;s AI Summary, everywhere.
+              One template is active at a time, and a new one replaces it at
+              once.
+            </p>
+          </section>
+
+          <Panel title="History" count={templatesQuery.data?.count}>
+            {activate.isError && (
+              <p role="alert" className="mc-alert mc-alert-error">
+                {activate.error instanceof Error
+                  ? activate.error.message
+                  : "Could not activate this template."}
+              </p>
+            )}
+            {templatesQuery.isPending ? (
+              <RowsWait count={3} />
+            ) : templatesQuery.isError ? (
+              <LoadError
+                title="Could not load the templates"
+                message="This is a problem reaching the server, not an empty list."
+                onRetry={() => void templatesQuery.refetch()}
+              />
+            ) : templates.length === 0 ? (
+              <Nothing
+                Icon={FileText}
+                title="No templates yet"
+                text="Write the first one. It becomes active the moment it is saved."
+              />
+            ) : (
+              <ol className={`${history.line} ${s.history}`}>
+                {templates.map((t) => (
+                  <TemplateRow
+                    key={t.id}
+                    template={t}
+                    onActivate={() => activate.mutate(t.id)}
+                    activating={
+                      activate.isPending && activate.variables === t.id
+                    }
+                  />
+                ))}
+              </ol>
+            )}
+            {templatesQuery.data && (
+              <Pager
+                page={templatesQuery.data.page}
+                totalPages={templatesQuery.data.total_pages}
+                count={templatesQuery.data.count}
+                onPage={setPage}
+              />
+            )}
+          </Panel>
+        </Stack>
+
+        <Stack>
+          <ModelSettings />
+          {templates.length > 0 && (
+            <Panel title="Length of each template">
+              <AxisBars
+                label="Words in each template"
+                yLabel="Words"
+                xLabel="When it was written"
+                height={170}
+                series={[
+                  { key: "active", label: "Active", tone: "lime" },
+                  { key: "old", label: "Earlier", tone: "main" },
+                ]}
+                bars={[...templates]
+                  .reverse()
+                  .slice(-6)
+                  .map((t) => ({
+                    key: t.id,
+                    label: fmtDate(t.created_at).replace(/ \d{4}$/, ""),
+                    title: `${t.name || "Template"}, ${fmtDate(t.created_at)}`,
+                    parts: [
+                      { key: "active", value: t.is_active ? t.word_count : 0 },
+                      { key: "old", value: t.is_active ? 0 : t.word_count },
+                    ],
+                  }))}
+              />
+            </Panel>
+          )}
+        </Stack>
+      </Row>
 
       <CreateTemplateModal
         open={showCreate}
@@ -195,25 +206,23 @@ function TemplateRow({
   const long = template.content.length > 160;
 
   return (
-    <div className="mc-row" style={{ cursor: "pointer", flexWrap: "wrap" }}>
-      <div className="mc-row-main" onClick={() => setExpanded((v) => !v)}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 8,
-            flexWrap: "wrap",
-          }}
-        >
-          <div className="mc-row-title">
-            {new Date(template.created_at).toLocaleString()}
-          </div>
+    <li>
+      <span className="mc-dot" data-tone={template.is_active ? "lime" : "soft"}>
+        <FileText size={17} strokeWidth={2} aria-hidden />
+      </span>
+      <div className={history.text}>
+        <p className={history.title}>
+          <b style={{ fontWeight: 500 }}>
+            {template.name || fmtDateTime(template.created_at)}
+          </b>
           {template.is_active && (
             <span className="mc-badge mc-badge-stable">Active</span>
           )}
-          <span className="mc-row-meta">{template.word_count} words</span>
-        </div>
-        <div className="mc-row-meta" style={{ marginTop: 4 }}>
+        </p>
+        <p className={history.meta}>
+          {template.word_count} words · {fmtDateTime(template.created_at)}
+        </p>
+        <p className={history.note}>
           {expanded || !long
             ? template.content
             : `${template.content.slice(0, 160)}…`}
@@ -222,30 +231,26 @@ function TemplateRow({
               type="button"
               className="mc-link"
               style={{ marginLeft: 6, display: "inline" }}
-              onClick={(e) => {
-                e.stopPropagation();
-                setExpanded((v) => !v);
-              }}
+              aria-expanded={expanded}
+              onClick={() => setExpanded((v) => !v)}
             >
               {expanded ? "Show less" : "Show more"}
             </button>
           )}
-        </div>
+        </p>
       </div>
       {!template.is_active && (
-        <div onClick={(e) => e.stopPropagation()}>
-          <button
-            type="button"
-            className="mc-btn-ghost mc-btn-sm"
-            disabled={activating}
-            onClick={onActivate}
-          >
-            <Check size={13} strokeWidth={2} aria-hidden />
-            {activating ? "Activating…" : "Activate"}
-          </button>
-        </div>
+        <button
+          type="button"
+          className="mc-btn-ghost mc-btn-sm"
+          disabled={activating}
+          onClick={onActivate}
+        >
+          <Check size={15} strokeWidth={2} aria-hidden />
+          {activating ? "Activating…" : "Activate"}
+        </button>
       )}
-    </div>
+    </li>
   );
 }
 
@@ -317,9 +322,8 @@ function CreateTemplateModal({
       open={open}
       onClose={onClose}
       title="Write new template"
-      subtitle="Plain-language guidance for the AI Summary — review it before saving"
+      subtitle="Plain-language guidance for the AI Summary. Review it before saving."
       icon={<Sparkles size={17} strokeWidth={2} aria-hidden />}
-      tinted
     >
       <div style={{ marginBottom: 16 }}>
         <label className="mc-label" htmlFor="template-name">
@@ -368,7 +372,7 @@ function CreateTemplateModal({
             setContent(e.target.value);
             setReviewResult(null);
           }}
-          placeholder="Describe what the summary should say and in what order — e.g. 'Start with her name and gestational age, then the current risk level...'"
+          placeholder="Say what the summary should tell and in what order. For example: start with her name and gestational age, then the current risk level."
         />
       </div>
 
@@ -391,19 +395,19 @@ function CreateTemplateModal({
 
       {reviewResult?.complete && (
         <div
-          className="mc-card"
           style={{
             marginTop: 14,
-            padding: 14,
+            padding: "16px 18px",
+            borderRadius: 20,
             background: "var(--c-ground)",
           }}
         >
           <div className="mc-card-sub" style={{ marginBottom: 8 }}>
-            Sample preview (made-up patient — never real data)
+            AI sample preview (made-up patient, never real data)
           </div>
-          <p style={{ whiteSpace: "pre-wrap", margin: 0, fontSize: 13 }}>
+          <p style={{ whiteSpace: "pre-wrap", margin: 0, fontSize: 14.5 }}>
             {reviewResult.preview_text ??
-              "Wording was polished, but a live preview couldn't be generated right now — this won't block saving."}
+              "The wording was polished, but a live preview could not be made right now. You can still save."}
           </p>
         </div>
       )}
@@ -415,21 +419,10 @@ function CreateTemplateModal({
         </p>
       )}
 
-      <div
-        style={{
-          background: "var(--c-teal-wash)",
-          margin: "20px -20px -20px",
-          padding: "14px 20px",
-          borderTop: "1px solid var(--c-border-soft)",
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-        }}
-      >
+      <div className="mc-modal-actions" style={{ marginTop: 20 }}>
         <button
           type="button"
           className="mc-btn-ghost"
-          style={{ marginLeft: "auto" }}
           onClick={onClose}
           disabled={create.isPending}
         >

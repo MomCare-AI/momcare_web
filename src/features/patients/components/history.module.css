@@ -1,0 +1,135 @@
+.panel {
+  padding: 22px 24px 24px;
+  border-radius: 28px;
+  background: var(--c-card);
+}
+.head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--c-ink);
+}
+.head p {
+  margin: 4px 0 0;
+  font-size: 14.5px;
+  color: var(--c-body);
+}
+.line {
+  position: relative;
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.line::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 43px;
+  width: 2px;
+  background: var(--c-border-soft);
+}
+.line > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.year {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border-radius: 999px;
+  background: #040a0a;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.line > li[data-status="active"] .year {
+  background: var(--c-lime);
+  color: #040a0a;
+}
+.card {
+  padding: 16px 20px 18px;
+  border-radius: 22px;
+  background: var(--c-ground);
+}
+.line > li[data-status="active"] .card {
+  background: var(--c-soft-card);
+}
+.top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.age {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0 0;
+}
+.facts > div {
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #ffffff;
+}
+.facts dt {
+  font-size: 12.5px;
+  color: var(--c-faint);
+}
+.facts dd {
+  margin: 2px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--c-ink);
+  font-variant-numeric: tabular-nums;
+}
+.factors {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.factors li {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--c-high-soft);
+  font-size: 13px;
+  color: var(--c-high-text);
+}
+
+@media (max-width: 859px) {
+  .panel {
+    padding: 18px;
+    border-radius: 24px;
+  }
+  .line::before {
+    left: 31px;
+  }
+  .line > li {
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .year {
+    font-size: 13.5px;
+  }
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

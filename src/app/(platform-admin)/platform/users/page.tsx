@@ -1,7 +1,15 @@
 "use client";
 
 import { usePageGone } from "@/features/platform-admin/hooks/usePageGone";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import {
+  KeyRound,
+  LogOut,
+  ShieldCheck,
+  UserRoundCheck,
+  UserRoundX,
+  Users,
+} from "lucide-react";
 
 import { DecisionModal } from "@/features/platform-admin/components/DecisionModal";
 import {
@@ -16,29 +24,29 @@ import {
   useAccounts,
 } from "@/features/platform-admin/hooks/usePlatformAdmin";
 import type {
+  Account,
   AccountAction,
   AccountFilters,
 } from "@/features/platform-admin/types";
 import { useDebouncedValue } from "@/shared/hooks/useDebouncedValue";
-import { Card, CardBody } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
+import { AccountCharts } from "@/features/platform-admin/components/AccountCharts";
+import {
+  DataTable,
+  Facts,
+  FilterBar,
+  LoadError,
+  Nothing,
+  Panel,
+  PersonWho,
+  RowsWait,
+  SearchBox,
+  type Column,
+} from "@/features/platform-admin/ui/parts";
+import { ROLES } from "@/features/platform-admin/ui/roles";
+import { Loader } from "@/shared/ui/Loader";
 import { Modal } from "@/shared/ui/Modal";
-import { Pair } from "@/shared/ui/Pair";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { PageHeader } from "@/shared/ui/PageHeader";
 import { SelectField } from "@/shared/ui/SelectField";
-
-const ROLES = [
-  { value: "platform_admin", label: "Platform admin" },
-  { value: "hospital_admin", label: "Hospital admin" },
-  { value: "provider", label: "Provider" },
-  { value: "nurse", label: "Nurse" },
-  { value: "care_manager", label: "Care manager" },
-  { value: "patient", label: "Patient" },
-  { value: "ngo_admin", label: "NGO admin" },
-  { value: "ngo_coordinator", label: "NGO coordinator" },
-  { value: "ngo_field_worker", label: "NGO field worker" },
-  { value: "family_member", label: "Family member" },
-];
 
 interface ActionConfig {
   title: string;
@@ -98,36 +106,44 @@ function AccountDialog({ id, onClose }: { id: string; onClose: () => void }) {
     >
       <DecisionNotice message={notice} onClose={clear} />
       {query.isPending ? (
-        <RowSkeleton count={2} variant="plain" />
+        <Loader size="sm" label="Loading the account" />
       ) : !a ? (
         <div className="mc-alert mc-alert-error" role="alert">
           {query.error?.message ?? "The account could not be loaded."}
         </div>
       ) : (
         <>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-              gap: 14,
-            }}
-          >
-            <Pair label="Role" value={a.role_name || a.role_code || "—"} />
-            <Pair label="Organization" value={a.organization_name || "—"} />
-            <Pair label="Status" value={a.is_active ? "Active" : "Suspended"} />
-            <Pair label="Last sign-in" value={fmtDateTime(a.last_login)} />
-            <Pair label="Created" value={fmtDateTime(a.created_at)} />
-            <Pair label="Open sessions" value={String(a.active_sessions)} />
-            <Pair
-              label="Two-step sign-in"
-              value={a.mfa_enabled ? "On" : "Off"}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-5">
+            <PersonWho
+              id={a.id}
+              size={64}
+              name={a.role_name || a.role_code || "No role yet"}
+              sub={a.organization_name || "No organization"}
             />
+            <AccountBadge active={a.is_active} />
           </div>
+          <Facts
+            items={[
+              { label: "Last sign-in", value: fmtDateTime(a.last_login) },
+              { label: "Created", value: fmtDateTime(a.created_at) },
+              { label: "Open sessions", value: String(a.active_sessions) },
+              {
+                label: "Two-step sign-in",
+                value: a.mfa_enabled ? "On" : "Off",
+              },
+            ]}
+          />
 
           {a.is_platform_admin ? (
-            <p className="mc-hint" style={{ marginTop: 16 }}>
-              This is a platform administrator account. It cannot be changed
-              from the console.
+            <p
+              className="mc-alert mc-alert-notice"
+              style={{ margin: "20px 0 0" }}
+            >
+              <ShieldCheck size={18} strokeWidth={1.9} aria-hidden />
+              <span>
+                This is a platform administrator account. It cannot be changed
+                from the console.
+              </span>
             </p>
           ) : (
             <div
@@ -135,7 +151,7 @@ function AccountDialog({ id, onClose }: { id: string; onClose: () => void }) {
                 display: "flex",
                 gap: 10,
                 flexWrap: "wrap",
-                marginTop: 18,
+                marginTop: 24,
               }}
             >
               {a.is_active ? (
@@ -144,6 +160,7 @@ function AccountDialog({ id, onClose }: { id: string; onClose: () => void }) {
                   className="mc-btn-ghost mc-btn-danger"
                   onClick={() => setAction("suspend")}
                 >
+                  <UserRoundX size={16} strokeWidth={2} aria-hidden />
                   Suspend
                 </button>
               ) : (
@@ -152,6 +169,7 @@ function AccountDialog({ id, onClose }: { id: string; onClose: () => void }) {
                   className="mc-btn"
                   onClick={() => setAction("reactivate")}
                 >
+                  <UserRoundCheck size={16} strokeWidth={2} aria-hidden />
                   Reactivate
                 </button>
               )}
@@ -161,6 +179,7 @@ function AccountDialog({ id, onClose }: { id: string; onClose: () => void }) {
                 disabled={!a.is_active}
                 onClick={() => setAction("force-password-reset")}
               >
+                <KeyRound size={16} strokeWidth={2} aria-hidden />
                 Force password reset
               </button>
               <button
@@ -169,6 +188,7 @@ function AccountDialog({ id, onClose }: { id: string; onClose: () => void }) {
                 disabled={a.active_sessions === 0}
                 onClick={() => setAction("revoke-sessions")}
               >
+                <LogOut size={16} strokeWidth={2} aria-hidden />
                 Revoke sessions
               </button>
             </div>
@@ -197,6 +217,58 @@ function AccountDialog({ id, onClose }: { id: string; onClose: () => void }) {
   );
 }
 
+function AccountBadge({ active }: { active: boolean }): ReactNode {
+  return (
+    <span
+      className={
+        active ? "mc-badge mc-badge-stable" : "mc-badge mc-badge-neutral"
+      }
+    >
+      {active ? "Active" : "Suspended"}
+    </span>
+  );
+}
+
+const COLUMNS: Column<Account>[] = [
+  {
+    key: "name",
+    label: "Person",
+    width: "minmax(0, 2fr)",
+    cell: (u) => (
+      <PersonWho
+        id={u.id}
+        name={u.full_name || u.email}
+        sub={u.full_name ? u.email : undefined}
+      />
+    ),
+  },
+  {
+    key: "role",
+    label: "Role",
+    width: "minmax(0, 1fr)",
+    cell: (u) => u.role_name || u.role_code || "No role",
+  },
+  {
+    key: "organization",
+    label: "Organization",
+    width: "minmax(0, 1.5fr)",
+    full: true,
+    cell: (u) => u.organization_name || "—",
+  },
+  {
+    key: "seen",
+    label: "Last sign-in",
+    width: "minmax(0, 1.1fr)",
+    cell: (u) => (u.last_login ? fmtDateTime(u.last_login) : "Never"),
+  },
+  {
+    key: "status",
+    label: "Status",
+    width: "112px",
+    cell: (u) => <AccountBadge active={u.is_active} />,
+  },
+];
+
 export default function UsersPage() {
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("");
@@ -205,7 +277,15 @@ export default function UsersPage() {
   const [open, setOpen] = useState<string | null>(null);
   const debounced = useDebouncedValue(search, 250);
 
-  const { data, isPending, isError, error, isPlaceholderData } = useAccounts({
+  const {
+    data,
+    isPending,
+    isError,
+    error,
+    isPlaceholderData,
+    dataUpdatedAt,
+    refetch,
+  } = useAccounts({
     search: debounced,
     role,
     is_active: active,
@@ -215,30 +295,11 @@ export default function UsersPage() {
 
   return (
     <>
-      <div className="mc-head">
-        <div style={{ minWidth: 0 }}>
-          <h1 className="mc-h1">Accounts</h1>
-          <p className="mc-sub">
-            Find any account on the platform. You can suspend or reactivate it,
-            end its sessions, or send a password reset link. You never see a
-            password, and you cannot change a platform administrator or your own
-            account.
-          </p>
-        </div>
-      </div>
+      <PageHeader title="Accounts" />
 
-      <div
-        style={{
-          display: "flex",
-          gap: 10,
-          flexWrap: "wrap",
-          alignItems: "center",
-          marginBottom: 16,
-        }}
-      >
+      <FilterBar>
         <SelectField
           className="mc-input"
-          style={{ width: "auto" }}
           aria-label="Filter by role"
           value={role}
           onChange={(e) => {
@@ -255,7 +316,6 @@ export default function UsersPage() {
         </SelectField>
         <SelectField
           className="mc-input"
-          style={{ width: "auto" }}
           aria-label="Filter by status"
           value={active}
           onChange={(e) => {
@@ -267,79 +327,69 @@ export default function UsersPage() {
           <option value="true">Active only</option>
           <option value="false">Suspended only</option>
         </SelectField>
-        <input
-          maxLength={100}
-          type="search"
-          className="mc-input"
-          style={{ flex: "1 1 220px", maxWidth: 320, marginLeft: "auto" }}
-          placeholder="Search name or email"
-          aria-label="Search accounts"
+        <SearchBox
+          label="Search accounts"
+          placeholder="Name or email"
           value={search}
-          onChange={(e) => {
-            setSearch(e.target.value);
+          onChange={(value) => {
+            setSearch(value);
             setPage(1);
           }}
         />
-      </div>
+      </FilterBar>
 
-      <Card>
+      {isPending ? (
+        <Panel>
+          <Loader kind="report" label="Counting accounts" />
+        </Panel>
+      ) : (
+        data &&
+        data.results.length > 0 && (
+          <AccountCharts
+            rows={data.results}
+            total={data.count}
+            readAt={dataUpdatedAt}
+            role={role}
+            onRole={(value) => {
+              setRole(value);
+              setPage(1);
+            }}
+          />
+        )
+      )}
+
+      <Panel
+        title="Accounts"
+        count={data?.count}
+        sub="You never see a password here, and cannot change a platform administrator or your own account."
+        flush
+      >
         {isPending ? (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={5} variant="plain" />
-            </div>
-          </CardBody>
+          <RowsWait />
         ) : isError ? (
-          <CardBody>
-            <EmptyState
-              title="Could not load accounts"
-              text={error?.message ?? "Try again in a moment."}
-            />
-          </CardBody>
+          <LoadError
+            title="Could not load accounts"
+            message={error?.message}
+            onRetry={() => void refetch()}
+          />
         ) : data.results.length === 0 ? (
-          <CardBody>
-            <EmptyState
-              title="No accounts match"
-              text="Try a different role or clear the search."
-            />
-          </CardBody>
+          <Nothing
+            Icon={Users}
+            title="No accounts match"
+            text="Try a different role or clear the search."
+          />
         ) : (
-          <div
-            className="mc-rows"
-            aria-busy={isPlaceholderData}
-            style={{ opacity: isPlaceholderData ? 0.55 : 1 }}
-          >
-            {data.results.map((u) => (
-              <button
-                key={u.id}
-                type="button"
-                className="mc-row mc-row-link border-x-0 border-t-0 bg-transparent"
-                style={{ textAlign: "left", width: "100%" }}
-                aria-label={`Open ${u.full_name || u.email}`}
-                onClick={() => setOpen(u.id)}
-              >
-                <div className="mc-row-main">
-                  <div className="mc-row-title">{u.full_name || u.email}</div>
-                  <div className="mc-row-meta">
-                    {u.email} · {u.role_name || u.role_code || "No role"}
-                    {u.organization_name && <> · {u.organization_name}</>}
-                    {" · "}Last sign-in {fmtDateTime(u.last_login)}
-                  </div>
-                </div>
-                <span
-                  className={
-                    u.is_active
-                      ? "mc-badge mc-badge-stable"
-                      : "mc-badge mc-badge-neutral"
-                  }
-                >
-                  {u.is_active ? "Active" : "Suspended"}
-                </span>
-              </button>
-            ))}
-          </div>
+          <DataTable
+            label="Accounts"
+            columns={COLUMNS}
+            rows={data.results}
+            keyOf={(u) => u.id}
+            onOpen={(u) => setOpen(u.id)}
+            nameOf={(u) => `Open ${u.full_name || u.email}`}
+            busy={isPlaceholderData}
+          />
         )}
-      </Card>
+      </Panel>
       {data && (
         <Pager
           page={data.page}

@@ -1,0 +1,167 @@
+/* A list of things with a word or two about each, and its state at the right. */
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lines > li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 24px;
+}
+.lines > li + li {
+  border-top: 1px solid var(--c-border-soft);
+}
+.lines > li > :global(.mc-dot) {
+  width: 42px;
+  height: 42px;
+}
+.text {
+  flex: 1;
+  min-width: 0;
+}
+.name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.about {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-body);
+  overflow-wrap: anywhere;
+}
+.end {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: none;
+  max-width: 50%;
+}
+
+/* Two columns of lines on a wide screen. */
+@media (min-width: 1280px) {
+  .cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .cols > li:nth-child(2) {
+    border-top: none;
+  }
+  .cols > li:nth-child(odd) {
+    border-right: 1px solid var(--c-border-soft);
+  }
+}
+.subhead {
+  margin: 22px 0 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+
+/* A short list of things to open, under a chart. */
+.mini {
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+.mini a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 4px 14px 4px 4px;
+  border-radius: 18px;
+  background: var(--c-ground);
+  color: var(--c-ink);
+  text-decoration: none;
+  transition: background-color var(--dur-fast) ease;
+}
+.mini a:hover {
+  background: var(--c-soft-card);
+}
+.mini .who {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.mini b {
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mini small {
+  font-size: 13px;
+  color: var(--c-body);
+}
+.mini a > svg {
+  flex: none;
+  color: var(--c-faint);
+}
+
+/* A grid of states: a service, whether it runs, and one figure about it. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0 14px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--c-ground);
+}
+.tile > :global(.mc-dot) {
+  grid-row: 1 / span 2;
+}
+.tile dt,
+.tile .label {
+  font-size: 13.5px;
+  color: var(--c-body);
+}
+.tile dd,
+.tile .value {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 500;
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 859px) {
+  .lines > li {
+    flex-wrap: wrap;
+    gap: 10px 12px;
+    padding: 15px 16px;
+  }
+  /* The state goes under the words, not beside them. */
+  .lines > li:has(> :global(.mc-dot)):has(> .end) > .text {
+    flex-basis: calc(100% - 60px);
+  }
+  .lines > li:has(> :global(.mc-dot)):has(> .end) {
+    align-items: flex-start;
+  }
+  .lines > li:has(> :global(.mc-dot)) > .end {
+    max-width: 100%;
+    margin-left: 54px;
+  }
+  .end > button {
+    min-height: 44px;
+  }
+}

@@ -1,0 +1,353 @@
+/* The form on the sign-in and account-recovery cards. */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2.1vh, 22px);
+  width: 100%;
+}
+
+/* The form's rows rise one after another when it first appears. */
+.switch,
+.form > * {
+  animation: rowIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(0.2s + var(--row, 0) * 0.07s);
+}
+
+.form > :nth-child(1) {
+  --row: 1;
+}
+
+.form > :nth-child(2) {
+  --row: 2;
+}
+
+.form > :nth-child(3) {
+  --row: 3;
+}
+
+.form > :nth-child(4) {
+  --row: 4;
+}
+
+.form > :nth-child(5) {
+  --row: 5;
+}
+
+.form > :nth-child(n + 6) {
+  --row: 6;
+}
+
+/* A message must not wait its turn. */
+.form > :is(.error, .notice) {
+  animation-delay: 0s;
+}
+
+@keyframes rowIn {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+
+.title {
+  margin: 0 0 6px;
+  font-size: clamp(28px, 2.2vw, 44px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  color: #040a0a;
+}
+
+.form > .title {
+  margin-bottom: -6px;
+}
+
+.sub {
+  margin: 0;
+  font-size: clamp(14.5px, 0.9vw, 17px);
+  line-height: 1.5;
+  color: #566262;
+  text-wrap: pretty;
+}
+
+.label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #040a0a;
+}
+
+.field {
+  position: relative;
+}
+
+.icon {
+  position: absolute;
+  left: 17px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #6b7777;
+  pointer-events: none;
+  transition: color 0.2s;
+}
+
+.field:focus-within .icon {
+  color: #0358ff;
+}
+
+/* 16px, or an iPhone zooms the page in when a box is tapped. */
+.input {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 18px;
+  border: 1.5px solid #d6dce1;
+  border-radius: 16px;
+  outline: none;
+  background: #fff;
+  font: inherit;
+  font-size: 16px;
+  color: #040a0a;
+  transition:
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+
+.field .icon ~ .input {
+  padding-left: 48px;
+}
+
+.input::placeholder {
+  color: #6b7777;
+}
+
+.input:hover:not(:focus) {
+  border-color: #aeb9c2;
+}
+
+.input:focus {
+  border-color: #0358ff;
+  box-shadow: 0 0 0 4px #dce7ff;
+}
+
+.input[data-code] {
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Chrome paints filled-in boxes pale yellow. */
+.input:-webkit-autofill {
+  -webkit-text-fill-color: #040a0a;
+  box-shadow: inset 0 0 0 60px #fff;
+}
+
+.input:-webkit-autofill:focus {
+  box-shadow:
+    inset 0 0 0 60px #fff,
+    0 0 0 4px #dce7ff;
+}
+
+.hasReveal {
+  padding-right: 54px;
+}
+
+.reveal {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  transform: translateY(-50%);
+  border-radius: 12px;
+  color: #566262;
+  cursor: pointer;
+  transition:
+    color 0.18s,
+    background-color 0.18s;
+}
+
+.reveal:hover {
+  background: #f3f5f8;
+  color: #040a0a;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  font-size: 15px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 32px;
+  color: #3c4848;
+  cursor: pointer;
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: #0358ff;
+  cursor: pointer;
+}
+
+.link {
+  border-radius: 4px;
+  color: #0358ff;
+  font-weight: 500;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.cta {
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 24px;
+  border-radius: 999px;
+  background: #0358ff;
+  color: #fff;
+  font-size: 16.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.18s;
+}
+
+.cta:hover:enabled {
+  background: #0248d6;
+}
+
+.cta:disabled {
+  background: #dfe4ea;
+  color: #3c4848;
+  cursor: progress;
+}
+
+.cta:focus-visible,
+.link:focus-visible,
+.reveal:focus-visible,
+.side:focus-visible {
+  outline: 2px solid #0358ff;
+  outline-offset: 3px;
+}
+
+.error,
+.notice {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.error {
+  background: #fdeeee;
+  color: #a3261d;
+}
+
+.notice {
+  background: #fff5dc;
+  color: #73470a;
+}
+
+.quiet {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 14px;
+  color: #566262;
+}
+
+.foot {
+  margin: 0;
+  font-size: 15px;
+  text-align: center;
+  color: #566262;
+}
+
+/* ── Hospital or NGO ── */
+
+.switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: clamp(18px, 3.4vh, 36px);
+  padding: 4px;
+  border-radius: 999px;
+  background: #f0f3f6;
+}
+
+.side {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  border-radius: 999px;
+  color: #3c4848;
+  font-size: 15.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.side[aria-pressed="true"] {
+  color: #fff;
+}
+
+.side > span:last-child {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.thumb {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: #040a0a;
+}
+
+.faces {
+  display: grid;
+}
+
+.face {
+  grid-area: 1 / 1;
+  min-width: 0;
+  transition:
+    opacity 0.35s,
+    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    visibility 0.45s;
+}
+
+.face[inert] {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(calc(var(--away) * 28px));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch,
+  .form > * {
+    animation: none;
+  }
+
+  .face {
+    transition: none;
+  }
+}

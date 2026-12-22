@@ -2,29 +2,38 @@
 
 import { useState } from "react";
 import {
-  Activity,
   AlertCircle,
   BellRing,
-  CheckCircle2,
+  CheckCheck,
   Clock,
-  PhoneOff,
+  IdCard,
+  Phone,
+  PhoneCall,
   Users,
 } from "lucide-react";
 
+import { useLocations } from "@/features/locations/hooks/useLocations";
+import {
+  Panel,
+  PanelRow,
+  Tile,
+  Tiles,
+} from "@/features/reports/components/Panel";
+import { CallsCard } from "@/features/staff-audit/components/CallsCard";
 import { MonitoringTimeChart } from "@/features/staff-audit/components/MonitoringTimeChart";
 import { useStaffAuditReport } from "@/features/staff-audit/hooks/useStaffAudit";
 import type { AuditPeriodCode } from "@/features/staff-audit/types";
-import { useLocations } from "@/features/locations/hooks/useLocations";
+import { PersonBanner } from "@/features/staff/components/PersonBanner";
 import { useStaffList } from "@/features/staff/hooks/useStaff";
 import { usePageTitle } from "@/hooks/usePageTitle";
-import { usePortal } from "../portal";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { PageHeader } from "@/shared/ui/PageHeader";
-import { InitialsAvatar } from "@/shared/ui/InitialsAvatar";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
-import { Select } from "@/shared/ui/Select";
 import { formatDuration } from "@/shared/lib/duration";
+import { EmptyState } from "@/shared/ui/EmptyState";
+import { Loader } from "@/shared/ui/Loader";
+import { PageHeader } from "@/shared/ui/PageHeader";
+import { Select } from "@/shared/ui/Select";
+import { usePortal } from "../portal";
+
+const ICON = { size: 21, strokeWidth: 1.9 } as const;
 
 const PERIODS: { value: AuditPeriodCode; label: string }[] = [
   { value: "2d", label: "Last 2 days" },
@@ -94,10 +103,72 @@ export default function AccountInsightsPage() {
 
   return (
     <>
-      <PageHeader
-        title="Staff Audit Report"
-        actions={
-          <div style={{ width: 200, maxWidth: "100%" }}>
+      <PageHeader title="Staff audit report" />
+
+      {staffQuery.isPending && (
+        <Loader kind="report" label="Loading the staff" />
+      )}
+
+      {staffQuery.isError && (
+        <Panel title="The staff could not be loaded">
+          <EmptyState
+            icon={<AlertCircle size={20} strokeWidth={1.9} aria-hidden />}
+            title="Couldn't load the staff"
+            text="This is a problem reaching the server, not a count of zero."
+            actions={
+              <button
+                type="button"
+                className="mc-btn"
+                onClick={() => staffQuery.refetch()}
+              >
+                Try again
+              </button>
+            }
+          />
+        </Panel>
+      )}
+
+      {staffQuery.isSuccess && staff.length === 0 && (
+        <Panel title="Staff">
+          <EmptyState
+            icon={<Users size={20} strokeWidth={1.9} aria-hidden />}
+            title="No staff yet"
+            text="Onboard staff under System Governance to see their audit reports here."
+          />
+        </Panel>
+      )}
+
+      {staffQuery.isSuccess && staff.length > 0 && activeMember && (
+        <>
+          <PersonBanner
+            id={activeMember.user_id}
+            name={activeMember.full_name || activeMember.email}
+            role={activeMember.role_name}
+            facts={[
+              {
+                icon: <Phone size={15} strokeWidth={1.9} aria-hidden />,
+                text: activeMember.phone || "No phone on file",
+              },
+              ...(activeMember.employee_id
+                ? [
+                    {
+                      icon: <IdCard size={15} strokeWidth={1.9} aria-hidden />,
+                      text: activeMember.employee_id,
+                    },
+                  ]
+                : []),
+            ]}
+          >
+            <Select
+              value={activeStaffId ?? ""}
+              onChange={(v) => setStaffId(v)}
+              options={staff.map((m) => ({
+                value: m.id,
+                label: `${m.full_name || m.email} — ${m.role_name}`,
+              }))}
+              placeholder="Choose a staff member"
+              aria-label="Choose a staff member"
+            />
             <Select
               value={period}
               onChange={(v) => setPeriod(v as AuditPeriodCode)}
@@ -105,85 +176,14 @@ export default function AccountInsightsPage() {
               placeholder="Period"
               aria-label="Report period"
             />
-          </div>
-        }
-      />
-
-      {staffQuery.isPending && (
-        <Card style={{ marginBottom: 18 }}>
-          <div className="mc-rows">
-            <RowSkeleton count={3} variant="plain" />
-          </div>
-        </Card>
-      )}
-
-      {staffQuery.isSuccess && staff.length === 0 && (
-        <Card>
-          <EmptyState
-            icon={<Users size={20} strokeWidth={1.9} aria-hidden />}
-            title="No staff yet"
-            text="Onboard staff under System Governance to see their audit reports here."
-          />
-        </Card>
-      )}
-
-      {staffQuery.isSuccess && staff.length > 0 && activeMember && (
-        <>
-          <Card style={{ marginBottom: 18 }}>
-            <div className="mc-card-head">
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 12,
-                  minWidth: 0,
-                }}
-              >
-                <InitialsAvatar
-                  name={activeMember.full_name || activeMember.email}
-                  size={44}
-                />
-                <div style={{ minWidth: 0 }}>
-                  <div className="mc-card-title" style={{ fontSize: 16 }}>
-                    {activeMember.full_name || activeMember.email}
-                    <span
-                      className="mc-card-sub"
-                      style={{ fontWeight: 500, marginLeft: 8 }}
-                    >
-                      — {activeMember.role_name}
-                    </span>
-                  </div>
-                  <div className="mc-card-sub">
-                    {activeMember.phone || "No phone on file"}
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ width: "100%", maxWidth: 260 }}>
-                <Select
-                  value={activeStaffId ?? ""}
-                  onChange={(v) => setStaffId(v)}
-                  options={staff.map((m) => ({
-                    value: m.id,
-                    label: `${m.full_name || m.email} — ${m.role_name}`,
-                  }))}
-                  placeholder="Choose a staff member"
-                  aria-label="Choose a staff member"
-                />
-              </div>
-            </div>
-          </Card>
+          </PersonBanner>
 
           {reportQuery.isPending && (
-            <Card style={{ marginBottom: 18 }}>
-              <div className="mc-rows">
-                <RowSkeleton count={3} variant="plain" />
-              </div>
-            </Card>
+            <Loader kind="report" label="Building the report" />
           )}
 
           {reportQuery.isError && (
-            <Card>
+            <Panel title="Report">
               <EmptyState
                 icon={<AlertCircle size={20} strokeWidth={1.9} aria-hidden />}
                 title="Couldn't load this report"
@@ -202,194 +202,47 @@ export default function AccountInsightsPage() {
                   </button>
                 }
               />
-            </Card>
+            </Panel>
           )}
 
           {report && (
             <>
-              <section
-                className="mc-kpis mc-kpis-4col mc-kpis-compact"
-                style={{ marginBottom: 14 }}
-              >
-                <div className="mc-kpi">
-                  <div className="mc-kpi-top">
-                    <span className="mc-kpi-label">Total patients</span>
-                    <span className="mc-kpi-icon mc-kpi-icon-brand">
-                      <Users size={17} strokeWidth={1.9} aria-hidden />
-                    </span>
-                  </div>
-                  <span className="mc-kpi-value">{report.total_patients}</span>
-                </div>
-                <div className="mc-kpi">
-                  <div className="mc-kpi-top">
-                    <span className="mc-kpi-label">Monitoring time</span>
-                    <span className="mc-kpi-icon mc-kpi-icon-info">
-                      <Clock size={17} strokeWidth={1.9} aria-hidden />
-                    </span>
-                  </div>
-                  <span className="mc-kpi-value">
-                    {formatDuration(report.monitoring_time.total_seconds)}
-                  </span>
-                </div>
-                <div className="mc-kpi">
-                  <div className="mc-kpi-top">
-                    <span className="mc-kpi-label">Two-way calls</span>
-                    <span className="mc-kpi-icon mc-kpi-icon-stable">
-                      <Activity size={17} strokeWidth={1.9} aria-hidden />
-                    </span>
-                  </div>
-                  <span className="mc-kpi-value">
-                    {report.call_outcomes.two_way_count}
-                  </span>
-                </div>
-                <div className="mc-kpi">
-                  <div className="mc-kpi-top">
-                    <span className="mc-kpi-label">Voicemails</span>
-                    <span className="mc-kpi-icon mc-kpi-icon-neutral">
-                      <PhoneOff size={17} strokeWidth={1.9} aria-hidden />
-                    </span>
-                  </div>
-                  <span className="mc-kpi-value">
-                    {report.call_outcomes.voicemail_count}
-                  </span>
-                </div>
-              </section>
-
-              <section
-                className="mc-kpis mc-kpis-4col mc-kpis-compact"
-                style={{ marginBottom: 14 }}
-              >
-                <div className="mc-kpi">
-                  <div className="mc-kpi-top">
-                    <span className="mc-kpi-label">Call success rate</span>
-                    <span className="mc-kpi-icon mc-kpi-icon-stable">
-                      <CheckCircle2 size={17} strokeWidth={1.9} aria-hidden />
-                    </span>
-                  </div>
-                  <span className="mc-kpi-value">
-                    {Math.round(report.call_outcomes.call_success_rate * 100)}%
-                  </span>
-                </div>
-                <div className="mc-kpi">
-                  <div className="mc-kpi-top">
-                    <span className="mc-kpi-label">Alerts acknowledged</span>
-                    <span className="mc-kpi-icon mc-kpi-icon-info">
-                      <BellRing size={17} strokeWidth={1.9} aria-hidden />
-                    </span>
-                  </div>
-                  <span className="mc-kpi-value">
-                    {report.alerts_handled.acknowledged_count}
-                  </span>
-                </div>
-                <div className="mc-kpi">
-                  <div className="mc-kpi-top">
-                    <span className="mc-kpi-label">Alerts resolved</span>
-                    <span className="mc-kpi-icon mc-kpi-icon-stable">
-                      <CheckCircle2 size={17} strokeWidth={1.9} aria-hidden />
-                    </span>
-                  </div>
-                  <span className="mc-kpi-value">
-                    {report.alerts_handled.resolved_count}
-                  </span>
-                </div>
-                <div className="mc-kpi">
-                  <div className="mc-kpi-top">
-                    <span className="mc-kpi-label">Avg daily monitoring</span>
-                    <span className="mc-kpi-icon mc-kpi-icon-info">
-                      <Clock size={17} strokeWidth={1.9} aria-hidden />
-                    </span>
-                  </div>
-                  <span className="mc-kpi-value">
-                    {formatDuration(
-                      report.monitoring_time.total_seconds / periodDays
-                    )}
-                  </span>
-                </div>
-              </section>
-
-              <section
-                className="mc-kpis mc-kpis-4col mc-kpis-compact"
-                style={{ marginBottom: 18 }}
-              >
-                <div className="mc-kpi">
-                  <div className="mc-kpi-top">
-                    <span className="mc-kpi-label">Two-way calls / day</span>
-                    <span className="mc-kpi-icon mc-kpi-icon-stable">
-                      <Activity size={17} strokeWidth={1.9} aria-hidden />
-                    </span>
-                  </div>
-                  <span className="mc-kpi-value">
-                    {(report.call_outcomes.two_way_count / periodDays).toFixed(
-                      1
-                    )}
-                  </span>
-                </div>
-                <div className="mc-kpi">
-                  <div className="mc-kpi-top">
-                    <span className="mc-kpi-label">Voicemails / day</span>
-                    <span className="mc-kpi-icon mc-kpi-icon-neutral">
-                      <PhoneOff size={17} strokeWidth={1.9} aria-hidden />
-                    </span>
-                  </div>
-                  <span className="mc-kpi-value">
-                    {(
-                      report.call_outcomes.voicemail_count / periodDays
-                    ).toFixed(1)}
-                  </span>
-                </div>
-                <div className="mc-kpi">
-                  <div className="mc-kpi-top">
-                    <span className="mc-kpi-label">Avg days between calls</span>
-                    <span className="mc-kpi-icon mc-kpi-icon-info">
-                      <Clock size={17} strokeWidth={1.9} aria-hidden />
-                    </span>
-                  </div>
-                  <span className="mc-kpi-value">
-                    {report.call_outcomes.two_way_count > 0
-                      ? (
-                          periodDays / report.call_outcomes.two_way_count
-                        ).toFixed(1)
-                      : "—"}
-                  </span>
-                </div>
-                <div className="mc-kpi">
-                  <div className="mc-kpi-top">
-                    <span className="mc-kpi-label">Two-way : voicemail</span>
-                    <span className="mc-kpi-icon mc-kpi-icon-brand">
-                      <Activity size={17} strokeWidth={1.9} aria-hidden />
-                    </span>
-                  </div>
-                  <span className="mc-kpi-value">
-                    {report.call_outcomes.two_way_count} :{" "}
-                    {report.call_outcomes.voicemail_count}
-                  </span>
-                </div>
-              </section>
-
-              <Card>
-                <CardHeader>
-                  {/* One block, so the subtitle sits under the title rather
-                      than being pushed to the far right of the header. */}
-                  <div>
-                    <div className="mc-card-title">Monitoring Time</div>
-                    <div className="mc-card-sub">
-                      Minutes recorded per day, for the selected period
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardBody>
-                  {report.monitoring_time.distribution.length === 0 ? (
-                    <EmptyState
-                      icon={<Clock size={20} strokeWidth={1.9} aria-hidden />}
-                      title="No monitoring sessions logged in this period."
-                    />
-                  ) : (
-                    <MonitoringTimeChart
-                      data={report.monitoring_time.distribution}
-                    />
-                  )}
-                </CardBody>
-              </Card>
+              <Tiles>
+                <Tile
+                  filled
+                  icon={<Users {...ICON} />}
+                  label="Total patients"
+                  value={report.total_patients}
+                />
+                <Tile
+                  icon={<Clock {...ICON} />}
+                  tone="soft"
+                  label="Monitoring time"
+                  value={formatDuration(report.monitoring_time.total_seconds)}
+                />
+                <Tile
+                  icon={<PhoneCall {...ICON} />}
+                  tone="soft"
+                  label="Two-way calls"
+                  value={report.call_outcomes.two_way_count}
+                />
+                <Tile
+                  icon={<BellRing {...ICON} />}
+                  tone="soft"
+                  label="Alerts acknowledged"
+                  value={report.alerts_handled.acknowledged_count}
+                />
+                <Tile
+                  icon={<CheckCheck {...ICON} />}
+                  tone="soft"
+                  label="Alerts resolved"
+                  value={report.alerts_handled.resolved_count}
+                />
+              </Tiles>
+              <PanelRow>
+                <MonitoringTimeChart report={report} periodDays={periodDays} />
+                <CallsCard report={report} periodDays={periodDays} />
+              </PanelRow>
             </>
           )}
         </>

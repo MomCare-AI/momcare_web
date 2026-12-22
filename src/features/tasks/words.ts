@@ -50,9 +50,11 @@ export const STATUS_LABEL: Record<TaskStatus, string> = {
   cancelled: "Cancelled",
 };
 
+// Work states are quiet chips: soft blue for open and done, grey for not
+// going ahead. Green and red are kept for clinical state.
 export const STATUS_BADGE: Record<TaskStatus, string> = {
   open: "mc-badge-info",
-  done: "mc-badge-stable",
+  done: "mc-badge-info",
   cancelled: "mc-badge-neutral",
 };
 
@@ -72,8 +74,8 @@ export const HANDOVER_STATUS_LABEL: Record<HandoverStatus, string> = {
 
 export const HANDOVER_STATUS_BADGE: Record<HandoverStatus, string> = {
   draft: "mc-badge-neutral",
-  submitted: "mc-badge-medium",
-  acknowledged: "mc-badge-stable",
+  submitted: "mc-badge-info",
+  acknowledged: "mc-badge-info",
 };
 
 /** Why the record put a patient on the handover list, in plain words. */

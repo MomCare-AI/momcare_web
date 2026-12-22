@@ -14,7 +14,7 @@ export const STATUS_BADGE: Record<TransferStatus, string> = {
   accepted: "mc-badge-info",
   declined: "mc-badge-high",
   cancelled: "mc-badge-neutral",
-  completed: "mc-badge-stable",
+  completed: "mc-badge-info",
 };
 
 export const NOTE_MAX = 2000;

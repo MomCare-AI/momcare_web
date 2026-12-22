@@ -24,17 +24,27 @@ describe("AI usage", () => {
 
     expect(await screen.findByText("US$ 1.23")).toBeTruthy();
     expect(screen.getByText("12 calls reported none")).toBeTruthy();
-    expect(screen.getByText("120,000")).toBeTruthy();
+    const tile = (label: string) =>
+      screen.getByText(label, { selector: ".mc-kpi-tile-label" }).parentElement
+        ?.textContent;
+    expect(tile("Tokens")).toContain("120,000");
     expect(screen.getByText("4 failed")).toBeTruthy();
-    expect(screen.getByText("820 ms")).toBeTruthy();
+    expect(tile("Typical time")).toContain("820 ms");
     expect(screen.getByText(/9 in 10 within 2,100 ms/)).toBeTruthy();
 
-    const row = screen
-      .getByText("2026-12-08")
-      .closest(".mc-row") as HTMLElement;
+    const row = screen.getByText("8 Dec 2026").closest("li") as HTMLElement;
+    const value = (label: string) =>
+      row.querySelector(`[data-label="${label}"]`)?.textContent;
+    expect(value("Calls")).toBe("50");
+    expect(value("Failed")).toBe("4");
+    expect(value("Tokens")).toBe("120,000");
+    // The same day in the chart, and a day with no calls as a real zero.
     expect(
-      within(row).getByText(/50 calls · 4 failed · 120,000 tokens/)
+      screen.getByRole("img", {
+        name: "8 Dec 2026: 50 (Answered 46, Failed 4)",
+      })
     ).toBeTruthy();
+    expect(screen.getByRole("img", { name: /^6 Dec 2026: 0 / })).toBeTruthy();
     expect(
       screen.getByText(/never stored|No prompt and no answer is ever stored/)
     ).toBeTruthy();
@@ -43,7 +53,7 @@ describe("AI usage", () => {
   it("asks the server for the dates, grouping, feature and model she picks", async () => {
     const { calls } = stubNgoApi({ [USAGE]: { body: AI_BY_DAY } });
     renderWithClient(<AiUsagePage />);
-    await screen.findByText("2026-12-08");
+    await screen.findByText("8 Dec 2026");
 
     fireEvent.change(screen.getByLabelText("From"), {
       target: { value: "2026-11-01" },
@@ -51,9 +61,7 @@ describe("AI usage", () => {
     fireEvent.change(screen.getByLabelText("To"), {
       target: { value: "2026-11-30" },
     });
-    fireEvent.change(screen.getByLabelText("Group by"), {
-      target: { value: "feature" },
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Feature" }));
     fireEvent.change(screen.getByLabelText("Feature"), {
       target: { value: "care_plan" },
     });
@@ -85,10 +93,8 @@ describe("AI usage", () => {
       }),
     });
     renderWithClient(<AiUsagePage />);
-    await screen.findByText("2026-12-08");
-    fireEvent.change(screen.getByLabelText("Group by"), {
-      target: { value: "organization" },
-    });
+    await screen.findByText("8 Dec 2026");
+    fireEvent.click(screen.getByRole("button", { name: "Hospital" }));
 
     fireEvent.click(
       await screen.findByRole("button", {
@@ -111,9 +117,7 @@ describe("AI usage", () => {
     ).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-    fireEvent.change(screen.getByLabelText("Group by"), {
-      target: { value: "organization" },
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Hospital" }));
     fireEvent.click(
       await screen.findByRole("button", {
         name: "See Platform-side (no hospital) by day",
@@ -129,13 +133,11 @@ describe("AI usage", () => {
   it("says None reported, not zero, when no call reported a cost", async () => {
     stubNgoApi({ [USAGE]: { body: AI_BY_HOSPITAL } });
     renderWithClient(<AiUsagePage />);
-    fireEvent.change(await screen.findByLabelText("Group by"), {
-      target: { value: "organization" },
+    fireEvent.click(await screen.findByRole("button", { name: "Hospital" }));
+    const row = await screen.findByRole("button", {
+      name: "See Platform-side (no hospital) by day",
     });
-    const row = (
-      await screen.findByText("Platform-side (no hospital)")
-    ).closest(".mc-row") as HTMLElement;
-    expect(within(row).getByText(/Cost None reported/)).toBeTruthy();
+    expect(within(row).getByText("None reported")).toBeTruthy();
   });
 
   it("says plainly when the period is refused or nothing was recorded", async () => {

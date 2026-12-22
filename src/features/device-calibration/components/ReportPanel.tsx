@@ -7,13 +7,21 @@ import {
   Measure,
   RESULT,
 } from "@/features/platform-admin/devices/components/CalibrationReportCard";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import {
+  Figure,
+  Figures,
+  Panel,
+  PanelRow,
+} from "@/features/reports/components/Panel";
+import { Loader } from "@/shared/ui/Loader";
+import { ShareRows } from "@/shared/ui/charts";
 
 import { useReport } from "../hooks";
 import type { ReportFilters } from "../types";
 import { STANDARD_NOTE } from "../words";
 import { SelectField } from "@/shared/ui/SelectField";
+import { AgreementPlot } from "./AgreementPlot";
+import s from "./calibration.module.css";
 
 /** How this hospital's bands agree with the cuffs it measured, from its own checks only. */
 export function ReportPanel() {
@@ -24,91 +32,138 @@ export function ReportPanel() {
   const devices = useDevices();
   const q = useReport(filters);
 
+  const report = q.data;
+
   return (
-    <Card>
-      <CardHeader>
-        <div>
-          <h2 className="mc-card-title">Agreement with the cuff</h2>
-          <p className="mc-card-sub">
-            From this hospital&apos;s own checks. Voided checks never count.
-          </p>
-        </div>
-      </CardHeader>
-      <CardBody>
-        <div className="mb-3.5 flex flex-wrap items-end gap-3.5">
-          <div>
-            <label className="mc-label" htmlFor="cr-device">
-              Band
-            </label>
-            <SelectField
-              id="cr-device"
-              className="mc-input"
-              value={filters.device}
-              onChange={(e) =>
-                setFilters({ ...filters, device: e.target.value })
-              }
-            >
-              <option value="">All bands</option>
-              {(devices.data ?? []).map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.serial_number}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-          <div>
-            <label className="mc-label" htmlFor="cr-firmware-text">
-              Firmware version
-            </label>
-            <input
-              maxLength={64}
-              id="cr-firmware-text"
-              className="mc-input"
-              placeholder="All versions"
-              value={filters.firmware}
-              onChange={(e) =>
-                setFilters({ ...filters, firmware: e.target.value })
-              }
-            />
-          </div>
-        </div>
-        {q.isPending ? (
-          <RowSkeleton count={3} />
-        ) : q.isError ? (
-          <p className="mc-alert mc-alert-error" role="alert">
-            {q.error instanceof Error
-              ? q.error.message
-              : "The report could not be loaded."}
-          </p>
-        ) : (
-          <>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className={RESULT[q.data.screening_result].badge}>
-                {RESULT[q.data.screening_result].label}
-              </span>
-            </div>
-            <p className="my-2.5 text-[13.5px] leading-normal text-[var(--c-ink)]">
-              {q.data.standard.statement}
+    <>
+      <PanelRow>
+        <Panel
+          title="Agreement with the cuff"
+          note="From this hospital's own checks. Voided checks never count."
+          controls={
+            <>
+              <div className={s.filter}>
+                <label className="mc-label" htmlFor="cr-device">
+                  Band
+                </label>
+                <SelectField
+                  id="cr-device"
+                  className="mc-input"
+                  value={filters.device}
+                  onChange={(e) =>
+                    setFilters({ ...filters, device: e.target.value })
+                  }
+                >
+                  <option value="">All bands</option>
+                  {(devices.data ?? []).map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.serial_number}
+                    </option>
+                  ))}
+                </SelectField>
+              </div>
+              <div className={s.filter}>
+                <label className="mc-label" htmlFor="cr-firmware-text">
+                  Firmware version
+                </label>
+                <input
+                  maxLength={64}
+                  id="cr-firmware-text"
+                  className="mc-input"
+                  placeholder="All versions"
+                  value={filters.firmware}
+                  onChange={(e) =>
+                    setFilters({ ...filters, firmware: e.target.value })
+                  }
+                />
+              </div>
+            </>
+          }
+        >
+          {q.isPending ? (
+            <Loader kind="report" label="Working out the agreement" />
+          ) : q.isError ? (
+            <p className="mc-alert mc-alert-error" role="alert">
+              {q.error instanceof Error
+                ? q.error.message
+                : "The report could not be loaded."}
             </p>
-            <p className="mc-hint" style={{ marginTop: 0 }}>
-              {q.data.standard.name}. Differences are band minus cuff.{" "}
-              {q.data.counts.checks} checks ({q.data.counts.matched} matched,{" "}
-              {q.data.counts.unmatched} not yet matched, {q.data.counts.voided}{" "}
-              voided). {q.data.counts.bp_pairs} blood pressure pairs from{" "}
-              {q.data.counts.bp_subjects} women;{" "}
-              {q.data.counts.heart_rate_pairs} pulse pairs.
-              {q.data.bp_gap_seconds.median !== null &&
-                ` Time between band and cuff: median ${q.data.bp_gap_seconds.median} s, longest ${q.data.bp_gap_seconds.max} s.`}
+          ) : (
+            <>
+              <p className={s.verdict}>
+                <span className={RESULT[q.data.screening_result].badge}>
+                  {RESULT[q.data.screening_result].label}
+                </span>
+              </p>
+              <AgreementPlot
+                unit="mmHg"
+                rows={[
+                  { label: "Systolic", stats: q.data.systolic },
+                  { label: "Diastolic", stats: q.data.diastolic },
+                ]}
+              />
+              <AgreementPlot
+                unit="beats a minute"
+                rows={[{ label: "Pulse", stats: q.data.heart_rate }]}
+              />
+            </>
+          )}
+        </Panel>
+        <Panel title="What it is based on">
+          {report ? (
+            <>
+              <Figures>
+                <Figure label="Checks" value={report.counts.checks} />
+                <Figure
+                  label="Women"
+                  value={report.counts.bp_subjects}
+                  note="With a pressure pair"
+                />
+              </Figures>
+              <ShareRows
+                label="Checks by whether the band had readings"
+                slices={[
+                  {
+                    key: "matched",
+                    label: "Matched to the band",
+                    value: report.counts.matched,
+                    tone: "main",
+                  },
+                  {
+                    key: "unmatched",
+                    label: "Not yet matched",
+                    value: report.counts.unmatched,
+                    tone: "none",
+                  },
+                ]}
+              />
+              <p className={s.statement}>{report.standard.statement}</p>
+              <p className={s.small}>
+                {report.standard.name}. Differences are band minus cuff.{" "}
+                {report.counts.checks} checks ({report.counts.matched} matched,{" "}
+                {report.counts.unmatched} not yet matched,{" "}
+                {report.counts.voided} voided). {report.counts.bp_pairs} blood
+                pressure pairs from {report.counts.bp_subjects} women;{" "}
+                {report.counts.heart_rate_pairs} pulse pairs.
+                {report.bp_gap_seconds.median !== null &&
+                  ` Time between band and cuff: median ${report.bp_gap_seconds.median} s, longest ${report.bp_gap_seconds.max} s.`}
+              </p>
+              <p className={s.small}>{STANDARD_NOTE}</p>
+            </>
+          ) : (
+            <p className={s.small}>
+              {q.isError ? "Nothing could be read." : "Reading the checks…"}
             </p>
-            <p className="mc-hint">{STANDARD_NOTE}</p>
-            <div className="mc-grid-even" style={{ marginBottom: 0 }}>
-              <Measure title="Systolic" unit="mmHg" s={q.data.systolic} />
-              <Measure title="Diastolic" unit="mmHg" s={q.data.diastolic} />
-              <Measure title="Pulse" unit="bpm" s={q.data.heart_rate} />
-            </div>
-          </>
-        )}
-      </CardBody>
-    </Card>
+          )}
+        </Panel>
+      </PanelRow>
+      {report && (
+        <div className={s.measures}>
+          <Measure title="Systolic" unit="mmHg" s={report.systolic} />
+          <Measure title="Diastolic" unit="mmHg" s={report.diastolic} />
+          <Measure title="Pulse" unit="bpm" s={report.heart_rate} />
+        </div>
+      )}
+    </>
   );
 }

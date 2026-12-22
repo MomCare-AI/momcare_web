@@ -2,25 +2,29 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { X } from "lucide-react";
 
 import { ApiError } from "@/core/api/request";
-import { formatDateTime } from "@/shared/lib/formatDateTime";
+import { Panel } from "@/features/daily-work/parts";
+import { stamp } from "@/features/daily-work/when";
+import { Face } from "@/shared/faces/Face";
 import { useNow } from "@/shared/lib/useNow";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Modal } from "@/shared/ui/Modal";
+import { PageHeader } from "@/shared/ui/PageHeader";
 import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
 import { useLabReview, useRejectLab, useSaveLab, useVerifyLab } from "../hooks";
 import type { LabReviewDetail, ReviewResult } from "../types";
 import { UploadModal } from "./PatientLabsPanel";
+import { RangeMark } from "./RangeMark";
 import { ReadingReport } from "./ReadingReport";
+import { ResultRow } from "./ResultRow";
 import {
   ANALYTES,
   analyteLabel,
   collectedOn,
-  labNumber,
   readingNotice,
   readingState,
   rowErrors,
@@ -32,6 +36,7 @@ import {
 } from "../words";
 import { todayInput } from "@/shared/lib/inputDates";
 import { SelectField } from "@/shared/ui/SelectField";
+import s from "./labs.module.css";
 
 /** While the report waits for a clinician: what the automatic name check found, when it needs a look. */
 export function nameNotice(
@@ -239,30 +244,25 @@ function Editor({
 
   if (outcome) {
     return (
-      <Card>
-        <CardHeader>
-          <h2 className="mc-card-title">Verified</h2>
-        </CardHeader>
-        <CardBody>
-          <div className="mc-alert mc-alert-success" role="status">
-            {outcome.results.length}{" "}
-            {outcome.results.length === 1 ? "result is" : "results are"} now on
-            her record.
-          </div>
-          {outcome.reading ? (
-            <p style={{ marginTop: 12 }}>
-              A reading was added for the collection date and scored like any
-              other
-              {outcome.reading.final_risk_level
-                ? `: risk is ${outcome.reading.final_risk_level}.`
-                : "."}
-            </p>
-          ) : null}
-          {outcome.reading_note && (
-            <p className="mc-hint">{outcome.reading_note}</p>
-          )}
-        </CardBody>
-      </Card>
+      <Panel title="Verified">
+        <div className="mc-alert mc-alert-success" role="status">
+          {outcome.results.length}{" "}
+          {outcome.results.length === 1 ? "result is" : "results are"} now on
+          her record.
+        </div>
+        {outcome.reading ? (
+          <p style={{ marginTop: 12 }}>
+            A reading was added for the collection date and scored like any
+            other
+            {outcome.reading.final_risk_level
+              ? `: risk is ${outcome.reading.final_risk_level}.`
+              : "."}
+          </p>
+        ) : null}
+        {outcome.reading_note && (
+          <p className="mc-hint">{outcome.reading_note}</p>
+        )}
+      </Panel>
     );
   }
   if (rejected) {
@@ -279,285 +279,258 @@ function Editor({
   // form (seen 10 Dec 2026). A report waiting too long shows the form with its warning instead.
   if (reading?.tone === "info" && rows.length === 0 && !typing) {
     return (
-      <Card>
-        <CardHeader>
-          <div>
-            <h2 className="mc-card-title">What the report says</h2>
-            <p className="mc-card-sub">
-              The values fill in here as soon as the report is read.
-            </p>
-          </div>
-        </CardHeader>
-        <CardBody>
-          <ReadingReport
-            text={reading.text}
-            onTypeInstead={canDecide ? () => setTyping(true) : undefined}
-          />
-        </CardBody>
-      </Card>
+      <Panel
+        title="What the report says"
+        note="The values fill in here as soon as the report is read."
+      >
+        <ReadingReport
+          text={reading.text}
+          onTypeInstead={canDecide ? () => setTyping(true) : undefined}
+        />
+      </Panel>
     );
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <div>
-          <h2 className="mc-card-title">What the report says</h2>
-          <p className="mc-card-sub">
-            Check each value against the photo. Values are shown in the
-            platform&rsquo;s unit; the figure as printed is kept beside them.
-          </p>
+    <Panel
+      title="What the report says"
+      note="Check each value against the photo. The figure as printed stays beside it."
+    >
+      {reading && (
+        <div
+          className={
+            reading.tone === "error"
+              ? "mc-alert mc-alert-error"
+              : reading.tone === "warn"
+                ? "mc-alert mc-alert-notice"
+                : "mc-alert"
+          }
+          role={reading.tone === "error" ? "alert" : "status"}
+          style={{ marginBottom: 12 }}
+        >
+          {reading.text}
         </div>
-      </CardHeader>
-      <CardBody>
-        {reading && (
-          <div
-            className={
-              reading.tone === "error"
-                ? "mc-alert mc-alert-error"
-                : reading.tone === "warn"
-                  ? "mc-alert mc-alert-notice"
-                  : "mc-alert"
-            }
-            role={reading.tone === "error" ? "alert" : "status"}
-            style={{ marginBottom: 12 }}
-          >
-            {reading.text}
-          </div>
-        )}
+      )}
 
-        <div style={{ marginBottom: 16 }}>
-          <label className="mc-label" htmlFor="lab-date">
-            Collected on <span className="mc-req">*</span>
-          </label>
-          <input
-            id="lab-date"
-            type="date"
-            className="mc-input"
-            style={{ maxWidth: 200 }}
-            value={date}
-            max={todayInput()}
-            disabled={!canDecide}
-            onChange={(e) => setDate(e.target.value)}
-          />
-          {typeof review.fields.collected_on === "object" &&
-            review.fields.collected_on?.note && (
-              <span className="mc-hint">{review.fields.collected_on.note}</span>
+      <div style={{ marginBottom: 16 }}>
+        <label className="mc-label" htmlFor="lab-date">
+          Collected on <span className="mc-req">*</span>
+        </label>
+        <input
+          id="lab-date"
+          type="date"
+          className="mc-input"
+          style={{ maxWidth: 200 }}
+          value={date}
+          max={todayInput()}
+          disabled={!canDecide}
+          onChange={(e) => setDate(e.target.value)}
+        />
+        {typeof review.fields.collected_on === "object" &&
+          review.fields.collected_on?.note && (
+            <span className="mc-hint">{review.fields.collected_on.note}</span>
+          )}
+        {fields.collected_on && (
+          <span className="mc-field-error">{fields.collected_on[0]}</span>
+        )}
+      </div>
+
+      {rows.length > 0 && (
+        <div className={s.cols} aria-hidden>
+          <span>Test</span>
+          <span>Value</span>
+          <span>Unit</span>
+          <span>Reference range</span>
+          <span>Against the range</span>
+        </div>
+      )}
+      {rows.map((r, i) => (
+        <div key={`${r.analyte}-${i}`} className={s.value}>
+          <div>
+            <span className={s.test}>{analyteLabel(r.analyte)}</span>
+            {r.original_value ? (
+              <span className={s.printed}>
+                printed as {r.original_value} {r.original_unit ?? ""}
+                {r.reference_text ? ` · range ${r.reference_text}` : ""}
+              </span>
+            ) : null}
+            {r.needs_attention && (
+              <div className={s.check}>
+                Check this one
+                {r.note
+                  ? `: ${r.note.replace(/\.$/, "")}`
+                  : ": the reading was not certain"}
+                .
+              </div>
             )}
-          {fields.collected_on && (
-            <span className="mc-field-error">{fields.collected_on[0]}</span>
+          </div>
+          <div>
+            <label className="mc-sr-only" htmlFor={`lab-v-${i}`}>
+              Value
+            </label>
+            <input
+              maxLength={12}
+              id={`lab-v-${i}`}
+              className="mc-input"
+              inputMode="decimal"
+              value={r.value ?? ""}
+              disabled={!canDecide}
+              onChange={(e) => patch(i, { value: e.target.value })}
+            />
+          </div>
+          <div>
+            <label className="mc-sr-only" htmlFor={`lab-u-${i}`}>
+              Unit
+            </label>
+            <input
+              maxLength={20}
+              id={`lab-u-${i}`}
+              className="mc-input"
+              value={r.unit ?? ""}
+              disabled={!canDecide}
+              onChange={(e) => patch(i, { unit: e.target.value })}
+            />
+          </div>
+          <div className={s.pair}>
+            <label className="mc-sr-only" htmlFor={`lab-lo-${i}`}>
+              Range from
+            </label>
+            <input
+              maxLength={12}
+              id={`lab-lo-${i}`}
+              className="mc-input"
+              inputMode="decimal"
+              value={r.reference_low ?? ""}
+              disabled={!canDecide}
+              onChange={(e) => patch(i, { reference_low: e.target.value })}
+            />
+            <span aria-hidden>–</span>
+            <label className="mc-sr-only" htmlFor={`lab-hi-${i}`}>
+              to
+            </label>
+            <input
+              maxLength={12}
+              id={`lab-hi-${i}`}
+              className="mc-input"
+              inputMode="decimal"
+              value={r.reference_high ?? ""}
+              disabled={!canDecide}
+              onChange={(e) => patch(i, { reference_high: e.target.value })}
+            />
+          </div>
+          <RangeMark
+            value={r.value}
+            low={r.reference_low}
+            high={r.reference_high}
+          />
+          {canDecide && (
+            <button
+              type="button"
+              className={s.remove}
+              aria-label={`Remove ${analyteLabel(r.analyte)}`}
+              title="Remove"
+              onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}
+            >
+              <X size={17} strokeWidth={1.9} aria-hidden />
+            </button>
+          )}
+          {perRow[i] && (
+            <div className={s.wrong}>
+              {Object.entries(perRow[i]).map(([field, msg]) => (
+                <span key={field} className="mc-field-error" role="alert">
+                  {msg}
+                </span>
+              ))}
+            </div>
           )}
         </div>
+      ))}
+      {fields.results && (
+        <span className="mc-field-error">{fields.results[0]}</span>
+      )}
 
-        {rows.length > 0 && (
-          <div className="mc-lab-cols" aria-hidden>
-            <span>Value</span>
-            <span>Unit</span>
-            <span style={{ gridColumn: "3 / 6" }}>Reference range</span>
-          </div>
-        )}
-        <div className="mc-rows">
-          {rows.map((r, i) => (
-            <div key={`${r.analyte}-${i}`} className="mc-lab-row">
-              <div>
-                <span className="mc-row-title">{analyteLabel(r.analyte)}</span>
-                {r.original_value ? (
-                  <span className="mc-lab-printed">
-                    printed as {r.original_value} {r.original_unit ?? ""}
-                    {r.reference_text ? ` · range ${r.reference_text}` : ""}
-                  </span>
-                ) : null}
-                {r.needs_attention && (
-                  <div
-                    className="mc-row-meta"
-                    style={{ color: "var(--c-moderate-text)", fontWeight: 500 }}
-                  >
-                    Check this one
-                    {r.note ? `: ${r.note}` : ": the reading was not certain"}.
-                  </div>
-                )}
-              </div>
-              {canDecide ? (
-                <button
-                  type="button"
-                  className="mc-lab-remove"
-                  aria-label={`Remove ${analyteLabel(r.analyte)}`}
-                  title="Remove"
-                  onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}
-                >
-                  ×
-                </button>
-              ) : (
-                <span />
-              )}
-              <div className="mc-lab-inputs">
-                <label className="mc-sr-only" htmlFor={`lab-v-${i}`}>
-                  Value
-                </label>
-                <input
-                  maxLength={12}
-                  id={`lab-v-${i}`}
-                  className="mc-input"
-                  inputMode="decimal"
-                  value={r.value ?? ""}
-                  disabled={!canDecide}
-                  onChange={(e) => patch(i, { value: e.target.value })}
-                />
-                <label className="mc-sr-only" htmlFor={`lab-u-${i}`}>
-                  Unit
-                </label>
-                <input
-                  maxLength={20}
-                  id={`lab-u-${i}`}
-                  className="mc-input"
-                  value={r.unit ?? ""}
-                  disabled={!canDecide}
-                  onChange={(e) => patch(i, { unit: e.target.value })}
-                />
-                <label className="mc-sr-only" htmlFor={`lab-lo-${i}`}>
-                  Range from
-                </label>
-                <input
-                  maxLength={12}
-                  id={`lab-lo-${i}`}
-                  className="mc-input"
-                  inputMode="decimal"
-                  value={r.reference_low ?? ""}
-                  disabled={!canDecide}
-                  onChange={(e) => patch(i, { reference_low: e.target.value })}
-                />
-                <span className="mc-lab-dash" aria-hidden>
-                  –
-                </span>
-                <label className="mc-sr-only" htmlFor={`lab-hi-${i}`}>
-                  to
-                </label>
-                <input
-                  maxLength={12}
-                  id={`lab-hi-${i}`}
-                  className="mc-input"
-                  inputMode="decimal"
-                  value={r.reference_high ?? ""}
-                  disabled={!canDecide}
-                  onChange={(e) => patch(i, { reference_high: e.target.value })}
-                />
-              </div>
-              {perRow[i] && (
-                <div style={{ gridColumn: "1 / -1" }}>
-                  {Object.entries(perRow[i]).map(([field, msg]) => (
-                    <span key={field} className="mc-field-error" role="alert">
-                      {msg}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
+      {canDecide && (
+        <div className={s.add}>
+          <label className="mc-label" htmlFor="lab-add" style={{ margin: 0 }}>
+            Add a result
+          </label>
+          <SelectField
+            id="lab-add"
+            className="mc-input"
+            style={{ maxWidth: 240 }}
+            value={adding}
+            onChange={(e) => {
+              const a = ANALYTES.find((x) => x.code === e.target.value);
+              setAdding("");
+              if (a)
+                setRows((rs) => [
+                  ...rs,
+                  { analyte: a.code, value: "", unit: a.unit },
+                ]);
+            }}
+          >
+            <option value="">Choose…</option>
+            {ANALYTES.map((a) => (
+              <option key={a.code} value={a.code}>
+                {a.label}
+              </option>
+            ))}
+          </SelectField>
         </div>
-        {fields.results && (
-          <span className="mc-field-error">{fields.results[0]}</span>
-        )}
+      )}
 
-        {canDecide && (
-          <div
-            style={{
-              display: "flex",
-              gap: 8,
-              alignItems: "center",
-              marginTop: 12,
-              flexWrap: "wrap",
-            }}
-          >
-            <label className="mc-label" htmlFor="lab-add" style={{ margin: 0 }}>
-              Add a result
-            </label>
-            <SelectField
-              id="lab-add"
-              className="mc-input"
-              style={{ maxWidth: 240 }}
-              value={adding}
-              onChange={(e) => {
-                const a = ANALYTES.find((x) => x.code === e.target.value);
-                setAdding("");
-                if (a)
-                  setRows((rs) => [
-                    ...rs,
-                    { analyte: a.code, value: "", unit: a.unit },
-                  ]);
-              }}
-            >
-              <option value="">Choose…</option>
-              {ANALYTES.map((a) => (
-                <option key={a.code} value={a.code}>
-                  {a.label}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-        )}
+      {problem && (
+        <div
+          className="mc-alert mc-alert-error"
+          role="alert"
+          style={{ marginTop: 14 }}
+        >
+          {problem}
+        </div>
+      )}
+      {notice && (
+        <div
+          className="mc-alert mc-alert-success"
+          role="status"
+          style={{ marginTop: 14 }}
+        >
+          {notice}
+        </div>
+      )}
 
-        {problem && (
-          <div
-            className="mc-alert mc-alert-error"
-            role="alert"
-            style={{ marginTop: 14 }}
+      {canDecide ? (
+        <div className={s.actions}>
+          <button
+            type="button"
+            className="mc-btn"
+            disabled={busy}
+            onClick={() => void run("verify")}
           >
-            {problem}
-          </div>
-        )}
-        {notice && (
-          <div
-            className="mc-alert mc-alert-success"
-            role="status"
-            style={{ marginTop: 14 }}
+            {verify.isPending ? "Verifying…" : "Verify and add to her record"}
+          </button>
+          <button
+            type="button"
+            className="mc-btn-ghost"
+            disabled={busy}
+            onClick={() => void run("save")}
           >
-            {notice}
-          </div>
-        )}
-
-        {canDecide ? (
-          <div
-            style={{
-              display: "flex",
-              gap: 8,
-              flexWrap: "wrap",
-              marginTop: 20,
-              paddingTop: 16,
-              borderTop: "1px solid var(--c-border-soft)",
-            }}
+            {save.isPending ? "Saving…" : "Save draft"}
+          </button>
+          <button
+            type="button"
+            className="mc-btn-ghost"
+            disabled={busy}
+            onClick={() => setRejecting(true)}
           >
-            <button
-              type="button"
-              className="mc-btn"
-              disabled={busy}
-              onClick={() => void run("verify")}
-            >
-              {verify.isPending ? "Verifying…" : "Verify and add to her record"}
-            </button>
-            <button
-              type="button"
-              className="mc-btn-ghost"
-              disabled={busy}
-              onClick={() => void run("save")}
-            >
-              {save.isPending ? "Saving…" : "Save draft"}
-            </button>
-            <button
-              type="button"
-              className="mc-btn-ghost"
-              disabled={busy}
-              onClick={() => setRejecting(true)}
-            >
-              Reject
-            </button>
-          </div>
-        ) : (
-          <p className="mc-hint" style={{ marginTop: 14 }}>
-            Only a clinician or the hospital administrator can verify or reject
-            a report.
-          </p>
-        )}
-      </CardBody>
+            Reject
+          </button>
+        </div>
+      ) : (
+        <p className="mc-hint" style={{ marginTop: 14 }}>
+          Only a clinician or the hospital administrator can verify or reject a
+          report.
+        </p>
+      )}
       {rejecting && (
         <RejectModal
           id={review.id}
@@ -569,7 +542,7 @@ function Editor({
           }}
         />
       )}
-    </Card>
+    </Panel>
   );
 }
 
@@ -577,83 +550,59 @@ function Decided({ review }: { review: LabReviewDetail }) {
   const [uploading, setUploading] = useState(false);
   const automatic = review.status === "rejected" && review.auto_check !== "";
   return (
-    <Card>
-      <CardHeader>
-        <div>
-          <h2 className="mc-card-title">
-            {review.status === "verified"
-              ? "What was verified"
-              : automatic
-                ? "Sent back automatically"
-                : "Why it was rejected"}
-          </h2>
-          <p className="mc-card-sub">
-            {automatic
-              ? "Checked when the report was read, before any review. "
-              : review.reviewed_by
-                ? `${review.reviewed_by.name}, `
-                : ""}
-            {formatDateTime(review.reviewed_at)}
-          </p>
-        </div>
-      </CardHeader>
-      <CardBody>
-        {review.status === "rejected" ? (
-          <>
-            <p>{review.reject_reason}</p>
-            {automatic && (
-              <>
-                <p className="mc-hint">
-                  {review.source === "patient_app"
-                    ? "She has been asked in her app to upload it again. Nothing from this report was stored."
-                    : "Nothing from this report was stored."}
-                </p>
-                <button
-                  type="button"
-                  className="mc-btn"
-                  style={{ marginTop: 12 }}
-                  onClick={() => setUploading(true)}
-                >
-                  Upload a new report
-                </button>
-                {uploading && (
-                  <UploadModal
-                    patientId={review.patient.id}
-                    onClose={() => setUploading(false)}
-                  />
-                )}
-              </>
-            )}
-          </>
-        ) : review.results.length === 0 ? (
-          <p className="mc-hint">No results were stored.</p>
-        ) : (
-          <div className="mc-rows">
-            {review.results.map((r) => (
-              <div key={r.id} className="mc-row">
-                <div className="mc-row-main">
-                  <div className="mc-row-title">
-                    {r.analyte_label}: {labNumber(r.value)} {r.unit}
-                  </div>
-                  <div className="mc-row-meta">
-                    Collected {r.collected_on}
-                    {r.original_value
-                      ? ` · printed ${r.original_value} ${r.original_unit ?? ""}`
-                      : ""}
-                    {r.reference_text ? ` · range ${r.reference_text}` : ""}
-                  </div>
-                </div>
-                {r.out_of_reference === true && (
-                  <span className="mc-badge mc-badge-medium">
-                    Outside the printed range
-                  </span>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </CardBody>
-    </Card>
+    <Panel
+      title={
+        review.status === "verified"
+          ? "What was verified"
+          : automatic
+            ? "Sent back automatically"
+            : "Why it was rejected"
+      }
+      note={
+        <>
+          {automatic
+            ? "Checked when the report was read, before any review. "
+            : review.reviewed_by
+              ? `${review.reviewed_by.name}, `
+              : ""}
+          {stamp(review.reviewed_at)}
+        </>
+      }
+      flush={review.status === "verified" && review.results.length > 0}
+    >
+      {review.status === "rejected" ? (
+        <>
+          <p>{review.reject_reason}</p>
+          {automatic && (
+            <>
+              <p className="mc-hint">
+                {review.source === "patient_app"
+                  ? "She has been asked in her app to upload it again. Nothing from this report was stored."
+                  : "Nothing from this report was stored."}
+              </p>
+              <button
+                type="button"
+                className="mc-btn"
+                style={{ marginTop: 12 }}
+                onClick={() => setUploading(true)}
+              >
+                Upload a new report
+              </button>
+              {uploading && (
+                <UploadModal
+                  patientId={review.patient.id}
+                  onClose={() => setUploading(false)}
+                />
+              )}
+            </>
+          )}
+        </>
+      ) : review.results.length === 0 ? (
+        <p className="mc-hint">No results were stored.</p>
+      ) : (
+        review.results.map((r) => <ResultRow key={r.id} r={r} />)
+      )}
+    </Panel>
   );
 }
 
@@ -679,23 +628,19 @@ export function LabReviewScreen({
             <Skeleton className="h-4" style={{ width: "min(360px, 80%)" }} />
           </div>
         </div>
-        <div className="mc-grid-even" style={{ alignItems: "start" }}>
-          <Card>
-            <CardBody>
-              <Skeleton
-                style={{
-                  width: "100%",
-                  aspectRatio: "3 / 4",
-                  borderRadius: "var(--r-control)",
-                }}
-              />
-            </CardBody>
-          </Card>
-          <Card>
-            <div className="mc-rows">
-              <RowSkeleton count={4} variant="plain" />
-            </div>
-          </Card>
+        <div className={s.sides}>
+          <Panel>
+            <Skeleton
+              style={{
+                width: "100%",
+                aspectRatio: "3 / 4",
+                borderRadius: "var(--r-control)",
+              }}
+            />
+          </Panel>
+          <Panel>
+            <RowSkeleton count={4} variant="plain" />
+          </Panel>
         </div>
       </>
     );
@@ -712,24 +657,42 @@ export function LabReviewScreen({
 
   return (
     <>
-      <div className="mc-head">
-        <div>
-          <h1 className="mc-h1">Lab report</h1>
-          <p className="mc-sub">
-            <Link href={`/dashboard/patients/${data.patient.id}`}>
+      <PageHeader title="Lab report" />
+      <section className={s.her} aria-label="Whose report this is">
+        <div className="mc-who">
+          <Face id={data.patient.id} size={52} />
+          <div className="mc-who-text">
+            <Link
+              href={`/dashboard/patients/${data.patient.id}`}
+              className="mc-link"
+            >
               {data.patient.full_name}
             </Link>
-            {data.patient.mrn ? ` · MRN ${data.patient.mrn}` : ""} ·{" "}
-            {data.source === "patient_app"
-              ? SOURCE_LABEL.patient_app
-              : SOURCE_LABEL.staff}{" "}
-            · {formatDateTime(data.created_at)}
-          </p>
+            <span className="mc-who-sub">
+              {data.patient.mrn ? `MRN ${data.patient.mrn}` : "No MRN"}
+            </span>
+          </div>
         </div>
+        <div className={s.fact}>
+          <span>Where it came from</span>
+          {data.source === "patient_app"
+            ? SOURCE_LABEL.patient_app
+            : `${SOURCE_LABEL.staff}${data.uploaded_by ? ` by ${data.uploaded_by.name}` : ""}`}
+        </div>
+        <div className={s.fact}>
+          <span>Received</span>
+          {stamp(data.created_at)}
+        </div>
+        {data.name_on_report && (
+          <div className={s.fact}>
+            <span>Name on the report</span>
+            {data.name_on_report}
+          </div>
+        )}
         <span className={`mc-badge ${STATUS_BADGE[data.status]}`}>
           {STATUS_LABEL[data.status]}
         </span>
-      </div>
+      </section>
 
       {nameWarning && (
         <div
@@ -741,58 +704,42 @@ export function LabReviewScreen({
         </div>
       )}
 
-      <div className="mc-grid-even" style={{ alignItems: "start" }}>
-        <Card>
-          <CardHeader>
-            <div>
-              <h2 className="mc-card-title">The report</h2>
-              <p className="mc-card-sub">
-                {readingState(data.extraction_status)}
-                {data.name_on_report
-                  ? ` · name on report: ${data.name_on_report}`
-                  : ""}
+      <div className={s.sides} data-twocol>
+        <Panel
+          className={s.photo}
+          title="The report"
+          note={readingState(data.extraction_status)}
+        >
+          {file ? (
+            <>
+              {file.mime_type.startsWith("image/") ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={file.url}
+                  alt="The lab report as uploaded"
+                  className={s.picture}
+                />
+              ) : null}
+              <p style={{ marginTop: 12 }}>
+                <a
+                  className="mc-btn-ghost"
+                  href={file.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open {file.filename || "the file"} in a new tab
+                </a>
               </p>
-            </div>
-          </CardHeader>
-          <CardBody>
-            {file ? (
-              <>
-                {file.mime_type.startsWith("image/") ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={file.url}
-                    alt="The lab report as uploaded"
-                    style={{
-                      display: "block",
-                      width: "100%",
-                      height: "auto",
-                      borderRadius: "var(--r-control)",
-                      border: "1px solid var(--c-border)",
-                      background: "var(--c-ground)",
-                    }}
-                  />
-                ) : null}
-                <p style={{ marginTop: 12 }}>
-                  <a
-                    className="mc-link"
-                    href={file.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Open {file.filename || "the file"} in a new tab
-                  </a>
-                </p>
-                <p className="mc-hint">
-                  The link works for{" "}
-                  {Math.max(1, Math.round(file.expires_in / 60))} minutes and
-                  each opening is logged. Reload the page for a new one.
-                </p>
-              </>
-            ) : (
-              <p className="mc-hint">The file is no longer stored.</p>
-            )}
-          </CardBody>
-        </Card>
+              <p className="mc-hint">
+                The link works for{" "}
+                {Math.max(1, Math.round(file.expires_in / 60))} minutes and each
+                opening is logged. Reload the page for a new one.
+              </p>
+            </>
+          ) : (
+            <p className="mc-hint">The file is no longer stored.</p>
+          )}
+        </Panel>
 
         {data.status === "pending" ? (
           <Editor

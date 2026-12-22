@@ -1,910 +1,291 @@
-/*
- * The sign-in / account-recovery stage (AuthStage.tsx).
- *
- * A floating card on a softly moving background. Left: a brand panel with a
- * drifting gradient, glass orbs and a self-drawing heartbeat. Right: the
- * form. Hospital = blue, NGO = teal; switching the theme cross-fades the
- * panel rather than swapping it.
- *
- * Every animation is decoration. The block at the bottom stills them all for
- * anyone who has asked their device for less motion.
- */
+/* The page behind sign-in, sign-up and account recovery: the logo's blue with
+   the lifeline on it, and a white card the line runs into. */
+
+/* Under every page of the group, so a click from the homepage lands on blue
+   while the page itself is still loading, never on an empty screen. */
+.backdrop {
+  min-height: 100dvh;
+  background: #0358ff;
+}
 
 .stage {
-  --accent: #2563eb;
-  --accent-dark: #1d4ed8;
-  --accent-halo: rgba(37, 99, 235, 0.18);
-  --accent-soft: #dbeafe;
-  --ease: cubic-bezier(0.16, 1, 0.3, 1);
-
+  --gap: clamp(8px, 0.8vw, 16px);
   position: relative;
-  min-height: 100vh;
-  min-height: 100dvh;
   display: grid;
-  place-items: center;
-  padding: clamp(12px, 3vh, 40px) clamp(16px, 4vw, 48px);
-  background: #eef3fb;
-  /* clip, not hidden: nothing sticking out of the stage (the corner sphere)
-     may add a scrollbar, yet the stage still grows with a tall card. */
-  overflow: clip;
-  -webkit-font-smoothing: antialiased;
-  transition: background-color 0.7s ease;
-}
-.stage[data-theme="ngo"] {
-  --accent: #0d9488;
-  --accent-dark: #0f766e;
-  --accent-halo: rgba(13, 148, 136, 0.2);
-  --accent-soft: #ccfbf1;
-  background: #ecf6f4;
-}
-
-/* ── Background ─────────────────────────────────────────────────────────── */
-
-.aurora {
-  position: absolute;
-  inset: 0;
+  grid-template-columns: minmax(0, 1fr) clamp(440px, 38vw, 860px);
+  height: 100dvh;
+  min-height: 560px;
+  padding: var(--gap);
   overflow: hidden;
-  pointer-events: none;
+  background: #0358ff;
+  color: #040a0a;
+  font-family: var(--font-outfit), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
-.aurora span {
+
+.art {
+  position: relative;
+  container-type: size;
+  min-width: 0;
+}
+
+.logo {
   position: absolute;
-  border-radius: 50%;
-  opacity: 0.55;
-  /* A soft-edged disc drawn once, then only moved: no blur filter to
-     re-run every frame. */
-  background: radial-gradient(closest-side, var(--accent) 0%, transparent 100%);
-  will-change: transform;
-  contain: strict;
+  z-index: 2;
+  left: clamp(16px, 2vw, 40px);
+  top: clamp(16px, 2vw, 36px);
+  border-radius: 6px;
 }
-.blobA {
-  width: 46vmax;
-  height: 46vmax;
-  top: -18vmax;
-  left: -12vmax;
-  animation: drift1 22s ease-in-out infinite alternate;
+
+.logo:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 6px;
 }
-.blobB {
-  width: 38vmax;
-  height: 38vmax;
-  right: -14vmax;
-  bottom: -16vmax;
-  --accent: #38bdf8;
-  opacity: 0.4 !important;
-  animation: drift2 26s ease-in-out infinite alternate;
+
+.logo svg {
+  display: block;
+  height: clamp(26px, 2vw, 40px);
+  width: auto;
 }
-.stage[data-theme="ngo"] .blobB {
-  --accent: #34d399;
+
+.headline {
+  position: absolute;
+  z-index: 1;
+  left: clamp(16px, 2vw, 40px);
+  top: clamp(64px, 11.4cqh, 128px);
+  margin: 0;
+  color: #fff;
+  font-size: clamp(30px, min(5.5cqw, 6.7cqh), 92px);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
 }
-.blobC {
-  width: 24vmax;
-  height: 24vmax;
-  top: 40%;
-  left: 55%;
-  opacity: 0.25 !important;
-  animation: drift3 30s ease-in-out infinite alternate;
+
+.headlineLine {
+  display: block;
 }
-@keyframes drift1 {
-  to {
-    transform: translate(8vmax, 6vmax) scale(1.12);
+
+/* Each word comes up from behind its own line, one after another, like the
+   headings on the homepage. The padding keeps tails like "y" uncut. */
+.mask {
+  display: inline-block;
+  overflow: clip;
+  margin: -0.12em -0.05em -0.2em;
+  padding: 0.12em 0.05em 0.2em;
+  vertical-align: top;
+}
+
+.word {
+  display: inline-block;
+  animation: wordUp 0.95s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(0.12s + var(--i) * 0.065s);
+}
+
+/* As large as the space allows, always touching the card and the floor. The
+   numbers are the shape of each drawing (lifeline.ts). */
+.wide,
+.tall {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+
+.wide {
+  width: min(100cqw, 122.58cqh);
+  --spare: calc(100cqw - min(100cqw, 122.58cqh));
+}
+
+.tall {
+  display: none;
+  width: min(100cqw, 100cqh);
+  --spare: calc(100cqw - min(100cqw, 100cqh));
+}
+
+/* Squarer windows. Asked of the window, never of the container: Chrome
+   re-checks a container rule while things move, hides the drawing for a moment
+   and so starts its whole entrance again. */
+@media (max-aspect-ratio: 188/100), (max-width: 1092px) {
+  .wide {
+    display: none;
   }
-}
-@keyframes drift2 {
-  to {
-    transform: translate(-9vmax, -5vmax) scale(1.08);
+
+  .tall {
+    display: block;
   }
-}
-@keyframes drift3 {
-  to {
-    transform: translate(-12vmax, 8vmax) scale(0.9);
+
+  .headline {
+    top: 14cqh;
+    font-size: clamp(30px, min(6.9cqw, 7.2cqh), 100px);
   }
 }
 
-/* ── The card ───────────────────────────────────────────────────────────── */
+.slim {
+  display: none;
+}
 
 .card {
   position: relative;
   z-index: 1;
-  display: grid;
-  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
-  width: min(1060px, 100%);
-  min-height: 560px;
-  border-radius: 32px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding: clamp(20px, 2.4vw, 48px) clamp(24px, 3.6vw, 88px);
+  border-radius: clamp(24px, 2vw, 40px);
   background: #fff;
-  box-shadow:
-    0 2px 4px rgba(15, 23, 42, 0.04),
-    0 24px 60px -18px rgba(15, 23, 42, 0.28),
-    0 60px 120px -40px var(--accent-halo);
 }
 
-/* ── Brand panel ────────────────────────────────────────────────────────── */
-
-.brand {
-  position: relative;
-  display: flex;
-  align-items: center;
-  padding: clamp(28px, 4vw, 52px);
-  color: #fff;
-  isolation: isolate;
-}
-/* Only the gradient is clipped to the panel's curved shape, so the orbs can
-   stand half outside it, over the white side, as in the reference. */
-.brandLayers {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  border-radius: 32px 140px 140px 32px;
-  overflow: hidden;
-}
-.layer {
-  position: absolute;
-  inset: -40%;
-  will-change: transform, opacity;
-  animation: gradientShift 16s ease-in-out infinite alternate;
-  transition: opacity 0.45s ease;
-}
-.layerHospital {
-  background-image: linear-gradient(
-    135deg,
-    #0b3fae 0%,
-    #1d63e8 38%,
-    #0ea5e9 72%,
-    #1d4ed8 100%
-  );
-}
-.layerNgo {
-  background-image: linear-gradient(
-    135deg,
-    #0b5d56 0%,
-    #0d9488 40%,
-    #14b8a6 74%,
-    #0f766e 100%
-  );
-  opacity: 0;
-}
-.stage[data-theme="ngo"] .layerNgo {
-  opacity: 1;
-}
-@keyframes gradientShift {
-  from {
-    transform: translate3d(-6%, -6%, 0) rotate(0deg);
-  }
-  to {
-    transform: translate3d(6%, 6%, 0) rotate(8deg);
-  }
-}
-.grain {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(
-      circle at 15% 10%,
-      rgba(255, 255, 255, 0.18),
-      transparent 45%
-    ),
-    radial-gradient(circle at 90% 95%, rgba(0, 0, 0, 0.2), transparent 50%);
-}
-
-/* Orbs: solid spheres. Two of them straddle the panel's edge. */
-.orbs {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-.orbBig,
-.orbMid,
-.orbSmall,
-.cornerOrb {
-  position: absolute;
-  pointer-events: none;
-}
-.orbBig span,
-.orbMid span,
-.orbSmall span,
-.cornerOrb span {
-  will-change: transform;
-  display: block;
+/* Centred when it fits; margins, not centring, so a tall form never loses
+   its top above the edge of the scroll box. */
+.card > * {
   width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 30% 26%, var(--orb-hi) 0%, transparent 46%),
-    linear-gradient(155deg, var(--orb-a) 0%, var(--orb-b) 100%);
-  box-shadow:
-    inset -10px -14px 28px rgba(0, 20, 80, 0.28),
-    0 26px 50px -18px rgba(7, 40, 120, 0.55);
-}
-.stage {
-  --dot-bg: #0e5fd8;
-  --orb-hi: rgba(255, 255, 255, 0.5);
-  --orb-a: #2f86f5;
-  --orb-b: #0a4bc4;
-}
-.stage[data-theme="ngo"] {
-  --dot-bg: #0c8077;
-  --orb-a: #16b3a3;
-  --orb-b: #0b6e66;
-}
-/* Half on the blue, half on the white. */
-.orbBig {
-  width: 212px;
-  height: 212px;
-  right: clamp(-52px, -3.6vw, -26px);
-  bottom: 7%;
-}
-.orbBig span {
-  will-change: transform;
-  animation: floatA 9s ease-in-out infinite;
-}
-.orbMid {
-  width: 104px;
-  height: 104px;
-  right: -46px;
-  top: 12%;
-}
-.orbMid span {
-  will-change: transform;
-  animation: floatB 7s ease-in-out infinite;
-}
-.orbSmall {
-  width: 58px;
-  height: 58px;
-  left: 9%;
-  bottom: 9%;
-}
-.orbSmall span {
-  will-change: transform;
-  animation: floatA 6s ease-in-out -2s infinite;
-}
-/* The one poking out of the card's own corner. */
-.cornerOrb {
-  width: 170px;
-  height: 170px;
-  right: -64px;
-  bottom: -64px;
-  z-index: 0;
-}
-.cornerOrb span {
-  will-change: transform;
-  animation: floatA 10s ease-in-out -4s infinite;
-}
-@keyframes floatA {
-  0%,
-  100% {
-    transform: translateY(0) scale(1);
-  }
-  50% {
-    transform: translateY(-14px) scale(1.03);
-  }
-}
-@keyframes floatB {
-  0%,
-  100% {
-    transform: translate(0, 0);
-  }
-  50% {
-    transform: translate(-6px, 14px);
-  }
+  margin: auto;
 }
 
-/* The heartbeat */
-.ecg {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 3%;
-  width: 100%;
-  height: 54px;
-  z-index: -1;
-  overflow: visible;
-  pointer-events: none;
-}
-.ecg path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-.ecgGhost {
-  stroke: rgba(255, 255, 255, 0.14);
-  stroke-width: 2px;
-}
-.ecgLine {
-  stroke: rgba(255, 255, 255, 0.85);
-  stroke-width: 2.4px;
-  stroke-dasharray: 0.18 1;
-  stroke-dashoffset: 0.18;
-  animation: ecgRun 3.2s linear infinite;
-}
-@keyframes ecgRun {
-  to {
-    stroke-dashoffset: -1;
-  }
-}
-
-.brandContent {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: clamp(24px, 4vh, 44px);
-  width: 100%;
-}
-.logo {
-  display: inline-block;
-  width: 190px;
-}
-.logo svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.copy {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  max-width: 34ch;
-}
-.eyebrow {
-  align-self: flex-start;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid rgba(255, 255, 255, 0.26);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-}
-.headline {
-  margin: 0;
-  font-size: clamp(30px, 3.4vw, 44px);
-  font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-.headline :global(span) {
-  color: #bfe3ff;
-}
-.stage[data-theme="ngo"] .headline :global(span) {
-  color: #b5f5e9;
-}
-.body {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.65;
-  color: rgba(255, 255, 255, 0.86);
-}
-.pillars {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  margin-top: 8px;
-  padding-top: 18px;
-  border-top: 1px solid rgba(255, 255, 255, 0.22);
-}
-.pillar {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.pillarKey {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.pillarValue {
-  font-size: 11px;
-  line-height: 1.35;
-  color: rgba(255, 255, 255, 0.78);
-}
-
-/* ── Form side ──────────────────────────────────────────────────────────── */
-
-.formSide {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: clamp(20px, 4vh, 52px) clamp(24px, 5vw, 64px) clamp(20px, 4vh, 52px)
-    clamp(56px, 6vw, 80px);
-  min-width: 0;
-}
-
-/* The form's vertical rhythm follows the window's height, so the card fits a
-   short laptop screen without the page needing a scrollbar. */
-.stage:not([data-tall]) .formSide form > * + * {
-  margin-block-start: clamp(12px, 2.3vh, 24px);
-}
-.stage:not([data-tall]) .formSide [role="group"] {
-  margin-bottom: clamp(14px, 3vh, 32px);
-}
-
-/* Everything in the form lifts in one after another. */
-.stage:not([data-tall]) .formSide form > *,
-.stage:not([data-tall]) .formSide > * > * {
-  animation: formIn 0.6s var(--ease) both;
-}
-.stage:not([data-tall]) .formSide form > *:nth-child(1),
-.stage:not([data-tall]) .formSide > * > *:nth-child(1) {
-  animation-delay: 0.18s;
-}
-.stage:not([data-tall]) .formSide form > *:nth-child(2),
-.stage:not([data-tall]) .formSide > * > *:nth-child(2) {
-  animation-delay: 0.26s;
-}
-.stage:not([data-tall]) .formSide form > *:nth-child(3),
-.stage:not([data-tall]) .formSide > * > *:nth-child(3) {
-  animation-delay: 0.34s;
-}
-.stage:not([data-tall]) .formSide form > *:nth-child(4),
-.stage:not([data-tall]) .formSide > * > *:nth-child(4) {
-  animation-delay: 0.42s;
-}
-.stage:not([data-tall]) .formSide form > *:nth-child(5),
-.stage:not([data-tall]) .formSide > * > *:nth-child(5) {
-  animation-delay: 0.5s;
-}
-.stage:not([data-tall]) .formSide form > *:nth-child(n + 6),
-.stage:not([data-tall]) .formSide > * > *:nth-child(n + 6) {
-  animation-delay: 0.58s;
-}
-@keyframes formIn {
+@keyframes wordUp {
   from {
     opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    translate: 0 105%;
   }
 }
 
-/* A field's icon and bar answer focus. Used by the sign-in forms. */
-.fieldWrap {
-  position: relative;
-}
-.fieldWrap::after {
-  content: "";
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--accent), #38bdf8);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.4s var(--ease);
-  pointer-events: none;
-}
-.fieldWrap:focus-within::after {
-  transform: scaleX(1);
-}
-.fieldWrap:focus-within .fieldIcon {
-  color: var(--accent);
-  transform: scale(1.12);
-}
-.fieldIcon {
-  transition:
-    color 0.25s ease,
-    transform 0.35s var(--ease);
-}
-
-/* The main button: a light sweeps across it, it lifts on hover, and while it
-   works a heartbeat runs through it. */
-.cta {
-  position: relative;
-  width: 100%;
-  padding: 14px 16px;
-  border: 0;
-  border-radius: 14px;
-  overflow: hidden;
-  background: linear-gradient(
-    135deg,
-    var(--accent) 0%,
-    var(--accent-dark) 100%
-  );
-  color: #fff;
-  font: inherit;
-  font-weight: 650;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  box-shadow:
-    0 10px 24px -10px var(--accent),
-    0 1px 2px rgba(15, 23, 42, 0.1);
-  transition:
-    transform 0.25s var(--ease),
-    box-shadow 0.25s var(--ease),
-    filter 0.2s ease;
-}
-.cta::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  width: 45%;
-  background: linear-gradient(
-    100deg,
-    transparent,
-    rgba(255, 255, 255, 0.38),
-    transparent
-  );
-  transform: translateX(-130%) skewX(-18deg);
-  animation: sweep 3.6s ease-in-out 1.2s infinite;
-}
-.cta:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow:
-    0 16px 30px -10px var(--accent),
-    0 2px 4px rgba(15, 23, 42, 0.1);
-  filter: brightness(1.05);
-}
-.cta:active:not(:disabled) {
-  transform: translateY(0) scale(0.99);
-}
-.cta:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 3px;
-}
-.cta:disabled {
-  cursor: progress;
-  filter: saturate(0.7);
-}
-.cta:disabled::before {
-  animation-duration: 1.1s;
-  animation-delay: 0s;
-}
-@keyframes sweep {
-  0%,
-  55% {
-    transform: translateX(-130%) skewX(-18deg);
-  }
-  100% {
-    transform: translateX(330%) skewX(-18deg);
+@keyframes fadeIn {
+  from {
+    opacity: 0;
   }
 }
 
-/* The Healthcare / NGO switch's sliding thumb is drawn by the page itself;
-   this is only its container's hover polish. */
-.switch button {
-  position: relative;
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    translate: 56px 0;
+  }
 }
 
-/* ── Narrow screens: the panel becomes a banner above the form ───────────── */
+.logo {
+  animation: fadeIn 0.6s ease-out backwards;
+}
 
-@media (max-width: 860px) {
-  .card {
-    grid-template-columns: 1fr;
-    min-height: 0;
-    border-radius: 26px;
+.card {
+  animation: cardIn 0.75s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+/* ── Phones and tablets held upright: the drawing sits on top ── */
+
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  .stage {
+    display: block;
+    height: auto;
+    min-height: 100dvh;
+    padding: 8px;
   }
-  .brand {
-    padding: 28px 24px 34px;
+
+  .art {
+    container-type: inline-size;
+    max-width: 600px;
+    margin: 0 auto;
+    padding-top: 58px;
   }
-  .brandLayers {
-    border-radius: 26px 26px 56px 56px;
-  }
-  .cornerOrb {
-    display: none;
-  }
-  .formSide {
-    padding-left: 22px;
-  }
-  .brandContent {
-    gap: 18px;
-  }
+
   .logo {
-    width: 150px;
+    left: 12px;
+    top: 14px;
   }
-  .body,
-  .pillars {
+
+  .logo svg {
+    height: 28px;
+  }
+
+  .headline {
+    left: 33cqw;
+    right: 8px;
+    top: calc(56px + 2cqw);
+    font-size: 6.5cqw;
+    text-wrap: balance;
+  }
+
+  .headlineLine {
+    display: inline;
+  }
+
+  @keyframes cardIn {
+    from {
+      opacity: 0;
+      translate: 0 40px;
+    }
+  }
+
+  .wide,
+  .tall {
     display: none;
   }
-  .orbBig {
-    width: 130px;
-    height: 130px;
-    right: -34px;
-    bottom: -18px;
+
+  .slim {
+    display: block;
+    --o: 17;
   }
-  .orbMid {
-    width: 72px;
-    height: 72px;
-    right: 18%;
-    top: 14%;
+
+  .card {
+    max-width: 600px;
+    min-height: calc(100dvh - 74px - min(100vw, 600px) * 0.43);
+    margin: 0 auto;
+    padding: 24px clamp(18px, 5.5vw, 48px)
+      max(24px, env(safe-area-inset-bottom));
+    border-radius: 26px;
+    overflow: visible;
   }
-  .ecg {
-    bottom: 3%;
-  }
-  .brand {
-    padding-bottom: 52px;
-  }
-  .formSide {
-    padding: 28px 22px 36px;
+
+  .stage:not([data-tall]) .card > * {
+    margin: 0;
   }
 }
 
-/* ── Less motion ────────────────────────────────────────────────────────── */
+/* Tablets: the card is as tall as its form, and both sit mid-page. */
+@media (min-width: 600px) and (max-width: 900px),
+  (min-width: 600px) and (max-aspect-ratio: 1/1) {
+  .stage:not([data-tall]) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .art,
+  .card {
+    width: 100%;
+    max-width: 700px;
+  }
+
+  .stage:not([data-tall]) .card {
+    flex: none;
+    min-height: 0;
+    padding: 44px 60px;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .stage *,
-  .stage *::before,
-  .stage *::after {
-    animation: none !important;
-    transition-duration: 0.01ms !important;
-  }
-  .ecgLine {
-    stroke-dasharray: none;
-    stroke-dashoffset: 0;
+  .logo,
+  .card,
+  .word {
+    animation: none;
   }
 }
 
-/* ── Sign-up (the tall card) ────────────────────────────────────────────── */
-
+/* Sign-up scrolls inside itself, so its buttons stay in reach. */
 .stage[data-tall] .card {
-  height: min(820px, calc(100dvh - 2 * clamp(16px, 4vw, 48px)));
-  min-height: 560px;
-}
-.stage[data-tall] .formSide {
   padding: 0;
-  justify-content: stretch;
   overflow: hidden;
-}
-.wizardBody {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-}
-.wizardTop {
-  flex-shrink: 0;
-  padding: 20px clamp(22px, 4vw, 48px) 0;
-}
-.wizardTopRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: #64748b;
-}
-.progress {
-  height: 5px;
-  border-radius: 5px;
-  background: #e8eef7;
-  overflow: hidden;
-}
-.progressFill {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform-origin: left center;
-  will-change: transform;
-  border-radius: 5px;
-  background: linear-gradient(90deg, var(--accent), #38bdf8);
-  overflow: hidden;
-}
-.progressFill::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    100deg,
-    transparent,
-    rgba(255, 255, 255, 0.6),
-    transparent
-  );
-  transform: translateX(-100%);
-  animation: progressShine 2.4s ease-in-out infinite;
-}
-@keyframes progressShine {
-  to {
-    transform: translateX(100%);
-  }
-}
-.wizardBody :global(.hw-scroll-area) {
-  padding: 24px clamp(22px, 4vw, 48px) 16px;
-}
-.wizardBody :global(.hw-actions-wrap) {
-  padding: 14px clamp(22px, 4vw, 48px) 14px;
-  border-top: 1px solid #eef2f7;
-}
-.wizardBody :global(.hw-footer) {
-  flex-shrink: 0;
-  padding: 0 24px 16px;
-  background: #fff;
-}
-.wizardBody :global(.hw-btn-primary) {
-  background: linear-gradient(
-    135deg,
-    var(--accent) 0%,
-    var(--accent-dark) 100%
-  );
-  border-radius: 14px;
-  box-shadow: 0 10px 24px -10px var(--accent);
-  transition:
-    transform 0.25s var(--ease),
-    box-shadow 0.25s var(--ease),
-    filter 0.2s ease;
-}
-.wizardBody :global(.hw-btn-primary:hover) {
-  background: linear-gradient(
-    135deg,
-    var(--accent) 0%,
-    var(--accent-dark) 100%
-  );
-  filter: brightness(1.06);
-  transform: translateY(-2px);
-  box-shadow: 0 16px 30px -10px var(--accent);
-}
-.wizardBody :global(.hw-btn-ghost) {
-  border-radius: 14px;
 }
 
-/* The step list on the brand panel: a zig-zag heartbeat the steps sit on. */
-.steps {
-  position: relative;
-  list-style: none;
-  margin: 14px 0 0;
-  padding: 0;
-}
-.stepsLine {
-  position: absolute;
-  left: 0;
-  top: 0;
-  overflow: visible;
-  pointer-events: none;
-}
-.stepsLine path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.stepsBase {
-  stroke: rgba(255, 255, 255, 0.26);
-  stroke-width: 2px;
-  stroke-dasharray: 2 7;
-}
-.stepsDone {
-  stroke: #fff;
-  stroke-width: 2.8px;
-}
-.step {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  height: 56px;
-  gap: 14px;
-  font-size: 14px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.66);
-  transition: color 0.4s ease;
-}
-.stepDot {
-  position: relative;
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.45);
-  background: var(--dot-bg);
-  font-size: 13px;
-  font-weight: 700;
-  transition:
-    background-color 0.4s ease,
-    border-color 0.4s ease,
-    color 0.4s ease,
-    transform 0.5s var(--ease);
-}
-.stepActive {
-  color: #fff;
-  font-weight: 700;
-}
-.stepActive .stepDot {
-  background: #fff;
-  border-color: #fff;
-  color: var(--accent-dark);
-  transform: scale(1.12);
-}
-.stepActive .stepDot::after {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.7);
-  animation: dotPulse 2.2s ease-out infinite;
-  will-change: transform, opacity;
-  pointer-events: none;
-}
-.stepDone {
-  color: rgba(255, 255, 255, 0.92);
-}
-.stepDone .stepDot {
-  background: rgba(255, 255, 255, 0.28);
-  border-color: #fff;
-  color: #fff;
-}
-@keyframes dotPulse {
-  0% {
-    transform: scale(1);
-    opacity: 0.8;
-  }
-  100% {
-    transform: scale(1.9);
-    opacity: 0;
-  }
+.stage[data-tall] .card > * {
+  margin: 0;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
   .stage[data-tall] .card {
-    height: auto;
-    min-height: 0;
-  }
-  .stage[data-tall] .formSide {
     overflow: visible;
   }
-  .wizardBody {
-    height: auto;
-  }
-  .wizardBody :global(.hw-scroll-area) {
-    overflow: visible;
-  }
-  .wizardBody :global(.hw-main) {
-    overflow: visible;
-  }
-  .wizardBody :global(.hw-actions-wrap) {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
-  }
-  .steps {
-    display: none;
-  }
-}
 
-/* The taller sign-up panel is already full of text. */
-.stage[data-tall] .cornerOrb {
-  display: none;
-}
-.stage[data-tall] .orbBig {
-  width: 150px;
-  height: 150px;
-  right: -22px;
-  bottom: 3%;
-}
-.stage[data-tall] .orbMid {
-  right: -22px;
-}
-.stage[data-tall] .orbSmall {
-  left: auto;
-  right: 26%;
-}
-.stage[data-tall] .brandContent {
-  gap: 20px;
-}
-
-/* Short windows (a laptop with its browser bars): trim the card's margins so
-   sign-in still fits without a page scrollbar. */
-@media (max-height: 760px) and (min-width: 861px) {
-  .stage {
-    padding-top: 8px;
-    padding-bottom: 8px;
-  }
-  .stage:not([data-tall]) .formSide {
-    padding-top: 14px;
-    padding-bottom: 14px;
-  }
-  .stage:not([data-tall]) .formSide form > * + * {
-    margin-block-start: 12px;
-  }
-  .stage:not([data-tall]) .formSide [role="group"] {
-    margin-bottom: 12px;
-  }
-  .card {
-    min-height: 0;
+  .stage[data-tall] .card > * {
+    flex: 1;
   }
 }

@@ -1,0 +1,393 @@
+/* Shared by the daily work pages. Colours come from the portal's own tokens. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px 24px 24px;
+  margin-bottom: 16px;
+  border-radius: 28px;
+  background: var(--c-card);
+}
+.panel[data-flush="true"] {
+  padding: 22px 0 0;
+  overflow: hidden;
+}
+.panel[data-sticky="true"] {
+  position: sticky;
+  top: 16px;
+  align-self: start;
+}
+.panel[data-flush="true"] > .head {
+  padding: 0 24px;
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-bottom: 18px;
+}
+.headText {
+  min-width: 0;
+  padding-top: 5px;
+}
+.title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--c-ink);
+}
+.count {
+  margin-left: 8px;
+  font-weight: 400;
+  color: var(--c-faint);
+}
+.note {
+  margin: 4px 0 0;
+  max-width: 68ch;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.aside {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* ── Headline numbers ── */
+.figures {
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  margin: 0 0 18px;
+}
+.figures li[data-tone="high"] {
+  background: var(--c-high-soft);
+}
+.figures li[data-tone="high"] b {
+  color: var(--c-high-text);
+}
+.figures li[data-tone] span {
+  color: var(--c-ink);
+}
+.figures li[data-tone="medium"] {
+  background: var(--c-moderate-soft);
+}
+.figures li[data-tone="medium"] b {
+  color: var(--c-moderate-text);
+}
+
+/* ── A filter on one line ── */
+.filter {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 44px;
+  padding-left: 16px;
+  border-radius: 999px;
+  background: var(--c-ground);
+  transition: background-color 0.18s ease;
+}
+.filter:hover {
+  background: var(--c-surface-subtle);
+}
+.filter label {
+  flex: none;
+  font-size: 13.5px;
+  color: var(--c-faint);
+  white-space: nowrap;
+}
+.filter :global(.mc-input) {
+  width: auto;
+  min-width: 0;
+  height: 44px;
+  min-height: 0;
+  padding: 0 16px 0 8px;
+  border-color: transparent;
+  border-radius: 999px;
+  background-color: transparent;
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.filter button:global(.mc-input) {
+  padding-right: 34px;
+}
+.filter :global(.mc-input):hover:not(:focus):not(:disabled) {
+  border-color: transparent;
+}
+/* The label belongs to the control: they light up together. */
+.filter:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--c-teal);
+}
+.filter :global(.mc-input):focus,
+.filter select:focus-visible + button:global(.mc-input),
+.filter button:global(.mc-input)[data-open="true"] {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 44px;
+  padding: 0 17px 0 14px;
+  border-radius: 999px;
+  background: var(--c-ground);
+  color: var(--c-ink);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+.toggle:hover {
+  background: var(--c-surface-subtle);
+}
+.toggle input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--c-teal);
+  cursor: pointer;
+}
+.toggle:has(input:checked) {
+  background: var(--c-teal-wash);
+}
+
+/* ── Counters ── */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.tile {
+  width: 100%;
+  border: none;
+  font: inherit;
+  text-align: left;
+}
+button.tile {
+  cursor: pointer;
+}
+.tile[data-still="true"]:hover {
+  transform: none;
+}
+
+/* ── Two cards beside each other ── */
+.split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.split[data-wide="first"] {
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+}
+.split[data-wide="list"] {
+  grid-template-columns: minmax(0, 2.5fr) minmax(300px, 1fr);
+}
+/* A table needs its full width sooner: under 1440px the side cards go below it, side by side. */
+.split[data-wide="table"] {
+  grid-template-columns: minmax(0, 2.5fr) minmax(300px, 1fr);
+}
+@media (max-width: 1439px) {
+  .split[data-wide="table"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .split[data-wide="table"] > .side {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
+}
+.split > *,
+.side > * {
+  margin-bottom: 0;
+}
+/* Cards beside a list end after their own content; the shorter column stays
+   in view while the other scrolls (useStickyColumns, via data-twocol). */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  align-self: start;
+}
+
+@media (max-width: 1100px) {
+  .panel[data-sticky="true"],
+  .side {
+    position: static;
+  }
+  .split,
+  .split[data-wide="first"],
+  .split[data-wide="list"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .split[data-filter-first] > :last-child {
+    order: -1;
+  }
+}
+@media (max-width: 859px) {
+  .panel {
+    padding: 20px 16px;
+    margin-bottom: 12px;
+    border-radius: 24px;
+  }
+  .panel[data-flush="true"] > .head {
+    padding: 0 16px;
+  }
+  .panel[data-flush="true"] {
+    padding: 20px 0 0;
+  }
+  .split,
+  .side {
+    gap: 12px;
+  }
+  .split {
+    margin-bottom: 12px;
+  }
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .tiles > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .aside {
+    width: 100%;
+  }
+  .aside :global(.mc-switch) {
+    width: 100%;
+  }
+  .aside :global(.mc-switch-option) {
+    flex: 1 0 auto;
+  }
+  .figures[data-many] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .figures[data-many] > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  /* Two or three to a row on a tablet, one on a phone. */
+  .filter {
+    flex: 1 1 240px;
+    justify-content: space-between;
+  }
+  .filter :global(.mc-input) {
+    font-size: 16px;
+  }
+  .toggle {
+    flex: 1 1 240px;
+  }
+}
+/* What a card says last sits at its foot, so two cards side by side end together. */
+.foot {
+  margin-top: auto;
+  padding-top: 18px;
+}
+.foot > * {
+  margin-bottom: 0;
+}
+
+/* ── Who is next, inside a summary card ── */
+.queue {
+  margin-top: 16px;
+}
+.queueTitle {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.queueEmpty {
+  margin: 0;
+  font-size: 14px;
+  color: var(--c-body);
+}
+.queue ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.queue li + li {
+  border-top: 1px solid var(--c-border);
+}
+.queueRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 4px;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+}
+button.queueRow,
+a.queueRow {
+  cursor: pointer;
+  border-radius: 16px;
+  transition: background-color 0.18s ease;
+}
+button.queueRow:hover,
+a.queueRow:hover {
+  background: var(--c-ground);
+}
+.queueText {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.queueName,
+.queueDetail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.queueName {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.queueDetail {
+  font-size: 13.5px;
+  color: var(--c-body);
+}
+.queueTime {
+  flex: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.queueTime[data-tone="high"] {
+  color: var(--c-high-text);
+}
+.queueTime[data-tone="medium"] {
+  color: var(--c-moderate-text);
+}
+.queueArrow {
+  flex: none;
+  color: var(--c-faint);
+  transition: transform 0.18s ease;
+}
+button.queueRow:hover .queueArrow,
+a.queueRow:hover .queueArrow {
+  transform: translate(2px, -2px);
+  color: var(--c-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .queueArrow {
+    transition: none;
+  }
+}

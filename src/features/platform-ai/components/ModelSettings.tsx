@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Cpu } from "lucide-react";
+import { Check, Cpu, SlidersHorizontal, Type } from "lucide-react";
 
 import {
   useAIProviderConfig,
@@ -13,8 +13,9 @@ import {
   DecisionNotice,
   useDecisionNotice,
 } from "@/features/platform-admin/components/DecisionNotice";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import lines from "@/features/platform-admin/ui/lines.module.css";
+import { LoadError, Panel, RowsWait } from "@/features/platform-admin/ui/parts";
+import { Loader } from "@/shared/ui/Loader";
 import { Modal } from "@/shared/ui/Modal";
 
 const SHOWN = 40;
@@ -119,7 +120,7 @@ function ChangeModal({
             Chosen: <strong>{picked}</strong>
           </span>
           {models.isPending ? (
-            <p className="mc-hint">Loading the live list…</p>
+            <Loader size="sm" label="Loading the live list" />
           ) : models.isError ? (
             <div className="mc-alert mc-alert-error" role="alert">
               The model list could not be loaded. {models.error?.message}
@@ -134,37 +135,36 @@ function ChangeModal({
             <p className="mc-hint">No model matches &ldquo;{search}&rdquo;.</p>
           ) : (
             <div
-              className="mc-rows"
               style={{
-                maxHeight: 260,
+                display: "grid",
+                gap: 4,
+                maxHeight: 280,
                 overflowY: "auto",
-                marginTop: 8,
-                border: "1px solid var(--c-border)",
-                borderRadius: "var(--r-control)",
-                background: "var(--c-card)",
+                marginTop: 10,
+                padding: 6,
+                borderRadius: 20,
+                background: "var(--c-ground)",
               }}
             >
               {matches.slice(0, SHOWN).map((m) => (
                 <button
                   key={m.id}
                   type="button"
-                  className="mc-row"
                   aria-pressed={picked === m.id}
                   style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 12,
                     width: "100%",
+                    padding: "11px 14px",
+                    border: "none",
+                    borderRadius: 14,
+                    background:
+                      picked === m.id ? "var(--c-soft-card)" : "transparent",
+                    font: "inherit",
                     textAlign: "left",
                     cursor: "pointer",
-                    font: "inherit",
-                    border: "none",
-                    borderBottom: "1px solid var(--c-border-soft)",
-                    padding: "10px 14px",
-                    background:
-                      picked === m.id ? "var(--c-teal-wash)" : "transparent",
-                    boxShadow:
-                      picked === m.id
-                        ? "inset 3px 0 0 var(--c-teal)"
-                        : undefined,
-                    transition: "background-color var(--dur-fast) ease",
                   }}
                   onClick={() => setPicked(m.id)}
                 >
@@ -174,6 +174,9 @@ function ChangeModal({
                       {priceLine(m) || "No details listed"}
                     </div>
                   </div>
+                  {picked === m.id && (
+                    <Check size={18} strokeWidth={2.2} aria-hidden />
+                  )}
                 </button>
               ))}
               {matches.length > SHOWN && (
@@ -249,69 +252,54 @@ export function ModelSettings() {
   return (
     <>
       <DecisionNotice message={notice} onClose={clear} />
-      <Card style={{ marginBottom: 20 }}>
-        <CardHeader>
-          <div>
-            <div className="mc-card-title">
-              <Cpu
-                size={15}
-                strokeWidth={1.9}
-                style={{ verticalAlign: -2, marginRight: 6 }}
-                aria-hidden
-              />
-              Model and word limit
-            </div>
-            <div className="mc-card-sub">
-              The model that writes every AI Summary, and the hard limit on how
-              long one may be.
-            </div>
-          </div>
-          {config.data && (
+      <Panel
+        title="Model and word limit"
+        tools={
+          config.data && (
             <button
               type="button"
               className="mc-btn-ghost"
               onClick={() => setOpen(true)}
             >
+              <SlidersHorizontal size={16} strokeWidth={2} aria-hidden />
               Change
             </button>
-          )}
-        </CardHeader>
-        <CardBody>
-          {config.isPending ? (
-            <div role="status">
-              <span className="mc-sr-only">Loading…</span>
-              <div className="mc-pairs" aria-hidden="true">
-                {[0, 1].map((i) => (
-                  <div key={i}>
-                    <Skeleton
-                      className="h-3"
-                      style={{ width: 72, marginBottom: 8 }}
-                    />
-                    <Skeleton className="h-4" style={{ width: 180 }} />
-                  </div>
-                ))}
-              </div>
+          )
+        }
+      >
+        {config.isPending ? (
+          <div role="status">
+            <span className="mc-sr-only">Loading…</span>
+            <RowsWait count={2} />
+          </div>
+        ) : config.isError ? (
+          <LoadError
+            title="The AI settings could not be loaded"
+            message={config.error?.message}
+            onRetry={() => void config.refetch()}
+          />
+        ) : (
+          <div className={lines.tiles}>
+            <div className={lines.tile}>
+              <span className="mc-dot" data-tone="main">
+                <Cpu size={20} strokeWidth={1.9} aria-hidden />
+              </span>
+              <span className={lines.label}>Model</span>
+              <span className={lines.value}>{config.data.current_model}</span>
             </div>
-          ) : config.isError ? (
-            <p className="mc-hint" role="alert">
-              The AI settings could not be loaded. Refresh to try again.
-            </p>
-          ) : (
-            <div className="mc-pairs">
-              <div>
-                <div className="mc-pair-label">Model</div>
-                <div className="mc-pair-value">{config.data.current_model}</div>
-              </div>
-              <div>
-                <div className="mc-pair-label">Word limit</div>
-                <div className="mc-pair-value">
-                  {config.data.max_words} words
-                </div>
-              </div>
+            <div className={lines.tile}>
+              <span className="mc-dot" data-tone="lime">
+                <Type size={20} strokeWidth={1.9} aria-hidden />
+              </span>
+              <span className={lines.label}>Word limit</span>
+              <span className={lines.value}>{config.data.max_words} words</span>
             </div>
-          )}
-        </CardBody>
-      </Card>
+          </div>
+        )}
+        <p className="mc-hint" style={{ margin: "14px 0 0" }}>
+          The model writes every AI Summary. The limit is how long one may be.
+        </p>
+      </Panel>
 
       {open && config.data && (
         <ChangeModal

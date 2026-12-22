@@ -11,6 +11,7 @@ import { JoinRequestsPanel } from "@/features/patients/components/JoinRequestsPa
 import { PatientsTable } from "@/features/patients/components/PatientsTable";
 import { PatientsTableSkeleton } from "@/features/patients/components/PatientsTableSkeleton";
 import { WorkflowActivityBanner } from "@/features/patients/components/WorkflowActivityBanner";
+import { OverviewBand } from "@/features/patients/components/OverviewBand";
 import type {
   PatientCareActivityFilter,
   PatientWorkflowFilter,
@@ -78,7 +79,7 @@ export default function OverviewPage() {
   // on this page and the list itself follow it, so a site shows its own
   // numbers rather than the whole hospital's.
   const { selectedLocationId } = useLocationScope();
-  const dashboardKpis = useDashboardKpis(selectedLocationId);
+  const dashboardKpis = useDashboardKpis(selectedLocationId, assignedToMe);
 
   const searchParams = useSearchParams();
   const initialSearch = searchParams.get("search") ?? "";
@@ -123,7 +124,7 @@ export default function OverviewPage() {
   }
 
   // page_size=100: the whole hospital's list fetched once, so Search and
-  // Advance Filters (both client-side, in PatientsTable) share one
+  // Advanced filters (both client-side, in PatientsTable) share one
   // consistent in-memory set — see that component's own doc comment for the
   // honest tradeoff at hospitals with more than 100 patients. The
   // workflow/care-activity filter, unlike search, is applied server-side —
@@ -170,6 +171,10 @@ export default function OverviewPage() {
     !careActivityFilter &&
     (dashboardKpis.data?.inactive_patients ?? 0) > 0;
 
+  // A clinician's list is only the patients whose care team they are on.
+  const nobodyAssigned =
+    assignedToMe && !workflowFilter && !careActivityFilter && !showingInactive;
+
   // Only used to word the empty state; the tile itself shows the active filter.
   const activeFilterLabel = workflowFilter
     ? WORKFLOW_FILTER_LABELS[workflowFilter]
@@ -179,6 +184,13 @@ export default function OverviewPage() {
 
   return (
     <>
+      <OverviewBand
+        kpis={dashboardKpis.data}
+        loading={dashboardKpis.isPending}
+        failed={dashboardKpis.isError}
+        mine={assignedToMe}
+        zone={org.timezone || null}
+      />
       <WorkflowActivityBanner
         activeTab={listTab}
         onSelect={setListTab}
@@ -198,17 +210,11 @@ export default function OverviewPage() {
         showingInactive={showingInactive}
       />
 
-      {isClinician && <PopulationInsightCard />}
-
       {listTab === "requests" ? (
         <Card style={{ marginBottom: 18 }}>
           <CardBody>
             <JoinRequestsPanel />
           </CardBody>
-        </Card>
-      ) : activeResult.isPending ? (
-        <Card style={{ marginBottom: 18 }}>
-          <PatientsTableSkeleton />
         </Card>
       ) : (
         <>
@@ -222,40 +228,47 @@ export default function OverviewPage() {
               </p>
             )}
 
-          <Card style={{ marginBottom: 18 }}>
-            {listPatients.length === 0 ? (
+          <Card className="mc-listcard" style={{ marginBottom: 18 }}>
+            {activeResult.isPending ? (
+              <PatientsTableSkeleton />
+            ) : listPatients.length === 0 ? (
               <CardBody>
                 <EmptyState
                   icon={<Users size={20} strokeWidth={1.9} aria-hidden />}
                   title={
                     showingInactive
                       ? "No inactive patients"
-                      : rosterEmptyButSomeInactive
-                        ? "No active patients"
-                        : workflowFilter &&
-                            WORKFLOW_EMPTY_TITLES[workflowFilter]
-                          ? WORKFLOW_EMPTY_TITLES[workflowFilter]
-                          : activeFilterLabel
-                            ? `No patients need ${activeFilterLabel.toLowerCase()}`
-                            : scopedToLocation
-                              ? "No patients at this location"
-                              : "No patients enrolled yet"
+                      : nobodyAssigned
+                        ? "No patients on your list yet"
+                        : rosterEmptyButSomeInactive
+                          ? "No active patients"
+                          : workflowFilter &&
+                              WORKFLOW_EMPTY_TITLES[workflowFilter]
+                            ? WORKFLOW_EMPTY_TITLES[workflowFilter]
+                            : activeFilterLabel
+                              ? `No patients need ${activeFilterLabel.toLowerCase()}`
+                              : scopedToLocation
+                                ? "No patients at this location"
+                                : "No patients enrolled yet"
                   }
                   text={
                     showingInactive
                       ? "A patient you deactivate is listed here. Nothing about her is deleted, and she can be reactivated from her record."
-                      : rosterEmptyButSomeInactive
-                        ? "Every patient here is deactivated. The Inactive patients link lists them."
-                        : activeFilterLabel
-                          ? "This is a real, current result — nobody in the roster matches this filter right now, not a loading or error state."
-                          : scopedToLocation
-                            ? "Switch locations, or clear the filter to see the whole hospital."
-                            : "Enrol your first patient to start tracking her pregnancy."
+                      : nobodyAssigned
+                        ? "You see the patients whose care team you are on. An administrator adds you to one from the patient's Care Team page."
+                        : rosterEmptyButSomeInactive
+                          ? "Every patient here is deactivated. The Inactive patients box lists them."
+                          : activeFilterLabel
+                            ? "This is a real, current result — nobody in the roster matches this filter right now, not a loading or error state."
+                            : scopedToLocation
+                              ? "Switch locations, or clear the filter to see the whole hospital."
+                              : "Enrol your first patient to start tracking her pregnancy."
                   }
                   actions={
                     !scopedToLocation &&
                     !activeFilterLabel &&
                     !showingInactive &&
+                    !nobodyAssigned &&
                     !rosterEmptyButSomeInactive && (
                       <Link href="/dashboard/patients/new" className="mc-btn">
                         <UserPlus size={15} strokeWidth={2} aria-hidden />
@@ -282,6 +295,9 @@ export default function OverviewPage() {
           </Card>
         </>
       )}
+
+      {/* Clinicians: a short read of the counts, under the list. */}
+      {isClinician && <PopulationInsightCard />}
 
       {!hasStaff && isHospitalAdmin && (
         <Card style={{ marginBottom: 18 }}>

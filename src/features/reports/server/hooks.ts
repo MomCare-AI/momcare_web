@@ -36,6 +36,12 @@ export const useAlertResponse = (
     queryFn: () => reportsApi.alertResponse(f, groupBy),
     enabled,
     retry: false,
+    // Another grouping of the same period keeps the page standing while it
+    // loads; another period or branch never shows the last one's numbers.
+    placeholderData: (previous, query) =>
+      JSON.stringify(query?.queryKey[3]) === JSON.stringify(f)
+        ? previous
+        : undefined,
   });
 
 /** The caller's own exports; looked at again while any is still being built. */

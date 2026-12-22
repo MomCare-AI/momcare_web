@@ -51,8 +51,10 @@ describe("today's appointments", () => {
     board();
     const link = await screen.findByRole("link", { name: "Ayesha Bibi" });
     expect(link.getAttribute("href")).toBe("/dashboard/patients/p1");
-    // 04:30 UTC is 09:30 in Karachi, whatever zone the browser is in.
-    expect(screen.getByText(/09:30/)).toBeTruthy();
+    // 04:30 UTC is 09:30 in Karachi, whatever zone the browser is in. The
+    // page also lists the next visits beside the list, so look in her row.
+    const row = link.closest("[id^='visit-']") as HTMLElement;
+    expect(within(row).getByText(/09:30/)).toBeTruthy();
     expect(screen.getByText("Booked")).toBeTruthy();
     expect(screen.getByText(/Swelling in my feet/)).toBeTruthy();
   });
@@ -60,7 +62,7 @@ describe("today's appointments", () => {
   it("asks only for its own list when 'Only mine' is ticked", async () => {
     const { calls } = stubNgoApi(base);
     board();
-    await screen.findByText("Ayesha Bibi");
+    await screen.findByRole("link", { name: "Ayesha Bibi" });
     fireEvent.click(screen.getByLabelText("Only mine"));
     await waitFor(() =>
       expect(
@@ -79,7 +81,7 @@ describe("today's appointments", () => {
       [TODAY]: { body: { ...page([APPT], "next"), count: 30, total_pages: 2 } },
     });
     board();
-    await screen.findByText("Ayesha Bibi");
+    await screen.findByRole("link", { name: "Ayesha Bibi" });
     expect(screen.getByText(/Page 1 of 2/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
     await waitFor(() =>
@@ -308,7 +310,7 @@ describe("the video visit", () => {
   it("hides it from another clinician", async () => {
     stubNgoApi({ ...base, [TODAY]: { body: page([videoOpenNow()]) } });
     board({ myStaffId: "st2" });
-    await screen.findByText("Ayesha Bibi");
+    await screen.findByRole("link", { name: "Ayesha Bibi" });
     expect(screen.queryByRole("button", { name: "Join call" })).toBeNull();
   });
 
@@ -328,7 +330,7 @@ describe("the video visit", () => {
       },
     });
     board();
-    await screen.findByText("Ayesha Bibi");
+    await screen.findByRole("link", { name: "Ayesha Bibi" });
     expect(screen.queryByRole("button", { name: "Join call" })).toBeNull();
   });
 
@@ -383,7 +385,7 @@ describe("the calendar", () => {
     const { calls } = stubNgoApi({ ...base, [LIST]: { body: page([APPT]) } });
     board();
     fireEvent.click(await screen.findByRole("button", { name: "Calendar" }));
-    await screen.findByText("Ayesha Bibi");
+    await screen.findByRole("link", { name: "Ayesha Bibi" });
     fireEvent.change(screen.getByLabelText("From"), {
       target: { value: "2099-01-01" },
     });

@@ -1,28 +1,46 @@
 "use client";
 
+import type { ReactNode } from "react";
+import Link from "next/link";
 import { Menu, X } from "lucide-react";
 
+import { LogoWordmark, type LogoTone } from "@/core/brand/Logo";
+
 interface Props {
-  /** Only the mobile tier renders this — desktop and tablet always show the
-   *  sidebar itself, so there's nothing for a hamburger to open. */
-  showMenuTrigger: boolean;
   menuOpen: boolean;
   onToggleMenu: () => void;
+  /** Where the logo goes. Leaving it out leaves only the phone's menu button
+   *  (the admin console, whose sidebar carries the logo itself). */
+  homeHref?: string;
+  logoTone?: LogoTone;
+  /** Whose portal this is: the branch picker, or just the name. */
+  place?: ReactNode;
+  /** The bell, or anything else that belongs beside the person. */
+  children?: ReactNode;
+  /** Who is signed in; the whole thing links to their settings. */
+  person?: { name: string; role: string; picture: ReactNode; href: string };
 }
 
 /**
- * Nothing left here on desktop/tablet — account access already lives in
- * the sidebar's own identity block, search was a duplicate of the
- * Patients list's own (more capable) search box, and the alert bell now
- * lives next to the Inactive patients link on the Overview page. This is
- * only rendered at all (see `.mc-appheader`'s own CSS) so the mobile menu
- * trigger has somewhere to live — desktop/tablet gets no header bar.
+ * The bar across the top of a portal: our name on the left; the branch, the
+ * bell and the person on the right. It stays in view while the page scrolls,
+ * so an alert can be seen from anywhere.
  */
-export function AppHeader({ showMenuTrigger, menuOpen, onToggleMenu }: Props) {
-  if (!showMenuTrigger) return null;
-
+export function AppHeader({
+  menuOpen,
+  onToggleMenu,
+  homeHref,
+  logoTone,
+  place,
+  children,
+  person,
+}: Props) {
   return (
-    <header className="mc-appheader">
+    <header
+      className="mc-appheader"
+      data-full={homeHref ? "true" : undefined}
+      data-stuck-bar
+    >
       <button
         id="mc-menu-trigger"
         type="button"
@@ -31,8 +49,31 @@ export function AppHeader({ showMenuTrigger, menuOpen, onToggleMenu }: Props) {
         aria-label={menuOpen ? "Close menu" : "Open menu"}
         aria-expanded={menuOpen}
       >
-        {menuOpen ? <X size={19} /> : <Menu size={19} />}
+        {menuOpen ? <X size={20} /> : <Menu size={20} />}
       </button>
+
+      {homeHref && (
+        <Link href={homeHref} className="mc-appheader-logo">
+          <LogoWordmark tone={logoTone} />
+        </Link>
+      )}
+      <div className="mc-appheader-end">
+        {place}
+        {children}
+        {person && (
+          <Link
+            href={person.href}
+            className="mc-person"
+            aria-label={`${person.name}, ${person.role}. Open settings`}
+          >
+            {person.picture}
+            <span className="mc-person-text">
+              <span className="mc-person-name">{person.name}</span>
+              <span className="mc-person-role">{person.role}</span>
+            </span>
+          </Link>
+        )}
+      </div>
     </header>
   );
 }

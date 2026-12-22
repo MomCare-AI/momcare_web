@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { Stethoscope } from "lucide-react";
 
 import { useUpdatePatient } from "@/features/patients/hooks/usePatients";
 import type { PatientDetail } from "@/features/patients/types";
 import { useSecondaryProviders } from "@/features/secondary-providers/hooks/useSecondaryProviders";
 import { SelectField } from "@/shared/ui/SelectField";
+import s from "./pregnancy.module.css";
 
 /**
- * The referring clinician outside this hospital, if any — a patient-level
+ * The referring clinician outside this hospital, if any: a patient-level
  * fact (not tied to any one pregnancy), so it is its own card under the
  * Care Team, shown whether or not a pregnancy is open.
  */
@@ -36,17 +38,18 @@ export function SecondaryProviderEditor({
   };
 
   return (
-    <section className="mc-card" style={{ marginTop: 18 }}>
-      <div className="mc-card-head">
-        <div>
-          <div className="mc-card-title">Secondary provider</div>
-          <div className="mc-card-sub">
-            An external clinician she also sees — a referring doctor or a
-            specialist elsewhere.
-          </div>
-        </div>
+    <section className={`${s.card} ${s.outside}`}>
+      <span className="mc-dot" data-tone="soft" aria-hidden>
+        <Stethoscope size={20} strokeWidth={1.9} />
+      </span>
+      <div>
+        <h2>Secondary provider</h2>
+        <p>
+          An external clinician she also sees: a referring doctor or a
+          specialist elsewhere.
+        </p>
       </div>
-      <div className="mc-card-body">
+      <div className={s.pick}>
         <label className="mc-label" htmlFor="secondary-provider">
           Secondary provider
         </label>
@@ -61,36 +64,35 @@ export function SecondaryProviderEditor({
           {providers.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
-              {p.affiliation && ` · ${p.affiliation}`}
+              {p.affiliation && `, ${p.affiliation}`}
             </option>
           ))}
         </SelectField>
-
-        {update.isError && (
-          <p className="mc-alert mc-alert-error" style={{ marginTop: 12 }}>
-            {update.error instanceof Error
-              ? update.error.message
-              : "Could not save this."}
-          </p>
-        )}
-        {saved && !update.isPending && !dirty && (
-          <p className="mc-alert mc-alert-success" style={{ marginTop: 12 }}>
-            Saved.
-          </p>
-        )}
-
-        {canWrite && (
-          <button
-            type="button"
-            className="mc-btn mc-btn-sm"
-            style={{ marginTop: 14 }}
-            disabled={!dirty || update.isPending}
-            onClick={save}
-          >
-            {update.isPending ? "Saving…" : "Save"}
-          </button>
-        )}
       </div>
+      {canWrite && (
+        <button
+          type="button"
+          className="mc-btn"
+          style={{ alignSelf: "end" }}
+          disabled={!dirty || update.isPending}
+          onClick={save}
+        >
+          {update.isPending ? "Saving…" : "Save"}
+        </button>
+      )}
+
+      {update.isError && (
+        <p className="mc-alert mc-alert-error">
+          {update.error instanceof Error
+            ? update.error.message
+            : "Could not save this."}
+        </p>
+      )}
+      {saved && !update.isPending && !dirty && (
+        <p className="mc-alert mc-alert-success" role="status">
+          Saved.
+        </p>
+      )}
     </section>
   );
 }

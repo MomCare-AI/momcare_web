@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Download } from "lucide-react";
+import { Download, FileSpreadsheet, FileText } from "lucide-react";
 
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { Loader } from "@/shared/ui/Loader";
+import { Panel } from "@/features/reports/components/Panel";
 import { Pager } from "@/features/platform-admin/components/Pager";
 import { formatDateTime } from "@/shared/lib/formatDateTime";
 
@@ -33,6 +33,7 @@ import {
 } from "../words";
 import type { BranchOption } from "./PeriodBar";
 import { SelectField } from "@/shared/ui/SelectField";
+import s from "./serverReports.module.css";
 
 const ALL_KINDS = Object.keys(REPORT_NAMES) as ExportReportKind[];
 
@@ -46,43 +47,33 @@ function describe(row: ReportExportRow): string {
 }
 
 function ExportRow({ row }: { row: ReportExportRow }) {
+  const Icon = row.format === "pdf" ? FileText : FileSpreadsheet;
+  const name = REPORT_NAMES[row.report] ?? row.report;
   return (
-    <article
-      className="mc-row"
-      aria-label={`${REPORT_NAMES[row.report] ?? row.report} ${row.format}`}
-    >
-      <div className="mc-main">
-        <div className="mc-title">
-          {REPORT_NAMES[row.report] ?? row.report}{" "}
-          <span
-            className="mc-hint"
-            style={{
-              display: "inline",
-              margin: 0,
-              fontWeight: 600,
-              letterSpacing: "0.04em",
-            }}
-          >
-            {row.format.toUpperCase()}
-          </span>
-        </div>
-        <div className="mc-meta">
+    <article className={s.file} aria-label={`${name} ${row.format}`}>
+      <span className={s.fileIcon} data-format={row.format} aria-hidden>
+        <Icon size={20} strokeWidth={1.9} />
+      </span>
+      <div>
+        <b>
+          {name}
+          <span className={s.format}>{row.format.toUpperCase()}</span>
+        </b>
+        <p>
           Asked {formatDateTime(row.created_at)}
           {describe(row) ? ` · ${describe(row)}` : ""}
           {row.status === "ready" && row.row_count !== null
             ? ` · ${row.row_count} rows`
             : ""}
           {row.size_bytes ? ` · ${formatBytes(row.size_bytes)}` : ""}
-        </div>
+        </p>
         {row.status === "ready" && row.expires_at ? (
-          <div className="mc-meta">
-            The file stays for you until {formatDateTime(row.expires_at)}.
-          </div>
+          <p>The file stays for you until {formatDateTime(row.expires_at)}.</p>
         ) : null}
         {row.status === "failed" && row.error ? (
-          <div className="mc-meta" role="alert">
+          <p className={s.failed} role="alert">
             {row.error}
-          </div>
+          </p>
         ) : null}
       </div>
       <span className={`mc-badge ${EXPORT_STATUS_BADGE[row.status]}`}>
@@ -90,12 +81,12 @@ function ExportRow({ row }: { row: ReportExportRow }) {
       </span>
       {row.status === "ready" && row.download ? (
         <a
-          className="mc-btn-ghost mc-btn-sm"
+          className="mc-btn mc-btn-sm"
           href={row.download.url}
           target="_blank"
           rel="noopener noreferrer"
         >
-          <Download size={14} aria-hidden /> Download
+          <Download size={16} strokeWidth={1.9} aria-hidden /> Download
         </a>
       ) : null}
     </article>
@@ -155,204 +146,182 @@ export function ExportsPanel({
 
   return (
     <>
-      <Card style={{ marginBottom: 16 }}>
-        <CardHeader>
+      <Panel
+        title="Ask for a file"
+        note="Built in the background; it shows below when ready. Files expire and only you can open yours."
+        className={s.wide}
+      >
+        <form
+          aria-label="Request an export"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!problem) submit();
+          }}
+          className={s.ask}
+        >
           <div>
-            <h2 className="mc-card-title">Ask for a file</h2>
-            <p className="mc-card-sub">
-              Built in the background; it shows below when ready. Files expire
-              and only you can open yours.
-            </p>
+            <label className="mc-label" htmlFor="exp-report">
+              Report
+            </label>
+            <SelectField
+              id="exp-report"
+              className="mc-input"
+              value={report}
+              onChange={(e) => setReport(e.target.value as ExportReportKind)}
+            >
+              {kinds.map((k) => (
+                <option key={k} value={k}>
+                  {REPORT_NAMES[k]}
+                </option>
+              ))}
+            </SelectField>
           </div>
-        </CardHeader>
-        <CardBody>
-          <form
-            aria-label="Request an export"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!problem) submit();
-            }}
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 12,
-              alignItems: "flex-end",
-            }}
-          >
+          <div>
+            <label className="mc-label" htmlFor="exp-format">
+              Format
+            </label>
+            <SelectField
+              id="exp-format"
+              className="mc-input"
+              value={effectiveFormat}
+              disabled={csvOnly}
+              onChange={(e) => setFormat(e.target.value as ExportFormat)}
+            >
+              <option value="csv">CSV (spreadsheet)</option>
+              {csvOnly ? null : <option value="pdf">PDF</option>}
+            </SelectField>
+          </div>
+          {undated ? null : (
+            <>
+              <div>
+                <label className="mc-label" htmlFor="exp-from">
+                  From
+                </label>
+                <input
+                  id="exp-from"
+                  type="date"
+                  className="mc-input"
+                  value={from}
+                  onChange={(e) => setFrom(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="mc-label" htmlFor="exp-to">
+                  To
+                </label>
+                <input
+                  id="exp-to"
+                  type="date"
+                  className="mc-input"
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                />
+              </div>
+            </>
+          )}
+          {!wholeHospital && branches.length > 0 ? (
             <div>
-              <label className="mc-label" htmlFor="exp-report">
-                Report
+              <label className="mc-label" htmlFor="exp-location">
+                Branch
               </label>
               <SelectField
-                id="exp-report"
+                id="exp-location"
                 className="mc-input"
-                value={report}
-                onChange={(e) => setReport(e.target.value as ExportReportKind)}
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
               >
-                {kinds.map((k) => (
-                  <option key={k} value={k}>
-                    {REPORT_NAMES[k]}
+                <option value="">All my branches</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
                   </option>
                 ))}
               </SelectField>
             </div>
+          ) : null}
+          {report === "alert_response" ? (
             <div>
-              <label className="mc-label" htmlFor="exp-format">
-                Format
+              <label className="mc-label" htmlFor="exp-group">
+                Group by
               </label>
               <SelectField
-                id="exp-format"
+                id="exp-group"
                 className="mc-input"
-                value={effectiveFormat}
-                disabled={csvOnly}
-                onChange={(e) => setFormat(e.target.value as ExportFormat)}
+                value={groupBy}
+                onChange={(e) => setGroupBy(e.target.value as GroupBy)}
               >
-                <option value="csv">CSV (spreadsheet)</option>
-                {csvOnly ? null : <option value="pdf">PDF</option>}
+                {GROUPS.map((g) => (
+                  <option key={g.value} value={g.value}>
+                    {g.label}
+                  </option>
+                ))}
               </SelectField>
             </div>
-            {undated ? null : (
-              <>
-                <div>
-                  <label className="mc-label" htmlFor="exp-from">
-                    From
-                  </label>
-                  <input
-                    id="exp-from"
-                    type="date"
-                    className="mc-input"
-                    value={from}
-                    onChange={(e) => setFrom(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="mc-label" htmlFor="exp-to">
-                    To
-                  </label>
-                  <input
-                    id="exp-to"
-                    type="date"
-                    className="mc-input"
-                    value={to}
-                    onChange={(e) => setTo(e.target.value)}
-                  />
-                </div>
-              </>
-            )}
-            {!wholeHospital && branches.length > 0 ? (
-              <div>
-                <label className="mc-label" htmlFor="exp-location">
-                  Branch
-                </label>
-                <SelectField
-                  id="exp-location"
-                  className="mc-input"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
-                >
-                  <option value="">All my branches</option>
-                  {branches.map((b) => (
-                    <option key={b.id} value={b.id}>
-                      {b.name}
-                    </option>
-                  ))}
-                </SelectField>
-              </div>
-            ) : null}
-            {report === "alert_response" ? (
-              <div>
-                <label className="mc-label" htmlFor="exp-group">
-                  Group by
-                </label>
-                <SelectField
-                  id="exp-group"
-                  className="mc-input"
-                  value={groupBy}
-                  onChange={(e) => setGroupBy(e.target.value as GroupBy)}
-                >
-                  {GROUPS.map((g) => (
-                    <option key={g.value} value={g.value}>
-                      {g.label}
-                    </option>
-                  ))}
-                </SelectField>
-              </div>
-            ) : null}
-            <button
-              type="submit"
-              className="mc-btn"
-              disabled={request.isPending || Boolean(problem)}
-            >
-              {request.isPending ? "Asking…" : "Build file"}
-            </button>
-          </form>
-          <p className="mc-hint">
-            {undated
-              ? "This one describes the hospital as it is now, so it has no date range."
-              : "Leave the dates empty for the last six months."}
-            {csvOnly
-              ? " The access log covers the whole hospital and is a CSV for a spreadsheet or an auditor."
-              : ""}
-            {isHospitalAdmin
-              ? ""
-              : " The patient list, access log and consent report are for hospital administrators."}
+          ) : null}
+          <button
+            type="submit"
+            className="mc-btn"
+            disabled={request.isPending || Boolean(problem)}
+          >
+            {request.isPending ? "Asking…" : "Build file"}
+          </button>
+        </form>
+        <p className="mc-hint">
+          {undated
+            ? "This one describes the hospital as it is now, so it has no date range."
+            : "Leave the dates empty for the last six months."}
+          {csvOnly
+            ? " The access log covers the whole hospital and is a CSV for a spreadsheet or an auditor."
+            : ""}
+          {isHospitalAdmin
+            ? ""
+            : " The patient list, access log and consent report are for hospital administrators."}
+        </p>
+        {problem ? (
+          <p className="mc-field-error" role="alert">
+            {problem}
           </p>
-          {problem ? (
-            <p className="mc-field-error" role="alert">
-              {problem}
-            </p>
-          ) : null}
-          {request.isError ? (
-            <p className="mc-alert mc-alert-error" role="alert">
-              {reportErrorText(request.error)}
-            </p>
-          ) : null}
-          {request.isSuccess ? (
-            <p className="mc-alert mc-alert-success" role="status">
-              Your file is being built. It will appear below when it is ready.
-            </p>
-          ) : null}
-        </CardBody>
-      </Card>
+        ) : null}
+        {request.isError ? (
+          <p className="mc-alert mc-alert-error" role="alert">
+            {reportErrorText(request.error)}
+          </p>
+        ) : null}
+        {request.isSuccess ? (
+          <p className="mc-alert mc-alert-success" role="status">
+            Your file is being built. It will appear below when it is ready.
+          </p>
+        ) : null}
+      </Panel>
 
-      <Card>
-        <CardHeader>
-          <div>
-            <h2 className="mc-card-title">Your files</h2>
-            <p className="mc-card-sub">Newest first.</p>
-          </div>
-        </CardHeader>
-        <CardBody>
-          {list.isPending ? (
-            <div className="mc-rows">
-              <RowSkeleton count={3} variant="plain" />
+      <Panel title="Your files" note="Newest first." flush>
+        {list.isPending ? (
+          <Loader kind="report" size="sm" label="Loading your files" />
+        ) : list.isError ? (
+          <p className="mc-alert mc-alert-error" role="alert">
+            {reportErrorText(list.error)}
+          </p>
+        ) : rows.length === 0 ? (
+          <EmptyState
+            title="No files yet"
+            text="Ask for a report above and it will appear here."
+          />
+        ) : (
+          <>
+            <div>
+              {rows.map((r) => (
+                <ExportRow key={r.id} row={r} />
+              ))}
             </div>
-          ) : list.isError ? (
-            <p className="mc-alert mc-alert-error" role="alert">
-              {reportErrorText(list.error)}
-            </p>
-          ) : rows.length === 0 ? (
-            <EmptyState
-              title="No files yet"
-              text="Ask for a report above and it will appear here."
+            <Pager
+              page={list.data.page}
+              totalPages={list.data.total_pages}
+              count={list.data.count}
+              onPage={setPage}
             />
-          ) : (
-            <>
-              <div className="mc-rows">
-                {rows.map((r) => (
-                  <ExportRow key={r.id} row={r} />
-                ))}
-              </div>
-              <Pager
-                page={list.data.page}
-                totalPages={list.data.total_pages}
-                count={list.data.count}
-                onPage={setPage}
-              />
-            </>
-          )}
-        </CardBody>
-      </Card>
+          </>
+        )}
+      </Panel>
     </>
   );
 }

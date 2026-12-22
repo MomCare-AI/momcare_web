@@ -1,50 +1,65 @@
-import { Card, CardHeader } from "@/shared/ui/Card";
+import {
+  Check,
+  CircleSlash,
+  Eye,
+  History,
+  RotateCcw,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 
 import type { Decision } from "../types";
+import { NoChart, Panel, type DotTone } from "../ui/parts";
 import { emailLabel, fmtDateTime } from "./format";
+import s from "./history.module.css";
+
+const LOOK: Record<string, { Icon: LucideIcon; tone: DotTone }> = {
+  approve: { Icon: Check, tone: "lime" },
+  start_review: { Icon: Eye, tone: "soft" },
+  reactivate: { Icon: RotateCcw, tone: "green" },
+  suspend: { Icon: CircleSlash, tone: "ink" },
+  reject: { Icon: X, tone: "high" },
+};
 
 /** Every decision on a hospital, newest first: who, what, when, and whether the email went. */
 export function DecisionHistory({ decisions }: { decisions: Decision[] }) {
   return (
-    <Card style={{ marginBottom: 16 }}>
-      <CardHeader>
-        <div className="mc-card-title">Decision history</div>
-      </CardHeader>
+    <Panel title="Decision history" count={decisions.length || undefined}>
       {decisions.length === 0 ? (
-        <p className="mc-hint" style={{ padding: "0 20px 16px" }}>
-          No decisions yet.
-        </p>
+        <NoChart>No decisions yet.</NoChart>
       ) : (
-        <div className="mc-rows">
-          {decisions.map((d) => (
-            <div key={d.id} className="mc-row">
-              <div className="mc-row-main">
-                <div className="mc-row-title">
-                  {d.action_display}
-                  <span
-                    className="mc-hint"
-                    style={{ display: "inline", marginLeft: 8 }}
-                  >
-                    {d.from_status} → {d.to_status}
-                  </span>
+        <ol className={s.line}>
+          {decisions.map((d) => {
+            const { Icon, tone } = LOOK[d.action] ?? {
+              Icon: History,
+              tone: "soft",
+            };
+            return (
+              <li key={d.id}>
+                <span className="mc-dot" data-tone={tone}>
+                  <Icon size={17} strokeWidth={2.2} aria-hidden />
+                </span>
+                <div className={s.text}>
+                  <p className={s.title}>
+                    {d.action_display}
+                    <span>
+                      {d.from_status} → {d.to_status}
+                    </span>
+                  </p>
+                  <p className={s.meta}>
+                    {d.decided_by_name || d.decided_by_email || "—"} ·{" "}
+                    {fmtDateTime(d.created_at)}
+                    {emailLabel(d.email_status) && (
+                      <> · {emailLabel(d.email_status)}</>
+                    )}
+                  </p>
+                  {d.note && <p className={s.note}>Note: {d.note}</p>}
                 </div>
-                <div className="mc-row-meta">
-                  {d.decided_by_name || d.decided_by_email || "—"} ·{" "}
-                  {fmtDateTime(d.created_at)}
-                  {emailLabel(d.email_status) && (
-                    <> · {emailLabel(d.email_status)}</>
-                  )}
-                </div>
-                {d.note && (
-                  <div className="mc-row-meta" style={{ marginTop: 4 }}>
-                    Note: {d.note}
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
+              </li>
+            );
+          })}
+        </ol>
       )}
-    </Card>
+    </Panel>
   );
 }

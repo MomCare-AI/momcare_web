@@ -1,110 +1,130 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
+import { CalendarRange, Clock3, Hospital } from "lucide-react";
 
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import { NoFigures } from "@/features/reports/components/Panel";
+import { formatDateTime } from "@/shared/lib/formatDateTime";
+import { formatDay } from "@/shared/lib/zoned";
+import { ShareRows, type Slice } from "@/shared/ui/charts";
 
-/** One number with its label, in the portal's own tile style. */
-export function Stat({
-  label,
-  value,
-  foot,
+import type { ReportPeriod, ReportScopeInfo } from "../types";
+import s from "./serverReports.module.css";
+
+/** What the report covers, on whose clock, and when it was built. */
+export function ReportLine({
+  period,
+  generatedAt,
+  scope,
 }: {
-  label: string;
-  value: ReactNode;
-  foot?: ReactNode;
+  period: ReportPeriod;
+  generatedAt: string;
+  scope?: ReportScopeInfo;
 }) {
+  const icon = { size: 16, strokeWidth: 1.9, "aria-hidden": true } as const;
+  const branches = scope?.location_ids?.length;
   return (
-    <div className="mc-kpi" data-testid="stat">
-      <div className="mc-kpi-top">
-        <span className="mc-kpi-label">{label}</span>
-      </div>
-      <span className="mc-kpi-value">{value}</span>
-      {foot ? <span className="mc-kpi-foot">{foot}</span> : null}
-    </div>
+    <p className={s.line}>
+      <span>
+        <CalendarRange {...icon} />
+        {formatDay(period.from)} to {formatDay(period.to)}
+        {period.days ? ` · ${period.days} days` : ""}
+      </span>
+      {scope ? (
+        <span>
+          <Hospital {...icon} />
+          {branches !== undefined
+            ? `${branches} branch${branches === 1 ? "" : "es"}`
+            : "whole hospital"}
+        </span>
+      ) : null}
+      <span>
+        <Clock3 {...icon} />
+        times in {period.timezone} · built {formatDateTime(generatedAt)}
+      </span>
+    </p>
   );
 }
 
-export function Stats({ children }: { children: ReactNode }) {
-  return <div className="mc-kpis mc-kpis-compact">{children}</div>;
-}
-
-export function Section({
+/** One subject of a long report: its heading, then its cards. */
+export function Group({
+  id,
   title,
-  sub,
+  note,
   children,
 }: {
+  id: string;
   title: string;
-  sub?: string;
+  note?: string;
   children: ReactNode;
 }) {
   return (
-    <Card style={{ marginBottom: 16 }}>
-      <CardHeader>
-        <div>
-          <h2 className="mc-card-title">{title}</h2>
-          {sub ? <p className="mc-card-sub">{sub}</p> : null}
-        </div>
-      </CardHeader>
-      <CardBody>{children}</CardBody>
-    </Card>
+    <section id={id} className={s.group}>
+      <div className={s.groupHead}>
+        <h2>{title}</h2>
+        {note ? <p>{note}</p> : null}
+      </div>
+      {children}
+    </section>
   );
+}
+
+/** Links down to each subject of a long report. */
+export function JumpTo({
+  groups,
+}: {
+  groups: { id: string; title: string }[];
+}) {
+  return (
+    <nav className={s.jump} aria-label="Parts of this report">
+      {groups.map((g) => (
+        <a key={g.id} href={`#${g.id}`}>
+          {g.title}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+/** A server breakdown as shares, or its own words when there was nothing. */
+export function Shares({
+  label,
+  slices,
+  empty = "Nothing in this period.",
+}: {
+  label: string;
+  slices: Slice[];
+  empty?: string;
+}) {
+  if (slices.every((x) => x.value === 0)) return <NoFigures>{empty}</NoFigures>;
+  return <ShareRows label={label} slices={slices} />;
 }
 
 /** A number column of a report table: right-aligned so the digits line up under their heading. */
 export const NUM = { textAlign: "right" } as const;
 
-/** `.mc-grid-even` asks for 330px columns, wider than a phone's card body; this lets a column shrink to fit instead of scrolling the page sideways. */
-export const EVEN_GRID = {
-  gridTemplateColumns: "repeat(auto-fit, minmax(min(330px, 100%), 1fr))",
-} as const;
-
-/** A small heading inside a report section, above its own table. */
-export const SUBHEAD = { marginBottom: 8 } as const;
-
-/** The count column of a breakdown: right-aligned so the digits line up, in ink so the number reads before its label. */
-export const COUNT_CELL = {
-  textAlign: "right",
-  fontVariantNumeric: "tabular-nums",
-  fontWeight: 600,
-  color: "var(--c-ink)",
-} as const;
-
-/** A plain two-column list of "name — count" for a breakdown. */
-export function Breakdown({
-  rows,
-  empty = "Nothing in this period.",
-}: {
-  rows: { label: string; value: ReactNode }[];
-  empty?: string;
-}) {
-  if (rows.length === 0) return <p className="mc-hint">{empty}</p>;
-  return (
-    <div className="mc-dtable-wrap">
-      <table className="mc-dtable">
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.label}>
-              <td>{r.label}</td>
-              <td style={COUNT_CELL}>{r.value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
+/** What a reader should know about the numbers. */
 export function Notes({ notes }: { notes: string[] }) {
   if (notes.length === 0) return null;
   return (
-    <ul
-      className="mc-hint"
-      style={{ paddingLeft: 18, margin: "0 0 16px", lineHeight: 1.6 }}
-    >
+    <aside className={s.notes} aria-label="About these numbers">
       {notes.map((n) => (
-        <li key={n}>{n}</li>
+        <p key={n}>{n}</p>
       ))}
-    </ul>
+    </aside>
+  );
+}
+
+/** Words and what they mean. */
+export function Explained({ items }: { items: [string, string][] }) {
+  return (
+    <dl className={s.explained}>
+      {items.map(([word, meaning]) => (
+        <Fragment key={word}>
+          <dt>{word}</dt>
+          <dd>{meaning}</dd>
+        </Fragment>
+      ))}
+    </dl>
   );
 }

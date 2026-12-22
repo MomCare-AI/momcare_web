@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -71,7 +71,22 @@ describe("platform overview", () => {
     expect(
       screen.getByText("Hospitals registered, last 12 months")
     ).toBeTruthy();
-    expect(screen.getByText(/4 registered · 3 approved/)).toBeTruthy();
+    expect(
+      screen.getByLabelText("December 2026: 4 (Approved 3, Not approved 1)")
+    ).toBeTruthy();
+  });
+
+  it("splits the organizations by status, hospitals or NGOs", async () => {
+    stubNgoApi({ [URL]: { body: OVERVIEW } });
+    renderWithClient(<PlatformOverviewPage />);
+    const hospitals = await screen.findByRole("group", {
+      name: "Hospitals by status",
+    });
+    expect(hospitals.textContent).toContain("Approved764%");
+    fireEvent.click(screen.getByRole("button", { name: "NGOs" }));
+    expect(
+      screen.getByRole("group", { name: "NGOs by status" }).textContent
+    ).toContain("Verified360%");
   });
 
   it("shows empty lists plainly", async () => {

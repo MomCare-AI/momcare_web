@@ -55,7 +55,7 @@ const renderKey = () =>
   );
 
 const rowOf = (n: number) =>
-  screen.getByText(`Version ${n}`).closest(".mc-row") as HTMLElement;
+  screen.getByText(`Version ${n}`).closest("li") as HTMLElement;
 
 const posts = (calls: { method: string }[]) =>
   calls.filter(

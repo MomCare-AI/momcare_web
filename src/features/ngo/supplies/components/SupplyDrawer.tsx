@@ -1,8 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import { ArrowLeftRight } from "lucide-react";
 
-import { Drawer } from "../../components/Drawer";
+import { Choices, Dot, Item, Meter } from "../../components/blocks";
+import { Drawer, DrawerPart } from "../../components/Drawer";
+import {
+  RANGES,
+  RANGE_AXIS,
+  barsOverTime,
+  rangeStart,
+  type Range,
+} from "../../components/overTime";
+import { day } from "../../components/when";
 import {
   ErrorNote,
   Pill,
@@ -19,9 +29,13 @@ import {
   CATEGORIES,
   MOVEMENT_KINDS,
   type Category,
+  type Movement,
   type MovementKind,
   type SupplyItem,
 } from "../types";
+import { CATEGORY_ICON, MOVEMENT_ICON } from "../look";
+import { Loader } from "@/shared/ui/Loader";
+import { AxisBars } from "@/shared/ui/charts";
 import { SelectField } from "@/shared/ui/SelectField";
 
 interface MovementForm {
@@ -46,40 +60,89 @@ const BLANK: MovementForm = {
 
 function Ledger({ id, unit }: { id: string; unit: string }) {
   const { data, isLoading, error } = useMovements(id);
-  if (isLoading) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (isLoading)
+    return <Loader kind="water" size="sm" label="Loading what was recorded" />;
   if (error) return <ErrorNote error={error} />;
-  if (!data?.length)
-    return <p className="text-sm text-slate-500">Nothing recorded yet.</p>;
+  if (!data?.length) return <p className="ngo-text">Nothing recorded yet.</p>;
   return (
-    <ul className="space-y-2">
-      {data.map((m) => (
-        <li key={m.id} className="rounded-xl bg-slate-50 px-3 py-2 text-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-medium text-slate-900">
-              {m.kind_label}: {m.change > 0 ? "+" : ""}
-              {m.change} {unit}
-            </span>
-            <span className="text-xs text-slate-500">
-              {new Date(m.occurred_at).toLocaleDateString()}
-            </span>
-          </div>
-          <p className="text-xs text-slate-600">
-            {[
-              m.member ? `To ${m.member.name}` : null,
-              m.camp ? `Camp: ${m.camp.title}` : null,
-              m.batch_number ? `Batch ${m.batch_number}` : null,
-              m.expiry_date ? `Expires ${m.expiry_date}` : null,
-              `By ${m.recorded_by.name}${
-                m.recorded_via === "field_app" ? " (field app)" : ""
-              }`,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-          {m.note && <p className="text-xs text-slate-600">{m.note}</p>}
-        </li>
-      ))}
-    </ul>
+    <>
+      <InAndOut moves={data} unit={unit} />
+      <ul className="ngo-list">
+        {data.map((m) => (
+          <Item
+            key={m.id}
+            lead={
+              <Dot
+                icon={MOVEMENT_ICON[m.kind]}
+                tone={m.change > 0 ? "main" : "soft"}
+                size={18}
+              />
+            }
+            title={`${m.kind_label}: ${m.change > 0 ? "+" : ""}${m.change} ${unit}`}
+            sub={
+              <>
+                {[
+                  m.member ? `To ${m.member.name}` : null,
+                  m.camp ? `Camp: ${m.camp.title}` : null,
+                  m.batch_number ? `Batch ${m.batch_number}` : null,
+                  m.expiry_date ? `Expires ${day(m.expiry_date)}` : null,
+                  `By ${m.recorded_by.name}${
+                    m.recorded_via === "field_app" ? " (field app)" : ""
+                  }`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                {m.note && <span className="ngo-trail-note">{m.note}</span>}
+              </>
+            }
+            end={<span className="ngo-hint">{day(m.occurred_at)}</span>}
+          />
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** What came in and what went out, in the item's own unit. */
+function InAndOut({ moves, unit }: { moves: Movement[]; unit: string }) {
+  const [range, setRange] = useState<Range>("12w");
+  const recent = moves.filter(
+    (m) => new Date(m.occurred_at).getTime() >= rangeStart(range)
+  );
+  if (moves.length < 2) return null;
+  return (
+    <div className="ngo-moves">
+      <Choices
+        size="sm"
+        label="Time range"
+        value={range}
+        onChange={setRange}
+        options={RANGES}
+      />
+      {recent.length === 0 ? (
+        <p className="ngo-hint">Nothing moved in this time.</p>
+      ) : (
+        <AxisBars
+          label="Stock in and out"
+          yLabel={`Counted in: ${unit}`}
+          xLabel={RANGE_AXIS[range]}
+          height={180}
+          bars={barsOverTime(
+            recent,
+            range,
+            ["in", "out"] as const,
+            (m) => m.occurred_at,
+            (m) => (m.change > 0 ? "in" : "out"),
+            undefined,
+            (m) => Math.abs(m.change)
+          )}
+          series={[
+            { key: "in", label: "In", tone: "main" },
+            { key: "out", label: "Out", tone: "lime" },
+          ]}
+        />
+      )}
+    </div>
   );
 }
 
@@ -142,34 +205,34 @@ function Body({ item }: { item: SupplyItem }) {
   };
 
   return (
-    <div className="space-y-6 px-5 pb-8">
-      <section className="flex flex-wrap items-center gap-3">
-        <p className="text-3xl font-bold text-slate-900">
-          {item.on_hand}{" "}
-          <span className="text-base font-medium text-slate-500">
-            {item.unit} in stock
-          </span>
+    <>
+      <section className="ngo-stackgap">
+        <p className="ngo-lead">
+          <b>{item.on_hand}</b> {item.unit} in stock
         </p>
-        {item.low_stock && active && <Pill tone="amber">Running low</Pill>}
-        {!active && <Pill tone="slate">Retired</Pill>}
-        <p className="w-full text-xs text-slate-500">
+        {item.reorder_level > 0 && active && (
+          <Meter
+            value={item.on_hand}
+            of={Math.max(item.on_hand, item.reorder_level * 2)}
+            mark={item.reorder_level}
+            tone={item.low_stock ? "medium" : "main"}
+            label={`${item.on_hand} in stock, reorder at ${item.reorder_level}`}
+          />
+        )}
+        <p className="ngo-hint">
           Stock is the total of everything recorded below. Reorder level:{" "}
           {item.reorder_level}.
         </p>
         {item.deactivation_reason && (
-          <p className="w-full text-sm text-slate-600">
-            Retired: {item.deactivation_reason}
-          </p>
+          <p className="ngo-text">Retired: {item.deactivation_reason}</p>
         )}
       </section>
 
       {active && (
-        <section>
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Item
-            </h3>
-            {edit === null && (
+        <DrawerPart
+          title="Item"
+          aside={
+            edit === null && (
               <button
                 type="button"
                 className={btnSmall}
@@ -185,31 +248,29 @@ function Body({ item }: { item: SupplyItem }) {
               >
                 Edit item
               </button>
-            )}
-          </div>
+            )
+          }
+        >
           {edit ? (
-            <form
-              onSubmit={saveEdit}
-              className="mt-3 grid gap-3 sm:grid-cols-2"
-            >
-              <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+            <form onSubmit={saveEdit} className="ngo-box ngo-form">
+              <label className="ngo-field ngo-wide">
                 Name
                 <input
                   maxLength={100}
                   required
                   value={edit.name}
                   onChange={(e) => setEdit({ ...edit, name: e.target.value })}
-                  className={`${field} mt-1`}
+                  className={field}
                 />
               </label>
-              <label className="text-sm font-medium text-slate-700">
+              <label className="ngo-field">
                 Kind
                 <SelectField
                   value={edit.category}
                   onChange={(e) =>
                     setEdit({ ...edit, category: e.target.value as Category })
                   }
-                  className={`${field} mt-1`}
+                  className={field}
                 >
                   {CATEGORIES.map((c) => (
                     <option key={c.value} value={c.value}>
@@ -218,17 +279,17 @@ function Body({ item }: { item: SupplyItem }) {
                   ))}
                 </SelectField>
               </label>
-              <label className="text-sm font-medium text-slate-700">
+              <label className="ngo-field">
                 Counted in
                 <input
                   maxLength={20}
                   required
                   value={edit.unit}
                   onChange={(e) => setEdit({ ...edit, unit: e.target.value })}
-                  className={`${field} mt-1`}
+                  className={field}
                 />
               </label>
-              <label className="text-sm font-medium text-slate-700">
+              <label className="ngo-field">
                 Reorder when at or below
                 <input
                   type="number"
@@ -237,10 +298,10 @@ function Body({ item }: { item: SupplyItem }) {
                   onChange={(e) =>
                     setEdit({ ...edit, reorder: e.target.value })
                   }
-                  className={`${field} mt-1`}
+                  className={field}
                 />
               </label>
-              <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+              <label className="ngo-field ngo-wide">
                 Description (optional)
                 <input
                   maxLength={500}
@@ -248,12 +309,12 @@ function Body({ item }: { item: SupplyItem }) {
                   onChange={(e) =>
                     setEdit({ ...edit, description: e.target.value })
                   }
-                  className={`${field} mt-1`}
+                  className={field}
                 />
               </label>
-              <div className="sm:col-span-2">
+              <div className="ngo-wide ngo-stackgap">
                 <ErrorNote error={update.error} />
-                <div className="mt-3 flex gap-2">
+                <div className="ngo-actions">
                   <button
                     type="submit"
                     className={btnPrimary}
@@ -272,40 +333,35 @@ function Body({ item }: { item: SupplyItem }) {
               </div>
             </form>
           ) : (
-            <p className="mt-2 text-sm text-slate-600">
+            <p className="ngo-text">
               {item.category_label}
               {item.description ? ` · ${item.description}` : ""}
             </p>
           )}
-        </section>
+        </DrawerPart>
       )}
 
       {active && (
-        <section>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            Record stock moving
-          </h3>
+        <DrawerPart title="Record stock moving">
           {mv === null ? (
             <button
               type="button"
-              className={`${btnSmall} mt-2`}
+              className={`${btnSmall}`}
               onClick={() => setMv(BLANK)}
             >
+              <ArrowLeftRight size={16} strokeWidth={1.9} aria-hidden />
               Record a movement
             </button>
           ) : (
-            <form
-              onSubmit={saveMovement}
-              className="mt-3 grid gap-3 rounded-xl border border-slate-200 p-3 sm:grid-cols-2"
-            >
-              <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+            <form onSubmit={saveMovement} className="ngo-box ngo-form">
+              <label className="ngo-field ngo-wide">
                 What happened
                 <SelectField
                   value={mv.kind}
                   onChange={(e) =>
                     setMv({ ...mv, kind: e.target.value as MovementKind })
                   }
-                  className={`${field} mt-1`}
+                  className={field}
                 >
                   {MOVEMENT_KINDS.map((k) => (
                     <option key={k.value} value={k.value}>
@@ -314,7 +370,7 @@ function Body({ item }: { item: SupplyItem }) {
                   ))}
                 </SelectField>
               </label>
-              <label className="text-sm font-medium text-slate-700">
+              <label className="ngo-field">
                 {mv.kind === "adjust"
                   ? "Change (negative for fewer)"
                   : `How many ${item.unit}`}
@@ -324,10 +380,10 @@ function Body({ item }: { item: SupplyItem }) {
                   min={mv.kind === "adjust" ? undefined : 1}
                   value={mv.quantity}
                   onChange={(e) => setMv({ ...mv, quantity: e.target.value })}
-                  className={`${field} mt-1`}
+                  className={field}
                 />
               </label>
-              <label className="text-sm font-medium text-slate-700">
+              <label className="ngo-field">
                 Batch number (optional)
                 <input
                   maxLength={40}
@@ -335,11 +391,11 @@ function Body({ item }: { item: SupplyItem }) {
                   onChange={(e) =>
                     setMv({ ...mv, batch_number: e.target.value })
                   }
-                  className={`${field} mt-1`}
+                  className={field}
                 />
               </label>
               {mv.kind === "receive" && (
-                <label className="text-sm font-medium text-slate-700">
+                <label className="ngo-field">
                   Expires on (optional)
                   <input
                     type="date"
@@ -347,19 +403,19 @@ function Body({ item }: { item: SupplyItem }) {
                     onChange={(e) =>
                       setMv({ ...mv, expiry_date: e.target.value })
                     }
-                    className={`${field} mt-1`}
+                    className={field}
                   />
                 </label>
               )}
               {mv.kind === "to_camp" && (
-                <label className="text-sm font-medium text-slate-700">
+                <label className="ngo-field">
                   Camp
                   {/* Required: the server refuses stock taken to no camp
                       (camp_required), so "Not named" always failed (batch 46). */}
                   <SelectField
                     value={mv.camp}
                     onChange={(e) => setMv({ ...mv, camp: e.target.value })}
-                    className={`${field} mt-1`}
+                    className={field}
                     required
                   >
                     <option value="" disabled>
@@ -374,12 +430,12 @@ function Body({ item }: { item: SupplyItem }) {
                 </label>
               )}
               {mv.kind === "distribute" && (
-                <label className="text-sm font-medium text-slate-700">
+                <label className="ngo-field">
                   Woman
                   <SelectField
                     value={mv.member}
                     onChange={(e) => setMv({ ...mv, member: e.target.value })}
-                    className={`${field} mt-1`}
+                    className={field}
                   >
                     <option value="">Not named</option>
                     {members.data
@@ -392,22 +448,22 @@ function Body({ item }: { item: SupplyItem }) {
                   </SelectField>
                 </label>
               )}
-              <label className="text-sm font-medium text-slate-700 sm:col-span-2">
+              <label className="ngo-field ngo-wide">
                 {mv.kind === "adjust" ? "Why (required)" : "Note (optional)"}
                 <input
                   maxLength={500}
                   required={mv.kind === "adjust"}
                   value={mv.note}
                   onChange={(e) => setMv({ ...mv, note: e.target.value })}
-                  className={`${field} mt-1`}
+                  className={field}
                 />
               </label>
-              <div className="sm:col-span-2">
-                <p className="text-xs text-slate-500">
+              <div className="ngo-wide ngo-stackgap">
+                <p className="ngo-hint">
                   This is a record of supplies, not a prescription.
                 </p>
                 <ErrorNote error={record.error} />
-                <div className="mt-3 flex gap-2">
+                <div className="ngo-actions">
                   <button
                     type="submit"
                     className={btnPrimary}
@@ -426,17 +482,12 @@ function Body({ item }: { item: SupplyItem }) {
               </div>
             </form>
           )}
-        </section>
+        </DrawerPart>
       )}
 
-      <section>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-          Everything recorded
-        </h3>
-        <div className="mt-2">
-          <Ledger id={item.id} unit={item.unit} />
-        </div>
-      </section>
+      <DrawerPart title="Everything recorded">
+        <Ledger id={item.id} unit={item.unit} />
+      </DrawerPart>
 
       {active && (
         <section>
@@ -450,23 +501,23 @@ function Body({ item }: { item: SupplyItem }) {
             </button>
           ) : (
             <form
-              className="space-y-2"
+              className="ngo-rowform"
               onSubmit={(e) => {
                 e.preventDefault();
                 retire.mutate({ id: item.id, reason: retiring });
               }}
             >
-              <label className="block text-sm font-medium text-slate-700">
+              <label className="ngo-field">
                 Why is it being retired? (optional)
                 <input
                   maxLength={500}
                   value={retiring}
                   onChange={(e) => setRetiring(e.target.value)}
-                  className={`${field} mt-1`}
+                  className={field}
                 />
               </label>
               <ErrorNote error={retire.error} />
-              <div className="flex gap-2">
+              <div className="ngo-actions">
                 <button
                   type="submit"
                   className={btnSmallDanger}
@@ -482,14 +533,14 @@ function Body({ item }: { item: SupplyItem }) {
                   Back
                 </button>
               </div>
-              <p className="text-xs text-slate-500">
+              <p className="ngo-hint">
                 A retired item stays in your records with its history.
               </p>
             </form>
           )}
         </section>
       )}
-    </div>
+    </>
   );
 }
 
@@ -501,7 +552,24 @@ export function SupplyDrawer({
   onClose: () => void;
 }) {
   return (
-    <Drawer label="Supply item" title={item.name} onClose={onClose}>
+    <Drawer
+      label="Supply item"
+      title={item.name}
+      lead={
+        <Dot
+          icon={CATEGORY_ICON[item.category]}
+          tone={!item.is_active ? "soft" : item.low_stock ? "medium" : "main"}
+        />
+      }
+      badges={
+        !item.is_active ? (
+          <Pill tone="slate">Retired</Pill>
+        ) : (
+          item.low_stock && <Pill tone="amber">Running low</Pill>
+        )
+      }
+      onClose={onClose}
+    >
       <Body key={item.updated_at} item={item} />
     </Drawer>
   );

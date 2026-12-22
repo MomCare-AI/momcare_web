@@ -1,49 +1,53 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { MapPin, Plus, Search } from "lucide-react";
+import { MapPin, Plus } from "lucide-react";
 
 import { usePortal } from "@/app/(portal)/dashboard/portal";
+import { SearchBox } from "@/features/governance/components/SearchBox";
+import m from "@/features/governance/components/manage.module.css";
+import { Panel } from "@/features/reports/components/Panel";
+import type { StaffMember } from "@/features/staff/hooks/useStaff";
+import { Face } from "@/shared/faces/Face";
+import { formatDate } from "@/shared/lib/formatDateTime";
 import { EmptyState } from "@/shared/ui/EmptyState";
-import { Select } from "@/shared/ui/Select";
-import { SortableHeader, type SortDirection } from "@/shared/ui/SortableHeader";
+import { SelectField } from "@/shared/ui/SelectField";
+import { Switch } from "@/shared/ui/Switch";
 import { LocationActionMenu } from "./LocationActionMenu";
 import type { Location } from "../types";
 
 const STATUS_OPTIONS = [
   { value: "active", label: "Active" },
   { value: "inactive", label: "Inactive" },
-  { value: "all", label: "All statuses" },
+  { value: "all", label: "All" },
 ];
 
-type SortKey = "name" | "patients" | "created";
+type SortKey = "name" | "patients" | "newest" | "oldest";
+const SORTS: { value: SortKey; label: string }[] = [
+  { value: "name", label: "Name, A to Z" },
+  { value: "patients", label: "Most patients" },
+  { value: "newest", label: "Newest first" },
+  { value: "oldest", label: "Oldest first" },
+];
 
 interface Props {
   locations: Location[];
+  /** The hospital's staff, for the count at each place; undefined until known. */
+  staff?: StaffMember[];
   canAddLocation: boolean;
   onAddLocation: () => void;
 }
 
 export function LocationsTable({
   locations,
+  staff,
   canAddLocation,
   onAddLocation,
 }: Props) {
   const { isHospitalAdmin, user } = usePortal();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("active");
-  const [sort, setSort] = useState<{ key: SortKey; dir: SortDirection }>({
-    key: "name",
-    dir: "asc",
-  });
-
-  const toggleSort = (key: SortKey) => {
-    setSort((s) =>
-      s.key !== key
-        ? { key, dir: "asc" }
-        : { key, dir: s.dir === "asc" ? "desc" : "asc" }
-    );
-  };
+  const [sort, setSort] = useState<SortKey>("name");
 
   const rows = useMemo(() => {
     const byStatus =
@@ -64,161 +68,167 @@ export function LocationsTable({
         )
       : byStatus;
 
-    const sorted = [...filtered].sort((a, b) => {
-      const dir = sort.dir === "desc" ? -1 : 1;
-      if (sort.key === "patients") {
-        return (a.active_patient_count - b.active_patient_count) * dir;
-      }
-      if (sort.key === "created") {
-        return (
-          (new Date(a.created_at).getTime() -
-            new Date(b.created_at).getTime()) *
-          dir
-        );
-      }
-      return a.name.localeCompare(b.name) * dir;
-    });
-    return sorted;
+    return [...filtered].sort((a, b) =>
+      sort === "patients"
+        ? b.active_patient_count - a.active_patient_count
+        : sort === "newest" || sort === "oldest"
+          ? (new Date(a.created_at).getTime() -
+              new Date(b.created_at).getTime()) *
+            (sort === "newest" ? -1 : 1)
+          : a.name.localeCompare(b.name)
+    );
   }, [locations, search, statusFilter, sort]);
 
   return (
-    <>
-      <div className="mc-table-toolbar">
-        <div className="mc-table-toolbar-search">
-          <Search
-            size={14}
-            strokeWidth={2}
-            aria-hidden
-            style={{
-              position: "absolute",
-              left: 10,
-              top: "50%",
-              transform: "translateY(-50%)",
-              opacity: 0.5,
-            }}
-          />
-          <input
-            maxLength={100}
-            className="mc-input"
-            style={{ paddingLeft: 30 }}
+    <Panel
+      title="Locations"
+      note={`${rows.length} of ${locations.length} shown`}
+      className={m.bare}
+      controls={
+        <>
+          <SearchBox
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={setSearch}
             placeholder="Search by name or address…"
-            aria-label="Search locations"
+            label="Search locations"
           />
-        </div>
-
-        <div className="mc-actions mc-actions-compact">
-          <div style={{ width: 120, flex: "none" }}>
-            <Select
-              value={statusFilter}
-              onChange={setStatusFilter}
-              options={STATUS_OPTIONS}
-              placeholder="Status"
-              aria-label="Filter by status"
-            />
-          </div>
+          <Switch
+            label="Filter by status"
+            value={statusFilter}
+            options={STATUS_OPTIONS}
+            onChange={setStatusFilter}
+          />
+          <SelectField
+            className={`mc-input ${m.pick}`}
+            aria-label="Sort by"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as SortKey)}
+          >
+            {SORTS.map((x) => (
+              <option key={x.value} value={x.value}>
+                {x.label}
+              </option>
+            ))}
+          </SelectField>
           {canAddLocation && (
-            <button className="mc-btn mc-btn-sm" onClick={onAddLocation}>
-              <Plus size={15} strokeWidth={2} aria-hidden />
+            <button type="button" className="mc-btn" onClick={onAddLocation}>
+              <Plus size={17} strokeWidth={1.9} aria-hidden />
               Add location
             </button>
           )}
-        </div>
-      </div>
-
+        </>
+      }
+    >
       {rows.length === 0 ? (
-        <div style={{ padding: "8px 20px 20px" }}>
-          <EmptyState
-            icon={<MapPin size={20} strokeWidth={1.9} aria-hidden />}
-            title={
-              locations.length === 0
-                ? "No locations recorded"
-                : "No locations match"
-            }
-            text={
-              locations.length === 0
-                ? "Sites will appear here once they're added."
-                : "Try a different search term or status filter."
-            }
-          />
-        </div>
+        <EmptyState
+          icon={<MapPin size={20} strokeWidth={1.9} aria-hidden />}
+          title={
+            locations.length === 0
+              ? "No locations recorded"
+              : "No locations match"
+          }
+          text={
+            locations.length === 0
+              ? "Sites will appear here once they're added."
+              : "Try a different search term or status filter."
+          }
+        />
       ) : (
-        <div className="mc-dtable-wrap" style={{ marginTop: 14 }}>
-          <table className="mc-dtable">
-            <thead>
-              <tr>
-                <SortableHeader
-                  label="Location"
-                  direction={sort.key === "name" ? sort.dir : null}
-                  onClick={() => toggleSort("name")}
-                />
-                <th>Manager</th>
-                <SortableHeader
-                  label="Patients"
-                  direction={sort.key === "patients" ? sort.dir : null}
-                  onClick={() => toggleSort("patients")}
-                />
-                <SortableHeader
-                  label="Created"
-                  direction={sort.key === "created" ? sort.dir : null}
-                  onClick={() => toggleSort("created")}
-                />
-                <th>Status</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((location) => {
-                const canManage =
-                  isHospitalAdmin || location.location_manager === user.id;
-
-                return (
-                  <tr key={location.id} className="mc-dtable-row">
-                    <td>
-                      <div className="mc-dtable-primary">{location.name}</div>
-                      <div className="mc-dtable-sub">
-                        {[
-                          location.address_line1,
-                          location.city,
-                          location.state,
-                          location.country,
-                        ]
-                          .filter(Boolean)
-                          .join(", ") || "No address on file"}
-                      </div>
-                    </td>
-                    <td>{location.location_manager_name || "—"}</td>
-                    <td>{location.active_patient_count}</td>
-                    <td>
-                      {new Date(location.created_at).toLocaleDateString()}
-                    </td>
-                    <td>
-                      {location.is_active ? (
-                        <span className="mc-badge mc-badge-stable">Active</span>
-                      ) : (
-                        // Grey, not red: a closed site is an admin state,
-                        // and red is kept for clinical risk.
-                        <span className="mc-badge mc-badge-neutral">
-                          Deactivated
-                        </span>
-                      )}
-                    </td>
-                    <td>
-                      {canManage && (
-                        <LocationActionMenu
-                          location={location}
-                          isHospitalAdmin={isHospitalAdmin}
-                        />
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <ul className={m.places} style={{ listStyle: "none", padding: 0 }}>
+          {rows.map((location) => (
+            <li key={location.id} style={{ display: "grid" }}>
+              <LocationCard
+                location={location}
+                staffCount={
+                  staff?.filter(
+                    (x) => x.is_active && x.location_ids.includes(location.id)
+                  ).length
+                }
+                canManage={
+                  isHospitalAdmin || location.location_manager === user.id
+                }
+                isHospitalAdmin={isHospitalAdmin}
+              />
+            </li>
+          ))}
+        </ul>
       )}
-    </>
+    </Panel>
+  );
+}
+
+function LocationCard({
+  location,
+  staffCount,
+  canManage,
+  isHospitalAdmin,
+}: {
+  location: Location;
+  /** Undefined while the staff list is not known: said, never shown as 0. */
+  staffCount?: number;
+  canManage: boolean;
+  isHospitalAdmin: boolean;
+}) {
+  return (
+    <article
+      className={m.place}
+      aria-label={location.name}
+      data-closed={location.is_active ? undefined : "true"}
+    >
+      <div className={m.placeHead}>
+        <span className="mc-dot" data-tone="soft" aria-hidden>
+          <MapPin size={21} strokeWidth={1.9} />
+        </span>
+        <div>
+          <h3>{location.name}</h3>
+          <p>
+            {[
+              location.address_line1,
+              location.city,
+              location.state,
+              location.country,
+            ]
+              .filter(Boolean)
+              .join(", ") || "No address on file"}
+          </p>
+        </div>
+        {canManage && (
+          <LocationActionMenu
+            location={location}
+            isHospitalAdmin={isHospitalAdmin}
+          />
+        )}
+      </div>
+      <dl className={m.counts}>
+        <div>
+          <dt>Patients</dt>
+          <dd>{location.active_patient_count}</dd>
+        </div>
+        <div>
+          <dt>Staff</dt>
+          <dd>{staffCount ?? "—"}</dd>
+        </div>
+      </dl>
+      <div className={m.placeFoot}>
+        {location.location_manager && (
+          <Face kind="staff" id={location.location_manager} size={42} />
+        )}
+        <div>
+          <b>{location.location_manager_name || "No manager"}</b>
+          <small>Manager</small>
+        </div>
+        <span>
+          {location.is_active ? (
+            <span className="mc-badge mc-badge-info">Active</span>
+          ) : (
+            // Grey, not red: a closed site is an admin state,
+            // and red is kept for clinical risk.
+            <span className="mc-badge mc-badge-neutral">Deactivated</span>
+          )}
+          <br />
+          Since {formatDate(location.created_at)}
+        </span>
+      </div>
+    </article>
   );
 }

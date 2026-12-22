@@ -57,7 +57,8 @@ describe("support request", () => {
     expect(screen.getByText("Noor Mother & Child Hospital")).toBeTruthy();
     expect(screen.getByText("Sara Noor (Hospital admin)")).toBeTruthy();
     expect(screen.getByText("sara@noor.example")).toBeTruthy();
-    expect(screen.getByText("Waiting on MomCare")).toBeTruthy();
+    // The console's own words, not the requester's "Waiting on MomCare".
+    expect(screen.getByText("Waiting on us")).toBeTruthy();
     expect(
       screen.getByText("Our report export keeps failing since this morning.")
     ).toBeTruthy();
@@ -187,6 +188,22 @@ describe("support request", () => {
         }) as HTMLButtonElement
       ).disabled
     ).toBe(true);
+  });
+
+  it("says the requester is the one waited on, not the admin reading it", async () => {
+    stubNgoApi({
+      ...base(),
+      [ONE]: {
+        body: {
+          ...TICKET_FULL,
+          status: "waiting_on_customer",
+          status_display: "Waiting on you",
+        },
+      },
+    });
+    renderWithClient(<DeskTicketDetail id="t1" />);
+    expect(await screen.findByText("Waiting on the requester")).toBeTruthy();
+    expect(screen.queryByText("Waiting on you")).toBeNull();
   });
 
   it("assigns it to a platform admin, and can take it back", async () => {

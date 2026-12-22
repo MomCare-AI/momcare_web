@@ -1,11 +1,10 @@
 "use client";
 
-import { Download, Printer, RefreshCw } from "lucide-react";
+import { Download, FileText, Printer, RefreshCw } from "lucide-react";
 import { useState } from "react";
 
 import { refusalMessages } from "@/core/api/request";
 import { formatZoned } from "@/shared/lib/zoned";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 
 import { usePrintout, useRequestPrintout } from "../hooks";
 import type { Printout, PrintoutKind } from "../types";
@@ -15,9 +14,11 @@ import {
   KIND_TEXT,
   STATUS_BADGE,
   STATUS_LABEL,
+  isBuilding,
   isFeatureOff,
   linkLife,
 } from "../words";
+import s from "./printouts.module.css";
 
 function PrintoutRow({
   initial,
@@ -30,54 +31,57 @@ function PrintoutRow({
   const p = q.data;
   return (
     <article
-      className="mc-row"
+      className={s.made}
+      data-status={p.status}
       aria-label={`${KIND_LABEL[p.kind]} asked ${formatZoned(p.created_at, zone)}`}
-      style={{ alignItems: "flex-start" }}
     >
-      <div className="mc-main">
-        <div className="mc-title">{KIND_LABEL[p.kind]}</div>
-        <div className="mc-meta tabular-nums">
+      <span className={s.fileIcon} aria-hidden>
+        <FileText size={22} strokeWidth={1.8} />
+      </span>
+      <div className={s.madeMain}>
+        <div className={s.madeTop}>
+          <b>{KIND_LABEL[p.kind]}</b>
+          <span className={`mc-badge ${STATUS_BADGE[p.status]}`}>
+            {STATUS_LABEL[p.status]}
+          </span>
+        </div>
+        <div className={s.meta}>
           Asked {formatZoned(p.created_at, zone)}
           {p.status === "ready" && p.expires_at
-            ? ` · the file stays until ${formatZoned(p.expires_at, zone)}`
+            ? `, the file stays until ${formatZoned(p.expires_at, zone)}`
             : ""}
         </div>
+        {isBuilding(p.status) && (
+          <span className={s.building} aria-hidden>
+            <span />
+          </span>
+        )}
         {p.status === "ready" && p.download && (
-          <div className="mc-hint">
+          <div className={s.meta}>
             The link works for {linkLife(p.download.expires_in)}. Ask for a new
             link if it has run out.
           </div>
         )}
         {p.status === "failed" && (
-          <div
-            className="mc-meta"
-            role="alert"
-            style={{ color: "var(--c-critical-text)" }}
-          >
+          <div className={s.failed} role="alert">
             {p.error || "The file could not be built."}
           </div>
         )}
         {p.status === "expired" && (
-          <div className="mc-meta">
+          <div className={s.meta}>
             The file has been removed. Ask for it again.
           </div>
         )}
       </div>
-      <span
-        className={`mc-badge ${STATUS_BADGE[p.status]}`}
-        style={{ flex: "none" }}
-      >
-        {STATUS_LABEL[p.status]}
-      </span>
       {p.status === "ready" && p.download && (
-        <div className="mc-row-actions">
+        <div className={s.madeActions}>
           <a
-            className="mc-btn-ghost mc-btn-sm"
+            className="mc-btn mc-btn-sm"
             href={p.download.url}
             target="_blank"
             rel="noopener noreferrer"
           >
-            <Download size={14} aria-hidden /> Download
+            <Download size={15} aria-hidden /> Download
           </a>
           <button
             type="button"
@@ -86,7 +90,7 @@ function PrintoutRow({
             onClick={() => void q.refetch()}
           >
             <RefreshCw
-              size={14}
+              size={15}
               aria-hidden
               className={
                 q.isFetching ? "animate-spin motion-reduce:animate-none" : ""
@@ -131,77 +135,74 @@ export function PrintoutsPanel({
     return <p className="mc-alert mc-alert-notice">{FEATURE_OFF_TEXT}</p>;
 
   return (
-    <>
-      <Card style={{ marginBottom: 18 }}>
-        <CardHeader>
-          <div>
-            <h2 className="mc-card-title">Print a summary</h2>
-            <p className="mc-card-sub">
-              Built in the background as a PDF. Mood screening answers are never
-              printed. English only.
-            </p>
-          </div>
-        </CardHeader>
-        <CardBody>
-          <div className="mc-rows -my-2 [&>.mc-row]:px-0!">
-            {(Object.keys(KIND_LABEL) as PrintoutKind[]).map((kind) => (
-              <article
-                key={kind}
-                className="mc-row"
-                aria-label={KIND_LABEL[kind]}
-              >
-                <div className="mc-main">
-                  <div className="mc-title">{KIND_LABEL[kind]}</div>
-                  <div className="mc-meta">{KIND_TEXT[kind]}</div>
-                </div>
+    <div className={s.page}>
+      <section className={s.panel} aria-label="Print a summary">
+        <header className={s.head}>
+          <h2>Print a summary</h2>
+          <p>
+            Built in the background as a PDF. Mood screening answers are never
+            printed. English only.
+          </p>
+        </header>
+        <div className={s.kinds}>
+          {(Object.keys(KIND_LABEL) as PrintoutKind[]).map((kind) => (
+            <article
+              key={kind}
+              className={s.kind}
+              data-kind={kind}
+              aria-label={KIND_LABEL[kind]}
+            >
+              <span className={s.paper} aria-hidden>
+                <span className={s.paperHead} />
+                <span className={s.paperBand} />
+                <span />
+                <span />
+                <span />
+                <span data-short />
+              </span>
+              <div className={s.kindMain}>
+                <h3>{KIND_LABEL[kind]}</h3>
+                <p>{KIND_TEXT[kind]}</p>
                 <button
                   type="button"
-                  className="mc-btn-ghost"
+                  className="mc-btn"
                   disabled={request.isPending}
                   onClick={() => ask(kind)}
                 >
-                  <Printer size={15} aria-hidden />
+                  <Printer size={16} aria-hidden />
                   {request.isPending && request.variables === kind
                     ? "Asking…"
                     : `Make the ${KIND_LABEL[kind].toLowerCase()}`}
                 </button>
-              </article>
+              </div>
+            </article>
+          ))}
+        </div>
+        {refused.length > 0 && (
+          <div className="mc-alert mc-alert-error" role="alert">
+            {refused.map((m) => (
+              <div key={m}>{m}</div>
             ))}
           </div>
-          {refused.length > 0 && (
-            <div
-              className="mc-alert mc-alert-error"
-              role="alert"
-              style={{ marginTop: 12 }}
-            >
-              {refused.map((m) => (
-                <div key={m}>{m}</div>
-              ))}
-            </div>
-          )}
-        </CardBody>
-      </Card>
+        )}
+      </section>
 
       {made.length > 0 && (
-        <Card>
-          <CardHeader>
-            <div>
-              <h2 className="mc-card-title">Asked on this page</h2>
-              <p className="mc-card-sub">
-                The list clears when you leave the page. Each link is
-                short-lived: ask for a new one if it runs out.
-              </p>
-            </div>
-          </CardHeader>
-          <CardBody>
-            <div className="mc-rows -my-2 [&>.mc-row]:px-0!">
-              {made.map((p) => (
-                <PrintoutRow key={p.id} initial={p} zone={zone} />
-              ))}
-            </div>
-          </CardBody>
-        </Card>
+        <section className={s.panel} aria-label="Asked on this page">
+          <header className={s.head}>
+            <h2>Asked on this page</h2>
+            <p>
+              The list clears when you leave the page. Each link is short-lived:
+              ask for a new one if it runs out.
+            </p>
+          </header>
+          <div className={s.madeList}>
+            {made.map((p) => (
+              <PrintoutRow key={p.id} initial={p} zone={zone} />
+            ))}
+          </div>
+        </section>
       )}
-    </>
+    </div>
   );
 }

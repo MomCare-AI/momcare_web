@@ -1,0 +1,550 @@
+.page {
+  display: grid;
+  gap: 16px;
+}
+.notice {
+  margin: 0;
+}
+.card {
+  min-width: 0;
+  padding: 22px 24px;
+  border-radius: 28px;
+  background: var(--c-card);
+}
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  margin-bottom: 18px;
+}
+.head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: inherit;
+}
+.head p {
+  margin: 4px 0 0;
+  max-width: 62ch;
+  font-size: 14px;
+  line-height: 1.45;
+  opacity: 0.82;
+}
+.count {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--c-ground);
+  color: #040a0a;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.card :global(.mc-alert) {
+  margin: 0;
+}
+
+/* ── State words with their colour ── */
+.page [data-state] {
+  --tone: #8a9696;
+  --fill: var(--c-ground);
+}
+.page [data-state="done"] {
+  --tone: var(--c-teal);
+  --fill: var(--c-soft-card);
+}
+.page [data-state="due"] {
+  --tone: var(--c-teal);
+  --fill: var(--c-soft-card);
+}
+.page [data-state="overdue"],
+.page [data-state="missed"] {
+  --tone: #040a0a;
+  --fill: var(--c-surface-subtle);
+}
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #040a0a;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.state::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tone, #8a9696);
+}
+
+/* ── The birth: the one coloured card on this page ── */
+.birth {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(0, 1.5fr);
+  gap: 18px;
+  padding: 24px;
+}
+.birth .head {
+  margin-bottom: 10px;
+}
+.born {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.bornFigs {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.bornFigs li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 13px;
+  line-height: 1.3;
+}
+.bornFigs li:first-child {
+  background: var(--c-lime);
+  color: #040a0a;
+}
+.bornFigs b {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.birthFacts {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+.birthFacts li > span:first-child {
+  opacity: 0.75;
+}
+.birthNote {
+  margin: 10px 0 0;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+.birthFlag {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  color: var(--c-moderate-text);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.recorded {
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  opacity: 0.8;
+}
+.babies {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.baby {
+  --c-ink: #040a0a;
+  --c-body: #445050;
+  --c-faint: #5d6969;
+  --c-border-soft: #edf1f1;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: #ffffff;
+  color: var(--c-ink);
+}
+.babyHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.babyHead h3 {
+  margin: 0 4px 0 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: var(--c-ground);
+  color: #040a0a;
+  font-size: 13px;
+  font-weight: 500;
+}
+.tag[data-tone="medium"] {
+  background: var(--c-moderate-soft);
+  color: var(--c-moderate-text);
+}
+.babyNote {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--c-body);
+}
+.doses {
+  margin-top: 10px;
+}
+.doses > span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  color: var(--c-faint);
+}
+.doses ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.doses li {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--c-ground);
+  font-size: 13.5px;
+  color: var(--c-ink);
+}
+.doses li[data-answer="given"] {
+  background: var(--c-soft-card);
+  color: #040a0a;
+}
+
+/* ── Tiles of label and value ── */
+.facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+.facts li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--c-ground);
+}
+.facts span {
+  font-size: 12.5px;
+  color: var(--c-faint);
+}
+.facts b {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+}
+.facts small {
+  font-size: 12.5px;
+  color: var(--c-moderate-text);
+}
+
+/* ── The four contacts ── */
+.next {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #040a0a;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 500;
+}
+.contacts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.contact {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--fill);
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--c-body);
+}
+.contactTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--c-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.contact h3 {
+  margin: 4px 0 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--c-ink);
+}
+.seen {
+  color: #040a0a;
+  font-weight: 500;
+}
+.rule {
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--c-faint);
+}
+
+/* ── The visits ── */
+.visitList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.visit {
+  padding: 18px;
+  border-radius: 24px;
+  background: #fbfcfc;
+  box-shadow: inset 0 0 0 1px var(--c-border-soft);
+}
+.visitHead {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin-bottom: 14px;
+}
+.visitHead h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--c-ink);
+  font-variant-numeric: tabular-nums;
+}
+.pills {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pills li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--c-ground);
+  font-size: 13px;
+  font-weight: 500;
+  color: #040a0a;
+}
+.pills li:first-child {
+  background: var(--c-soft-card);
+}
+.visitEnd {
+  margin-left: auto;
+}
+.check {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--c-ground);
+}
+.check h4 {
+  margin: 0 0 8px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #040a0a;
+}
+.check .facts li {
+  background: rgba(255, 255, 255, 0.7);
+}
+.line {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-ink);
+}
+.flag {
+  margin: 10px 0 0;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--c-moderate-soft);
+  color: var(--c-moderate-text);
+  font-size: 14px;
+  font-weight: 500;
+}
+.by {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--c-faint);
+}
+.none {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--c-ground);
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.none b {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.noneAction {
+  margin-left: auto;
+}
+
+/* ── Her care episode ── */
+.episode {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+}
+.episode .head {
+  margin: 0;
+  flex: 1 1 320px;
+}
+.episodeText {
+  margin: 0;
+  flex: 2 1 360px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--c-body);
+}
+
+@media (max-width: 1100px) {
+  .birth {
+    grid-template-columns: 1fr;
+  }
+  .contacts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 859px) {
+  .page {
+    gap: 12px;
+  }
+  .card,
+  .birth {
+    padding: 18px;
+    border-radius: 24px;
+  }
+  .born {
+    font-size: 24px;
+  }
+  .bornFigs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .bornFigs li:first-child {
+    grid-column: 1 / -1;
+  }
+  .visit {
+    padding: 14px;
+  }
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .card :global(.mc-btn),
+  .card :global(.mc-btn-ghost) {
+    min-height: 44px;
+  }
+  .none {
+    flex-wrap: wrap;
+  }
+  .noneAction {
+    margin-left: 0;
+  }
+}
+@media (max-width: 520px) {
+  .contacts {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Inside a dialog: on a phone, field text at 16px (no zoom on focus) and every button 44px tall ── */
+.dialog {
+  display: contents;
+}
+@media (max-width: 859px) {
+  .dialog :global(.mc-input) {
+    font-size: 16px;
+  }
+  .dialog :global(.mc-btn),
+  .dialog :global(.mc-btn-ghost),
+  .dialog :global(.mc-btn-danger) {
+    min-height: 44px;
+  }
+  /* The shared dialog's Close button, 34px tall, in this feature's dialogs only. */
+  :global(.mc-modal-panel):has(.dialog) :global(.mc-modal-close) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

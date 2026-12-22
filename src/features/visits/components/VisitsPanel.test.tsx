@@ -93,6 +93,18 @@ describe("the visits list", () => {
     ).toBeTruthy();
     expect(within(row).getByText(/assess for pre-eclampsia/)).toBeTruthy();
     expect(within(row).getByText(/Recorded by Dr Sana Malik/)).toBeTruthy();
+    // The check-up item is named in words from her plan, with its answer.
+    expect(
+      await within(row).findByText(
+        /Daily iron and folic acid: supply and use checked \(done\)/
+      )
+    ).toBeTruthy();
+  });
+
+  it("names a check-up item from its code when her plan does not name it", async () => {
+    stubNgoApi({ ...base, [SCHED]: { status: 500, body: {} } });
+    panel();
+    const row = await screen.findByRole("article", { name: OPEN });
     expect(within(row).getByText(/ifa supplementation \(done\)/)).toBeTruthy();
   });
 

@@ -219,9 +219,9 @@ describe("hospital review", () => {
         .getByRole("link", { name: "Open the request" })
         .getAttribute("href")
     ).toBe("/platform/deactivation-requests");
-    const history =
-      screen.getByText("Decision history").closest(".mc-card") ??
-      screen.getByText("Decision history").parentElement!;
+    const history = screen
+      .getByText("Decision history")
+      .closest("section") as HTMLElement;
     expect(within(history as HTMLElement).getByText(/Sam Admin/)).toBeTruthy();
   });
 
@@ -320,7 +320,7 @@ describe("NGO review", () => {
     ).toBeTruthy();
 
     const rowOf = (name: string) =>
-      screen.getByText(name).closest(".mc-row") as HTMLElement;
+      screen.getByText(name).closest("li") as HTMLElement;
     fireEvent.click(
       within(rowOf("Registration Certificate")).getByRole("button", {
         name: "Verify",
@@ -369,7 +369,7 @@ describe("NGO review", () => {
 
     const row = screen
       .getByText("Registration Certificate")
-      .closest(".mc-row") as HTMLElement;
+      .closest("li") as HTMLElement;
     fireEvent.click(within(row).getByRole("button", { name: "Reject" }));
     const dialog = await screen.findByRole("dialog");
     const confirm = within(dialog).getByRole("button", {
@@ -473,7 +473,7 @@ describe("NGO review", () => {
 
     const row = screen
       .getByText("Registration Certificate")
-      .closest(".mc-row") as HTMLElement;
+      .closest("li") as HTMLElement;
     fireEvent.click(within(row).getByRole("button", { name: "View file" }));
     expect(
       (

@@ -169,9 +169,8 @@ export default function HwOrgStep3Location({
         <span className="hw-eyebrow">Step 4 — Location &amp; Credentials</span>
         <h1 className="hw-title">Address &amp; registration details</h1>
         <p className="hw-desc">
-          Used by our review team to cross-check your organization against
-          public records. City is used for the reviewer&apos;s public lookup
-          check.
+          Our review team uses these to check your hospital against public
+          records.
         </p>
       </div>
 
@@ -220,9 +219,6 @@ export default function HwOrgStep3Location({
               placeholder="e.g. London"
               className={`hw-input${errors.city ? " hw-input-err" : ""}`}
             />
-            <span className="hw-hint">
-              Used for reviewer&apos;s public lookup check.
-            </span>
             {errors.city && (
               <span className="hw-err-msg">{errors.city.message}</span>
             )}
@@ -338,8 +334,8 @@ export default function HwOrgStep3Location({
                 strokeLinecap="round"
               />
             </svg>
-            Not verified against a live registry — strengthens the
-            reviewer&apos;s judgment call.
+            Our team checks this number by hand when it reviews your
+            application.
           </div>
           {errors.licenseNo && (
             <span className="hw-err-msg">{errors.licenseNo.message}</span>

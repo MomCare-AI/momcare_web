@@ -330,6 +330,7 @@ export const USAGE_PAGE: UsagePage = {
       },
       against_plan: AGAINST_PLAN.map((a) => ({
         ...a,
+        used: a.metric === "ai_calls" ? 50 : a.used,
         included: null,
         over_limit: false,
       })),

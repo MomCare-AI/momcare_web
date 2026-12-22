@@ -16,48 +16,84 @@
    order the two stylesheets load in. */
 .mc-portal.mc-ngo,
 .mc-ngo {
-  /* Brand: the NGO portal is green, so NGO staff and hospital staff can
-     tell their portals apart at a glance; layout and sizes stay the
-     hospital's. The hospital's own components read --c-teal*, and the NGO
-     pages' Tailwind teal classes read --color-teal-*: both are remapped
-     here. #15803d keeps white text at 5:1 (sidebar, buttons). */
-  --c-teal: #15803d;
-  --c-teal-hover: #166534;
-  --c-teal-active: #16a34a;
-  --c-teal-soft: #86efac;
-  --c-teal-wash: #effaf2;
+  /* The NGO portal's own scheme (owner, 22 Dec): black, a dull green, a
+     deeper green and lime. No blue anywhere in it, so the two portals can
+     never be mistaken for each other; layout and sizes stay the hospital's.
+     The hospital's own components read --c-teal*, and the NGO pages' Tailwind
+     teal classes read --color-teal-*: both are remapped here. White on
+     #0e6a33 is 6.7:1; text on lime is always black. */
+  --c-teal: #0e6a33;
+  --c-teal-hover: #0a5528;
+  --c-teal-active: #07411e;
+  --c-teal-soft: #a3c3ae;
+  --c-teal-wash: #e3ede5;
+  --c-info: #0e6a33;
+  --c-info-text: #0a5528;
+  --c-info-border: #c4d8ca;
+  --c-info-soft: #f1f6f2;
+  --c-soft-card: #cddbd1;
+  --c-leaf-card: #e6f8c4;
+  --c-green: #7c9684;
+  --c-dull: #7c9684;
+  --c-dull-soft: #d5e0d8;
+  --c-ground: #f1f5f1;
+  --c-surface-subtle: #ebf0ec;
+  --c-border: #e0e8e2;
+  --c-border-soft: #e9efea;
+  --c-border-control: #cfdad2;
+  --c-border-strong: #a9baae;
+  --c-ink: #0a0f0b;
+  --c-body: #414e45;
+  --c-faint: #58665c;
   /* The field focus halo in the NGO green (rgb of --c-teal above); the
      portal's own value is its blue. */
-  --ring-focus: 0 0 0 3px rgba(21, 128, 61, 0.18);
-  --color-teal-50: #effaf2;
-  --color-teal-100: #dcfce7;
-  --color-teal-200: #bbf7d0;
-  --color-teal-300: #86efac;
-  --color-teal-400: #4ade80;
-  --color-teal-500: #16a34a;
-  --color-teal-600: #15803d;
-  --color-teal-700: #166534;
-  --color-teal-800: #14532d;
-  --color-teal-900: #103f23;
+  --ring-focus: 0 0 0 3px rgba(14, 106, 51, 0.18);
+  --color-teal-50: #e3ede5;
+  --color-teal-100: #d3e4d8;
+  --color-teal-200: #bcd6c5;
+  --color-teal-300: #a3c3ae;
+  --color-teal-400: #5f9a75;
+  --color-teal-500: #2a8250;
+  --color-teal-600: #0e6a33;
+  --color-teal-700: #0a5528;
+  --color-teal-800: #07411e;
+  --color-teal-900: #052f16;
 
-  /* Greys: the portal's ground, surface, border, body and ink colours.
-     400 stays at the portal's own "faint" value, which is the lightest grey
-     that still reads as text (about 4.6:1 on white). */
-  --color-slate-50: #f6f8f9;
-  --color-slate-100: #eff3f4;
-  --color-slate-200: #e2e9ec;
-  --color-slate-300: #d3dde2;
-  --color-slate-400: #677783;
-  --color-slate-500: #607582;
-  --color-slate-600: #4a6071;
-  --color-slate-700: #354f61;
-  --color-slate-800: #25465a;
-  --color-slate-900: #193b4d;
+  /* Greys: this portal's ground, surface, border, body and ink colours.
+     400 is the lightest that still reads as text (4.6:1 on white). */
+  --color-slate-50: #f1f5f1;
+  --color-slate-100: #ebf0ec;
+  --color-slate-200: #e0e8e2;
+  --color-slate-300: #cfdad2;
+  --color-slate-400: #66756b;
+  --color-slate-500: #58665c;
+  --color-slate-600: #414e45;
+  --color-slate-700: #2f3a32;
+  --color-slate-800: #1a231d;
+  --color-slate-900: #0a0f0b;
 
-  /* Corners: 13px cards (--r-card), 9px controls (--r-control). */
-  --radius-lg: 9px;
-  --radius-xl: 9px;
-  --radius-2xl: 13px;
+  /* Corners: the portal's own card and control radius. */
+  --radius-lg: 13px;
+  --radius-xl: 16px;
+  --radius-2xl: 22px;
+
+  /* Text sizes the pages' utilities use, on the portal's own scale, and the
+     font's heaviest weight (600). */
+  --text-xs: 13px;
+  --text-sm: 14.5px;
+  --font-weight-bold: 600;
+}
+/* The menu: black, with the page you are on in this portal's green. */
+.mc-ngo.mc-frame .mc-sidebar {
+  --sb-bg: #0a0f0b;
+  --sb-bg-active: #0e6a33;
+  --sb-on-active: #ffffff;
+}
+.mc-ngo .mc-sidebar-badge {
+  background: #ffffff;
+}
+.mc-ngo .mc-sidebar-tooltip {
+  background: #0a0f0b;
 }
 
 /* Cards use the portal's soft shadow, not Tailwind's darker one. */
@@ -87,9 +123,10 @@
      own look. */
   .mc-ngo table:not(.mc-dtable) > thead th {
     background: var(--color-slate-50);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.05em;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
     white-space: nowrap;
   }
   .mc-ngo table:not(.mc-dtable) > tbody td {
@@ -100,7 +137,7 @@
   }
   /* Data rows only: a "Loading" or "nothing here" row spans every column. */
   .mc-ngo table:not(.mc-dtable) > tbody > tr:not(:has(> td[colspan])):hover {
-    background-color: rgba(246, 248, 249, 0.75);
+    background-color: rgba(241, 245, 241, 0.75);
   }
   /* Keyboard focus inside a row draws inside the card, not clipped by it. */
   .mc-ngo table:not(.mc-dtable) > tbody td :focus-visible {
@@ -115,9 +152,7 @@
    with a short fade and slide, never on reduced motion.
    ══════════════════════════════════════════════════════════════════════ */
 .mc-ngo-backdrop {
-  background: rgba(15, 30, 40, 0.42);
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
+  background: rgba(10, 15, 11, 0.45);
   animation: mc-ngo-fade var(--dur, 200ms) var(--ease-out, ease-out) both;
 }
 .mc-ngo-drawer-panel {
@@ -153,4 +188,2430 @@
   .mc-ngo-dialog-panel {
     animation: none;
   }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   BUILDING BLOCKS OF THE NGO PAGES
+   Drawn by features/ngo/components/ui.tsx and blocks.tsx. White cards on the
+   pale green ground; colour lives in the data, the icons and what is chosen.
+   ══════════════════════════════════════════════════════════════════════ */
+.ngo-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.ngo-stack > .mc-head {
+  align-items: center;
+  margin: 0;
+}
+.ngo-stack > .mc-head .mc-sub {
+  margin: 0;
+}
+/* The tab row stands on its own margin; the stack already leaves a gap. */
+.ngo-stack > .mc-tabs-bar {
+  margin-bottom: 0;
+}
+/* Two cards side by side, the first wider. They stand under each other once
+   the page is narrower than a small laptop. */
+.ngo-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.ngo-split[data-even="true"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ngo-split > :only-child {
+  grid-column: 1 / -1;
+}
+
+.ngo-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px 24px 24px;
+  border-radius: 26px;
+  background: var(--c-card);
+}
+.ngo-card-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  min-height: 38px;
+  margin-bottom: 16px;
+}
+.ngo-card-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--c-ink);
+}
+.ngo-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ngo-card-count {
+  display: grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--c-lime);
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--c-ink);
+}
+.ngo-card-total {
+  font-weight: 400;
+  color: var(--c-faint);
+}
+/* The round black arrow at a card's corner: the whole page behind the card. */
+.ngo-card-head > .ngo-go:nth-child(2) {
+  margin-left: auto;
+}
+.ngo-go {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--c-ink);
+  color: #ffffff;
+  transition: transform var(--dur, 0.2s) var(--ease-out, ease);
+}
+.ngo-go:hover {
+  transform: translate(2px, -2px);
+}
+.ngo-card-note {
+  margin: 0;
+  font-size: 14px;
+  color: var(--c-faint);
+}
+.ngo-card-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+/* The last thing in a card that is taller than its content sits at the end. */
+.ngo-card > .ngo-card-foot {
+  margin-top: auto;
+  padding-top: 18px;
+}
+.ngo-h3 {
+  margin: 0;
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--c-ink);
+}
+.ngo-hint {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--c-faint);
+}
+
+/* ── What a request answered, above what it was about ── */
+.ngo-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  margin: 0;
+  padding: 13px 18px;
+  border-radius: 20px;
+  background: var(--c-leaf-card);
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--c-ink);
+}
+.ngo-note svg {
+  flex: none;
+  margin-top: 2px;
+}
+.ngo-note[data-tone="locked"] {
+  background: var(--c-surface-subtle);
+  color: var(--c-ink);
+}
+.ngo-note[data-tone="error"] {
+  background: var(--c-high-soft);
+  color: var(--c-high-text);
+}
+
+/* ── Counters ── */
+.ngo-counters {
+  display: grid;
+  grid-template-columns: repeat(var(--across, 5), minmax(0, 1fr));
+  gap: 12px;
+}
+.ngo-counters .mc-kpi-tile {
+  border: none;
+  font: inherit;
+  text-align: left;
+}
+.ngo-counters button.mc-kpi-tile {
+  cursor: pointer;
+}
+.ngo-counters div.mc-kpi-tile:hover {
+  transform: none;
+}
+.ngo-counter-hint {
+  display: block;
+  margin-top: 1px;
+  font-size: 13px;
+  color: var(--c-faint);
+}
+.mc-kpi-tile-selected .ngo-counter-hint {
+  color: rgba(255, 255, 255, 0.86);
+}
+
+/* ── Headline numbers beside or above a chart ── */
+.ngo-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(112px, 100%), 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.ngo-figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  min-width: 0;
+  padding: 13px 16px 14px;
+  border-radius: 18px;
+  background: var(--c-ground);
+}
+.ngo-figures dt {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--c-body);
+}
+.ngo-figures dt i {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+}
+.ngo-figures dd {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  color: var(--c-ink);
+}
+.ngo-figures dd small {
+  margin-left: 4px;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--c-body);
+}
+.ngo-figures dd[data-words="true"] {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 2.05;
+  letter-spacing: 0;
+}
+.ngo-figures + * {
+  margin-top: 18px;
+}
+.ngo-lead {
+  margin: 0 0 14px;
+  font-size: 14.5px;
+  color: var(--c-body);
+}
+.ngo-lead b {
+  margin-right: 3px;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  color: var(--c-ink);
+}
+/* A chart with its numbers standing at its left. */
+.ngo-plot {
+  display: grid;
+  grid-template-columns: 156px minmax(0, 1fr);
+  gap: 24px;
+  align-items: stretch;
+}
+.ngo-plot > .ngo-figures {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+}
+.ngo-plot > .ngo-figures > div {
+  justify-content: center;
+}
+.ngo-plot > .ngo-figures + * {
+  margin-top: 0;
+}
+.ngo-tone[data-tone="main"] {
+  background: var(--c-teal);
+}
+.ngo-tone[data-tone="lime"] {
+  background: var(--c-lime);
+}
+.ngo-tone[data-tone="green"] {
+  background: var(--c-green);
+}
+.ngo-tone[data-tone="ink"] {
+  background: var(--c-ink);
+}
+.ngo-tone[data-tone="soft"] {
+  background: var(--c-teal-soft);
+}
+.ngo-tone[data-tone="high"] {
+  background: var(--c-high);
+}
+.ngo-tone[data-tone="medium"] {
+  background: #ffb92e;
+}
+.ngo-tone[data-tone="low"] {
+  background: #37c47a;
+}
+.ngo-tone[data-tone="none"] {
+  background: var(--c-border-strong);
+}
+
+/* ── Small choices: a time range, a filter ── */
+.ngo-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ngo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--c-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ngo-chip:hover {
+  background: var(--c-surface-subtle);
+  color: var(--c-ink);
+}
+.ngo-chip b {
+  font-weight: 500;
+  color: var(--c-faint);
+}
+.ngo-chip[aria-pressed="true"] {
+  background: var(--c-ink);
+  color: #ffffff;
+}
+.ngo-chip[aria-pressed="true"] b {
+  color: rgba(255, 255, 255, 0.78);
+}
+.ngo-chips[data-size="sm"] {
+  gap: 0;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--c-surface-subtle);
+}
+.ngo-chips[data-size="sm"] .ngo-chip {
+  min-height: 32px;
+  padding: 0 13px;
+  font-size: 13.5px;
+}
+.ngo-chips[data-size="sm"] .ngo-chip:hover:not([aria-pressed="true"]) {
+  background: var(--c-card);
+}
+
+/* ── The row of filters above a list ── */
+.ngo-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  padding: 20px 24px 16px;
+}
+.ngo-toolbar-end {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ngo-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 16px 24px 18px;
+  border-top: 1px solid var(--c-border-soft);
+}
+.ngo-search {
+  position: relative;
+  flex: none;
+  width: 270px;
+}
+.ngo-search svg {
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  margin-top: -8px;
+  color: var(--c-faint);
+  pointer-events: none;
+}
+.ngo-search .mc-input {
+  padding-left: 42px;
+}
+.ngo-select {
+  flex: none;
+  width: 210px;
+}
+.ngo-select[data-wide="true"] {
+  width: 300px;
+}
+.ngo-toolbar .mc-input,
+.ngo-card-tools .mc-input {
+  min-height: 44px;
+  font-size: 14.5px;
+}
+.ngo-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  font-size: 14.5px;
+  color: var(--c-ink);
+  cursor: pointer;
+}
+.ngo-check[data-top="true"] {
+  align-items: flex-start;
+  line-height: 1.5;
+}
+.mc-ngo input[type="checkbox"] {
+  flex: none;
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  margin: 0;
+  border: 1.5px solid var(--c-border-strong);
+  border-radius: 7px;
+  background: var(--c-card);
+  cursor: pointer;
+}
+.mc-ngo input[type="checkbox"]::after {
+  content: "";
+  width: 6px;
+  height: 11px;
+  margin-top: -3px;
+  border: solid #ffffff;
+  border-width: 0 2.2px 2.2px 0;
+  opacity: 0;
+  transform: rotate(45deg) scale(0.4);
+  transition:
+    opacity 0.15s ease,
+    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mc-ngo input[type="checkbox"]:checked {
+  border-color: var(--c-teal);
+  background: var(--c-teal);
+}
+.mc-ngo input[type="checkbox"]:checked::after {
+  opacity: 1;
+  transform: rotate(45deg);
+}
+.mc-ngo input[type="checkbox"]:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+/* The same box drawn as a switch: something that is on or off at once. */
+.mc-ngo input[type="checkbox"].ngo-switch {
+  display: block;
+  box-sizing: border-box;
+  overflow: hidden;
+  width: 46px;
+  height: 27px;
+  border: none;
+  border-radius: 999px;
+  background: var(--c-border-strong);
+}
+.mc-ngo input[type="checkbox"].ngo-switch::after {
+  display: block;
+  box-sizing: border-box;
+  width: 21px;
+  height: 21px;
+  margin: 3px;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  opacity: 1;
+  transform: none;
+}
+.mc-ngo input[type="checkbox"].ngo-switch:checked {
+  background: var(--c-teal);
+}
+.mc-ngo input[type="checkbox"].ngo-switch:checked::after {
+  transform: translateX(19px);
+}
+
+/* ── Forms ── */
+.ngo-formwrap {
+  container-type: inline-size;
+}
+.ngo-formcard {
+  display: grid;
+  grid-template-columns: minmax(200px, 250px) minmax(0, 1fr);
+  gap: 36px;
+  padding: 26px 28px 28px;
+  border-radius: 26px;
+  background: var(--c-card);
+}
+.ngo-formcard-side h2 {
+  margin: 16px 0 8px;
+}
+.ngo-formcard-side p {
+  margin: 0;
+}
+@container (max-width: 780px) {
+  .ngo-formcard {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding: 20px;
+  }
+  .ngo-formcard-side {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 14px;
+  }
+  .ngo-formcard-side h2 {
+    margin: 0;
+  }
+  .ngo-formcard-side p {
+    grid-column: 1 / -1;
+    margin-top: 10px;
+  }
+}
+.ngo-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 18px 16px;
+  align-items: start;
+}
+.ngo-wide {
+  grid-column: 1 / -1;
+}
+.ngo-field {
+  display: block;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--c-ink);
+}
+.ngo-field > .mc-input {
+  margin-top: 7px;
+  font-weight: 400;
+}
+.ngo-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mc-ngo .ngo-actions .mc-btn,
+.mc-ngo .mc-dtable .mc-btn {
+  width: auto;
+}
+.ngo-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.ngo-group legend {
+  padding: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.ngo-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 24px;
+  margin-top: 4px;
+}
+.ngo-linerow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+.ngo-linerow > .mc-input {
+  flex: 1 1 180px;
+  width: auto;
+}
+.ngo-linerow > .ngo-short {
+  flex: 0 1 130px;
+}
+.ngo-group > .mc-btn-sm {
+  margin-top: 8px;
+}
+/* A short form inside a row (a reason, a note): never wider than it needs. */
+.ngo-rowform {
+  display: grid;
+  gap: 10px;
+  min-width: 230px;
+  max-width: 340px;
+  white-space: normal;
+}
+.ngo-rowform .mc-input {
+  min-height: 42px;
+  padding: 8px 13px;
+  font-size: 14.5px;
+}
+
+/* ── Lists ── */
+.ngo-list {
+  display: grid;
+  gap: 4px;
+  margin: 0 -10px;
+  padding: 0;
+  list-style: none;
+}
+.ngo-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 58px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 18px;
+  background: none;
+  color: var(--c-ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+a.ngo-item,
+button.ngo-item {
+  cursor: pointer;
+}
+a.ngo-item:hover,
+button.ngo-item:hover {
+  background: var(--c-ground);
+}
+.ngo-item-main {
+  flex: 1;
+  min-width: 0;
+}
+.ngo-item-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.ngo-item-sub {
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--c-faint);
+}
+.ngo-item-num {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.ngo-item-go {
+  flex: none;
+  color: var(--c-faint);
+  transition: transform var(--dur, 0.2s) var(--ease-out, ease);
+}
+:is(a, button).ngo-item:hover .ngo-item-go {
+  color: var(--c-ink);
+  transform: translateX(3px);
+}
+/* A list beside a chart: it never makes the row taller than the chart. */
+.ngo-scroll {
+  max-height: 330px;
+  overflow-y: auto;
+}
+.ngo-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.ngo-scroll::-webkit-scrollbar-button {
+  display: none;
+}
+.ngo-scroll::-webkit-scrollbar-thumb {
+  border-radius: 6px;
+  background: var(--c-border-strong);
+}
+.ngo-gap {
+  margin-bottom: 14px;
+}
+.ngo-trail-note {
+  display: block;
+  margin: 2px 0;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--c-body);
+}
+.ngo-boxes {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ngo-boxes .ngo-part-head {
+  margin-bottom: 8px;
+}
+.ngo-stackgap {
+  display: grid;
+  gap: 12px;
+}
+.ngo-gaptop {
+  margin-top: 12px;
+}
+/* What the server answered to an entry: the level, the reasons, the advice. */
+.ngo-answer {
+  display: grid;
+  gap: 8px;
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.ngo-answer p,
+.ngo-answer ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ngo-answer > .mc-btn-sm {
+  justify-self: start;
+}
+.ngo-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 15px;
+}
+.ngo-line-end {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ngo-warn {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--c-high-soft);
+  color: var(--c-high-text);
+}
+/* A search that is sent with its own button: its fields share one row. */
+.ngo-toolform {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ngo-toolform > .mc-input {
+  flex: none;
+  width: 230px;
+}
+.ngo-toolform .ngo-select {
+  width: 180px;
+}
+@media (max-width: 859px) {
+  .ngo-toolform {
+    width: 100%;
+  }
+  .ngo-toolform > .mc-input,
+  .ngo-toolform > .ngo-select,
+  .ngo-toolform > .mc-btn {
+    flex: 1 1 100%;
+  }
+}
+/* The filters of a list whose form is sent as a whole. */
+.ngo-card.ngo-filterbar {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: flex-end;
+  gap: 14px 18px;
+  padding: 18px 24px 20px;
+}
+.ngo-filterbar > .ngo-field {
+  flex: 0 1 190px;
+}
+.ngo-filterbar > .ngo-check {
+  min-height: 46px;
+}
+.ngo-filterbar > .mc-btn {
+  margin-left: auto;
+}
+.ngo-flush {
+  margin: 0;
+}
+.ngo-visit {
+  display: grid;
+  gap: 14px;
+}
+.ngo-visit ul {
+  margin: 6px 0;
+  padding: 0;
+  list-style: none;
+}
+.ngo-visit p {
+  margin: 0;
+}
+/* One question of a checklist or a survey while it is written. */
+.ngo-question {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.ngo-q-text {
+  grid-column: span 3;
+}
+.ngo-q-type,
+.ngo-question > :has(> .ngo-q-type) {
+  grid-column: span 2;
+}
+.ngo-q-all {
+  grid-column: 1 / -1;
+}
+.ngo-questions {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: question;
+}
+.ngo-questions li {
+  counter-increment: question;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: var(--c-ground);
+  font-size: 15px;
+}
+.ngo-questions li::before {
+  content: counter(question);
+  margin-right: 10px;
+  font-weight: 600;
+}
+.ngo-programs > [data-open="true"] {
+  grid-column: 1 / -1;
+}
+.ngo-card > .ngo-actions {
+  margin-top: 16px;
+}
+.ngo-results {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+.ngo-results > p {
+  margin: 0;
+}
+.ngo-resultgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
+  gap: 12px;
+}
+.ngo-resultgrid .ngo-box {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 18px 20px 20px;
+}
+.ngo-resultgrid p,
+.ngo-quotes {
+  margin: 0;
+}
+.ngo-counts {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 0;
+}
+.ngo-counts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+.ngo-counts dd {
+  margin: 0;
+  font-weight: 600;
+}
+.ngo-quotes {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.ngo-quotes li {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--c-card);
+}
+@media (max-width: 859px) {
+  .ngo-question {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ngo-q-text,
+  .ngo-q-type,
+  .ngo-question > :has(> .ngo-q-type) {
+    grid-column: auto;
+  }
+}
+/* ── Emergencies ── */
+.ngo-cases {
+  display: grid;
+  /* auto-fit: two waiting cases share the row instead of leaving a hole. */
+  grid-template-columns: repeat(auto-fit, minmax(min(520px, 100%), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ngo-case {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 22px 24px;
+  border-radius: 26px;
+  background: var(--c-card);
+  cursor: pointer;
+  transition: transform var(--dur, 0.2s) var(--ease-out, ease);
+}
+.ngo-case:hover {
+  transform: translateY(-3px);
+}
+.ngo-case-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ngo-case-head > .mc-dot {
+  width: 54px;
+  height: 54px;
+}
+.ngo-case-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-size: 14.5px;
+  color: var(--c-body);
+}
+.ngo-case-foot > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ngo-case-foot b {
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.ngo-case-foot > svg {
+  margin-left: auto;
+  color: var(--c-faint);
+}
+.ngo-steps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ngo-steps i {
+  display: block;
+  height: 8px;
+  margin-bottom: 8px;
+  border-radius: 999px;
+  background: var(--c-surface-subtle);
+}
+.ngo-steps span {
+  display: block;
+  font-size: 12.5px;
+  line-height: 1.25;
+  color: var(--c-faint);
+}
+.ngo-steps [data-state="done"] i {
+  background: var(--c-teal);
+}
+.ngo-steps [data-state="now"] i {
+  background: var(--c-lime);
+}
+.ngo-steps [data-state="now"] span {
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.ngo-place {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.ngo-place p {
+  margin: 0;
+}
+.ngo-place .ngo-h3,
+.ngo-call {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ngo-call a {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--c-teal);
+}
+
+/* ── Messages ── */
+.ngo-thread {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ngo-bubble {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: 86%;
+}
+.ngo-bubble > .mc-dot {
+  width: 34px;
+  height: 34px;
+  margin-bottom: 22px;
+}
+.ngo-bubble > .mc-face {
+  flex: none;
+  margin-bottom: 22px;
+}
+.ngo-bubble > div {
+  min-width: 0;
+}
+.ngo-bubble-text {
+  padding: 12px 16px;
+  border-radius: 20px 20px 20px 6px;
+  background: var(--c-ground);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--c-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ngo-bubble[data-side="us"] {
+  flex-direction: row-reverse;
+  justify-self: end;
+}
+.ngo-bubble[data-side="us"] .ngo-bubble-text {
+  border-radius: 20px 20px 6px 20px;
+  background: var(--c-teal);
+  color: #ffffff;
+}
+.ngo-bubble-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin: 5px 4px 0;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--c-faint);
+}
+.ngo-bubble-foot span {
+  font-weight: 500;
+  color: var(--c-body);
+}
+.ngo-bubble[data-side="us"] .ngo-bubble-foot {
+  justify-content: flex-end;
+}
+.ngo-composer {
+  margin-top: 18px;
+  padding: 8px 8px 8px 18px;
+  border: 1.5px solid var(--c-border-control);
+  border-radius: 24px;
+  background: var(--c-card);
+}
+.ngo-composer:focus-within {
+  border-color: var(--c-teal);
+}
+.ngo-composer textarea {
+  display: block;
+  width: 100%;
+  padding: 8px 10px 4px 0;
+  border: none;
+  outline: none;
+  resize: vertical;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--c-ink);
+}
+.ngo-composer > div {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mc-ngo .ngo-composer .mc-btn {
+  width: auto;
+}
+@media (max-width: 520px) {
+  .ngo-steps span {
+    display: none;
+  }
+  .ngo-steps [data-state="now"] {
+    grid-column: span 1;
+  }
+  .ngo-steps i {
+    margin: 0;
+  }
+  .ngo-bubble {
+    max-width: 94%;
+  }
+  .ngo-composer textarea {
+    font-size: 16px;
+  }
+}
+/* ── Fleet ── */
+.ngo-fleet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ngo-van {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ngo-van .ngo-program-head > .mc-dot {
+  width: 54px;
+  height: 54px;
+}
+.ngo-van > .ngo-hint,
+.ngo-van .ngo-warn {
+  margin: 0;
+}
+.ngo-van > .ngo-actions,
+.ngo-van > .ngo-rowform {
+  margin-top: auto;
+}
+.ngo-van-crew {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 22px;
+}
+
+/* A day's shifts against its hours. The three columns are the same in every
+   row, so the hours above fit all of them. */
+.ngo-rota {
+  --who: minmax(210px, 1.1fr);
+  --line: minmax(0, 2.4fr);
+  --act: 196px;
+}
+.ngo-date {
+  width: 168px;
+}
+.ngo-hourline {
+  position: relative;
+  height: 20px;
+  margin: 0 calc(196px + 18px) 0 calc((100% - 196px - 36px) * 0.3143 + 18px);
+  font-size: 13px;
+  color: var(--c-faint);
+}
+.ngo-hourline span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.ngo-rota-van {
+  padding: 16px 0;
+}
+.ngo-rota-van + .ngo-rota-van {
+  border-top: 1px solid var(--c-surface-subtle);
+}
+.ngo-rota-van > .ngo-hint {
+  margin: 8px 0 0 50px;
+}
+.ngo-rota-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.ngo-rota-head > .mc-dot {
+  width: 38px;
+  height: 38px;
+}
+.ngo-rota-head > .mc-badge {
+  white-space: normal;
+}
+.ngo-shifts {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ngo-shift {
+  display: grid;
+  grid-template-columns: var(--who) var(--line) var(--act);
+  grid-template-areas: "who line act";
+  align-items: center;
+  gap: 18px;
+  min-height: 52px;
+}
+.ngo-shift > .ngo-who {
+  grid-area: who;
+}
+.ngo-shift > .ngo-hours {
+  grid-area: line;
+}
+.ngo-shift > .ngo-actions,
+.ngo-shift > .ngo-shift-now {
+  grid-area: act;
+  justify-self: end;
+}
+.ngo-shift > .ngo-actions {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+}
+/* The word sits left of the two buttons, in the same column. */
+.ngo-shift > .ngo-shift-now {
+  margin-right: 96px;
+}
+.ngo-hours {
+  position: relative;
+  height: 30px;
+  background:
+    linear-gradient(var(--c-surface-subtle), var(--c-surface-subtle)) 0 0 / 1px
+      100% no-repeat,
+    linear-gradient(var(--c-surface-subtle), var(--c-surface-subtle)) 25% 0 /
+      1px 100% no-repeat,
+    linear-gradient(var(--c-surface-subtle), var(--c-surface-subtle)) 50% 0 /
+      1px 100% no-repeat,
+    linear-gradient(var(--c-surface-subtle), var(--c-surface-subtle)) 75% 0 /
+      1px 100% no-repeat,
+    linear-gradient(var(--c-surface-subtle), var(--c-surface-subtle)) 100% 0 /
+      1px 100% no-repeat;
+}
+.ngo-hours > span {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  min-width: 6px;
+  border-radius: 9px;
+}
+@media (max-width: 1100px) {
+  .ngo-hourline {
+    display: none;
+  }
+  .ngo-shift {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "who act" "line now";
+    gap: 6px 12px;
+    padding: 8px 0;
+  }
+  .ngo-shift > .ngo-shift-now {
+    grid-area: now;
+    margin: 0;
+  }
+  .ngo-hours {
+    height: 14px;
+  }
+  .ngo-hours > span {
+    top: 1px;
+    bottom: 1px;
+  }
+}
+
+/* ── Supplies ── */
+.ngo-stock {
+  display: grid;
+  gap: 7px;
+  min-width: 130px;
+}
+.ngo-stock b {
+  font-weight: 500;
+}
+.ngo-moves {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.ngo-moves > :last-child {
+  width: 100%;
+}
+.ngo-select[data-narrow="true"] {
+  width: 150px;
+}
+/* A task's own words wrap; the table must not be widened by them. */
+.ngo-task {
+  max-width: 420px;
+  white-space: normal;
+}
+.ngo-item[aria-pressed="true"] {
+  background: var(--c-surface-subtle);
+}
+
+/* ── Notifications ── */
+.ngo-daygroup + .ngo-daygroup {
+  margin-top: 18px;
+}
+.ngo-daygroup > .ngo-h3 {
+  margin: 0 0 6px;
+  color: var(--c-body);
+}
+.ngo-unread {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--c-teal);
+  vertical-align: 1px;
+}
+.ngo-faint {
+  white-space: nowrap;
+  color: var(--c-faint);
+}
+.ngo-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+/* ── Reports ── */
+.ngo-report-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 18px;
+}
+.ngo-report-bar > .ngo-field {
+  flex: 0 1 180px;
+}
+.ngo-report-bar > .ngo-field.ngo-select {
+  flex: 0 1 240px;
+}
+.ngo-report-bar > .ngo-chips {
+  align-self: flex-end;
+  margin-bottom: 4px;
+}
+.ngo-report-bar > .ngo-actions {
+  margin-left: auto;
+}
+.ngo-report-top {
+  display: grid;
+  gap: 4px;
+  padding: 22px 26px;
+  border-radius: 26px;
+  background: var(--c-teal);
+  color: #ffffff;
+}
+.ngo-report-top p {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ngo-report-top span {
+  max-width: 900px;
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.86);
+}
+.ngo-report {
+  columns: 2 520px;
+  column-gap: 16px;
+}
+.ngo-report > .ngo-card {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 16px;
+  break-inside: avoid;
+}
+.ngo-report .ngo-program-head {
+  margin: 0;
+}
+.ngo-report .ngo-hint,
+.ngo-report .ngo-text {
+  margin: 0;
+}
+.ngo-report-chart {
+  display: grid;
+  gap: 6px;
+}
+.ngo-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: 0 24px;
+  margin: 0;
+}
+.ngo-values > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--c-surface-subtle);
+  font-size: 14.5px;
+}
+.ngo-values dt {
+  color: var(--c-body);
+}
+.ngo-values dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  color: var(--c-ink);
+}
+.ngo-values dd[data-muted="true"] {
+  font-weight: 400;
+  color: var(--c-faint);
+}
+.ngo-report-part {
+  display: grid;
+  gap: 8px;
+}
+.ngo-report-part > .ngo-h3 {
+  margin: 4px 0 0;
+}
+.ngo-report-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ngo-report-list > li {
+  display: grid;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--c-ground);
+  font-size: 14.5px;
+}
+.ngo-report-list .ngo-values > div {
+  padding: 5px 0;
+}
+.ngo-report-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0;
+  font-weight: 600;
+}
+
+/* ── Support: a conversation list and the open conversation ── */
+.ngo-card.ngo-chat {
+  display: grid;
+  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+  min-height: 620px;
+  padding: 0;
+  overflow: hidden;
+}
+.ngo-chat-list {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-right: 1px solid var(--c-surface-subtle);
+}
+.ngo-chat-tools {
+  display: grid;
+  gap: 12px;
+  padding: 22px 22px 14px;
+}
+.ngo-chat-tools .ngo-card-title {
+  margin: 0;
+}
+.ngo-chat-items {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  margin: 0;
+  padding: 0 10px 14px;
+  overflow-y: auto;
+  max-height: 640px;
+  list-style: none;
+}
+.ngo-chat-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 18px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.ngo-chat-item:hover {
+  background: var(--c-ground);
+}
+.ngo-chat-item[aria-current="true"] {
+  background: var(--c-dull-soft);
+}
+.ngo-chat-item .ngo-badges {
+  margin-top: 6px;
+}
+.ngo-chat-list > .ngo-empty {
+  padding: 30px 20px;
+}
+.ngo-thread-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ngo-thread-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 22px 26px 18px;
+  border-bottom: 1px solid var(--c-surface-subtle);
+}
+.ngo-thread-head .ngo-card-title {
+  margin: 0;
+}
+.ngo-thread-back {
+  display: none;
+}
+.ngo-thread-pane > .ngo-box {
+  margin: 16px 26px 0;
+}
+.ngo-thread-body {
+  flex: 1;
+  padding: 22px 26px;
+  overflow-y: auto;
+  max-height: 560px;
+}
+.ngo-thread-foot {
+  display: grid;
+  gap: 8px;
+  padding: 0 26px 22px;
+}
+.ngo-thread-foot .ngo-composer {
+  margin: 0;
+}
+.ngo-thread-foot .ngo-hint {
+  margin: 0;
+}
+.ngo-thread-closed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 26px 22px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--c-ground);
+  font-size: 14.5px;
+  color: var(--c-body);
+}
+.ngo-italic {
+  font-style: italic;
+  opacity: 0.8;
+}
+.ngo-chat-none {
+  display: grid;
+  place-items: center;
+  padding: 40px;
+}
+@media (max-width: 859px) {
+  .ngo-card.ngo-chat {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .ngo-chat-list {
+    border-right: none;
+  }
+  .ngo-chat[data-open="true"] > .ngo-chat-list,
+  .ngo-chat:not([data-open="true"]) > .ngo-chat-none {
+    display: none;
+  }
+  .ngo-thread-back {
+    display: inline-grid;
+    align-self: flex-start;
+  }
+  /* The subject keeps its width; the state and the close button go under it. */
+  .ngo-thread-head .ngo-item-main {
+    flex: 1 1 220px;
+  }
+  .ngo-thread-head,
+  .ngo-thread-body {
+    padding: 16px 18px;
+  }
+  .ngo-thread-body {
+    max-height: none;
+  }
+  .ngo-thread-foot {
+    padding: 0 18px 18px;
+  }
+  .ngo-thread-pane > .ngo-box,
+  .ngo-thread-closed {
+    margin: 12px 18px;
+  }
+}
+
+/* ── Settings ── */
+.ngo-codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+}
+.ngo-codes > * {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--c-ground);
+}
+.ngo-secret {
+  margin: 8px 0 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--c-ground);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+.ngo-link {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--c-teal);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.ngo-field > .ngo-short,
+.ngo-short.mc-input {
+  max-width: 320px;
+}
+.ngo-push {
+  margin-left: auto;
+}
+.ngo-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px 28px;
+  padding: 0 28px;
+  border-radius: 28px;
+  background: var(--c-soft-card);
+  overflow: hidden;
+}
+.ngo-hero > .mc-face {
+  align-self: end;
+  margin-top: 18px;
+}
+.ngo-hero-text {
+  display: grid;
+  gap: 6px;
+  align-self: center;
+  padding: 26px 0;
+}
+.ngo-hero-text h2 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.ngo-hero-text p {
+  margin: 0;
+  font-size: 15px;
+  color: var(--c-body);
+}
+.ngo-hero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.ngo-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--c-card);
+  font-size: 14px;
+  font-weight: 500;
+}
+.ngo-tag[data-tone="ink"] {
+  background: var(--c-ink);
+  color: #ffffff;
+}
+.ngo-tag[data-tone="lime"] {
+  background: var(--c-lime);
+  color: var(--c-ink);
+}
+.ngo-hero > .ngo-figures {
+  align-self: center;
+  grid-template-columns: repeat(2, minmax(120px, 1fr));
+  padding: 24px 0;
+}
+.ngo-hero > .ngo-figures > div {
+  background: var(--c-card);
+}
+.ngo-prefs {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ngo-prefs label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  font-size: 15px;
+  cursor: pointer;
+}
+.ngo-prefs label:hover {
+  background: var(--c-ground);
+}
+.ngo-prefs label > span {
+  flex: 1;
+}
+@media (max-width: 859px) {
+  .ngo-hero {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 0 18px;
+  }
+  .ngo-hero > .ngo-figures {
+    grid-column: 1 / -1;
+    padding: 0 0 18px;
+  }
+  .ngo-hero-text h2 {
+    font-size: 23px;
+  }
+  .ngo-hero {
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 4px 16px;
+  }
+  .ngo-hero > .mc-face {
+    width: 104px;
+    height: auto;
+  }
+  .ngo-hero-text {
+    padding: 20px 0 12px;
+  }
+  .ngo-tag {
+    min-height: 30px;
+    padding: 0 11px;
+    font-size: 13px;
+  }
+  /* A notice's buttons go under its words, so the words keep their width. */
+  .ngo-item:has(> .ngo-notice-acts) {
+    flex-wrap: wrap;
+  }
+  .ngo-notice-acts {
+    width: 100%;
+    padding-left: 56px;
+  }
+}
+
+.ngo-announce {
+  margin-bottom: 20px;
+}
+
+/* A short card beside a long one keeps in view while the long one scrolls. */
+.ngo-split > .ngo-sticky {
+  position: sticky;
+  top: 16px;
+  align-self: start;
+}
+
+/* Two filters side by side in a drawer. */
+.ngo-pairrow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+/* Quiet boxes in a panel or a drawer. */
+.ngo-box {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--c-ground);
+}
+
+/* ── Name over value ── */
+.ngo-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 18px 20px;
+  margin: 0;
+}
+.ngo-facts dt {
+  font-size: 13.5px;
+  color: var(--c-faint);
+}
+.ngo-facts dd {
+  margin: 2px 0 0;
+  font-size: 15.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+}
+
+/* ── A level: battery, stock, progress to a target ── */
+.ngo-meter {
+  position: relative;
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--c-surface-subtle);
+}
+.ngo-meter > span {
+  display: block;
+  height: 100%;
+  min-width: 10px;
+  border-radius: 999px;
+  transform-origin: 0 50%;
+  animation: ngo-grow 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.ngo-meter > i {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--c-ink);
+}
+@keyframes ngo-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.ngo-text {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--c-body);
+}
+/* Two across on every wide screen: three left a lone card beside two holes. */
+.ngo-programs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 1023px) {
+  .ngo-programs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ngo-program-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.ngo-program-head > .mc-badge {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+.ngo-goal {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 11px;
+  margin-top: 18px;
+  font-size: 14.5px;
+}
+.ngo-goal b {
+  font-size: 18px;
+  font-weight: 600;
+}
+.ngo-goal > [role="progressbar"] {
+  grid-column: 1 / -1;
+}
+.ngo-program-foot {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--c-faint);
+}
+.ngo-card[data-closed="true"] .ngo-tone {
+  background: var(--c-border-strong);
+}
+
+/* The one filled block of the camps page: the next camp. */
+.ngo-next {
+  padding: 18px;
+  border-radius: 22px;
+  background: var(--c-ink);
+  color: #ffffff;
+}
+.ngo-next b {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.ngo-next-in {
+  font-size: 14px;
+  color: var(--c-lime);
+}
+.ngo-next ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.86);
+}
+.ngo-next li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ngo-later {
+  margin-top: 12px;
+}
+
+/* ── A day as a small calendar leaf ── */
+.ngo-day {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  flex: none;
+  width: 52px;
+  height: 56px;
+  border-radius: 16px;
+  background: var(--c-teal-wash);
+  color: var(--c-ink);
+  line-height: 1.05;
+}
+.ngo-day b {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.ngo-day span {
+  font-size: 12.5px;
+  color: var(--c-body);
+}
+.ngo-day[data-tone="lime"] {
+  background: var(--c-lime);
+}
+.ngo-day[data-tone="lime"] span {
+  color: var(--c-ink);
+}
+.ngo-day[data-tone="none"] {
+  background: var(--c-surface-subtle);
+}
+
+.ngo-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  text-align: left;
+}
+.ngo-who-name {
+  display: block;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.ngo-faces {
+  display: flex;
+}
+.ngo-faces > * + * {
+  margin-left: -10px;
+}
+.ngo-faces .mc-face {
+  border: 2px solid var(--c-card);
+  border-radius: 50%;
+}
+
+/* ── Tables ── */
+.ngo-tablecard {
+  min-width: 0;
+  border-radius: 26px;
+  background: var(--c-card);
+  overflow: clip;
+}
+.ngo-tablecard .mc-dtable {
+  min-width: 0;
+}
+.ngo-tablecard .mc-dtable td {
+  white-space: normal;
+}
+.ngo-tablecard .mc-dtable-primary {
+  overflow-wrap: anywhere;
+}
+.ngo-tablecard .mc-dtable tbody tr {
+  transition: background-color var(--dur-fast, 150ms) ease;
+}
+.ngo-tablecard .mc-dtable tbody tr:not(:has(> td[colspan])):hover {
+  background: var(--c-ground);
+}
+.ngo-tablecard .mc-dtable td[colspan]:hover {
+  background: none;
+}
+.ngo-rowlink {
+  cursor: pointer;
+}
+.ngo-battery {
+  display: grid;
+  grid-template-columns: 74px auto;
+  align-items: center;
+  justify-content: start;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.ngo-inline {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ngo-namebtn {
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--c-ink);
+  text-align: left;
+  cursor: pointer;
+}
+.ngo-namebtn:hover {
+  color: var(--c-teal);
+}
+
+/* ── Drawers ── */
+.ngo-drawer-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: flex-end;
+}
+.ngo-drawer-wrap > .mc-ngo-backdrop {
+  position: absolute;
+  inset: 0;
+}
+.ngo-badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--c-body);
+}
+.ngo-part-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+.ngo-part-head > :last-child:not(:first-child) {
+  margin-left: auto;
+}
+.ngo-drawer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 640px);
+  height: 100%;
+  overflow-y: auto;
+  border-radius: 32px 0 0 32px;
+  background: var(--c-card);
+}
+.ngo-drawer-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 26px 18px;
+  background: var(--c-card);
+}
+.ngo-drawer-head h2 {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+}
+.ngo-drawer-head .mc-iconbtn {
+  flex: none;
+  margin-left: auto;
+  background: var(--c-surface-subtle);
+}
+.ngo-drawer-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
+  padding: 4px 26px 34px;
+}
+
+/* ── Waiting ── */
+.ngo-waiting {
+  display: grid;
+  place-items: center;
+  min-height: min(60vh, 520px);
+  padding: 24px;
+}
+.mc-portal.ngo-shellwait {
+  position: relative;
+  display: block;
+  min-height: 100vh;
+}
+.ngo-shellwait-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 26px;
+}
+.ngo-shellwait-rail {
+  position: absolute;
+  top: 82px;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: 76px;
+  padding: 11px;
+  border-radius: 38px;
+  background: #040a0a;
+}
+.ngo-shellwait-rail span {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+}
+.ngo-shellwait-rail span[data-first="true"] {
+  width: 54px;
+  height: 54px;
+  background: var(--c-green);
+}
+@media (max-width: 859px) {
+  .ngo-shellwait-rail {
+    display: none;
+  }
+}
+
+/* ── What has happened, newest first ── */
+.ngo-trail {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ngo-trail li {
+  position: relative;
+  padding: 0 0 18px 28px;
+}
+.ngo-trail li::before {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--c-teal-soft);
+}
+.ngo-trail li:first-child::before {
+  background: var(--c-teal);
+}
+.ngo-trail li::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  top: 22px;
+  bottom: 0;
+  width: 2px;
+  background: var(--c-border);
+}
+.ngo-trail li:last-child {
+  padding-bottom: 0;
+}
+.ngo-trail li:last-child::after {
+  content: none;
+}
+
+.ngo-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: auto;
+  padding: 34px 20px;
+  text-align: center;
+}
+.ngo-empty .mc-dot {
+  width: 58px;
+  height: 58px;
+  margin-bottom: 8px;
+}
+.ngo-empty b {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.ngo-empty span {
+  max-width: 44ch;
+  font-size: 14.5px;
+  color: var(--c-body);
+}
+
+@media (max-width: 1180px) {
+  .ngo-split,
+  .ngo-split[data-even="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 860px) and (max-width: 1240px) {
+  .ngo-counters {
+    grid-template-columns: repeat(min(var(--across, 5), 4), minmax(0, 1fr));
+  }
+}
+@media (max-width: 859px) {
+  .ngo-stack,
+  .ngo-split {
+    gap: 12px;
+  }
+  .ngo-counters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .ngo-card {
+    padding: 18px 18px 20px;
+    border-radius: 24px;
+  }
+  .ngo-card-head {
+    min-height: 0;
+  }
+  .ngo-card-tools {
+    order: 1;
+    margin-left: 0;
+    width: 100%;
+  }
+  .ngo-card-head > .ngo-go {
+    margin-left: auto;
+  }
+  .ngo-figures > div {
+    padding: 11px 13px 12px;
+    border-radius: 16px;
+  }
+  .ngo-figures dd {
+    font-size: 22px;
+  }
+  .ngo-plot {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .ngo-plot > .ngo-figures {
+    grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+    grid-auto-rows: auto;
+  }
+  .ngo-plot > .ngo-figures > div {
+    justify-content: flex-end;
+  }
+  .ngo-toolbar {
+    padding: 18px 16px 12px;
+  }
+  .ngo-toolbar-end {
+    width: 100%;
+    margin-left: 0;
+  }
+  .ngo-toolbar .ngo-search,
+  .ngo-toolbar .ngo-select {
+    flex: 1 1 100%;
+    width: auto;
+    max-width: none;
+  }
+  .ngo-toolbar .mc-input {
+    min-height: 46px;
+    font-size: 16px;
+  }
+  .ngo-chips:not([data-size="sm"]) {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .ngo-chips:not([data-size="sm"])::-webkit-scrollbar {
+    display: none;
+  }
+  .ngo-chip {
+    min-height: 44px;
+  }
+  .ngo-chips[data-size="sm"] .ngo-chip {
+    flex: 1;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 10px;
+  }
+  .ngo-drawer-head .mc-iconbtn {
+    width: 44px;
+    height: 44px;
+  }
+  .ngo-tablecard {
+    border-radius: 24px;
+  }
+  .ngo-rowform {
+    max-width: none;
+  }
+  .ngo-drawer {
+    border-radius: 0;
+  }
+  .ngo-drawer-head {
+    padding: 18px 18px 14px;
+  }
+  .ngo-drawer-body {
+    padding: 4px 18px 30px;
+  }
+  .mc-ngo .mc-btn-sm {
+    min-height: 44px;
+  }
+  .mc-ngo .mc-input {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ngo-meter > span {
+    animation: none;
+  }
+}
+
+/* A listed shift that falls outside the day on screen says so in its lane. */
+.ngo-hours > .ngo-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-left: 10px;
+}
+
+/* Row buttons that read better on one line; the text columns wrap instead. */
+.ngo-actions[data-nowrap] {
+  flex-wrap: nowrap;
+}
+.ngo-actions[data-nowrap] > * {
+  flex: none;
+}
+
+/* Phones: every NGO form control at 16px (no zoom on focus) and every
+   button at least 44px tall, menus and selects included. */
+@media (max-width: 859px) {
+  .mc-ngo select,
+  .mc-ngo textarea,
+  .mc-ngo input:not([type="checkbox"]):not([type="radio"]) {
+    font-size: 16px;
+  }
+  .mc-ngo .mc-btn,
+  .mc-ngo .mc-btn-ghost,
+  .mc-ngo .mc-btn-dark,
+  .mc-ngo .mc-btn-danger {
+    min-height: 44px;
+  }
+}
+
+/* Phone cards: a cell that opens a form, or holds a row of buttons kept on
+   one line, takes the card's full width instead of a third of it. */
+@media (max-width: 859px) {
+  .mc-ngo .mc-dtable[data-cards] td:has(form),
+  .mc-ngo .mc-dtable[data-cards] td:has(.ngo-actions[data-nowrap]) {
+    grid-column: 1 / -1;
+  }
+  .ngo-actions[data-nowrap] {
+    flex-wrap: wrap;
+  }
+}
+
+/* How many notices with the same words share one inbox row. */
+.ngo-count-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  height: 22px;
+  margin-left: 6px;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: var(--c-soft-card);
+  color: var(--c-teal);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 1px;
 }

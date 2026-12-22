@@ -1,30 +1,96 @@
-import type { BandStatus } from "../types";
+import {
+  BatteryLow,
+  Check,
+  CircleSlash,
+  PackageCheck,
+  Undo2,
+  Watch,
+  WifiOff,
+  type LucideIcon,
+} from "lucide-react";
 
-/** Shared label + pill colour for each band status. */
-export const BAND_STATUS: Record<BandStatus, { label: string; cls: string }> = {
+import type { ChartTone } from "@/shared/ui/charts";
+import type { BandStatus } from "../types";
+import type { DotTone } from "./blocks";
+import type { PillTone } from "./ui";
+
+interface BandState {
+  label: string;
+  /** Her status pill. */
+  pill: PillTone;
+  Icon: LucideIcon;
+  dot: DotTone | undefined;
+  /** Its bar in a chart. */
+  chart: ChartTone;
+}
+
+/** The word, colour and icon of each band status, the same on every page. */
+export const BAND_STATUS: Record<BandStatus, BandState> = {
   in_stock: {
     label: "In stock",
-    cls: "border-slate-200 bg-slate-100 text-slate-700",
+    pill: "slate",
+    Icon: PackageCheck,
+    dot: "lime",
+    chart: "lime",
   },
   deployed: {
     label: "Deployed",
-    cls: "border-[var(--c-stable-border)] bg-[var(--c-stable-soft)] text-[var(--c-stable-text)]",
+    pill: "green",
+    Icon: Check,
+    dot: "main",
+    chart: "main",
   },
   offline: {
     label: "Offline",
-    cls: "border-[var(--c-moderate-border)] bg-[var(--c-moderate-soft)] text-[var(--c-moderate-text)]",
+    pill: "amber",
+    Icon: WifiOff,
+    dot: "medium",
+    chart: "medium",
   },
   low_battery: {
     label: "Low battery",
-    cls: "border-[var(--c-moderate-border)] bg-[var(--c-moderate-soft)] text-[var(--c-moderate-text)]",
+    pill: "amber",
+    Icon: BatteryLow,
+    dot: "medium",
+    chart: "medium",
   },
   recall_pending: {
     label: "Recall requested",
-    cls: "border-orange-200 bg-orange-50 text-orange-800",
+    pill: "amber",
+    Icon: Undo2,
+    dot: "ink",
+    chart: "ink",
   },
-  returned: { label: "Returned", cls: "border-sky-200 bg-sky-50 text-sky-800" },
+  returned: {
+    label: "Returned",
+    pill: "teal",
+    Icon: Watch,
+    dot: "green",
+    chart: "green",
+  },
   retired: {
     label: "Retired",
-    cls: "border-[var(--c-high-border)] bg-[var(--c-high-soft)] text-[var(--c-high-text)]",
+    pill: "red",
+    Icon: CircleSlash,
+    dot: undefined,
+    chart: "none",
   },
 };
+
+/** The order every list and chart of statuses uses. */
+export const BAND_ORDER: BandStatus[] = [
+  "in_stock",
+  "deployed",
+  "offline",
+  "low_battery",
+  "recall_pending",
+  "returned",
+  "retired",
+];
+
+/** Lent out, but something about it needs a person. */
+export const BAND_NEEDS_LOOK: BandStatus[] = [
+  "offline",
+  "low_battery",
+  "recall_pending",
+];

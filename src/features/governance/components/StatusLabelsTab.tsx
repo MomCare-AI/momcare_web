@@ -1,16 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { checkLabel, checkText, useFieldChecks } from "@/shared/lib/validation";
-import {
-  AlertCircle,
-  Check,
-  Pencil,
-  Plus,
-  Search,
-  Sparkles,
-  Trash2,
-} from "lucide-react";
+import { AlertCircle, Check, Pencil, Plus, Tag, Trash2 } from "lucide-react";
 
 import { usePortal } from "@/app/(portal)/dashboard/portal";
 import {
@@ -21,12 +13,14 @@ import {
 } from "@/features/statuses/hooks/useStatuses";
 import type { StatusLabel } from "@/features/statuses/types";
 import { ActionMenu, ActionMenuItem } from "@/shared/ui/ActionMenu";
-import { Card, CardBody } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { Loader } from "@/shared/ui/Loader";
 import { Modal } from "@/shared/ui/Modal";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { Panel } from "@/features/reports/components/Panel";
+import { SearchBox } from "./SearchBox";
+import s from "./manage.module.css";
 
-const DEFAULT_COLOR = "#4361ee";
+const DEFAULT_COLOR = "#0358ff";
 const PRESET_COLORS = ["#1f9254", "#f0972b", "#c0392b", "#31b6d6", "#26333f"];
 
 /**
@@ -54,92 +48,67 @@ export function StatusLabelsTab() {
 
   return (
     <>
-      <Card>
-        {labelsQuery.isSuccess && (
-          <div className="mc-table-toolbar">
-            <div className="mc-table-toolbar-search">
-              <Search
-                size={14}
-                strokeWidth={2}
-                aria-hidden
-                style={{
-                  position: "absolute",
-                  left: 10,
-                  top: "50%",
-                  transform: "translateY(-50%)",
-                  opacity: 0.5,
-                }}
-              />
-              <input
-                maxLength={100}
-                className="mc-input"
-                style={{ paddingLeft: 30 }}
+      {labelsQuery.isPending && <Loader label="Loading the statuses" />}
+
+      {labelsQuery.isError && (
+        <Panel title="Statuses">
+          <EmptyState
+            icon={<Tag size={20} strokeWidth={1.9} aria-hidden />}
+            title="Couldn't load statuses"
+            text="This is a problem reaching the server, not an empty list. Refresh to try again."
+          />
+        </Panel>
+      )}
+
+      {labelsQuery.isSuccess && (
+        <Panel
+          title="Statuses"
+          note="Your hospital's own words for where a patient stands, offered when a status is logged on her record"
+          flush
+          controls={
+            <>
+              <SearchBox
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={setSearch}
                 placeholder="Search statuses…"
-                aria-label="Search statuses"
+                label="Search statuses"
               />
-            </div>
-
-            <button className="mc-btn" onClick={() => setShowCreate(true)}>
-              <Plus size={15} strokeWidth={2} aria-hidden />
-              Create status
-            </button>
-          </div>
-        )}
-
-        {labelsQuery.isPending && (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={3} variant="plain" />
-            </div>
-          </CardBody>
-        )}
-
-        {labelsQuery.isError && (
-          <CardBody>
+              <button className="mc-btn" onClick={() => setShowCreate(true)}>
+                <Plus size={16} strokeWidth={1.9} aria-hidden />
+                Create status
+              </button>
+            </>
+          }
+        >
+          {rows.length === 0 ? (
             <EmptyState
-              icon={<Sparkles size={20} strokeWidth={1.9} aria-hidden />}
-              title="Couldn't load statuses"
-              text="This is a problem reaching the server, not an empty list. Refresh to try again."
+              icon={<Tag size={20} strokeWidth={1.9} aria-hidden />}
+              title={
+                labels.length === 0 ? "No statuses yet" : "No statuses match"
+              }
+              text={
+                labels.length === 0
+                  ? "Create a status label to power the picker on a patient's record."
+                  : "Try a different search term."
+              }
             />
-          </CardBody>
-        )}
-
-        {labelsQuery.isSuccess &&
-          (rows.length === 0 ? (
-            <CardBody>
-              <EmptyState
-                icon={<Sparkles size={20} strokeWidth={1.9} aria-hidden />}
-                title={
-                  labels.length === 0 ? "No statuses yet" : "No statuses match"
-                }
-                text={
-                  labels.length === 0
-                    ? "Create a status label to power the picker on a patient's record."
-                    : "Try a different search term."
-                }
-              />
-            </CardBody>
           ) : (
-            <div className="mc-dtable-wrap" style={{ marginTop: 14 }}>
-              <table className="mc-dtable">
+            <div className="mc-dtable-wrap">
+              <table className="mc-dtable" aria-label="Statuses">
                 <thead>
                   <tr>
                     <th>Status</th>
                     <th>Description</th>
-                    <th />
+                    <th aria-label="Actions" />
                   </tr>
                 </thead>
                 <tbody>
                   {rows.map((label) => (
-                    <tr key={label.id} className="mc-dtable-row">
+                    <tr key={label.id}>
                       <td>
                         <StatusPill label={label} />
                       </td>
-                      <td className="mc-dtable-sub">
-                        {label.description || "—"}
-                      </td>
+                      <td>{label.description || "No description"}</td>
                       <td style={{ textAlign: "right" }}>
                         <StatusActionMenu label={label} />
                       </td>
@@ -148,34 +117,26 @@ export function StatusLabelsTab() {
                 </tbody>
               </table>
             </div>
-          ))}
-      </Card>
+          )}
+        </Panel>
+      )}
 
       <StatusFormModal open={showCreate} onClose={() => setShowCreate(false)} />
     </>
   );
 }
 
+/** The hospital's colour as a dot: words in a pale colour are hard to read. */
 function StatusPill({ label }: { label: StatusLabel }) {
-  const color = label.color ?? DEFAULT_COLOR;
   return (
-    <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        padding: "4px 12px",
-        borderRadius: 999,
-        fontSize: 12.5,
-        fontWeight: 600,
-        color,
-        background: `${color}1a`,
-        border: `1px solid ${color}55`,
-      }}
-    >
+    <span className={s.label} style={colour(label.color ?? DEFAULT_COLOR)}>
+      <i aria-hidden />
       {label.name}
     </span>
   );
 }
+
+const colour = (value: string) => ({ "--colour": value }) as CSSProperties;
 
 function StatusActionMenu({ label }: { label: StatusLabel }) {
   const [showEdit, setShowEdit] = useState(false);
@@ -185,12 +146,12 @@ function StatusActionMenu({ label }: { label: StatusLabel }) {
     <div onClick={(e) => e.stopPropagation()}>
       <ActionMenu label="Status actions">
         <ActionMenuItem
-          icon={<Pencil size={13} strokeWidth={2} aria-hidden />}
+          icon={<Pencil size={16} strokeWidth={1.9} aria-hidden />}
           label="Edit"
           onClick={() => setShowEdit(true)}
         />
         <ActionMenuItem
-          icon={<Trash2 size={13} strokeWidth={2} aria-hidden />}
+          icon={<Trash2 size={16} strokeWidth={1.9} aria-hidden />}
           label="Remove"
           danger
           onClick={() => setShowDelete(true)}
@@ -296,13 +257,13 @@ function StatusFormModal({
           ? "Update this status's name, description and color"
           : "Define a reusable status for your organization"
       }
-      icon={<Sparkles size={17} strokeWidth={2} aria-hidden />}
+      icon={<Tag size={17} strokeWidth={2} aria-hidden />}
       tinted
     >
       <form onSubmit={submit}>
         <div style={{ marginBottom: 16 }}>
           <label className="mc-label" htmlFor="status-form-name">
-            Status Name <span className="mc-req">*</span>
+            Status name <span className="mc-req">*</span>
           </label>
           <input
             id="status-form-name"
@@ -353,7 +314,7 @@ function StatusFormModal({
           <label className="mc-label">
             Color <span className="mc-req">*</span>
           </label>
-          <div style={{ display: "flex", gap: 10, marginTop: 6 }}>
+          <div className={s.swatches}>
             {PRESET_COLORS.map((c) => {
               const selected = form.color.toLowerCase() === c.toLowerCase();
               return (
@@ -362,24 +323,11 @@ function StatusFormModal({
                   type="button"
                   aria-label={`Color ${c}`}
                   aria-pressed={selected}
+                  style={colour(c)}
                   onClick={() => setForm({ ...form, color: c })}
-                  style={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: "50%",
-                    background: c,
-                    border: "none",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    boxShadow: selected
-                      ? `0 0 0 2px var(--c-card), 0 0 0 4px ${c}`
-                      : "none",
-                  }}
                 >
                   {selected && (
-                    <Check size={14} strokeWidth={3} color="#fff" aria-hidden />
+                    <Check size={16} strokeWidth={3} color="#fff" aria-hidden />
                   )}
                 </button>
               );
@@ -389,33 +337,22 @@ function StatusFormModal({
 
         {error && (
           <p className="mc-alert mc-alert-error" style={{ marginTop: 16 }}>
-            <AlertCircle size={15} strokeWidth={2} aria-hidden />
+            <AlertCircle size={16} strokeWidth={1.9} aria-hidden />
             {error}
           </p>
         )}
 
-        <div
-          style={{
-            background: "var(--c-teal-wash)",
-            margin: "20px -20px -20px",
-            padding: "14px 20px",
-            borderTop: "1px solid var(--c-border-soft)",
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-          }}
-        >
+        <div className="mc-modal-foot">
           <button
             type="button"
             className="mc-btn-ghost"
-            style={{ marginLeft: "auto" }}
             onClick={onClose}
             disabled={pending}
           >
             Cancel
           </button>
           <button type="submit" className="mc-btn" disabled={pending}>
-            <Plus size={15} strokeWidth={2} aria-hidden />
+            {isEdit ? null : <Plus size={16} strokeWidth={1.9} aria-hidden />}
             {pending ? "Saving…" : isEdit ? "Save changes" : "Create status"}
           </button>
         </div>
@@ -456,20 +393,10 @@ function DeleteStatusModal({
         </p>
       )}
 
-      <div
-        className="mc-card-foot"
-        style={{
-          padding: "12px 0 0",
-          marginTop: 16,
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-        }}
-      >
+      <div className="mc-modal-foot">
         <button
           type="button"
           className="mc-btn-ghost"
-          style={{ marginLeft: "auto" }}
           onClick={onClose}
           disabled={deleteLabel.isPending}
         >
@@ -477,8 +404,7 @@ function DeleteStatusModal({
         </button>
         <button
           type="button"
-          className="mc-btn"
-          style={{ background: "var(--c-high)" }}
+          className="mc-btn-danger"
           disabled={deleteLabel.isPending}
           onClick={() => deleteLabel.mutate(label.id, { onSuccess: onClose })}
         >

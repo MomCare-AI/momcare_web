@@ -1,0 +1,18 @@
+/* A shared card that brings its own box fills its place in the row. */
+.stretch {
+  display: flex;
+  min-width: 0;
+}
+.stretch > * {
+  flex: 1;
+}
+/* The alerts-per-day card is this page's main drawing: its chart stands
+   taller than the card itself asks for. */
+.trend {
+  --chart-plot-min: 240px;
+}
+.pick.pick {
+  min-height: 42px;
+  width: auto;
+  min-width: 190px;
+}

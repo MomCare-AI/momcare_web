@@ -9,6 +9,7 @@ import {
   SessionExpiredError,
 } from "@/core/api/authFetch";
 import { clearQueryCache } from "@/core/query/queryClient";
+import { ConsoleUnavailable } from "@/features/platform-admin/components/ConsoleUnavailable";
 import { PlatformShellSkeleton } from "@/features/platform-admin/components/PlatformSkeletons";
 import { PlatformShell } from "@/features/platform-admin/components/PlatformShell";
 import { useCurrentUser } from "@/features/portal/hooks/usePortalData";
@@ -19,10 +20,9 @@ import "../../portal.css";
  * portal's `(portal)/dashboard/layout.tsx`, which fetches `/api/organization
  * /me/` unconditionally and would hang on "Loading your hospital…" forever
  * for a platform_admin (`User.organization` is null for this role — see
- * backend CLAUDE.md's Roles section). Its own sidebar and
- * navigation (see PlatformShell), no org fetch, no hospital-scoped nav. Reuses `portal.css`'s generic design tokens
- * (`.mc-card`, `.mc-btn`, `.mc-input`...) via the same `.mc-portal` wrapper
- * that defines them, without any of that layout's sidebar/shell markup.
+ * backend CLAUDE.md's Roles section). No org fetch and no hospital-scoped nav:
+ * the shared frame (top bar, icon menu, title row) with the console's own
+ * pages, drawn by PlatformShell.
  */
 function AuthedPlatformLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -51,13 +51,7 @@ function AuthedPlatformLayout({ children }: { children: React.ReactNode }) {
     router.replace("/ops/login");
   };
 
-  if (userQuery.isPending) {
-    return (
-      <div className="mc-portal mc-platform">
-        <PlatformShellSkeleton />
-      </div>
-    );
-  }
+  if (userQuery.isPending) return <PlatformShellSkeleton />;
 
   if (
     !user &&
@@ -68,46 +62,33 @@ function AuthedPlatformLayout({ children }: { children: React.ReactNode }) {
     // session. Nothing of the console is shown, but say why, rather than
     // leaving a skeleton on screen with no way out.
     return (
-      <div className="mc-portal mc-platform">
-        <div className="mc-loading">
-          <div style={{ textAlign: "center", maxWidth: 380 }}>
-            <p className="mc-alert mc-alert-error" role="alert">
-              {userQuery.error instanceof Error
-                ? userQuery.error.message
-                : "Could not reach the server."}
-            </p>
-            <button onClick={() => void userQuery.refetch()} className="mc-btn">
-              Try again
-            </button>{" "}
-            <button onClick={signOut} className="mc-btn-ghost">
-              Back to sign in
-            </button>
-          </div>
-        </div>
-      </div>
+      <ConsoleUnavailable
+        message={
+          userQuery.error instanceof Error
+            ? userQuery.error.message
+            : "Could not reach the server."
+        }
+        onRetry={() => void userQuery.refetch()}
+        onSignOut={signOut}
+      />
     );
   }
 
   if (!user || user.role_code !== "platform_admin") {
     // Mid-redirect (effect above) — there's nothing safe to render here.
-    return (
-      <div className="mc-portal mc-platform">
-        <PlatformShellSkeleton />
-      </div>
-    );
+    return <PlatformShellSkeleton />;
   }
 
   return (
-    <div className="mc-portal mc-platform">
-      <PlatformShell
-        userLabel={[`${user.first_name} ${user.last_name}`.trim(), user.email]
-          .filter(Boolean)
-          .join(" · ")}
-        onSignOut={signOut}
-      >
-        {children}
-      </PlatformShell>
-    </div>
+    <PlatformShell
+      userId={user.id}
+      userLabel={[`${user.first_name} ${user.last_name}`.trim(), user.email]
+        .filter(Boolean)
+        .join(" · ")}
+      onSignOut={signOut}
+    >
+      {children}
+    </PlatformShell>
   );
 }
 

@@ -1,13 +1,14 @@
 "use client";
 
-import { Gauge, Plus } from "lucide-react";
+import { Gauge, Plus, Watch } from "lucide-react";
 import { useState } from "react";
 
 import { Pager } from "@/features/platform-admin/components/Pager";
+import { Panel } from "@/features/reports/components/Panel";
+import { Face } from "@/shared/faces/Face";
 import { formatZoned } from "@/shared/lib/zoned";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { Loader } from "@/shared/ui/Loader";
 
 import { useChecks, useRematch } from "../hooks";
 import type { CalibrationCheck, CheckFilters } from "../types";
@@ -23,6 +24,7 @@ import {
 import { RecordCheckModal } from "./RecordCheckModal";
 import { VoidModal } from "./VoidModal";
 import { SelectField } from "@/shared/ui/SelectField";
+import s from "./calibration.module.css";
 
 function Row({
   c,
@@ -44,86 +46,112 @@ function Row({
   const waiting = c.match_status === "no_window" && !c.is_voided;
   return (
     <article
-      className="mc-row"
+      className={s.check}
       aria-label={`Check on ${formatZoned(c.measured_at, zone)} for ${c.device_serial}`}
-      style={c.is_voided ? { opacity: 0.7 } : undefined}
+      data-voided={c.is_voided ? "true" : undefined}
     >
-      <div className="mc-main">
-        <div className="mc-title">
-          {c.device_serial}
-          {c.patient_name ? ` · ${c.patient_name}` : ""}{" "}
-          {c.is_voided ? (
-            <span className="mc-badge mc-badge-neutral">Voided</span>
-          ) : (
-            <span className={MATCH_TEXT[c.match_status].badge}>
-              {MATCH_TEXT[c.match_status].label}
-            </span>
-          )}
+      <div className={s.who}>
+        {c.patient ? (
+          <Face id={c.patient} size={46} />
+        ) : (
+          <span className="mc-dot" data-tone="soft" aria-hidden>
+            <Watch size={19} strokeWidth={1.9} />
+          </span>
+        )}
+        <div className={s.whoText}>
+          <div className={s.name}>
+            {c.device_serial}
+            {c.patient_name ? ` · ${c.patient_name}` : ""}
+          </div>
+          <div className={s.line}>
+            {formatZoned(c.measured_at, zone)} ·{" "}
+            {c.device_model_name || "Model not named"}
+            {c.firmware ? ` · firmware ${c.firmware}` : ""}
+          </div>
+          <div className={s.line}>
+            Recorded by{" "}
+            {c.recorded_by_name || "someone no longer at this hospital"}
+          </div>
+          {c.notes && <div className={s.line}>Notes: {c.notes}</div>}
         </div>
-        <div className="mc-meta tabular-nums">
-          {formatZoned(c.measured_at, zone)} ·{" "}
-          {c.device_model_name || "Model not named"}
-          {c.firmware ? ` · firmware ${c.firmware}` : ""}
-        </div>
-        <div className="mc-meta">
-          Cuff: {cuffText(c)} · {c.reference_device} · {method}
+      </div>
+
+      <dl className={s.values}>
+        <div>
+          <dt>Cuff</dt>
+          <dd>{cuffText(c)}</dd>
+          <dd className={s.small}>
+            {c.reference_device} · {method}
+          </dd>
         </div>
         {band && (
-          <div className="mc-meta">
-            Band: {band}
-            {differenceText(c) ? ` · difference ${differenceText(c)}` : ""}
-            {gap ? ` · ${gap}` : ""}
+          <div data-tone="soft">
+            <dt>Band</dt>
+            <dd>{band}</dd>
+            {gap && <dd className={s.small}>{gap}</dd>}
+          </div>
+        )}
+        {band && differenceText(c) && (
+          <div data-tone="leaf">
+            <dt>Difference</dt>
+            <dd>{differenceText(c)}</dd>
+            <dd className={s.small}>Band minus cuff</dd>
           </div>
         )}
         {c.match_status === "matched" && !band && (
-          <div className="mc-hint">
+          <p className={s.said}>
             The band&apos;s window had no blood pressure or pulse to compare.
-          </div>
+          </p>
         )}
         {waiting && (
-          <div className="mc-hint">
+          <p className={s.said}>
             The band has not uploaded readings for this time yet. Look again
             after its phone has synced.
-          </div>
+          </p>
         )}
-        {c.notes && <div className="mc-hint">Notes: {c.notes}</div>}
         {c.is_voided && (
-          <div className="mc-hint">
+          <p className={s.said}>
             Voided{c.voided_at ? ` ${formatZoned(c.voided_at, zone)}` : ""}:{" "}
             {c.void_reason}
-          </div>
+          </p>
         )}
-        <div className="mc-hint">
-          Recorded by{" "}
-          {c.recorded_by_name || "someone no longer at this hospital"}
-        </div>
-        {rematch.isError && (
-          <div className="mc-alert mc-alert-error" role="alert">
-            {rematch.error instanceof Error
-              ? rematch.error.message
-              : "Could not look again."}
-          </div>
+      </dl>
+
+      <div className={s.actions}>
+        {c.is_voided ? (
+          <span className="mc-badge mc-badge-neutral">Voided</span>
+        ) : (
+          <span className={MATCH_TEXT[c.match_status].badge}>
+            {MATCH_TEXT[c.match_status].label}
+          </span>
         )}
-      </div>
-      {canWork && !c.is_voided && (
-        <div className="mc-actions" style={{ marginBottom: 0 }}>
-          {waiting && (
+        {canWork && !c.is_voided && (
+          <span className={s.buttons}>
+            {waiting && (
+              <button
+                type="button"
+                className="mc-btn mc-btn-sm"
+                disabled={rematch.isPending}
+                onClick={() => rematch.mutate(c.id)}
+              >
+                {rematch.isPending ? "Looking…" : "Look again"}
+              </button>
+            )}
             <button
               type="button"
               className="mc-btn-ghost mc-btn-sm"
-              disabled={rematch.isPending}
-              onClick={() => rematch.mutate(c.id)}
+              onClick={onVoid}
             >
-              {rematch.isPending ? "Looking…" : "Look again"}
+              Void
             </button>
-          )}
-          <button
-            type="button"
-            className="mc-btn-ghost mc-btn-sm"
-            onClick={onVoid}
-          >
-            Void
-          </button>
+          </span>
+        )}
+      </div>
+      {rematch.isError && (
+        <div className={`mc-alert mc-alert-error ${s.problem}`} role="alert">
+          {rematch.error instanceof Error
+            ? rematch.error.message
+            : "Could not look again."}
         </div>
       )}
     </article>
@@ -159,29 +187,26 @@ export function ChecksPanel({
           {notice}
         </p>
       )}
-      <Card>
-        <CardHeader>
-          <div>
-            <h2 className="mc-card-title">Cuff checks</h2>
-            <p className="mc-card-sub">
-              A reference cuff measured beside the band, and how the band&apos;s
-              window compares.
-            </p>
-          </div>
-          {canWork && (
-            <button
-              type="button"
-              className="mc-btn"
-              onClick={() => setRecording(true)}
-            >
-              <Plus size={15} strokeWidth={2.2} aria-hidden="true" />
-              Record a check
-            </button>
-          )}
-        </CardHeader>
-        <CardBody>
-          <div className="mb-3.5 flex flex-wrap items-end gap-3.5">
-            <div>
+      <Panel
+        title="Cuff checks"
+        note="A reference cuff measured beside the band, and how the band's window compares."
+        controls={
+          <>
+            <label className="mc-check">
+              <input
+                type="checkbox"
+                checked={filters.include_voided}
+                onChange={(e) =>
+                  setFilters({
+                    ...filters,
+                    include_voided: e.target.checked,
+                    page: 1,
+                  })
+                }
+              />
+              Include voided checks
+            </label>
+            <div className={s.filter}>
               <label className="mc-label" htmlFor="cc-filter">
                 Show
               </label>
@@ -205,62 +230,59 @@ export function ChecksPanel({
                 ))}
               </SelectField>
             </div>
-            <label className="mc-check">
-              <input
-                type="checkbox"
-                checked={filters.include_voided}
-                onChange={(e) =>
-                  setFilters({
-                    ...filters,
-                    include_voided: e.target.checked,
-                    page: 1,
-                  })
-                }
-              />
-              Include voided checks
-            </label>
-          </div>
-          {q.isPending ? (
-            <RowSkeleton count={3} />
-          ) : q.isError ? (
-            <p className="mc-alert mc-alert-error" role="alert">
-              {q.error instanceof Error
-                ? q.error.message
-                : "Could not load the checks."}
-            </p>
-          ) : q.data.results.length === 0 ? (
-            <EmptyState
-              icon={<Gauge size={20} strokeWidth={1.9} aria-hidden />}
-              title="No checks"
-              text={
-                canWork
-                  ? "Record one when a band is on a patient and a reference cuff is to hand."
-                  : "No check matches."
-              }
+            {canWork && (
+              <button
+                type="button"
+                className="mc-btn"
+                onClick={() => setRecording(true)}
+              >
+                <Plus size={16} strokeWidth={2.2} aria-hidden="true" />
+                Record a check
+              </button>
+            )}
+          </>
+        }
+      >
+        {q.isPending ? (
+          <Loader kind="band" label="Loading the checks" />
+        ) : q.isError ? (
+          <p className="mc-alert mc-alert-error" role="alert">
+            {q.error instanceof Error
+              ? q.error.message
+              : "Could not load the checks."}
+          </p>
+        ) : q.data.results.length === 0 ? (
+          <EmptyState
+            icon={<Gauge size={20} strokeWidth={1.9} aria-hidden />}
+            title="No checks"
+            text={
+              canWork
+                ? "Record one when a band is on a patient and a reference cuff is to hand."
+                : "No check matches."
+            }
+          />
+        ) : (
+          <>
+            <div className={s.checks}>
+              {q.data.results.map((c) => (
+                <Row
+                  key={c.id}
+                  c={c}
+                  zone={zone}
+                  canWork={canWork}
+                  onVoid={() => setVoiding(c)}
+                />
+              ))}
+            </div>
+            <Pager
+              page={filters.page}
+              totalPages={q.data.total_pages}
+              count={q.data.count}
+              onPage={(page) => setFilters({ ...filters, page })}
             />
-          ) : (
-            <>
-              <div className="mc-rows">
-                {q.data.results.map((c) => (
-                  <Row
-                    key={c.id}
-                    c={c}
-                    zone={zone}
-                    canWork={canWork}
-                    onVoid={() => setVoiding(c)}
-                  />
-                ))}
-              </div>
-              <Pager
-                page={filters.page}
-                totalPages={q.data.total_pages}
-                count={q.data.count}
-                onPage={(page) => setFilters({ ...filters, page })}
-              />
-            </>
-          )}
-        </CardBody>
-      </Card>
+          </>
+        )}
+      </Panel>
       {recording && (
         <RecordCheckModal
           zone={zone}

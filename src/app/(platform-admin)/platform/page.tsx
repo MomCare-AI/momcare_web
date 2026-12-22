@@ -1,222 +1,209 @@
 "use client";
 
-import Link from "next/link";
+import {
+  Activity,
+  BellRing,
+  Building2,
+  HeartHandshake,
+  HeartPulse,
+  Inbox,
+  LifeBuoy,
+  Power,
+  TriangleAlert,
+  Users,
+} from "lucide-react";
 
-import { OrgRowItem } from "@/features/platform-admin/components/OrgRowItem";
 import { ActivityRow } from "@/features/platform-admin/components/ActivityRow";
+import {
+  GrowthPanel,
+  RolesPanel,
+  StandingPanel,
+} from "@/features/platform-admin/components/OverviewCharts";
+import { OrgRowItem } from "@/features/platform-admin/components/OrgRowItem";
+import { num } from "@/features/platform-admin/components/format";
+import { useSupportUnread } from "@/features/platform-admin/desk/hooks";
 import { useOverview } from "@/features/platform-admin/hooks/usePlatformAdmin";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
-
-const monthName = (key: string) => {
-  const [y, m] = key.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString(undefined, {
-    month: "short",
-    year: "2-digit",
-    timeZone: "UTC",
-  });
-};
+import {
+  Counters,
+  LoadError,
+  Nothing,
+  OpenAll,
+  Panel,
+  Row,
+} from "@/features/platform-admin/ui/parts";
+import { Loader } from "@/shared/ui/Loader";
+import { PageHeader } from "@/shared/ui/PageHeader";
 
 export default function PlatformOverviewPage() {
-  const { data, isPending, isError, error } = useOverview();
-
-  const stats = [
-    { label: "Hospitals approved", value: data?.hospitals.approved },
-    { label: "NGOs verified", value: data?.ngos.verified },
-    {
-      label: "Applications waiting",
-      value: data
-        ? data.pending_applications + data.pending_ngo_applications
-        : undefined,
-      href: "/platform/applications?status=pending",
-    },
-    {
-      label: "Deactivation requests",
-      value: data?.pending_deactivation_requests,
-      href: "/platform/deactivation-requests",
-    },
-    { label: "Active patients", value: data?.activity.active_patients },
-    { label: "Readings today", value: data?.activity.readings_today },
-    { label: "Alerts today", value: data?.activity.alerts_today },
-    { label: "Open alerts", value: data?.activity.open_alerts },
-    { label: "Active accounts", value: data?.accounts.active },
-  ];
-
-  const peak = Math.max(
-    1,
-    ...(data?.growth.map((g) => g.hospitals_registered) ?? [1])
-  );
+  const overview = useOverview();
+  const { data, isPending, error } = overview;
+  // The same count as the menu's badge, so it costs no request of its own.
+  const support = useSupportUnread();
+  const show = (value: number | undefined) =>
+    value === undefined ? (isPending ? undefined : "—") : num(value);
 
   return (
     <>
-      <div className="mc-head">
-        <div style={{ minWidth: 0 }}>
-          <h1 className="mc-h1">Platform overview</h1>
-          <p className="mc-sub">
-            Hospitals and NGOs on MomCare, and what is waiting for a decision.
-            Figures are counts only; no patient information is shown here.
-          </p>
-        </div>
-      </div>
+      <PageHeader title="Platform overview" />
 
-      {isError && (
-        <div
-          className="mc-alert mc-alert-error"
-          role="alert"
-          style={{ marginBottom: 18 }}
-        >
-          {error?.message ?? "The overview could not be loaded."}
-        </div>
-      )}
+      <Counters
+        columns={5}
+        items={[
+          {
+            label: "Applications waiting",
+            value: show(
+              data && data.pending_applications + data.pending_ngo_applications
+            ),
+            Icon: Inbox,
+            href: "/platform/applications?status=pending",
+            selected: true,
+          },
+          {
+            label: "Deactivation requests",
+            value: show(data?.pending_deactivation_requests),
+            Icon: Power,
+            tone: "ink",
+            href: "/platform/deactivation-requests",
+          },
+          {
+            label: "Support unread",
+            value: support.isPending
+              ? undefined
+              : support.data === undefined
+                ? "—"
+                : num(support.data),
+            Icon: LifeBuoy,
+            tone: "lime",
+            href: "/platform/support",
+          },
+          {
+            label: "Hospitals approved",
+            value: show(data?.hospitals.approved),
+            Icon: Building2,
+            tone: "main",
+            href: "/platform/organizations",
+          },
+          {
+            label: "NGOs verified",
+            value: show(data?.ngos.verified),
+            Icon: HeartHandshake,
+            tone: "lime",
+            href: "/platform/applications?type=ngo&status=approved",
+          },
+          {
+            label: "Active accounts",
+            value: show(data?.accounts.active),
+            Icon: Users,
+            tone: "soft",
+            href: "/platform/users",
+          },
+          {
+            label: "Active patients",
+            value: show(data?.activity.active_patients),
+            Icon: HeartPulse,
+            tone: "green",
+          },
+          {
+            label: "Readings today",
+            value: show(data?.activity.readings_today),
+            Icon: Activity,
+            tone: "main",
+          },
+          {
+            label: "Alerts today",
+            value: show(data?.activity.alerts_today),
+            Icon: BellRing,
+            tone: "medium",
+          },
+          {
+            label: "Open alerts",
+            value: show(data?.activity.open_alerts),
+            Icon: TriangleAlert,
+            tone: "high",
+          },
+        ]}
+      />
 
-      <div className="mc-kpis mc-kpis-compact">
-        {stats.map((s) => {
-          const body = (
-            <>
-              <div className="mc-kpi-label">{s.label}</div>
-              {s.value === undefined ? (
-                <Skeleton className="mt-1 h-7 w-12" aria-hidden />
-              ) : (
-                <div className="mc-kpi-value">{s.value}</div>
-              )}
-            </>
-          );
-          return s.href ? (
-            <Link
-              key={s.label}
-              href={s.href}
-              className="mc-kpi"
-              style={{ textDecoration: "none", color: "inherit" }}
+      {isPending ? (
+        <Panel>
+          <Loader kind="report" label="Counting the platform" />
+        </Panel>
+      ) : !data ? (
+        <Panel>
+          <div role="alert">
+            <LoadError
+              title="The overview could not be loaded"
+              message={error?.message}
+              onRetry={() => void overview.refetch()}
+            />
+          </div>
+        </Panel>
+      ) : (
+        <>
+          <Row>
+            <GrowthPanel growth={data.growth} />
+            <StandingPanel data={data} />
+          </Row>
+
+          <Row split="three">
+            <Panel
+              title="Recent applications"
+              tools={
+                <OpenAll
+                  href="/platform/applications"
+                  label="View all applications"
+                />
+              }
             >
-              {body}
-            </Link>
-          ) : (
-            <div key={s.label} className="mc-kpi">
-              {body}
-            </div>
-          );
-        })}
-      </div>
-      {data && (
-        <p className="mc-hint" style={{ margin: "-10px 0 22px" }}>
-          &ldquo;Today&rdquo; means the {data.day_boundary} day.
-        </p>
+              {data.recent_applications.length > 0 ? (
+                <ul className="mc-feed">
+                  {data.recent_applications.map((r) => (
+                    <li key={r.key}>
+                      <OrgRowItem row={r} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Nothing
+                  Icon={Inbox}
+                  title="No applications yet"
+                  text="Hospitals and NGOs that apply will be listed here."
+                />
+              )}
+            </Panel>
+
+            <Panel
+              title="Recent activity"
+              tools={
+                <OpenAll href="/platform/activity" label="View all activity" />
+              }
+            >
+              {data.recent_activity.length > 0 ? (
+                <ul className="mc-feed">
+                  {data.recent_activity.map((e) => (
+                    <li key={e.id}>
+                      <ActivityRow event={e} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <Nothing
+                  Icon={Activity}
+                  title="No activity yet"
+                  text="Approvals, rejections and suspensions will appear here."
+                />
+              )}
+            </Panel>
+
+            <RolesPanel accounts={data.accounts} />
+          </Row>
+        </>
       )}
 
-      <Card style={{ marginBottom: 18 }}>
-        <CardHeader>
-          <div className="mc-card-title">Recent applications</div>
-          <Link href="/platform/applications" className="mc-link">
-            View all
-          </Link>
-        </CardHeader>
-        {isPending ? (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={3} variant="plain" />
-            </div>
-          </CardBody>
-        ) : data && data.recent_applications.length > 0 ? (
-          <div className="mc-rows">
-            {data.recent_applications.map((r) => (
-              <OrgRowItem key={r.key} row={r} />
-            ))}
-          </div>
-        ) : (
-          <CardBody>
-            <EmptyState
-              title="No applications yet"
-              text="Hospitals and NGOs that apply will be listed here."
-            />
-          </CardBody>
-        )}
-      </Card>
-
-      {data && (
-        <Card style={{ marginBottom: 18 }}>
-          <CardHeader>
-            <div className="mc-card-title">
-              Hospitals registered, last 12 months
-            </div>
-          </CardHeader>
-          <CardBody>
-            <div style={{ display: "grid", gap: 8 }}>
-              {data.growth.map((g) => (
-                <div
-                  key={g.month}
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "56px minmax(0, 1fr) 132px",
-                    alignItems: "center",
-                    gap: 10,
-                    fontSize: 13,
-                  }}
-                >
-                  <span className="tabular-nums text-[var(--c-body)]">
-                    {monthName(g.month)}
-                  </span>
-                  <span
-                    aria-hidden
-                    style={{
-                      display: "block",
-                      height: 8,
-                      borderRadius: 999,
-                      background: "var(--c-border-soft)",
-                      overflow: "hidden",
-                    }}
-                  >
-                    <span
-                      style={{
-                        display: "block",
-                        height: "100%",
-                        width: `${(g.hospitals_registered / peak) * 100}%`,
-                        minWidth: g.hospitals_registered ? 4 : 0,
-                        background: "var(--c-teal)",
-                        borderRadius: 999,
-                      }}
-                    />
-                  </span>
-                  <span className="mc-hint tabular-nums" style={{ margin: 0 }}>
-                    {g.hospitals_registered} registered · {g.now_approved}{" "}
-                    approved
-                  </span>
-                </div>
-              ))}
-            </div>
-          </CardBody>
-        </Card>
-      )}
-
-      <Card>
-        <CardHeader>
-          <div className="mc-card-title">Recent activity</div>
-          <Link href="/platform/activity" className="mc-link">
-            View all
-          </Link>
-        </CardHeader>
-        {isPending ? (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={2} variant="plain" />
-            </div>
-          </CardBody>
-        ) : data && data.recent_activity.length > 0 ? (
-          <div className="mc-rows">
-            {data.recent_activity.map((e) => (
-              <ActivityRow key={e.id} event={e} />
-            ))}
-          </div>
-        ) : (
-          <CardBody>
-            <EmptyState
-              title="No activity yet"
-              text="Approvals, rejections and suspensions will appear here."
-            />
-          </CardBody>
-        )}
-      </Card>
+      <p className="mc-hint">
+        Counts only; no patient information is shown here.
+        {data && <> &ldquo;Today&rdquo; means the {data.day_boundary} day.</>}
+      </p>
     </>
   );
 }

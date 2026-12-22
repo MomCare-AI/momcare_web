@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import { Panel } from "@/features/reports/components/Panel";
 
 import type { CodeProof } from "../api";
 import {
@@ -267,16 +267,11 @@ export function MfaPanel() {
   };
 
   return (
-    <Card style={{ marginBottom: 16 }}>
-      <CardHeader>
-        <div>
-          <h2 className="mc-card-title">Two-step sign-in</h2>
-          <p className="mc-card-sub">
-            After your password, sign in with a 6-digit code from an
-            authenticator app on your phone.
-          </p>
-        </div>
-        {s && (
+    <Panel
+      title="Two-step sign-in"
+      note="After your password, sign in with a 6-digit code from an authenticator app on your phone."
+      controls={
+        s ? (
           <span
             className={
               s.enabled
@@ -286,227 +281,226 @@ export function MfaPanel() {
           >
             {s.enabled ? "On" : "Off"}
           </span>
-        )}
-      </CardHeader>
-      <CardBody>
-        {status.isPending ? (
-          <Skeleton className="h-16 w-full" aria-hidden />
-        ) : status.isError || !s ? (
-          <div className="mc-alert mc-alert-error" role="alert">
-            {message(status.error)}
-          </div>
-        ) : codes ? (
-          <RecoveryCodes codes={codes} onDone={() => setCodes(null)} />
-        ) : setup ? (
-          <form onSubmit={finish} noValidate>
-            <p style={{ marginTop: 0 }}>
-              1. In your authenticator app, add an account using this key (or
-              open it directly from this device).
-            </p>
-            <p
-              aria-label="Setup key"
-              style={{
-                fontFamily: "ui-monospace, monospace",
-                fontSize: 16,
-                letterSpacing: 1,
-                wordBreak: "break-all",
-                padding: "10px 12px",
-                border: "1px solid var(--c-border)",
-                borderRadius: "var(--r-control)",
-                background: "var(--c-surface-subtle)",
-                color: "var(--c-ink)",
-              }}
-            >
-              {grouped(setup.secret)}
-            </p>
-            <p className="mc-hint" style={{ marginTop: 0 }}>
-              {setup.issuer} · {setup.account_name} · {setup.digits} digits,
-              every {setup.period} seconds. This key is shown only now.
-            </p>
-            <a className="mc-link" href={setup.provisioning_uri}>
-              Open in authenticator app
-            </a>
-            <p style={{ marginTop: 16 }}>
-              2. Enter the 6-digit code the app shows to turn it on.
-            </p>
-            <label className="mc-label" htmlFor="mfa-confirm">
-              Code from your authenticator app
-            </label>
-            <input
-              id="mfa-confirm"
-              name="code"
-              className="mc-input"
-              style={{ maxWidth: 200 }}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={7}
-              placeholder="123456"
-              autoFocus
-            />
-            <label
-              className="mc-label"
-              htmlFor="mfa-confirm-password"
-              style={{ marginTop: 12 }}
-            >
-              Your password
-            </label>
-            <input
-              id="mfa-confirm-password"
-              name="password"
-              type="password"
-              className="mc-input"
-              style={{ maxWidth: 320 }}
-              autoComplete="current-password"
-            />
-            <Problem text={problem} />
-            <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
-              <button type="submit" className="mc-btn" disabled={busy}>
-                {confirm.isPending ? "Checking…" : "Turn on"}
-              </button>
-              <button
-                type="button"
-                className="mc-btn-ghost"
-                onClick={() => {
-                  setSetup(null);
-                  setProblem(null);
-                }}
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        ) : !s.enabled ? (
-          <>
-            {s.required && (
-              <div
-                className="mc-alert mc-alert-notice"
-                role="status"
-                style={{ marginBottom: 12 }}
-              >
-                Two-step sign-in is required for your account. Turn it on to
-                keep using the console.
-              </div>
-            )}
-            <p style={{ marginTop: 0 }}>
-              It is off. Anyone with your password can sign in. Turning it on
-              signs you out of your other devices.
-            </p>
+        ) : undefined
+      }
+    >
+      {status.isPending ? (
+        <Skeleton className="h-16 w-full" aria-hidden />
+      ) : status.isError || !s ? (
+        <div className="mc-alert mc-alert-error" role="alert">
+          {message(status.error)}
+        </div>
+      ) : codes ? (
+        <RecoveryCodes codes={codes} onDone={() => setCodes(null)} />
+      ) : setup ? (
+        <form onSubmit={finish} noValidate>
+          <p style={{ marginTop: 0 }}>
+            1. In your authenticator app, add an account using this key (or open
+            it directly from this device).
+          </p>
+          <p
+            aria-label="Setup key"
+            style={{
+              fontFamily: "ui-monospace, monospace",
+              fontSize: 16,
+              letterSpacing: 1,
+              wordBreak: "break-all",
+              padding: "10px 12px",
+              border: "1px solid var(--c-border)",
+              borderRadius: "var(--r-control)",
+              background: "var(--c-surface-subtle)",
+              color: "var(--c-ink)",
+            }}
+          >
+            {grouped(setup.secret)}
+          </p>
+          <p className="mc-hint" style={{ marginTop: 0 }}>
+            {setup.issuer} · {setup.account_name} · {setup.digits} digits, every{" "}
+            {setup.period} seconds. This key is shown only now.
+          </p>
+          <a className="mc-link" href={setup.provisioning_uri}>
+            Open in authenticator app
+          </a>
+          <p style={{ marginTop: 16 }}>
+            2. Enter the 6-digit code the app shows to turn it on.
+          </p>
+          <label className="mc-label" htmlFor="mfa-confirm">
+            Code from your authenticator app
+          </label>
+          <input
+            id="mfa-confirm"
+            name="code"
+            className="mc-input"
+            style={{ maxWidth: 200 }}
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={7}
+            placeholder="123456"
+            autoFocus
+          />
+          <label
+            className="mc-label"
+            htmlFor="mfa-confirm-password"
+            style={{ marginTop: 12 }}
+          >
+            Your password
+          </label>
+          <input
+            id="mfa-confirm-password"
+            name="password"
+            type="password"
+            className="mc-input"
+            style={{ maxWidth: 320 }}
+            autoComplete="current-password"
+          />
+          <Problem text={problem} />
+          <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
+            <button type="submit" className="mc-btn" disabled={busy}>
+              {confirm.isPending ? "Checking…" : "Turn on"}
+            </button>
             <button
               type="button"
-              className="mc-btn"
-              disabled={busy}
-              onClick={begin}
+              className="mc-btn-ghost"
+              onClick={() => {
+                setSetup(null);
+                setProblem(null);
+              }}
             >
-              {start.isPending ? "Preparing…" : "Turn on two-step sign-in"}
+              Cancel
             </button>
-            <Problem text={problem} />
-          </>
-        ) : mode === "codes" ? (
-          <form onSubmit={newCodes} noValidate>
-            <p style={{ marginTop: 0 }}>
-              New recovery codes replace the old ones, which stop working.
-            </p>
-            <ProofFields recovery={false} />
-            <Problem text={problem} />
-            <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
-              <button type="submit" className="mc-btn" disabled={busy}>
-                {renew.isPending ? "Working…" : "Get new codes"}
-              </button>
-              <button
-                type="button"
-                className="mc-btn-ghost"
-                onClick={() => {
-                  setMode("idle");
-                  setProblem(null);
-                }}
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        ) : mode === "disable" ? (
-          <form onSubmit={turnOff} noValidate>
-            <p style={{ marginTop: 0 }}>
-              Turning it off signs you out of your other devices. Confirm with
-              your password and a code.
-            </p>
-            <label className="mc-label" htmlFor="mfa-password">
-              Password
-            </label>
-            <input
-              id="mfa-password"
-              name="password"
-              type="password"
-              className="mc-input"
-              autoComplete="current-password"
+          </div>
+        </form>
+      ) : !s.enabled ? (
+        <>
+          {s.required && (
+            <div
+              className="mc-alert mc-alert-notice"
+              role="status"
               style={{ marginBottom: 12 }}
-            />
-            <ProofFields
-              recovery={recovery}
-              onToggle={() => setRecovery((v) => !v)}
-            />
-            <Problem text={problem} />
-            <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
-              <button
-                type="submit"
-                className="mc-btn mc-btn-danger"
-                disabled={busy}
-              >
-                {disable.isPending ? "Working…" : "Turn off"}
-              </button>
+            >
+              Two-step sign-in is required for your account. Turn it on to keep
+              using the console.
+            </div>
+          )}
+          <p style={{ marginTop: 0, marginBottom: 14 }}>
+            It is off. Anyone with your password can sign in. Turning it on
+            signs you out of your other devices.
+          </p>
+          <button
+            type="button"
+            className="mc-btn"
+            disabled={busy}
+            onClick={begin}
+          >
+            {start.isPending ? "Preparing…" : "Turn on two-step sign-in"}
+          </button>
+          <Problem text={problem} />
+        </>
+      ) : mode === "codes" ? (
+        <form onSubmit={newCodes} noValidate>
+          <p style={{ marginTop: 0 }}>
+            New recovery codes replace the old ones, which stop working.
+          </p>
+          <ProofFields recovery={false} />
+          <Problem text={problem} />
+          <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
+            <button type="submit" className="mc-btn" disabled={busy}>
+              {renew.isPending ? "Working…" : "Get new codes"}
+            </button>
+            <button
+              type="button"
+              className="mc-btn-ghost"
+              onClick={() => {
+                setMode("idle");
+                setProblem(null);
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : mode === "disable" ? (
+        <form onSubmit={turnOff} noValidate>
+          <p style={{ marginTop: 0 }}>
+            Turning it off signs you out of your other devices. Confirm with
+            your password and a code.
+          </p>
+          <label className="mc-label" htmlFor="mfa-password">
+            Password
+          </label>
+          <input
+            id="mfa-password"
+            name="password"
+            type="password"
+            className="mc-input"
+            autoComplete="current-password"
+            style={{ marginBottom: 12 }}
+          />
+          <ProofFields
+            recovery={recovery}
+            onToggle={() => setRecovery((v) => !v)}
+          />
+          <Problem text={problem} />
+          <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
+            <button
+              type="submit"
+              className="mc-btn mc-btn-danger"
+              disabled={busy}
+            >
+              {disable.isPending ? "Working…" : "Turn off"}
+            </button>
+            <button
+              type="button"
+              className="mc-btn-ghost"
+              onClick={() => {
+                setMode("idle");
+                setRecovery(false);
+                setProblem(null);
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : (
+        <>
+          <p style={{ marginTop: 0 }}>
+            On since {fmt(s.confirmed_at) || "—"}. Recovery codes left:{" "}
+            <strong>{s.recovery_codes_remaining}</strong>
+            {s.recovery_codes_remaining <= 2 && (
+              <> — get new ones before you run out.</>
+            )}
+          </p>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="mc-btn-ghost"
+              onClick={() => {
+                setMode("codes");
+                setProblem(null);
+              }}
+            >
+              Get new recovery codes
+            </button>
+            {s.required ? (
+              <span className="mc-hint" style={{ margin: 0 }}>
+                Required for your account, so it cannot be turned off.
+              </span>
+            ) : (
               <button
                 type="button"
-                className="mc-btn-ghost"
+                className="mc-btn-ghost mc-btn-danger"
                 onClick={() => {
-                  setMode("idle");
-                  setRecovery(false);
+                  setMode("disable");
                   setProblem(null);
                 }}
               >
-                Cancel
+                Turn off
               </button>
-            </div>
-          </form>
-        ) : (
-          <>
-            <p style={{ marginTop: 0 }}>
-              On since {fmt(s.confirmed_at) || "—"}. Recovery codes left:{" "}
-              <strong>{s.recovery_codes_remaining}</strong>
-              {s.recovery_codes_remaining <= 2 && (
-                <> — get new ones before you run out.</>
-              )}
-            </p>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              <button
-                type="button"
-                className="mc-btn-ghost"
-                onClick={() => {
-                  setMode("codes");
-                  setProblem(null);
-                }}
-              >
-                Get new recovery codes
-              </button>
-              {s.required ? (
-                <span className="mc-hint" style={{ margin: 0 }}>
-                  Required for your account, so it cannot be turned off.
-                </span>
-              ) : (
-                <button
-                  type="button"
-                  className="mc-btn-ghost mc-btn-danger"
-                  onClick={() => {
-                    setMode("disable");
-                    setProblem(null);
-                  }}
-                >
-                  Turn off
-                </button>
-              )}
-            </div>
-          </>
-        )}
-      </CardBody>
-    </Card>
+            )}
+          </div>
+        </>
+      )}
+    </Panel>
   );
 }

@@ -1,7 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import {
+  CircleAlert,
+  Info,
+  Megaphone,
+  Pencil,
+  Send,
+  TriangleAlert,
+  Undo2,
+  Wrench,
+} from "lucide-react";
 
 import { PlatformApiError } from "@/features/platform-admin/api";
 import {
@@ -14,23 +23,31 @@ import {
   audienceWords,
   severityWords,
 } from "@/features/platform-admin/announcements/words";
+import { BackTo } from "@/features/platform-admin/components/BackTo";
 import { DecisionModal } from "@/features/platform-admin/components/DecisionModal";
 import {
   DecisionNotice,
   useDecisionNotice,
 } from "@/features/platform-admin/components/DecisionNotice";
 import { fmtDateTime } from "@/features/platform-admin/components/format";
-import { Card, CardBody } from "@/shared/ui/Card";
+import {
+  Facts,
+  LoadError,
+  Nothing,
+  Panel,
+  Row,
+} from "@/features/platform-admin/ui/parts";
 import { ConfirmDialog } from "@/shared/ui/ConfirmDialog";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { Pair } from "@/shared/ui/Pair";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import { Loader } from "@/shared/ui/Loader";
 
 import { AnnouncementForm } from "./AnnouncementForm";
+import s from "./announcement.module.css";
+
+const ICON = { info: Info, warning: TriangleAlert, maintenance: Wrench };
 
 /** One announcement: what it says, who it reaches, and the step it is at. */
 export function AnnouncementDetail({ id }: { id: string }) {
-  const { data: a, isPending, isError, error } = useAnnouncement(id);
+  const { data: a, isPending, isError, error, refetch } = useAnnouncement(id);
   const actions = useAnnouncementAction(id);
   const { notice, show, clear } = useDecisionNotice();
   const [editing, setEditing] = useState(false);
@@ -38,35 +55,45 @@ export function AnnouncementDetail({ id }: { id: string }) {
   const [withdrawing, setWithdrawing] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
+  const back = (
+    <BackTo label="All announcements" href="/platform/announcements" />
+  );
+
   if (isPending) {
     return (
-      <div className="mc-rows">
-        <RowSkeleton count={4} variant="plain" />
-      </div>
+      <>
+        {back}
+        <Panel>
+          <Loader label="Opening the announcement" />
+        </Panel>
+      </>
     );
   }
   if (isError || !a) {
     const notFound = error instanceof PlatformApiError && error.status === 404;
     return (
       <>
-        <Link href="/platform/announcements" className="mc-link">
-          All announcements
-        </Link>
-        <EmptyState
-          title={
-            notFound
-              ? "Announcement not found"
-              : "Could not load this announcement"
-          }
-          text={
-            notFound
-              ? "It may have been removed."
-              : (error?.message ?? "Try again in a moment.")
-          }
-        />
+        {back}
+        <Panel>
+          {notFound ? (
+            <Nothing
+              Icon={Megaphone}
+              title="Announcement not found"
+              text="It may have been removed."
+            />
+          ) : (
+            <LoadError
+              title="Could not load this announcement"
+              message={error?.message}
+              onRetry={() => void refetch()}
+            />
+          )}
+        </Panel>
       </>
     );
   }
+
+  const Icon = ICON[a.severity];
 
   const publish = async () => {
     setProblem(null);
@@ -82,126 +109,137 @@ export function AnnouncementDetail({ id }: { id: string }) {
 
   return (
     <>
-      <Link href="/platform/announcements" className="mc-link">
-        All announcements
-      </Link>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          gap: 12,
-          flexWrap: "wrap",
-          margin: "10px 0 14px",
-        }}
-      >
-        <div>
-          <h1 className="mc-h1" style={{ marginBottom: 6 }}>
-            {a.title}
-          </h1>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <span className={STATUS_BADGE[a.status]}>{a.status_display}</span>
-            <span className={SEVERITY_BADGE[a.severity]}>
-              {severityWords(a.severity)}
-            </span>
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {a.status === "draft" && (
-            <>
-              <button
-                type="button"
-                className="mc-btn-ghost"
-                onClick={() => setEditing(true)}
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                className="mc-btn"
-                onClick={() => setPublishing(true)}
-              >
-                Publish
-              </button>
-            </>
-          )}
-          {a.status === "published" && (
-            <button
-              type="button"
-              className="mc-btn-ghost mc-btn-danger"
-              onClick={() => setWithdrawing(true)}
-            >
-              Withdraw
-            </button>
-          )}
-        </div>
-      </div>
-
+      {back}
       <DecisionNotice message={notice} onClose={clear} />
       {problem && (
         <div
           className="mc-alert mc-alert-error"
           role="alert"
-          style={{ marginBottom: 14 }}
+          style={{ marginBottom: 16 }}
         >
+          <CircleAlert size={18} strokeWidth={1.9} aria-hidden />
           {problem}
         </div>
       )}
 
-      <Card style={{ marginBottom: 18 }}>
-        <CardBody>
-          <p
-            style={{
-              margin: "0 0 16px",
-              fontSize: 14.5,
-              lineHeight: 1.6,
-              whiteSpace: "pre-wrap",
-            }}
-          >
-            {a.body}
-          </p>
-          <div className="mc-pairs">
-            <Pair label="Who sees it" value={audienceWords(a)} />
-            <Pair
-              label="Starts"
-              value={
-                a.starts_at ? fmtDateTime(a.starts_at) : "When it is published"
-              }
-            />
-            <Pair
-              label="Ends"
-              value={
-                a.ends_at ? fmtDateTime(a.ends_at) : "Until it is withdrawn"
-              }
-            />
-            <Pair
-              label="Written"
-              value={`${fmtDateTime(a.created_at)}${a.created_by ? ` by ${a.created_by.name}` : ""}`}
-            />
-            {a.published_at && (
-              <Pair
-                label="Published"
-                value={`${fmtDateTime(a.published_at)}${a.published_by ? ` by ${a.published_by.name}` : ""}`}
-              />
+      <section
+        className={`mc-tone-soft ${s.notice}`}
+        aria-label="The announcement"
+      >
+        <div className={s.top}>
+          <span className="mc-dot" data-tone="ink">
+            <Icon size={26} strokeWidth={1.9} aria-hidden />
+          </span>
+          <span className={s.badges}>
+            <span className={STATUS_BADGE[a.status]}>{a.status_display}</span>
+            <span className={SEVERITY_BADGE[a.severity]}>
+              {severityWords(a.severity)}
+            </span>
+          </span>
+        </div>
+        <h1 className={s.title}>{a.title}</h1>
+        <p className={s.body}>{a.body}</p>
+        {a.status !== "withdrawn" && (
+          <div className={s.actions}>
+            {a.status === "draft" && (
+              <>
+                <button
+                  type="button"
+                  className="mc-btn"
+                  onClick={() => setPublishing(true)}
+                >
+                  <Send size={16} strokeWidth={2} aria-hidden />
+                  Publish
+                </button>
+                <button
+                  type="button"
+                  className="mc-btn-ghost"
+                  onClick={() => setEditing(true)}
+                >
+                  <Pencil size={16} strokeWidth={2} aria-hidden />
+                  Edit
+                </button>
+              </>
             )}
-            {a.withdrawn_at && (
-              <Pair
-                label="Withdrawn"
-                value={`${fmtDateTime(a.withdrawn_at)}${a.withdrawn_by ? ` by ${a.withdrawn_by.name}` : ""}`}
-              />
-            )}
-            {a.withdraw_reason && (
-              <Pair label="Why it was withdrawn" value={a.withdraw_reason} />
-            )}
-            {a.dismissed_count !== undefined && a.status !== "draft" && (
-              <Pair
-                label="Closed by"
-                value={`${a.dismissed_count} ${a.dismissed_count === 1 ? "person" : "people"}`}
-              />
+            {a.status === "published" && (
+              <button
+                type="button"
+                className="mc-btn-ghost mc-btn-danger"
+                onClick={() => setWithdrawing(true)}
+              >
+                <Undo2 size={16} strokeWidth={2} aria-hidden />
+                Withdraw
+              </button>
             )}
           </div>
-        </CardBody>
-      </Card>
+        )}
+      </section>
+
+      <Row split="even">
+        <Panel title="Who and when">
+          <Facts
+            columns={2}
+            items={[
+              { label: "Who sees it", value: audienceWords(a) },
+              {
+                label: "Starts",
+                value: a.starts_at
+                  ? fmtDateTime(a.starts_at)
+                  : "When it is published",
+              },
+              {
+                label: "Ends",
+                value: a.ends_at
+                  ? fmtDateTime(a.ends_at)
+                  : "Until it is withdrawn",
+              },
+              ...(a.dismissed_count !== undefined && a.status !== "draft"
+                ? [
+                    {
+                      label: "Closed by",
+                      value: `${a.dismissed_count} ${a.dismissed_count === 1 ? "person" : "people"}`,
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </Panel>
+        <Panel title="History">
+          <Facts
+            columns={2}
+            items={[
+              {
+                label: "Written",
+                value: `${fmtDateTime(a.created_at)}${a.created_by ? ` by ${a.created_by.name}` : ""}`,
+              },
+              ...(a.published_at
+                ? [
+                    {
+                      label: "Published",
+                      value: `${fmtDateTime(a.published_at)}${a.published_by ? ` by ${a.published_by.name}` : ""}`,
+                    },
+                  ]
+                : []),
+              ...(a.withdrawn_at
+                ? [
+                    {
+                      label: "Withdrawn",
+                      value: `${fmtDateTime(a.withdrawn_at)}${a.withdrawn_by ? ` by ${a.withdrawn_by.name}` : ""}`,
+                    },
+                  ]
+                : []),
+              ...(a.withdraw_reason
+                ? [
+                    {
+                      label: "Why it was withdrawn",
+                      value: a.withdraw_reason,
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        </Panel>
+      </Row>
 
       {editing && (
         <AnnouncementForm

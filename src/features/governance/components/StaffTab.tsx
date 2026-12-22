@@ -11,14 +11,20 @@ import {
 } from "@/shared/lib/validation";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Search, Stethoscope, UserPlus } from "lucide-react";
+import {
+  AlertCircle,
+  ClipboardList,
+  HeartPulse,
+  ShieldCheck,
+  Stethoscope,
+  UserPlus,
+  UserRound,
+} from "lucide-react";
 import { usePortal } from "@/app/(portal)/dashboard/portal";
 import { SessionExpiredError } from "@/core/api/authFetch";
-import { Card } from "@/shared/ui/Card";
 import { EmptyState } from "@/shared/ui/EmptyState";
-import { InitialsAvatar } from "@/shared/ui/InitialsAvatar";
+import { Loader } from "@/shared/ui/Loader";
 import { Modal } from "@/shared/ui/Modal";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 import { SortableHeader, type SortDirection } from "@/shared/ui/SortableHeader";
 import {
   useCreateStaff,
@@ -28,8 +34,12 @@ import {
 } from "@/features/staff/hooks/useStaff";
 import { StaffCredentialsPanel } from "@/features/staff/components/StaffCredentialsPanel";
 import { useLocations } from "@/features/locations/hooks/useLocations";
+import { Panel } from "@/features/reports/components/Panel";
+import { Face } from "@/shared/faces/Face";
+import { SearchBox } from "./SearchBox";
 import { StaffActionMenu } from "./StaffActionMenu";
 import { SelectField } from "@/shared/ui/SelectField";
+import s from "./manage.module.css";
 
 const ROLES = [
   { code: "provider", label: "Doctor / Provider" },
@@ -153,6 +163,14 @@ export function StaffTab({ initialHighlightId = null }: Props) {
     // Only on the row becoming available — not on every re-render.
   }, [initialHighlightId, staffQuery.isPending]);
 
+  /** The names of the places somebody works at; an administrator covers them all. */
+  const placesOf = (m: StaffMember) =>
+    m.location_ids
+      .map((id) => locations.find((l) => l.id === id)?.name)
+      .filter(Boolean)
+      .join(", ") ||
+    (m.role_code === "hospital_admin" ? "Whole hospital" : "—");
+
   const toggleLocation = (id: string) => {
     setForm((f) => ({
       ...f,
@@ -205,26 +223,19 @@ export function StaffTab({ initialHighlightId = null }: Props) {
     }
   };
 
-  if (staffQuery.isPending)
-    return (
-      <Card>
-        <div className="mc-rows">
-          <RowSkeleton count={5} variant="plain" />
-        </div>
-      </Card>
-    );
+  if (staffQuery.isPending) return <Loader label="Loading the team" />;
 
   return (
     <>
       {error && (
         <p className="mc-alert mc-alert-error">
-          <AlertCircle size={15} strokeWidth={2} aria-hidden />
+          <AlertCircle size={16} strokeWidth={1.9} aria-hidden />
           {error}
         </p>
       )}
       {inviteWarning && (
         <p role="alert" className="mc-alert mc-alert-notice">
-          <AlertCircle size={15} strokeWidth={2} aria-hidden />
+          <AlertCircle size={16} strokeWidth={1.9} aria-hidden />
           {inviteWarning}
         </p>
       )}
@@ -360,17 +371,9 @@ export function StaffTab({ initialHighlightId = null }: Props) {
                     &rarr; Locations first.
                   </p>
                 ) : (
-                  <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+                  <div className={s.checks}>
                     {locations.map((loc) => (
-                      <label
-                        key={loc.id}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 6,
-                          fontSize: 13.5,
-                        }}
-                      >
+                      <label key={loc.id}>
                         <input
                           type="checkbox"
                           checked={form.locations.includes(loc.id)}
@@ -386,33 +389,22 @@ export function StaffTab({ initialHighlightId = null }: Props) {
 
             {formError && (
               <p className="mc-alert mc-alert-error" style={{ marginTop: 12 }}>
-                <AlertCircle size={15} strokeWidth={2} aria-hidden />
+                <AlertCircle size={16} strokeWidth={1.9} aria-hidden />
                 {formError}
               </p>
             )}
 
-            <div
-              style={{
-                background: "var(--c-teal-wash)",
-                margin: "20px -20px -20px",
-                padding: "14px 20px",
-                borderTop: "1px solid var(--c-border-soft)",
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-              }}
-            >
+            <div className="mc-modal-foot">
               <button
                 type="button"
                 className="mc-btn-ghost"
-                style={{ marginLeft: "auto" }}
                 onClick={() => setShowForm(false)}
                 disabled={submitting}
               >
                 Cancel
               </button>
               <button type="submit" className="mc-btn" disabled={submitting}>
-                <UserPlus size={15} strokeWidth={2} aria-hidden />
+                <UserPlus size={16} strokeWidth={1.9} aria-hidden />
                 {submitting ? "Onboarding…" : "Onboard staff"}
               </button>
             </div>
@@ -420,8 +412,8 @@ export function StaffTab({ initialHighlightId = null }: Props) {
         </Modal>
       )}
 
-      <Card>
-        {loadFailed ? (
+      {loadFailed ? (
+        <Panel title="Staff">
           <EmptyState
             icon={<AlertCircle size={20} strokeWidth={1.9} aria-hidden />}
             title="Couldn't load your team"
@@ -432,7 +424,9 @@ export function StaffTab({ initialHighlightId = null }: Props) {
               </button>
             }
           />
-        ) : staff.length === 0 ? (
+        </Panel>
+      ) : staff.length === 0 ? (
+        <Panel title="Staff">
           <EmptyState
             icon={<Stethoscope size={20} strokeWidth={1.9} aria-hidden />}
             title="No doctors yet"
@@ -444,41 +438,28 @@ export function StaffTab({ initialHighlightId = null }: Props) {
             actions={
               isHospitalAdmin && (
                 <button className="mc-btn" onClick={() => setShowForm(true)}>
-                  <UserPlus size={15} strokeWidth={2} aria-hidden />
+                  <UserPlus size={16} strokeWidth={1.9} aria-hidden />
                   Onboard staff
                 </button>
               )
             }
           />
-        ) : (
-          <>
-            <div className="mc-table-toolbar">
-              <div className="mc-table-toolbar-search">
-                <Search
-                  size={14}
-                  strokeWidth={2}
-                  aria-hidden
-                  style={{
-                    position: "absolute",
-                    left: 10,
-                    top: "50%",
-                    transform: "translateY(-50%)",
-                    opacity: 0.5,
-                  }}
-                />
-                <input
-                  maxLength={100}
-                  className="mc-input"
-                  style={{ paddingLeft: 30 }}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search by name, email or phone…"
-                  aria-label="Search staff"
-                />
-              </div>
+        </Panel>
+      ) : (
+        <Panel
+          title="Staff"
+          note={`${rows.length} of ${staff.length} shown. Open a person for their credentials.`}
+          flush
+          controls={
+            <>
+              <SearchBox
+                value={search}
+                onChange={setSearch}
+                placeholder="Name, email or phone…"
+                label="Search staff"
+              />
               <SelectField
-                className="mc-input"
-                style={{ maxWidth: 180 }}
+                className={`mc-input ${s.pick}`}
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
                 aria-label="Filter by role"
@@ -491,19 +472,23 @@ export function StaffTab({ initialHighlightId = null }: Props) {
                 ))}
               </SelectField>
               {isHospitalAdmin && (
-                <button
-                  className="mc-btn"
-                  style={{ marginLeft: "auto" }}
-                  onClick={() => setShowForm(true)}
-                >
-                  <UserPlus size={15} strokeWidth={2} aria-hidden />
+                <button className="mc-btn" onClick={() => setShowForm(true)}>
+                  <UserPlus size={16} strokeWidth={1.9} aria-hidden />
                   Onboard staff
                 </button>
               )}
-            </div>
-
-            <div className="mc-dtable-wrap" style={{ marginTop: 16 }}>
-              <table className="mc-dtable">
+            </>
+          }
+        >
+          {rows.length === 0 ? (
+            <EmptyState
+              icon={<Stethoscope size={20} strokeWidth={1.9} aria-hidden />}
+              title="Nobody matches"
+              text="Try a different search term or role."
+            />
+          ) : (
+            <div className="mc-dtable-wrap">
+              <table className={`mc-dtable ${s.staffTable}`} aria-label="Staff">
                 <thead>
                   <tr>
                     <SortableHeader
@@ -516,11 +501,10 @@ export function StaffTab({ initialHighlightId = null }: Props) {
                       direction={sort.key === "role" ? sort.dir : null}
                       onClick={() => toggleSort("role")}
                     />
-                    <th>Email</th>
-                    <th>Phone</th>
+                    <th>Contact</th>
+                    <th>Works at</th>
                     <th>Status</th>
-                    <th>Patients</th>
-                    <th>Action</th>
+                    <th aria-label="Actions" />
                   </tr>
                 </thead>
                 <tbody>
@@ -528,6 +512,7 @@ export function StaffTab({ initialHighlightId = null }: Props) {
                     <StaffRow
                       key={m.id}
                       member={m}
+                      places={placesOf(m)}
                       isSelf={m.id === user.staff_id}
                       isHospitalAdmin={isHospitalAdmin}
                       expanded={expandedId === m.id}
@@ -539,26 +524,37 @@ export function StaffTab({ initialHighlightId = null }: Props) {
                 </tbody>
               </table>
             </div>
-          </>
-        )}
-      </Card>
+          )}
+        </Panel>
+      )}
     </>
   );
 }
 
+const ROLE_ICONS: Record<string, typeof Stethoscope> = {
+  provider: Stethoscope,
+  nurse: HeartPulse,
+  care_manager: ClipboardList,
+  hospital_admin: ShieldCheck,
+};
+
 function StaffRow({
   member: m,
+  places,
   isSelf,
   isHospitalAdmin,
   expanded,
   onToggleExpand,
 }: {
   member: StaffMember;
+  /** Where they work, in words. */
+  places: string;
   isSelf: boolean;
   isHospitalAdmin: boolean;
   expanded: boolean;
   onToggleExpand: () => void;
 }) {
+  const RoleIcon = ROLE_ICONS[m.role_code] ?? UserRound;
   return (
     <Fragment>
       <tr
@@ -576,10 +572,10 @@ function StaffRow({
         }}
       >
         <td>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <InitialsAvatar name={m.full_name || m.email} />
-            <div>
-              <div className="mc-dtable-primary">
+          <div className="mc-who">
+            <Face kind="staff" id={m.user_id} size={46} />
+            <div className="mc-who-text">
+              <span className="mc-dtable-primary">
                 {m.full_name || m.email}
                 {isSelf && (
                   <span
@@ -589,33 +585,37 @@ function StaffRow({
                     You
                   </span>
                 )}
-              </div>
-              <div className="mc-dtable-sub">
+              </span>
+              <span className="mc-who-sub">
                 {m.employee_id}
                 {m.specialty && ` · ${m.specialty}`}
-              </div>
+              </span>
             </div>
           </div>
         </td>
-        <td>{m.role_name}</td>
-        <td>{m.email}</td>
-        <td>{m.phone || "—"}</td>
+        <td>
+          <span className={s.role}>
+            <RoleIcon size={17} strokeWidth={1.9} aria-hidden />
+            {m.role_name}
+          </span>
+        </td>
+        <td>
+          <span className={s.contact}>
+            <span>{m.email}</span>
+            <span>{m.phone || "No phone on file"}</span>
+          </span>
+        </td>
+        <td>{places}</td>
         <td>
           {!m.is_active ? (
-            <span className="mc-badge mc-badge-high">
-              <AlertCircle size={12} strokeWidth={2.2} aria-hidden />
-              Deactivated
-            </span>
+            <span className="mc-badge mc-badge-neutral">Deactivated</span>
           ) : !m.has_activated ? (
-            <span className="mc-badge mc-badge-moderate">
+            <span className="mc-badge mc-badge-neutral">
               Pending activation
             </span>
           ) : (
-            <span className="mc-badge mc-badge-stable">Active</span>
+            <span className="mc-badge mc-badge-info">Active</span>
           )}
-        </td>
-        <td className="mc-dtable-sub" title="Not tracked yet">
-          —
         </td>
         <td>
           <StaffActionMenu member={m} />
@@ -624,13 +624,13 @@ function StaffRow({
       <AnimatePresence initial={false}>
         {expanded && (
           <tr className="mc-dtable-detail">
-            <td colSpan={7}>
+            <td colSpan={6}>
               <motion.div
                 initial={{ height: 0, opacity: 0 }}
                 animate={{ height: "auto", opacity: 1 }}
                 exit={{ height: 0, opacity: 0 }}
                 transition={{ duration: 0.2 }}
-                style={{ overflow: "hidden" }}
+                className={s.detail}
               >
                 <div className="mc-dtable-detail-inner">
                   <StaffCredentialsPanel

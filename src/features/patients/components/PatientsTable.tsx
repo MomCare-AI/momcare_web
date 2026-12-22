@@ -3,133 +3,32 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, SlidersHorizontal, UserPlus, Users } from "lucide-react";
+import { Search, SlidersHorizontal, UserPlus, Users, X } from "lucide-react";
 
 import { saveQueue } from "../patientQueue";
-import { relativeTime } from "@/shared/lib/relativeTime";
-import { RiskBadge } from "@/features/monitoring/components/RiskBadge";
-import { riskLabel } from "@/features/monitoring/types";
+import { faceRun } from "@/shared/faces/pickFace";
 import { EmptyState } from "@/shared/ui/EmptyState";
-import {
-  FIELDS_WITHOUT_DATA,
-  PatientAdvanceFilterModal,
-  type FilterRule,
-} from "./PatientAdvanceFilterModal";
-import {
-  latestRisk,
-  monthRisk,
-  type PatientListItem,
-  type PregnancyStatus,
-} from "../types";
-import { formatGestationalAgeBrief } from "@/shared/lib/gestation";
+import { PatientAdvanceFilterModal } from "./PatientAdvanceFilterModal";
+import { matchesRule, type FilterRule } from "../listFilters";
+import { type PatientListItem } from "../types";
+import { PatientWho, PregnancyCell, RiskCell, StaffName } from "./patientCells";
 import { PatientStatusPills } from "./PatientStatusPills";
 import { formatDuration } from "@/shared/lib/duration";
-
-const PREGNANCY_STATUS_LABELS: Record<PregnancyStatus, string> = {
-  active: "Active",
-  delivered: "Delivered",
-  miscarriage: "Miscarriage",
-  termination: "Termination",
-  stillbirth: "Stillbirth",
-  ended_other: "Ended (other)",
-};
-
-/** Latest and this-month risk, stacked, each tagged so the two can't be mixed
- *  up. The monthly line is left out when the backend does not send it. */
-function RiskCell({ patient }: { patient: PatientListItem }) {
-  const latest = latestRisk(patient);
-  const month = monthRisk(patient);
-  // How long ago the latest level was assessed. Left off when she has never
-  // been assessed, since there is nothing to date.
-  const ago =
-    latest && patient.risk_assessed_at
-      ? relativeTime(patient.risk_assessed_at)
-      : undefined;
-  return (
-    <div
-      className="mc-risk-cell"
-      style={{ display: "flex", flexDirection: "column", gap: 3 }}
-    >
-      <div>
-        <RiskBadge level={latest} suffix={ago} />
-      </div>
-      {month !== undefined && (
-        <div>
-          <RiskBadge level={month} suffix="This month" />
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** The human-readable text each filterable field shows in the table today —
- *  matched against, not the raw enum code, so typing what you see (e.g.
- *  "High", "Active") works. Fields in `FIELDS_WITHOUT_DATA` have nothing to
- *  return yet (`/api/patients/` carries no care-team names, language,
- *  reading-day count or last-activity date) — an empty string, which a real
- *  search term will honestly never match, rather than a fabricated value. */
-function fieldTextValue(
-  patient: PatientListItem,
-  field: FilterRule["field"]
-): string {
-  switch (field) {
-    case "full_name":
-      return patient.full_name;
-    case "risk_level":
-      return riskLabel(latestRisk(patient));
-    case "monitoring_status":
-      return patient.pregnancy_status
-        ? PREGNANCY_STATUS_LABELS[patient.pregnancy_status]
-        : "No pregnancy recorded";
-    case "patient_status":
-      return patient.is_active ? "Active" : "Inactive";
-    default:
-      // case_manager / provider / language / reading_days / last_activity
-      return "";
-  }
-}
-
-function matchesRule(patient: PatientListItem, rule: FilterRule): boolean {
-  if (FIELDS_WITHOUT_DATA.has(rule.field)) return false;
-
-  const actual = fieldTextValue(patient, rule.field).toLowerCase();
-  const typed = rule.value.toLowerCase();
-
-  switch (rule.condition) {
-    case "equals":
-      return actual === typed;
-    case "not_equals":
-      return actual !== typed;
-    case "contains":
-      return actual.includes(typed);
-    case "not_contains":
-      return !actual.includes(typed);
-    case "greater_than":
-    case "less_than": {
-      const a = Number(actual);
-      const t = Number(typed);
-      const numeric = !Number.isNaN(a) && !Number.isNaN(t);
-      if (rule.condition === "greater_than") {
-        return numeric ? a > t : actual > typed;
-      }
-      return numeric ? a < t : actual < typed;
-    }
-  }
-}
+import { languageName } from "@/shared/lib/languageName";
 
 /**
  * The dense, Neuro_RPM-inspired patient table — reuses the `mc-dtable` CSS
  * built for System Governance (Phase 4) rather than the old card-row list.
- * Owns its own search + Advance Filter state, matching how the Governance
+ * Owns its own search + Advanced filter state, matching how the Governance
  * tables self-contain theirs.
  *
- * Both search and Advance Filters run **client-side** over the `patients`
+ * Both search and Advanced filters run **client-side** over the `patients`
  * prop, which the caller fetches capped at 100 rows (`page_size=100`, same
  * technique already used for Locations/Staff/Secondary Providers) — honest
  * within that cap, but a hospital with more than 100 patients would need
  * real backend query-param filtering to search/filter its full list. The
  * free-text search box used to be a separate server-side `?search=` request;
- * moved client-side here so it and Advance Filters share one consistent
+ * moved client-side here so it and Advanced filters share one consistent
  * "what you see is the whole filterable set" model instead of two different
  * ones on the same page.
  *
@@ -149,14 +48,20 @@ export function PatientsTable({
   initialSearch = "",
   canEnrol = false,
   openTab,
+  picked,
+  onClearPick,
 }: {
   patients: PatientListItem[];
   initialSearch?: string;
-  /** Shows "Enrol patient" beside Advance Filters. Passed only for roles
+  /** Shows "Enrol patient" beside Advanced filters. Passed only for roles
    *  that may enrol; the server still decides on submit. */
   canEnrol?: boolean;
   /** Opens each patient's page on this tab (e.g. "careplan"). */
   openTab?: string;
+  /** What was picked on a chart above ("High risk"), when the rows are only
+   *  that part of the list, and how to undo it. */
+  picked?: string | null;
+  onClearPick?: () => void;
 }) {
   const patientHref = (id: string) =>
     `/dashboard/patients/${id}${openTab ? `?tab=${openTab}` : ""}`;
@@ -179,21 +84,35 @@ export function PatientsTable({
       return matchesSearch && matchesFilters;
     });
   }, [patients, search, filters]);
+  const faces = useMemo(
+    () => faceRun(rows.map((p) => ({ id: p.id, born: p.date_of_birth }))),
+    [rows]
+  );
 
   return (
     <>
       <div className="mc-table-toolbar">
+        <h2 className="mc-toolbar-title">
+          Patients <span>{rows.length}</span>
+        </h2>
+        {picked && (
+          <button type="button" className="mc-picked" onClick={onClearPick}>
+            {picked}
+            <X size={15} strokeWidth={2.2} aria-hidden />
+            <span className="sr-only">Show everyone again</span>
+          </button>
+        )}
         <div className="mc-table-toolbar-search">
           <Search
-            size={14}
-            strokeWidth={2}
+            size={17}
+            strokeWidth={1.9}
             aria-hidden
-            className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[var(--c-faint)]"
+            className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-[var(--c-faint)]"
           />
           <input
             maxLength={100}
             className="mc-input"
-            style={{ paddingLeft: 30 }}
+            style={{ paddingLeft: 44 }}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name, phone, CNIC or MRN"
@@ -206,15 +125,15 @@ export function PatientsTable({
             className="mc-btn-ghost mc-btn-sm"
             onClick={() => setShowFilterModal(true)}
           >
-            <SlidersHorizontal size={13} strokeWidth={2} aria-hidden />
-            Advance Filters
+            <SlidersHorizontal size={16} strokeWidth={1.9} aria-hidden />
+            Advanced filters
             {filters.length > 0 && (
               <span className="mc-tab-count">{filters.length}</span>
             )}
           </button>
           {canEnrol && (
             <Link href="/dashboard/patients/new" className="mc-btn mc-btn-sm">
-              <UserPlus size={13} strokeWidth={2} aria-hidden />
+              <UserPlus size={16} strokeWidth={1.9} aria-hidden />
               Enrol patient
             </Link>
           )}
@@ -229,19 +148,20 @@ export function PatientsTable({
         />
       ) : (
         <div className="mc-dtable-wrap" style={{ marginTop: 14 }}>
-          <table className="mc-dtable">
+          <table className="mc-dtable mc-ptable">
             <thead>
               <tr>
                 <th>Patient</th>
+                <th>Risk</th>
                 <th>Statuses</th>
                 <th>Gestational age</th>
-                <th>Care Manager</th>
+                <th>Care manager</th>
                 <th>Provider</th>
+                <th>Nurse</th>
                 <th>Language</th>
-                <th>Last Reading</th>
-                <th>Last Call</th>
-                <th>Monitoring Time</th>
-                <th>Risk</th>
+                <th>Last reading</th>
+                <th>Last call</th>
+                <th>Monitoring time</th>
               </tr>
             </thead>
             <tbody>
@@ -263,14 +183,15 @@ export function PatientsTable({
                     }}
                   >
                     <td>
-                      <Link
+                      <PatientWho
+                        patient={patient}
                         href={patientHref(patient.id)}
-                        className="mc-dtable-primary"
-                        onClick={() => saveQueue(rows.map((r) => r.id))}
-                        style={{ color: "inherit", textDecoration: "none" }}
-                      >
-                        {patient.full_name}
-                      </Link>
+                        onOpen={() => saveQueue(rows.map((r) => r.id))}
+                        faceKey={faces.get(patient.id)}
+                      />
+                    </td>
+                    <td>
+                      <RiskCell patient={patient} />
                     </td>
                     <td>
                       <PatientStatusPills
@@ -280,28 +201,28 @@ export function PatientsTable({
                       {patient.statuses.length === 0 && "—"}
                     </td>
                     <td>
-                      {formatGestationalAgeBrief(
-                        patient.gestational_age_display
-                      )}
+                      <PregnancyCell patient={patient} />
                     </td>
                     <td className="mc-dtable-sub">
-                      {patient.care_manager_name || "—"}
+                      <StaffName name={patient.care_manager_name} role="care" />
                     </td>
                     <td className="mc-dtable-sub">
-                      {patient.provider_name || "—"}
+                      <StaffName name={patient.provider_name} role="provider" />
                     </td>
-                    <td className="mc-dtable-sub">{patient.language || "—"}</td>
+                    <td className="mc-dtable-sub">
+                      <StaffName name={patient.nurse_name} role="nurse" />
+                    </td>
+                    <td className="mc-dtable-sub">
+                      {languageName(patient.language) || "—"}
+                    </td>
                     <td className="mc-dtable-sub">
                       {patient.last_reading_display || "—"}
                     </td>
                     <td className="mc-dtable-sub">
                       {patient.last_monitoring_contact_display || "—"}
                     </td>
-                    <td className="mc-dtable-sub">
+                    <td className="mc-ptable-time">
                       {formatDuration(patient.monitoring_seconds_this_month)}
-                    </td>
-                    <td>
-                      <RiskCell patient={patient} />
                     </td>
                   </tr>
                 );
@@ -312,6 +233,7 @@ export function PatientsTable({
       )}
 
       <PatientAdvanceFilterModal
+        patients={patients}
         open={showFilterModal}
         onClose={() => setShowFilterModal(false)}
         activeFilters={filters}

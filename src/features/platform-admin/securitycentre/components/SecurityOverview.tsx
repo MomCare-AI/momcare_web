@@ -1,325 +1,319 @@
 "use client";
 
 import Link from "next/link";
+import {
+  Ban,
+  KeyRound,
+  LockKeyhole,
+  LogIn,
+  Network,
+  RotateCcw,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldOff,
+  Smartphone,
+  type LucideIcon,
+} from "lucide-react";
 
-import { fmtDateTime } from "@/features/platform-admin/components/format";
-import { SecurityTabs } from "@/features/platform-admin/securitycentre/components/SecurityTabs";
+import { dayLabel } from "@/features/platform-admin/ui/chartData";
+import {
+  fmtDate,
+  fmtDateTime,
+} from "@/features/platform-admin/components/format";
 import { useSecurityOverview } from "@/features/platform-admin/securitycentre/hooks";
-import { WATCHED } from "@/features/platform-admin/securitycentre/types";
+import {
+  WATCHED,
+  type IpStatus,
+  type WatchedKind,
+} from "@/features/platform-admin/securitycentre/types";
 import {
   KIND_LABEL,
   portal,
   role,
 } from "@/features/platform-admin/securitycentre/words";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import lines from "@/features/platform-admin/ui/lines.module.css";
+import {
+  Counters,
+  Figures,
+  LoadError,
+  NoChart,
+  NoteCard,
+  Nothing,
+  Panel,
+  PersonWho,
+  Row,
+  Stack,
+  type DotTone,
+} from "@/features/platform-admin/ui/parts";
+import { AxisBars } from "@/shared/ui/charts";
+import { Loader } from "@/shared/ui/Loader";
+import { PageHeader } from "@/shared/ui/PageHeader";
 
 const num = (n: number) => n.toLocaleString("en-US");
 
-function Tile({
-  label,
-  value,
-  tone,
-}: {
-  label: string;
-  value: number;
-  tone?: "bad";
-}) {
+const KIND: Record<
+  WatchedKind,
+  { Icon: LucideIcon; tone: "main" | "ink" | "lime" | "medium" | "soft" }
+> = {
+  login_failed: { Icon: KeyRound, tone: "main" },
+  login_locked_out: { Icon: LockKeyhole, tone: "ink" },
+  mfa_failed: { Icon: Smartphone, tone: "lime" },
+  refresh_replay: { Icon: RotateCcw, tone: "medium" },
+  ip_refused: { Icon: Ban, tone: "soft" },
+};
+
+function AllowList({ status }: { status: IpStatus }) {
+  const [Icon, tone, word]: [LucideIcon, DotTone, string] = status.break_glass
+    ? [ShieldOff, "medium", "Switched off"]
+    : status.enforced
+      ? [ShieldCheck, "green", "Enforced"]
+      : [Network, "none", "Not enforced"];
   return (
-    <div
-      style={{
-        border: "1px solid var(--c-border, #e2e8f0)",
-        borderRadius: 12,
-        padding: "12px 14px",
-        flex: "1 1 150px",
-        minWidth: 150,
-      }}
+    <Panel
+      title="Admin network allow-list"
+      tools={
+        <Link href="/platform/security/ip-rules" className="mc-btn-ghost">
+          Manage
+        </Link>
+      }
     >
-      <div className="mc-hint" style={{ margin: 0 }}>
-        {label}
+      <div className={lines.tile}>
+        <span className="mc-dot" data-tone={tone}>
+          <Icon size={20} strokeWidth={1.9} aria-hidden />
+        </span>
+        <span className={lines.value}>{word}</span>
+        <span className={lines.label}>
+          {status.break_glass
+            ? "Switched off by the emergency override: every network is allowed."
+            : status.enforced
+              ? `Enforced by ${num(status.active_rules)} active ${status.active_rules === 1 ? "rule" : "rules"}.`
+              : "No active rule, so there is no restriction."}
+        </span>
       </div>
-      <div
-        style={{
-          fontSize: 22,
-          fontWeight: 700,
-          marginTop: 2,
-          color: tone === "bad" && value > 0 ? "#b42318" : undefined,
-        }}
-      >
-        {num(value)}
-      </div>
-    </div>
+    </Panel>
   );
 }
 
 /** The last 30 days of sign-in activity, the accounts most targeted, sessions and the two-factor rollout. */
 export function SecurityOverview() {
-  const { data, isPending, isError, error } = useSecurityOverview();
+  const { data, isPending, isError, error, refetch } = useSecurityOverview();
+
+  if (isPending || isError)
+    return (
+      <>
+        <PageHeader title="Security" />
+        <Panel>
+          {isPending ? (
+            <Loader kind="pulse" label="Reading the sign-in log" />
+          ) : (
+            <LoadError
+              title="Could not load the security overview"
+              message={error?.message}
+              onRetry={() => void refetch()}
+            />
+          )}
+        </Panel>
+      </>
+    );
+
+  const days = data.failed_sign_ins_per_day;
+  const failedDays = days.reduce(
+    (n, d) => n + WATCHED.reduce((m, k) => m + d[k], 0),
+    0
+  );
+  const sessions = Object.entries(data.active_sessions);
+  const sum = (key: "web" | "mobile" | "total") =>
+    sessions.reduce((n, [, s]) => n + s[key], 0);
 
   return (
     <>
-      <div className="mc-head">
-        <div style={{ minWidth: 0 }}>
-          <h1 className="mc-h1">Security</h1>
-          <p className="mc-sub">
-            What the sign-in log shows for the last 30 days. Accounts appear by
-            name, role and organisation, never an email address, and a network
-            only as a prefix.
+      <PageHeader title="Security" />
+
+      <Counters
+        columns={6}
+        items={[
+          {
+            label: "Signed in",
+            value: num(data.totals.login_succeeded),
+            Icon: LogIn,
+            tone: "green",
+          },
+          ...WATCHED.map((k) => ({
+            key: k,
+            label: KIND_LABEL[k],
+            value: num(data.totals[k]),
+            Icon: KIND[k].Icon,
+            tone: (data.totals[k] > 0 && k !== "login_failed"
+              ? "high"
+              : "soft") as DotTone,
+          })),
+        ]}
+      />
+
+      <Row>
+        <Panel
+          title="Failed sign-ins each day"
+          sub={`${fmtDate(data.period.from)} to ${fmtDate(data.period.to)}, UTC days`}
+        >
+          {failedDays === 0 ? (
+            <NoChart>No failed sign-ins in this period.</NoChart>
+          ) : (
+            <AxisBars
+              label="Failed sign-ins each day"
+              yLabel="Attempts"
+              height={230}
+              series={WATCHED.map((k) => ({
+                key: k,
+                label: KIND_LABEL[k],
+                tone: KIND[k].tone,
+              }))}
+              bars={days.map((d, i) => ({
+                key: d.day,
+                label:
+                  i % Math.max(1, Math.ceil(days.length / 6)) === 0
+                    ? dayLabel(d.day)
+                    : "",
+                title: fmtDate(d.day),
+                parts: WATCHED.map((k) => ({ key: k, value: d[k] })),
+              }))}
+            />
+          )}
+          <p className="mc-hint" style={{ margin: "14px 0 0" }}>
+            Failed attempts at an address that matches no account:{" "}
+            {num(data.unknown_address_attempts.events)} (from{" "}
+            {num(data.unknown_address_attempts.distinct_addresses)} distinct
+            email addresses).
           </p>
-        </div>
-      </div>
-      <SecurityTabs />
-
-      {isPending ? (
-        <div className="mc-rows">
-          <RowSkeleton count={5} variant="plain" />
-        </div>
-      ) : isError ? (
-        <EmptyState
-          title="Could not load the security overview"
-          text={error?.message ?? "Try again in a moment."}
-        />
-      ) : (
-        <>
-          <div
-            style={{
-              display: "flex",
-              gap: 12,
-              flexWrap: "wrap",
-              marginBottom: 18,
-            }}
-          >
-            <Tile label="Signed in" value={data.totals.login_succeeded} />
-            {WATCHED.map((k) => (
-              <Tile
-                key={k}
-                label={KIND_LABEL[k]}
-                value={data.totals[k]}
-                tone={k === "login_failed" ? undefined : "bad"}
-              />
-            ))}
-          </div>
-
-          <Card style={{ marginBottom: 18 }}>
-            <CardHeader>
-              <div>
-                <h2 className="mc-card-title">Failed sign-ins each day</h2>
-                <p className="mc-card-sub">
-                  {data.period.from} to {data.period.to} (UTC days)
-                </p>
-              </div>
-            </CardHeader>
-            <CardBody>
-              <DayBars days={data.failed_sign_ins_per_day} />
-            </CardBody>
-          </Card>
-
-          <Card style={{ marginBottom: 18 }}>
-            <CardHeader>
-              <div>
-                <h2 className="mc-card-title">Accounts most targeted</h2>
-                <p className="mc-card-sub">
-                  Failed sign-ins, lock-outs and wrong two-factor codes, top 10.
-                </p>
-              </div>
-            </CardHeader>
-            {data.most_targeted_accounts.length === 0 ? (
-              <CardBody>
-                <EmptyState
-                  title="None"
-                  text="No account had a failed sign-in in this period."
-                />
-              </CardBody>
-            ) : (
-              <div className="mc-rows">
-                {data.most_targeted_accounts.map((a) => (
-                  <div key={a.user_id} className="mc-row">
-                    <div className="mc-row-main">
-                      <div
-                        className="mc-row-title"
-                        style={{
-                          display: "flex",
-                          gap: 10,
-                          alignItems: "center",
-                          flexWrap: "wrap",
-                        }}
-                      >
-                        {a.name || "Unnamed account"}
-                        {!a.is_active && (
-                          <span className="mc-badge mc-badge-neutral">
-                            Inactive
-                          </span>
-                        )}
-                      </div>
-                      <div className="mc-row-meta">
-                        {[
-                          role(a.role).replace(/s$/, ""),
-                          a.organization_name ?? a.ngo_name,
-                          a.last_failed_at
-                            ? `Last ${fmtDateTime(a.last_failed_at)}`
-                            : null,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </div>
-                    </div>
-                    <strong>{num(a.failed_sign_ins)} failed</strong>
+        </Panel>
+        <Panel
+          title="Accounts most targeted"
+          sub="Failed sign-ins, lock-outs and wrong two-factor codes, top 10."
+          flush
+        >
+          {data.most_targeted_accounts.length === 0 ? (
+            <Nothing
+              Icon={ShieldCheck}
+              title="None"
+              text="No account had a failed sign-in in this period."
+            />
+          ) : (
+            <ul className={lines.lines} aria-label="Accounts most targeted">
+              {data.most_targeted_accounts.map((a) => (
+                <li key={a.user_id}>
+                  <div className={lines.text}>
+                    <PersonWho
+                      id={a.user_id}
+                      size={40}
+                      name={
+                        <span className="inline-flex flex-wrap items-center gap-2">
+                          {a.name || "Unnamed account"}
+                          {!a.is_active && (
+                            <span className="mc-badge mc-badge-neutral">
+                              Inactive
+                            </span>
+                          )}
+                        </span>
+                      }
+                      sub={[
+                        role(a.role).replace(/s$/, ""),
+                        a.organization_name ?? a.ngo_name,
+                        a.last_failed_at
+                          ? `Last ${fmtDateTime(a.last_failed_at)}`
+                          : null,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    />
                   </div>
-                ))}
-              </div>
-            )}
-            <CardBody>
-              <p className="mc-hint" style={{ margin: 0 }}>
-                Failed attempts at an address that matches no account:{" "}
-                {num(data.unknown_address_attempts.events)} (from{" "}
-                {num(data.unknown_address_attempts.distinct_addresses)} distinct
-                email addresses).
-              </p>
-            </CardBody>
-          </Card>
+                  <span className="mc-badge mc-badge-medium">
+                    {num(a.failed_sign_ins)} failed
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </Row>
 
-          <div
-            className="mc-grid-even"
-            style={{ marginBottom: 18, alignItems: "start" }}
-          >
-            <Card>
-              <CardHeader>
-                <h2 className="mc-card-title">Active sessions</h2>
-              </CardHeader>
-              {Object.keys(data.active_sessions).length === 0 ? (
-                <CardBody>
-                  <EmptyState
-                    title="No active sessions"
-                    text="Nobody is signed in."
-                  />
-                </CardBody>
-              ) : (
-                <div className="mc-rows">
-                  {Object.entries(data.active_sessions).map(([p, s]) => (
-                    <div key={p} className="mc-row">
-                      <div className="mc-row-main">
-                        <div className="mc-row-title">{portal(p)}</div>
-                        <div className="mc-row-meta">
-                          {num(s.web)} on the web · {num(s.mobile)} on a phone
-                        </div>
-                      </div>
-                      <strong>{num(s.total)}</strong>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Card>
+      <Row split="three">
+        <Panel title="Active sessions" flush>
+          <div style={{ padding: "0 24px 6px" }}>
+            <Figures
+              row
+              items={[
+                { label: "signed in now", value: num(sum("total")) },
+                { label: "on the web", value: num(sum("web")) },
+                { label: "on a phone", value: num(sum("mobile")) },
+              ]}
+            />
+          </div>
+          {sessions.length === 0 ? (
+            <Nothing
+              Icon={LogIn}
+              title="No active sessions"
+              text="Nobody is signed in."
+            />
+          ) : (
+            <ul className={lines.lines} aria-label="Sessions by portal">
+              {sessions.map(([p, s]) => (
+                <li key={p}>
+                  <div className={lines.text}>
+                    <p className={lines.name}>{portal(p)}</p>
+                    <p className={lines.about}>
+                      {num(s.web)} on the web · {num(s.mobile)} on a phone
+                    </p>
+                  </div>
+                  <b className="mc-kpi-number" style={{ fontWeight: 600 }}>
+                    {num(s.total)}
+                  </b>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
 
-            <Card>
-              <CardHeader>
-                <div>
-                  <h2 className="mc-card-title">Two-factor sign-in</h2>
-                  <p className="mc-card-sub">
-                    {data.mfa.platform_admin_mfa_required
-                      ? "Required for platform admins."
-                      : "Optional for everyone, including platform admins."}
+        <Panel
+          title="Two-factor sign-in"
+          sub={
+            data.mfa.platform_admin_mfa_required
+              ? "Required for platform admins."
+              : "Optional for everyone, including platform admins."
+          }
+          flush
+        >
+          <ul className={lines.lines} aria-label="Two-factor by role">
+            {data.mfa.by_role.map((r) => (
+              <li key={r.role}>
+                <div className={lines.text}>
+                  <p className={lines.name}>{role(r.role)}</p>
+                  <p className={lines.about}>
+                    {r.enrolment_open
+                      ? "Can switch it on"
+                      : "Cannot switch it on yet"}
                   </p>
                 </div>
-              </CardHeader>
-              <div className="mc-rows">
-                {data.mfa.by_role.map((r) => (
-                  <div key={r.role} className="mc-row">
-                    <div className="mc-row-main">
-                      <div className="mc-row-title">{role(r.role)}</div>
-                      <div className="mc-row-meta">
-                        {r.enrolment_open
-                          ? "Can switch it on"
-                          : "Cannot switch it on yet"}
-                      </div>
-                    </div>
-                    <strong>
-                      {num(r.enrolled)} of {num(r.active_accounts)}
-                    </strong>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <div>
-                <h2 className="mc-card-title">Admin network allow-list</h2>
-                <p className="mc-card-sub">
-                  {data.ip_allowlist.break_glass
-                    ? "Switched off by the emergency override: every network is allowed."
-                    : data.ip_allowlist.enforced
-                      ? `Enforced by ${num(data.ip_allowlist.active_rules)} active ${data.ip_allowlist.active_rules === 1 ? "rule" : "rules"}.`
-                      : "No active rule, so there is no restriction."}
-                </p>
-              </div>
-              <Link href="/platform/security/ip-rules" className="mc-link">
-                Manage
-              </Link>
-            </CardHeader>
-          </Card>
-
-          <ul className="mc-hint" style={{ marginTop: 14, paddingLeft: 18 }}>
-            {data.notes.map((n) => (
-              <li key={n}>{n}</li>
+                <b className="mc-kpi-number" style={{ fontWeight: 600 }}>
+                  {num(r.enrolled)} of {num(r.active_accounts)}
+                </b>
+              </li>
             ))}
-            <li>Generated {fmtDateTime(data.generated_at)}.</li>
           </ul>
-        </>
-      )}
-    </>
-  );
-}
+        </Panel>
 
-function DayBars({
-  days,
-}: {
-  days: {
-    day: string;
-    login_failed: number;
-    login_locked_out: number;
-    mfa_failed: number;
-    refresh_replay: number;
-    ip_refused: number;
-  }[];
-}) {
-  const total = (d: (typeof days)[number]) =>
-    d.login_failed +
-    d.login_locked_out +
-    d.mfa_failed +
-    d.refresh_replay +
-    d.ip_refused;
-  const max = Math.max(1, ...days.map(total));
-  if (days.every((d) => total(d) === 0)) {
-    return (
-      <p className="mc-hint" style={{ margin: 0 }}>
-        No failed sign-ins in this period.
-      </p>
-    );
-  }
-  return (
-    <div
-      role="img"
-      aria-label="Failed sign-ins each day"
-      style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 90 }}
-    >
-      {days.map((d) => (
-        <div
-          key={d.day}
-          title={`${d.day}: ${total(d)} failed (${d.login_failed} wrong passwords, ${d.login_locked_out} lock-outs, ${d.mfa_failed} wrong codes)`}
-          style={{
-            flex: 1,
-            minHeight: 2,
-            height: `${Math.max(2, (total(d) / max) * 100)}%`,
-            background:
-              total(d) > 0
-                ? "var(--c-teal, #0f766e)"
-                : "var(--c-border, #e2e8f0)",
-            borderRadius: 2,
-          }}
-        />
-      ))}
-    </div>
+        <Stack>
+          <AllowList status={data.ip_allowlist} />
+          <NoteCard
+            title="What this shows"
+            items={[
+              ...data.notes.map((text) => ({ Icon: ShieldAlert, text })),
+              {
+                Icon: ShieldCheck,
+                text: `Generated ${fmtDateTime(data.generated_at)}.`,
+              },
+            ]}
+          />
+        </Stack>
+      </Row>
+    </>
   );
 }

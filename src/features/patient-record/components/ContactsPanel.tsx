@@ -4,10 +4,10 @@ import { useState } from "react";
 
 import { refusalMessages } from "@/core/api/request";
 import { keepName, keepPhone } from "@/shared/lib/validation";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
+import { InitialsAvatar } from "@/shared/ui/InitialsAvatar";
+import { Loader } from "@/shared/ui/Loader";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { Modal } from "@/shared/ui/Modal";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
 
 import {
   useContacts,
@@ -27,6 +27,7 @@ import {
   emptyContact,
   type ContactForm,
 } from "../words";
+import s from "./consents.module.css";
 
 function ContactModal({
   patientId,
@@ -281,11 +282,11 @@ export function ContactsPanel({
           ))}
         </div>
       )}
-      <Card style={{ marginTop: 18 }}>
-        <CardHeader>
-          <div>
-            <h2 className="mc-card-title">Emergency contacts</h2>
-            <p className="mc-card-sub">
+      <section className={s.panel} aria-label="Emergency contacts">
+        <header className={s.contactsHead}>
+          <div className={s.head}>
+            <h2>Emergency contacts</h2>
+            <p>
               The first person to call is listed first. Up to {MAX_CONTACTS}{" "}
               contacts.
             </p>
@@ -300,85 +301,83 @@ export function ContactsPanel({
               Add a contact
             </button>
           )}
-        </CardHeader>
-        <CardBody>
-          {q.isPending ? (
-            <RowSkeleton count={2} variant="plain" />
-          ) : q.isError ? (
-            <p className="mc-alert mc-alert-error" role="alert">
-              {q.error instanceof Error
-                ? q.error.message
-                : "Could not load her contacts."}
-            </p>
-          ) : contacts.length === 0 ? (
-            <EmptyState
-              title="No emergency contacts"
-              text="Nobody is on her record to call in an emergency."
-            />
-          ) : (
-            <div className="mc-rows">
-              {contacts.map((c) => (
-                <article
-                  key={c.id}
-                  className="mc-row"
-                  aria-label={`Contact ${c.name}`}
-                >
-                  <div className="mc-main">
-                    <div className="mc-title">
-                      {c.name}{" "}
-                      {c.is_primary && (
-                        <span className="mc-badge mc-badge-info">
-                          First to call
-                        </span>
-                      )}
-                    </div>
-                    <div className="mc-meta">
-                      {c.relation} · {c.phone}
-                      {c.email ? ` · ${c.email}` : ""}
-                    </div>
+        </header>
+        {q.isPending ? (
+          <Loader kind="pulse" size="sm" label="Loading her contacts" />
+        ) : q.isError ? (
+          <p className="mc-alert mc-alert-error" role="alert">
+            {q.error instanceof Error
+              ? q.error.message
+              : "Could not load her contacts."}
+          </p>
+        ) : contacts.length === 0 ? (
+          <EmptyState
+            title="No emergency contacts"
+            text="Nobody is on her record to call in an emergency."
+          />
+        ) : (
+          <div className={s.contacts}>
+            {contacts.map((c) => (
+              <article
+                key={c.id}
+                className={s.contact}
+                data-primary={c.is_primary}
+                aria-label={`Contact ${c.name}`}
+              >
+                <InitialsAvatar name={c.name} size={52} />
+                <div className={s.contactMain}>
+                  <div className={s.contactName}>
+                    {c.name}{" "}
+                    {c.is_primary && (
+                      <span className={s.first}>First to call</span>
+                    )}
                   </div>
-                  {canEdit && (
-                    <div className="mc-actions">
-                      {!c.is_primary && (
-                        <button
-                          type="button"
-                          className="mc-btn-ghost mc-btn-sm"
-                          disabled={update.isPending}
-                          onClick={() => makePrimary(c)}
-                        >
-                          Make first to call
-                        </button>
-                      )}
+                  <div className={s.meta}>
+                    {c.relation} · {c.phone}
+                    {c.email ? ` · ${c.email}` : ""}
+                  </div>
+                </div>
+                {canEdit && (
+                  <div className={s.contactActions}>
+                    {!c.is_primary && (
                       <button
                         type="button"
                         className="mc-btn-ghost mc-btn-sm"
-                        onClick={() => setEditing(c)}
+                        disabled={update.isPending}
+                        onClick={() => makePrimary(c)}
                       >
-                        Change
+                        Make first to call
                       </button>
-                      {canRemoveContact(contacts) && (
-                        <button
-                          type="button"
-                          className="mc-btn-ghost mc-btn-sm mc-btn-danger"
-                          onClick={() => setRemoving(c)}
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </article>
-              ))}
-            </div>
-          )}
-          {!canAddContact(contacts) && (
-            <p className="mc-hint">
-              She has {MAX_CONTACTS} contacts, the most a record can hold.
-              Remove one to add another.
-            </p>
-          )}
-        </CardBody>
-      </Card>
+                    )}
+                    <button
+                      type="button"
+                      className="mc-btn-ghost mc-btn-sm"
+                      onClick={() => setEditing(c)}
+                    >
+                      Change
+                    </button>
+                    {canRemoveContact(contacts) && (
+                      <button
+                        type="button"
+                        className="mc-btn-ghost mc-btn-sm mc-btn-danger"
+                        onClick={() => setRemoving(c)}
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
+        {!canAddContact(contacts) && (
+          <p className={s.meta}>
+            She has {MAX_CONTACTS} contacts, the most a record can hold. Remove
+            one to add another.
+          </p>
+        )}
+      </section>
       {editing && (
         <ContactModal
           patientId={patientId}

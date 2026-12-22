@@ -59,9 +59,9 @@ function Lines({
             display: "grid",
             gap: 8,
             gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-            padding: 10,
-            border: "1px solid var(--c-border, #e2e8f0)",
-            borderRadius: 10,
+            padding: 16,
+            background: "var(--c-ground)",
+            borderRadius: 20,
           }}
         >
           {(

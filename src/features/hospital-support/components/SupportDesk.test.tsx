@@ -33,6 +33,15 @@ const base = {
 const desk = (zone: string | null = ZONE) =>
   renderWithClient(<SupportDesk zone={zone} />);
 const dialog = () => within(screen.getByRole("dialog"));
+/** The open request, beside the list (over it on a phone). */
+const thread = () =>
+  within(screen.getByRole("region", { name: /^Conversation/ }));
+const show = (name: string) =>
+  fireEvent.click(
+    within(screen.getByRole("group", { name: "Show" })).getByRole("button", {
+      name,
+    })
+  );
 const posts = (calls: { method: string; pathname: string; body: unknown }[]) =>
   calls.filter((c) => c.method === "POST");
 
@@ -151,9 +160,7 @@ describe("the request list", () => {
     });
     desk();
     await screen.findByRole("article", { name: "Request SUP-0001" });
-    fireEvent.change(screen.getByLabelText("Show"), {
-      target: { value: "ended" },
-    });
+    show("Finished");
     await screen.findByRole("article", { name: "Request SUP-0003" });
     expect(
       calls.some(
@@ -161,7 +168,7 @@ describe("the request list", () => {
           c.pathname === LIST && c.search.get("status") === "resolved,closed"
       )
     ).toBe(true);
-    fireEvent.change(screen.getByLabelText("Show"), { target: { value: "" } });
+    show("All");
     await screen.findByRole("article", { name: "Request SUP-0001" });
     const last = calls.filter((c) => c.pathname === LIST).at(-1);
     expect(last?.search.get("status")).toBeNull();
@@ -186,16 +193,14 @@ describe("the request list", () => {
     desk();
     await screen.findByRole("article", { name: "Request SUP-0001" });
     const last = () => calls.filter((c) => c.pathname === LIST).at(-1);
-    fireEvent.change(screen.getByLabelText("Show"), {
-      target: { value: "ended" },
-    });
+    show("Finished");
     await waitFor(() =>
       expect(last()?.search.get("status")).toBe("resolved,closed")
     );
     fireEvent.click(screen.getByLabelText("Only the ones I opened"));
     await waitFor(() => expect(last()?.search.get("mine")).toBe("true"));
     expect(last()?.search.get("status")).toBe("resolved,closed");
-    fireEvent.change(screen.getByLabelText("Show"), { target: { value: "" } });
+    show("All");
     await waitFor(() => expect(last()?.search.get("status")).toBeNull());
     expect(last()?.search.get("mine")).toBe("true");
   });
@@ -241,30 +246,29 @@ describe("one request", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Open SUP-0001" })
     );
-    await screen.findByRole("dialog");
-    await dialog().findByText("Alert emails arrive ten minutes late.");
+    await thread().findByText("Alert emails arrive ten minutes late.");
   };
 
   it("shows the thread: who wrote, when on the hospital's clock, and the team's answers marked", async () => {
     stubNgoApi(base);
     desk();
     await open();
-    const mine = dialog().getByRole("article", {
+    const mine = thread().getByRole("article", {
       name: "Dr Hina Malik on Mon 7 Dec, 11:00",
     });
     expect(
       within(mine).getByText("Alert emails arrive ten minutes late.")
     ).toBeTruthy();
-    const team = dialog().getByRole("article", {
+    const team = thread().getByRole("article", {
       name: "MomCare team on Mon 7 Dec, 12:30",
     });
     expect(within(team).getByText("We are looking into it.")).toBeTruthy();
     expect(
-      dialog().getByText(
+      thread().getByText(
         /Something is not working · Normal priority · opened by you on Mon 7 Dec, 11:00/
       )
     ).toBeTruthy();
-    expect(dialog().getByText(NOTE)).toBeTruthy();
+    expect(thread().getByText(NOTE)).toBeTruthy();
   });
 
   it("puts every time in the thread on the hospital's own clock", async () => {
@@ -272,16 +276,17 @@ describe("one request", () => {
     desk(FAR_ZONE);
     await open();
     // 06:00Z and 07:30Z are 20:00 and 21:30 in Kiritimati.
-    const mine = dialog().getByRole("article", {
+    const mine = thread().getByRole("article", {
       name: "Dr Hina Malik on Mon 7 Dec, 20:00",
     });
-    expect(within(mine).getByText("Mon 7 Dec, 20:00")).toBeTruthy();
-    const team = dialog().getByRole("article", {
+    expect(within(mine).getByText("20:00")).toBeTruthy();
+    const team = thread().getByRole("article", {
       name: "MomCare team on Mon 7 Dec, 21:30",
     });
-    expect(within(team).getByText("Mon 7 Dec, 21:30")).toBeTruthy();
+    expect(within(team).getByText("21:30")).toBeTruthy();
+    expect(thread().getByText("Mon 7 Dec")).toBeTruthy();
     expect(
-      dialog().getByText(/opened by you on Mon 7 Dec, 20:00/)
+      thread().getByText(/opened by you on Mon 7 Dec, 20:00/)
     ).toBeTruthy();
   });
 
@@ -289,12 +294,12 @@ describe("one request", () => {
     stubNgoApi(base);
     desk();
     await open();
-    const team = dialog().getByRole("article", {
+    const team = thread().getByRole("article", {
       name: "MomCare team on Mon 7 Dec, 12:30",
     });
     expect(within(team).getByText("MomCare team")).toBeTruthy();
-    expect(dialog().queryByText("MomCare support")).toBeNull();
-    const mine = dialog().getByRole("article", {
+    expect(thread().queryByText("MomCare support")).toBeNull();
+    const mine = thread().getByRole("article", {
       name: "Dr Hina Malik on Mon 7 Dec, 11:00",
     });
     expect(within(mine).getByText("Dr Hina Malik")).toBeTruthy();
@@ -305,7 +310,7 @@ describe("one request", () => {
     desk();
     await open();
     expect(
-      (dialog().getByLabelText("Add a message") as HTMLTextAreaElement)
+      (thread().getByLabelText("Add a message") as HTMLTextAreaElement)
         .maxLength
     ).toBe(5000);
   });
@@ -319,11 +324,11 @@ describe("one request", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Open SUP-0004" })
     );
-    await dialog().findByLabelText("Add a message");
+    await thread().findByLabelText("Add a message");
     expect(
-      dialog().getByRole("button", { name: "Close this request" })
+      thread().getByRole("button", { name: "Close this request" })
     ).toBeTruthy();
-    expect(dialog().queryByText(/This request is closed/)).toBeNull();
+    expect(thread().queryByText(/This request is closed/)).toBeNull();
   });
 
   it("holds Send while a reply is on its way", async () => {
@@ -331,11 +336,11 @@ describe("one request", () => {
     holdWrites();
     desk();
     await open();
-    fireEvent.change(dialog().getByLabelText("Add a message"), {
+    fireEvent.change(thread().getByLabelText("Add a message"), {
       target: { value: "Still late." },
     });
-    fireEvent.click(dialog().getByRole("button", { name: "Send" }));
-    const sending = await dialog().findByRole("button", { name: "Sending…" });
+    fireEvent.click(thread().getByRole("button", { name: "Send" }));
+    const sending = await thread().findByRole("button", { name: "Sending…" });
     expect((sending as HTMLButtonElement).disabled).toBe(true);
   });
 
@@ -345,9 +350,9 @@ describe("one request", () => {
     desk();
     await open();
     fireEvent.click(
-      dialog().getByRole("button", { name: "Close this request" })
+      thread().getByRole("button", { name: "Close this request" })
     );
-    const yes = dialog().getByRole("button", {
+    const yes = thread().getByRole("button", {
       name: "Yes, close it",
     }) as HTMLButtonElement;
     fireEvent.click(yes);
@@ -365,13 +370,13 @@ describe("one request", () => {
     desk();
     await open();
     fireEvent.click(
-      dialog().getByRole("button", { name: "Close this request" })
+      thread().getByRole("button", { name: "Close this request" })
     );
-    fireEvent.click(dialog().getByRole("button", { name: "Yes, close it" }));
-    expect((await dialog().findByRole("alert")).textContent).toContain(
+    fireEvent.click(thread().getByRole("button", { name: "Yes, close it" }));
+    expect((await thread().findByRole("alert")).textContent).toContain(
       "Someone else just closed it."
     );
-    expect(dialog().getByRole("button", { name: "Keep it open" })).toBeTruthy();
+    expect(thread().getByRole("button", { name: "Keep it open" })).toBeTruthy();
   });
 
   it("shows a removed message as removed, never its text", async () => {
@@ -384,7 +389,7 @@ describe("one request", () => {
     desk();
     await open();
     expect(
-      dialog().getByText("The MomCare team removed this text.")
+      thread().getByText("The MomCare team removed this text.")
     ).toBeTruthy();
     expect(screen.queryByText("SECRET")).toBeNull();
   });
@@ -399,9 +404,9 @@ describe("one request", () => {
     });
     desk();
     await open();
-    const box = dialog().getByLabelText("Add a message") as HTMLTextAreaElement;
+    const box = thread().getByLabelText("Add a message") as HTMLTextAreaElement;
     fireEvent.change(box, { target: { value: "  Still late today.  " } });
-    fireEvent.click(dialog().getByRole("button", { name: "Send" }));
+    fireEvent.click(thread().getByRole("button", { name: "Send" }));
     await waitFor(() => expect(posts(calls)).toHaveLength(1));
     expect(posts(calls)[0].pathname).toBe(`${LIST}t1/messages/`);
     expect(posts(calls)[0].body).toEqual({ body: "Still late today." });
@@ -412,11 +417,11 @@ describe("one request", () => {
     const { calls } = stubNgoApi(base);
     desk();
     await open();
-    fireEvent.change(dialog().getByLabelText("Add a message"), {
+    fireEvent.change(thread().getByLabelText("Add a message"), {
       target: { value: "   " },
     });
-    fireEvent.click(dialog().getByRole("button", { name: "Send" }));
-    expect((await dialog().findByRole("alert")).textContent).toBe(
+    fireEvent.click(thread().getByRole("button", { name: "Send" }));
+    expect((await thread().findByRole("alert")).textContent).toBe(
       "Write a message first."
     );
     expect(posts(calls)).toHaveLength(0);
@@ -432,10 +437,10 @@ describe("one request", () => {
     });
     desk();
     await open();
-    const box = dialog().getByLabelText("Add a message") as HTMLTextAreaElement;
+    const box = thread().getByLabelText("Add a message") as HTMLTextAreaElement;
     fireEvent.change(box, { target: { value: "ID 12345-1234567-1" } });
-    fireEvent.click(dialog().getByRole("button", { name: "Send" }));
-    expect((await dialog().findByRole("alert")).textContent).toContain(
+    fireEvent.click(thread().getByRole("button", { name: "Send" }));
+    expect((await thread().findByRole("alert")).textContent).toContain(
       "That looks like a national ID number."
     );
     expect(box.value).toBe("ID 12345-1234567-1");
@@ -451,18 +456,18 @@ describe("one request", () => {
     desk();
     await open();
     fireEvent.click(
-      dialog().getByRole("button", { name: "Close this request" })
+      thread().getByRole("button", { name: "Close this request" })
     );
-    expect(dialog().getByText(/this one cannot be reopened/)).toBeTruthy();
+    expect(thread().getByText(/this one cannot be reopened/)).toBeTruthy();
     expect(posts(calls)).toHaveLength(0);
-    fireEvent.click(dialog().getByRole("button", { name: "Keep it open" }));
+    fireEvent.click(thread().getByRole("button", { name: "Keep it open" }));
     expect(
-      dialog().getByRole("button", { name: "Close this request" })
+      thread().getByRole("button", { name: "Close this request" })
     ).toBeTruthy();
     fireEvent.click(
-      dialog().getByRole("button", { name: "Close this request" })
+      thread().getByRole("button", { name: "Close this request" })
     );
-    fireEvent.click(dialog().getByRole("button", { name: "Yes, close it" }));
+    fireEvent.click(thread().getByRole("button", { name: "Yes, close it" }));
     await waitFor(() => expect(posts(calls)).toHaveLength(1));
     expect(posts(calls)[0].pathname).toBe(`${LIST}t1/close/`);
     expect(posts(calls)[0].body).toEqual({});
@@ -474,18 +479,17 @@ describe("one request", () => {
       [`GET ${LIST}t3/`]: { body: withThread(CLOSED, [MINE]) },
     });
     desk();
-    fireEvent.change(await screen.findByLabelText("Show"), {
-      target: { value: "" },
-    });
+    await screen.findByRole("group", { name: "Show" });
+    show("All");
     fireEvent.click(
       await screen.findByRole("button", { name: "Open SUP-0003" })
     );
-    await dialog().findByText(
+    await thread().findByText(
       "This request is closed. Open a new one if you need more help."
     );
-    expect(dialog().queryByLabelText("Add a message")).toBeNull();
+    expect(thread().queryByLabelText("Add a message")).toBeNull();
     expect(
-      dialog().queryByRole("button", { name: "Close this request" })
+      thread().queryByRole("button", { name: "Close this request" })
     ).toBeNull();
   });
 
@@ -498,7 +502,7 @@ describe("one request", () => {
     fireEvent.click(
       await screen.findByRole("button", { name: "Open SUP-0001" })
     );
-    expect((await dialog().findByRole("alert")).textContent).toContain(
+    expect((await thread().findByRole("alert")).textContent).toContain(
       "Not found."
     );
   });
@@ -627,9 +631,11 @@ describe("a new request", () => {
       body: "The ward printer does not respond.",
       confirm_no_patient_details: true,
     });
-    expect(await screen.findByText("SUP-0009")).toBeTruthy();
     expect(
-      await dialog().findByText("The ward printer does not respond.")
+      await screen.findByRole("region", { name: "Conversation SUP-0009" })
+    ).toBeTruthy();
+    expect(
+      await thread().findByText("The ward printer does not respond.")
     ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Send request" })).toBeNull();
   });

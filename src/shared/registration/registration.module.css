@@ -1,0 +1,406 @@
+/* The sign-up card: progress on top, the step's boxes scrolling in the middle,
+   Back and Continue always in reach. The steps themselves use the hw-* classes
+   from globals.css; this gives them the look of the sign-in page. */
+
+.wizard {
+  --side: clamp(20px, 3.2vw, 76px);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.top {
+  padding: clamp(18px, 2.6vh, 32px) var(--side) 0;
+}
+
+.topRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+  font-size: 15px;
+  color: #566262;
+}
+
+.home {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 4px;
+}
+
+.home:hover {
+  color: #0358ff;
+}
+
+.home:focus-visible {
+  outline: 2px solid #0358ff;
+  outline-offset: 3px;
+}
+
+.bars {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+}
+
+.bar {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #e6eaee;
+}
+
+.bar::after {
+  content: "";
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #0358ff;
+  transform: translateX(-101%);
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.bar[data-on]::after {
+  transform: none;
+}
+
+/* ── The steps ── */
+
+.stage .wizard :global(.hw-scroll-area) {
+  padding: clamp(20px, 3.6vh, 44px) var(--side) 24px;
+  scrollbar-width: thin;
+  scrollbar-color: #cdd5dc transparent;
+}
+
+.stage .wizard :global(.hw-content),
+.stage .wizard :global(.hw-actions),
+.stage .wizard :global(.hw-error-banner) {
+  max-width: none;
+}
+
+/* A short step sits mid-card instead of leaving the lower half empty; a long
+   one still starts at the top and scrolls. */
+.stage .wizard :global(.hw-content) {
+  margin-block: auto;
+}
+
+.stage .wizard :global(.hw-step-head) {
+  margin-bottom: clamp(18px, 3vh, 32px);
+}
+
+.stage .wizard :global(.hw-eyebrow) {
+  display: none;
+}
+
+.stage .wizard :global(.hw-title),
+.stage .wizard :global(.hw-success-title) {
+  margin-bottom: 8px;
+  font-family: inherit;
+  font-size: clamp(26px, 2vw, 40px);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: #040a0a;
+}
+
+.stage .wizard :global(.hw-desc),
+.stage .wizard :global(.hw-success-sub) {
+  max-width: none;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #566262;
+}
+
+.stage .wizard :global(.hw-section-label) {
+  margin-bottom: 8px;
+  padding-bottom: 0;
+  border: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #040a0a;
+}
+
+.stage .wizard :global(.hw-field) {
+  gap: 7px;
+}
+
+.stage .wizard :global(.hw-label) {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: #040a0a;
+}
+
+.stage .wizard :global(.hw-req) {
+  font-weight: 500;
+  color: #b3261e;
+}
+
+.stage .wizard :global(.hw-opt-tag) {
+  padding: 0;
+  background: none;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: #566262;
+}
+
+.stage .wizard :global(.hw-hint) {
+  font-size: 13.5px;
+  color: #566262;
+}
+
+.stage .wizard :global(.hw-err-msg) {
+  font-size: 13.5px;
+  color: #b3261e;
+}
+
+/* 16px, or an iPhone zooms the page in when a box is tapped. */
+.stage .wizard :global(.hw-input) {
+  min-height: 50px;
+  padding-block: 11px;
+  border: 1.5px solid #d6dce1;
+  border-radius: 15px;
+  background-color: #fff;
+  font-family: inherit;
+  font-size: 16px;
+  color: #040a0a;
+}
+
+.stage .wizard :global(.hw-input::placeholder) {
+  color: #6b7777;
+}
+
+.stage .wizard :global(.hw-input:hover:not(:focus)) {
+  border-color: #aeb9c2;
+}
+
+.stage .wizard :global(.hw-input:focus) {
+  border-color: #0358ff;
+  background-color: #fff;
+  box-shadow: 0 0 0 4px #dce7ff;
+}
+
+/* Nothing chosen yet. */
+.stage .wizard :global(select.hw-input:has(option[value=""]:checked)) {
+  color: #566262;
+}
+
+.stage .wizard :global(.hw-input-icon) {
+  color: #6b7777;
+}
+
+.stage .wizard :global(.hw-code) {
+  background: #f0f3f6;
+  color: #040a0a;
+}
+
+.stage .wizard :global(.hw-info-badge) {
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: #eef3ff;
+  font-size: 14px;
+  color: #23303f;
+}
+
+.stage .wizard :global(.hw-info-badge svg) {
+  color: #0358ff;
+}
+
+.stage .wizard :global(.hw-upload-zone) {
+  border-color: #aeb9c2;
+  border-radius: 18px;
+  background: #fff;
+  font-family: inherit;
+}
+
+.stage .wizard :global(.hw-upload-zone:hover) {
+  border-color: #0358ff;
+  background: #f6f9ff;
+}
+
+.stage .wizard :global(.hw-upload-icon-wrap) {
+  border-radius: 50%;
+  background: #bcf74f;
+  color: #040a0a;
+}
+
+.stage .wizard :global(.hw-upload-label),
+.stage .wizard :global(.hw-upload-filename) {
+  color: #040a0a;
+}
+
+.stage .wizard :global(.hw-upload-sublabel) {
+  font-size: 13.5px;
+  color: #566262;
+}
+
+.stage .wizard :global(.hw-upload-change-btn) {
+  color: #0358ff;
+}
+
+/* On arrival the rows rise one after another, as on sign-in. After that a new
+   step slides in from the side you are heading to. */
+.wizard[data-first] :global(.hw-step-head),
+.wizard[data-first] :global(form > *),
+.wizard[data-first] .top {
+  animation: rowIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(0.2s + var(--row, 0) * 0.07s);
+}
+
+.wizard[data-first] :global(.hw-step-head) {
+  --row: 1;
+}
+
+.wizard[data-first] :global(form > :nth-child(1)) {
+  --row: 2;
+}
+
+.wizard[data-first] :global(form > :nth-child(2)) {
+  --row: 3;
+}
+
+.wizard[data-first] :global(form > :nth-child(3)) {
+  --row: 4;
+}
+
+.wizard[data-first] :global(form > :nth-child(n + 4)) {
+  --row: 5;
+}
+
+@keyframes rowIn {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wizard[data-first] :global(.hw-step-head),
+  .wizard[data-first] :global(form > *),
+  .wizard[data-first] .top {
+    animation: none;
+  }
+}
+
+/* ── Back, Continue, sign in instead ── */
+
+.stage .wizard :global(.hw-actions-wrap) {
+  padding: 14px var(--side) 6px;
+  border-top: 1px solid #e3e7ec;
+  background: #fff;
+}
+
+.stage .wizard :global(.hw-error-banner) {
+  border: 0;
+  border-radius: 14px;
+  background: #fdeeee;
+  font-size: 15px;
+  color: #a3261d;
+}
+
+.stage .wizard :global(.hw-btn-primary),
+.stage .wizard :global(.hw-btn-home),
+.stage .wizard :global(.hw-btn-ghost) {
+  min-height: 52px;
+  border-radius: 999px;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  transform: none;
+}
+
+.stage .wizard :global(.hw-btn-primary),
+.stage .wizard :global(.hw-btn-home) {
+  background: #0358ff;
+}
+
+.stage .wizard :global(.hw-btn-primary:hover:enabled),
+.stage .wizard :global(.hw-btn-home:hover) {
+  background: #0248d6;
+}
+
+.stage .wizard :global(.hw-btn-primary:disabled) {
+  background: #dfe4ea;
+  color: #3c4848;
+  cursor: progress;
+}
+
+.stage .wizard :global(.hw-btn-ghost) {
+  border: 1.5px solid #d6dce1;
+  color: #040a0a;
+}
+
+.stage .wizard :global(.hw-btn-ghost:hover) {
+  border-color: #040a0a;
+  color: #040a0a;
+}
+
+.stage
+  .wizard
+  :global(
+    :is(
+      .hw-btn-primary,
+      .hw-btn-home,
+      .hw-btn-ghost,
+      .hw-footer-link
+    ):focus-visible
+  ) {
+  outline: 2px solid #0358ff;
+  outline-offset: 3px;
+}
+
+.stage .wizard :global(.hw-footer) {
+  padding: 8px var(--side) clamp(14px, 2vh, 22px);
+  border: 0;
+  font-size: 15px;
+  color: #566262;
+}
+
+.stage .wizard :global(.hw-footer-link) {
+  font-weight: 500;
+  color: #0358ff;
+}
+
+/* ── The last screen ── */
+
+.stage .wizard :global(.hw-success-ring) {
+  background: #84f75e;
+  color: #040a0a;
+  box-shadow: none;
+}
+
+.stage .wizard :global(.hw-success-ring svg *) {
+  stroke: #040a0a;
+}
+
+.stage .wizard :global(.hw-success-card) {
+  border: 1px solid #e3e7ec;
+  border-radius: 20px;
+}
+
+/* ── Phones and tablets held upright: the page scrolls, not the card ── */
+
+@media (max-width: 900px), (max-aspect-ratio: 1/1) {
+  .wizard {
+    height: auto;
+    min-height: inherit;
+  }
+
+  .stage .wizard :global(.hw-main),
+  .stage .wizard :global(.hw-scroll-area) {
+    overflow: visible;
+  }
+
+  .stage .wizard :global(.hw-actions-wrap) {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}

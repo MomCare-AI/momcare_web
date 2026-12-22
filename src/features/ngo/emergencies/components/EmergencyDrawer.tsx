@@ -1,9 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { useState } from "react";
+import { Ambulance, Hospital, MapPin, Phone, Siren } from "lucide-react";
 
 import { NgoApiError } from "../../api";
+import { Dot, Facts } from "../../components/blocks";
+import { Bubble, Composer } from "../../components/Chat";
+import { Drawer, DrawerPart } from "../../components/Drawer";
+import { dayTime } from "../../components/when";
+import { CaseProgress } from "../caseSteps";
+import { Loader } from "@/shared/ui/Loader";
 import { useAmbulances } from "../../fleet/hooks";
 import {
   ErrorNote,
@@ -30,23 +36,6 @@ function minutesText(m: number | null) {
   return m <= 0 ? "due now" : `about ${m} min`;
 }
 
-function Section({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="border-t border-slate-200 p-5">
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-        {title}
-      </h3>
-      <div className="mt-3">{children}</div>
-    </div>
-  );
-}
-
 const ETA_STATUS: Record<string, string> = {
   no_position: "No position from the ambulance yet.",
   pickup_not_located: "Her location is not available to work out the time.",
@@ -64,61 +53,30 @@ export function EmergencyDrawer({
   const { data: c, isLoading, error } = useCase(id);
   const gone = error instanceof NgoApiError && error.status === 404;
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   return (
-    <div className="fixed inset-0 z-50 flex justify-end">
-      <div
-        className="mc-ngo-backdrop absolute inset-0"
-        onClick={onClose}
-        aria-hidden
-      />
-      <aside
-        role="dialog"
-        aria-modal="true"
-        aria-label="Emergency case"
-        className="relative flex h-full w-full max-w-lg flex-col overflow-y-auto bg-white mc-ngo-drawer-panel"
-      >
-        <div className="flex items-start justify-between p-5">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900">
-              Emergency request
-            </h2>
-            {c && (
-              <div className="mt-1 flex flex-wrap items-center gap-2">
-                <Pill tone={SEVERITY_TONE[c.severity]}>{c.severity_label}</Pill>
-                <Pill tone="teal">{c.status_label}</Pill>
-              </div>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close details"
-            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 active:bg-slate-200"
-          >
-            <X size={18} aria-hidden />
-          </button>
-        </div>
-
-        {isLoading && (
-          <p className="px-5 pb-5 text-sm text-slate-500">Loading…</p>
-        )}
-        <div className="px-5">
-          <ErrorNote error={error} />
-        </div>
-        {/* A 404 means the case is no longer this NGO's to see (declined, or
-            another NGO accepted it): the cached copy and its Accept button
-            must not stay on screen (review batch 43). */}
-        {c && !gone && <CaseBody c={c} onClose={onClose} />}
-      </aside>
-    </div>
+    <Drawer
+      label="Emergency case"
+      title={c?.area.label ?? "Emergency request"}
+      lead={
+        <Dot icon={Siren} tone={c?.severity === "urgent" ? "medium" : "high"} />
+      }
+      badges={
+        c && (
+          <>
+            <Pill tone={SEVERITY_TONE[c.severity]}>{c.severity_label}</Pill>
+            <Pill tone="teal">{c.status_label}</Pill>
+          </>
+        )
+      }
+      onClose={onClose}
+    >
+      {isLoading && <Loader kind="pulse" label="Loading the case" />}
+      <ErrorNote error={error} />
+      {/* A 404 means the case is no longer this NGO's to see (declined, or
+          another NGO accepted it): the cached copy and its Accept button
+          must not stay on screen (review batch 43). */}
+      {c && !gone && <CaseBody c={c} onClose={onClose} />}
+    </Drawer>
   );
 }
 
@@ -128,41 +86,44 @@ function CaseBody({ c, onClose }: { c: NgoCase; onClose: () => void }) {
 
   return (
     <>
-      <Section title="Where">
-        <dl className="grid grid-cols-2 gap-3 text-sm">
-          <div>
-            <dt className="text-xs text-slate-500">Area</dt>
-            <dd className="text-slate-900">{c.area.label ?? "Not given"}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-slate-500">Hospital</dt>
-            <dd className="text-slate-900">
-              {c.destination_hospital?.name ?? "Not chosen yet"}
-            </dd>
-          </div>
-        </dl>
+      <CaseProgress status={c.status} />
+      <DrawerPart title="Where">
+        <Facts
+          items={[
+            { label: "Area", value: c.area.label ?? "Not given" },
+            {
+              label: "Hospital",
+              value: c.destination_hospital?.name ?? "Not chosen yet",
+            },
+          ]}
+        />
         {c.is_owner && !finished && <LocationBlock c={c} />}
         {!c.is_owner && (
-          <p className="mt-3 text-sm text-slate-500">
+          <p className="ngo-text ngo-gaptop">
             Her exact location and phone number are shared only with the NGO
             that accepts this request.
           </p>
         )}
-      </Section>
+      </DrawerPart>
 
       <ErrorNote error={act.error} />
 
       <Steps c={c} act={act} onClose={onClose} />
 
       {c.is_owner && c.ambulance && (
-        <Section title="Ambulance">
-          <p className="text-sm text-slate-900">
-            {c.ambulance.registration_number}{" "}
-            <span className="text-slate-500">
-              ({c.ambulance.vehicle_type_label})
+        <DrawerPart title="Ambulance">
+          <p className="ngo-who">
+            <Dot icon={Ambulance} tone="main" size={19} />
+            <span className="ngo-item-main">
+              <span className="ngo-who-name">
+                {c.ambulance.registration_number}
+              </span>
+              <span className="ngo-item-sub">
+                {c.ambulance.vehicle_type_label}
+              </span>
             </span>
           </p>
-        </Section>
+        </DrawerPart>
       )}
 
       {c.is_owner && <TrackBlock c={c} />}
@@ -172,32 +133,28 @@ function CaseBody({ c, onClose }: { c: NgoCase; onClose: () => void }) {
       )}
 
       {c.is_owner && c.events && (
-        <Section title="History">
-          <ol className="space-y-3">
+        <DrawerPart title="History">
+          <ol className="ngo-trail">
             {[...c.events].reverse().map((e) => (
-              <li key={e.id} className="text-sm">
-                <p className="font-medium text-slate-900">{e.type_label}</p>
-                {e.note && <p className="text-slate-600">{e.note}</p>}
-                <p className="text-xs text-slate-400">
-                  {new Date(e.at).toLocaleString()}
-                </p>
+              <li key={e.id}>
+                <span className="ngo-item-title">{e.type_label}</span>
+                {e.note && <span className="ngo-trail-note">{e.note}</span>}
+                <span className="ngo-item-sub">{dayTime(e.at)}</span>
               </li>
             ))}
           </ol>
-        </Section>
+        </DrawerPart>
       )}
 
       {c.status === "cancelled" && (
-        <Section title="Cancelled">
-          <p className="text-sm text-slate-700">
-            {c.cancel_reason || "No reason given."}
-          </p>
-        </Section>
+        <DrawerPart title="Cancelled">
+          <p className="ngo-text">{c.cancel_reason || "No reason given."}</p>
+        </DrawerPart>
       )}
       {c.status === "closed" && c.outcome_note && (
-        <Section title="Outcome">
-          <p className="text-sm text-slate-700">{c.outcome_note}</p>
-        </Section>
+        <DrawerPart title="Outcome">
+          <p className="ngo-text">{c.outcome_note}</p>
+        </DrawerPart>
       )}
     </>
   );
@@ -205,46 +162,35 @@ function CaseBody({ c, onClose }: { c: NgoCase; onClose: () => void }) {
 
 function LocationBlock({ c }: { c: NgoCase }) {
   if (!c.access.active) {
-    return (
-      <p className="mt-3 text-sm text-slate-500">
-        Access to her location has ended.
-      </p>
-    );
+    return <p className="ngo-text">Access to her location has ended.</p>;
   }
   const loc = c.location;
   return (
-    <div className="mt-4 rounded-xl bg-slate-50 p-4 text-sm">
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+    <div className="ngo-box ngo-place">
+      <h4 className="ngo-h3">
+        <MapPin size={17} strokeWidth={1.9} aria-hidden />
         Her location (shared for this case only)
-      </p>
-      {loc?.address && <p className="mt-2 text-slate-900">{loc.address}</p>}
+      </h4>
+      {loc?.address && <p>{loc.address}</p>}
       {loc?.latitude != null && loc.longitude != null ? (
-        <p className="mt-1 text-slate-700">
+        <p>
           {loc.latitude.toFixed(5)}, {loc.longitude.toFixed(5)}
           {loc.accuracy_m != null && (
-            <span className="text-slate-500"> (±{loc.accuracy_m} m)</span>
+            <span className="ngo-hint"> (±{loc.accuracy_m} m)</span>
           )}
         </p>
       ) : (
-        !loc?.address && (
-          <p className="mt-2 text-slate-600">No location was sent.</p>
-        )
+        !loc?.address && <p>No location was sent.</p>
       )}
       {c.callback_phone && (
-        <p className="mt-2">
-          Call her:{" "}
-          <a
-            href={`tel:${c.callback_phone}`}
-            className="font-medium text-teal-700 underline"
-          >
-            {c.callback_phone}
-          </a>
+        <p className="ngo-call">
+          <Phone size={17} strokeWidth={1.9} aria-hidden />
+          Call her: <a href={`tel:${c.callback_phone}`}>{c.callback_phone}</a>
         </p>
       )}
       {c.access.expires_at && (
-        <p className="mt-2 text-xs text-slate-500">
-          Access ends {new Date(c.access.expires_at).toLocaleString()} or when
-          the case closes.
+        <p className="ngo-hint">
+          Access ends {dayTime(c.access.expires_at)} or when the case closes.
         </p>
       )}
     </div>
@@ -297,9 +243,9 @@ function Steps({
   const etaBody = eta.trim() ? { eta_minutes: Number(eta) } : {};
 
   return (
-    <Section title="Next step">
+    <DrawerPart title="Next step">
       {form === null && (
-        <div className="flex flex-wrap gap-2">
+        <div className="ngo-actions">
           {!c.is_owner && status === "requested" && (
             <>
               <button
@@ -409,14 +355,14 @@ function Steps({
 
       {(form === "decline" || form === "cancel" || form === "close") && (
         <form
-          className="space-y-3"
+          className="ngo-box ngo-stackgap"
           onSubmit={(e) => {
             e.preventDefault();
             if (form === "close") run("close", { note: text.trim() });
             else run(form, { reason: text.trim() });
           }}
         >
-          <label className="block text-sm font-medium text-slate-700">
+          <label className="ngo-field">
             {form === "decline" && "Why are you declining? (optional)"}
             {form === "cancel" && "Why is the case being cancelled? (required)"}
             {form === "close" &&
@@ -427,10 +373,10 @@ function Steps({
               maxLength={500}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              className={`${field} mt-1`}
+              className={field}
             />
           </label>
-          <div className="flex gap-2">
+          <div className="ngo-actions">
             <button
               type="submit"
               className={btnPrimary}
@@ -451,18 +397,18 @@ function Steps({
 
       {form === "dispatch" && (
         <form
-          className="space-y-3"
+          className="ngo-box ngo-stackgap"
           onSubmit={(e) => {
             e.preventDefault();
             run("dispatch", { ambulance, ...etaBody });
           }}
         >
-          <label className="block text-sm font-medium text-slate-700">
+          <label className="ngo-field">
             Ambulance
             <SelectField
               value={ambulance}
               onChange={(e) => setAmbulance(e.target.value)}
-              className={`${field} mt-1`}
+              className={field}
             >
               <option value="">Choose an ambulance</option>
               {ambulances.data
@@ -476,21 +422,21 @@ function Steps({
           </label>
           {ambulances.data &&
             !ambulances.data.some((a) => a.status === "available") && (
-              <p className="text-sm text-amber-800">
+              <p className="ngo-hint" role="status">
                 No ambulance is available right now.
               </p>
             )}
-          <label className="block text-sm font-medium text-slate-700">
+          <label className="ngo-field">
             Expected arrival in minutes (optional)
             <input
               type="number"
               min={0}
               value={eta}
               onChange={(e) => setEta(e.target.value)}
-              className={`${field} mt-1`}
+              className={field}
             />
           </label>
-          <div className="flex gap-2">
+          <div className="ngo-actions">
             <button
               type="submit"
               className={btnPrimary}
@@ -507,13 +453,13 @@ function Steps({
 
       {form === "eta" && (
         <form
-          className="space-y-3"
+          className="ngo-box ngo-stackgap"
           onSubmit={(e) => {
             e.preventDefault();
             run("eta", { eta_minutes: Number(eta) });
           }}
         >
-          <label className="block text-sm font-medium text-slate-700">
+          <label className="ngo-field">
             Minutes until arrival
             <input
               type="number"
@@ -521,10 +467,10 @@ function Steps({
               required
               value={eta}
               onChange={(e) => setEta(e.target.value)}
-              className={`${field} mt-1`}
+              className={field}
             />
           </label>
-          <div className="flex gap-2">
+          <div className="ngo-actions">
             <button
               type="submit"
               className={btnPrimary}
@@ -540,33 +486,35 @@ function Steps({
       )}
 
       {form === "destination" && (
-        <div className="space-y-3">
-          <label className="block text-sm font-medium text-slate-700">
+        <div className="ngo-box ngo-stackgap">
+          <label className="ngo-field">
             Search hospitals
             <input
               maxLength={100}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className={`${field} mt-1`}
+              className={field}
             />
           </label>
-          <ul className="max-h-48 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200">
+          <ul className="ngo-list ngo-scroll ngo-flush">
             {hospitals.data?.map((h) => (
               <li key={h.id}>
                 <button
                   type="button"
-                  className="w-full px-3 py-2 text-left text-sm hover:bg-slate-50"
+                  className="ngo-item"
                   disabled={act.isPending}
                   onClick={() => run("destination", { organization: h.id })}
                 >
-                  {h.name} <span className="text-slate-500">· {h.city}</span>
+                  <Hospital size={18} strokeWidth={1.9} aria-hidden />
+                  <span className="ngo-item-main">
+                    <span className="ngo-item-title">{h.name}</span>
+                    <span className="ngo-item-sub">{h.city}</span>
+                  </span>
                 </button>
               </li>
             ))}
             {hospitals.data?.length === 0 && (
-              <li className="px-3 py-2 text-sm text-slate-500">
-                No hospital found.
-              </li>
+              <li className="ngo-hint">No hospital found.</li>
             )}
           </ul>
           <button type="button" className={btnGhost} onClick={reset}>
@@ -574,7 +522,7 @@ function Steps({
           </button>
         </div>
       )}
-    </Section>
+    </DrawerPart>
   );
 }
 
@@ -586,12 +534,12 @@ function TrackBlock({ c }: { c: NgoCase }) {
   // keep showing one under "Position access has ended" (review batch 43).
   const eta = c.access.active ? (track.data?.eta ?? c.eta) : null;
   return (
-    <Section title="Ambulance position and arrival">
+    <DrawerPart title="Ambulance position and arrival">
       {!c.access.active && (
-        <p className="text-sm text-slate-500">Position access has ended.</p>
+        <p className="ngo-text">Position access has ended.</p>
       )}
       {eta && (
-        <div className="text-sm text-slate-800">
+        <div className="ngo-box ngo-place">
           {eta.status === "ok" ? (
             <p>
               {eta.leg === "to_her"
@@ -600,32 +548,30 @@ function TrackBlock({ c }: { c: NgoCase }) {
               : {minutesText(eta.minutes)}
               {eta.distance_km != null && ` · ${eta.distance_km} km`}
               {eta.estimate && (
-                <span className="text-slate-500">
+                <span className="ngo-hint">
                   {" "}
                   (a rough estimate, not a route)
                 </span>
               )}
             </p>
           ) : (
-            <p className="text-slate-600">
-              {ETA_STATUS[eta.status] ?? "No estimate yet."}
-            </p>
+            <p>{ETA_STATUS[eta.status] ?? "No estimate yet."}</p>
           )}
           {eta.last_fix_age_seconds != null && (
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="ngo-hint">
               Last position {Math.round(eta.last_fix_age_seconds / 60)} min ago
-              {eta.stale ? " — it may be out of date" : ""}
+              {eta.stale ? ", so it may be out of date" : ""}
             </p>
           )}
         </div>
       )}
       {c.access.active && track.data && (
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="ngo-hint">
           {track.data.positions.length} position
           {track.data.positions.length === 1 ? "" : "s"} recorded.
         </p>
       )}
-    </Section>
+    </DrawerPart>
   );
 }
 
@@ -634,52 +580,38 @@ function Notes({ id, finished }: { id: string; finished: boolean }) {
   const add = useAddCaseNote(id);
   const [body, setBody] = useState("");
   return (
-    <Section title="Messages with the hospital">
-      <ul className="space-y-2">
+    <DrawerPart title="Messages with the hospital">
+      {notes.isLoading && (
+        <Loader kind="chat" size="sm" label="Loading messages" />
+      )}
+      <ErrorNote error={notes.error} />
+      <ul className="ngo-thread">
         {notes.data?.length === 0 && (
-          <li className="text-sm text-slate-500">No messages yet.</li>
+          <li className="ngo-hint">No messages yet.</li>
         )}
         {notes.data?.map((n) => (
-          <li
+          <Bubble
             key={n.id}
-            className={`rounded-xl px-3 py-2 text-sm ${
-              n.side === "ngo"
-                ? "bg-teal-50 text-teal-900"
-                : "bg-slate-100 text-slate-800"
-            }`}
+            mine={n.side === "ngo"}
+            author={n.author_name}
+            at={n.created_at}
           >
-            <p>{n.body}</p>
-            <p className="mt-1 text-xs text-slate-500">
-              {n.author_name} · {new Date(n.created_at).toLocaleString()}
-            </p>
-          </li>
+            {n.body}
+          </Bubble>
         ))}
       </ul>
       <ErrorNote error={add.error} />
       {!finished && (
-        <form
-          className="mt-3 flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            add.mutate(body, { onSuccess: () => setBody("") });
-          }}
-        >
-          <input
-            aria-label="Message to the hospital"
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            maxLength={2000}
-            className={field}
-          />
-          <button
-            type="submit"
-            className={btnPrimary}
-            disabled={!body.trim() || add.isPending}
-          >
-            Send
-          </button>
-        </form>
+        <Composer
+          label="Message to the hospital"
+          placeholder="Write to the hospital"
+          value={body}
+          onChange={setBody}
+          maxLength={2000}
+          busy={add.isPending}
+          onSend={() => add.mutate(body, { onSuccess: () => setBody("") })}
+        />
       )}
-    </Section>
+    </DrawerPart>
   );
 }

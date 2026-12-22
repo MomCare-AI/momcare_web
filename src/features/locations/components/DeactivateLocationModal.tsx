@@ -71,7 +71,6 @@ export function DeactivateLocationModal({ open, onClose, location }: Props) {
         <button
           type="button"
           className="mc-btn-ghost"
-          style={{ marginLeft: "auto" }}
           onClick={onClose}
           disabled={deactivateLocation.isPending}
         >

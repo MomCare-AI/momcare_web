@@ -205,9 +205,11 @@ describe("the month's usage", () => {
   it("shows the AI cost as the provider reported it, with the calls that reported none", async () => {
     stubNgoApi(base);
     view();
-    expect(
-      await screen.findByText("US$ 0.1234 (2 calls reported no cost)")
-    ).toBeTruthy();
+    const cost = (
+      await screen.findByText("AI cost reported by the provider")
+    ).closest("[data-testid='figure']");
+    expect(cost?.querySelector("dd")?.textContent).toBe("US$ 0.1234");
+    expect(cost?.textContent).toContain("2 calls reported no cost");
     expect(screen.getByText(/never added to an invoice/)).toBeTruthy();
   });
 

@@ -1,25 +1,33 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { Bell, WifiOff } from "lucide-react";
 
 import { AppHeader } from "@/app/(portal)/dashboard/components/AppHeader";
 import { MobileSidebarDrawer } from "@/app/(portal)/dashboard/components/MobileSidebarDrawer";
 import { Sidebar } from "@/app/(portal)/dashboard/components/Sidebar";
 import { HubTabs } from "@/app/(portal)/dashboard/components/HubTabs";
+import { PageHead } from "@/app/(portal)/dashboard/components/PageHead";
 import { useIsDesktopTier } from "@/shared/hooks/useIsDesktopTier";
 import { initialsOf } from "@/shared/lib/initials";
 
 import { useIncomingCount } from "../emergencies/hooks";
 import { useNgoSessionState } from "../hooks/useNgoSession";
-import { useSidebarCollapsed } from "../hooks/useSidebarCollapsed";
+import { useNgoMenuOpen } from "../hooks/useNgoMenuOpen";
 import { ngoNavItems, ngoTabRowFor } from "../ngoHubs";
 import { useUnreadCount } from "../notifications/hooks";
 import { signOutNgo } from "../services/ngoAuth";
 import type { NgoSession } from "../types";
 import { AnnouncementBanner } from "../support/components/AnnouncementBanner";
 import { NgoShellSkeleton } from "./NgoSkeletons";
+import es from "./sessionError.module.css";
 import { CountUpNumbers } from "@/shared/ui/CountUpNumbers";
+import { Face } from "@/shared/faces/Face";
+import { TableLabels } from "@/shared/ui/TableLabels";
+import { PageTitleContext } from "@/shared/ui/PageTitle";
+import { useStickyColumns } from "@/shared/ui/useStickyColumns";
 
 const ROLE_LABEL: Record<string, string> = {
   ngo_admin: "Administrator",
@@ -42,14 +50,16 @@ function NgoFrame({
   const router = useRouter();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [manualCollapsed, setManualCollapsed] = useSidebarCollapsed();
+  // The spot in the top bar where a page's own title lands.
+  const [titleNode, setTitleNode] = useState<HTMLElement | null>(null);
+  const [heldOpen, setHeldOpen] = useNgoMenuOpen();
   const isDesktopTier = useIsDesktopTier();
   const unread = useUnreadCount().data ?? 0;
   const waiting = useIncomingCount().data ?? 0;
 
   // Only the desktop tier reads the preference; the tablet tier is always the
   // icon rail, and the drawer is always full width.
-  const collapsed = isDesktopTier ? manualCollapsed : true;
+  const collapsed = isDesktopTier ? !heldOpen : true;
 
   // Close the mobile menu when the route changes (adjusted while rendering,
   // React's pattern for "reset on prop change", as the hospital layout does).
@@ -65,12 +75,12 @@ function NgoFrame({
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
         e.preventDefault();
-        setManualCollapsed(!manualCollapsed);
+        setHeldOpen(!heldOpen);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isDesktopTier, manualCollapsed, setManualCollapsed]);
+  }, [isDesktopTier, heldOpen, setHeldOpen]);
 
   // Related pages are grouped into sections (ngoHubs.ts): the sidebar lists
   // the sections, and a section's pages are a row of tabs above the page.
@@ -95,10 +105,44 @@ function NgoFrame({
     showLocationSwitcher: false,
     settingsHref: "/ngo/settings",
     hideScrollbar: true,
+    onDark: true,
   };
 
   return (
-    <div className="mc-portal mc-ngo">
+    <div className="mc-portal mc-ngo mc-frame">
+      <AppHeader
+        menuOpen={menuOpen}
+        onToggleMenu={() => setMenuOpen((v) => !v)}
+        homeHref="/ngo/dashboard"
+        logoTone="green"
+        place={
+          <span className="mc-place" title={identity.orgName}>
+            {identity.orgName}
+          </span>
+        }
+        person={{
+          name: identity.userDisplayName,
+          role: identity.roleLabel,
+          picture: <Face kind="staff" id={session.userId} palette="ngo" />,
+          href: "/ngo/settings",
+        }}
+      >
+        <Link
+          href="/ngo/notifications"
+          className="mc-iconbtn mc-bell-wrap"
+          aria-label={
+            unread ? `Notifications, ${unread} unread` : "Notifications"
+          }
+        >
+          <Bell size={19} strokeWidth={1.9} aria-hidden />
+          {unread > 0 && (
+            <span className="mc-bell-count" aria-hidden>
+              {unread > 9 ? "9+" : unread}
+            </span>
+          )}
+        </Link>
+      </AppHeader>
+
       <Sidebar
         variant="desktop"
         collapsed={collapsed}
@@ -106,8 +150,10 @@ function NgoFrame({
         pathname={pathname}
         onSignOut={signOut}
         onToggleCollapse={
-          isDesktopTier ? () => setManualCollapsed(!manualCollapsed) : undefined
+          isDesktopTier ? () => setHeldOpen(!heldOpen) : undefined
         }
+        showBrand={false}
+        showIdentity={false}
         {...identity}
         {...options}
       />
@@ -123,15 +169,15 @@ function NgoFrame({
       />
 
       <div className="mc-shell">
-        <AppHeader
-          showMenuTrigger
-          menuOpen={menuOpen}
-          onToggleMenu={() => setMenuOpen((v) => !v)}
-        />
         <div className="mc-page">
+          <PageHead titleSpot={setTitleNode}>
+            {tabRow && <HubTabs row={tabRow} pathname={pathname} />}
+          </PageHead>
           <AnnouncementBanner />
-          {tabRow && <HubTabs row={tabRow} pathname={pathname} />}
-          <CountUpNumbers key={pathname}>{children}</CountUpNumbers>
+          <PageTitleContext.Provider value={{ present: true, node: titleNode }}>
+            <TableLabels />
+            <CountUpNumbers key={pathname}>{children}</CountUpNumbers>
+          </PageTitleContext.Provider>
         </div>
       </div>
     </div>
@@ -142,6 +188,7 @@ function NgoFrame({
 export function NgoShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { session, error, retry } = useNgoSessionState();
+  useStickyColumns();
 
   useEffect(() => {
     if (session === null) router.replace("/login");
@@ -152,23 +199,21 @@ export function NgoShell({ children }: { children: React.ReactNode }) {
     // known to be signed out, so say what happened instead of sending them
     // to the sign-in page or leaving a skeleton on screen forever.
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-        <div role="alert" className="max-w-sm text-center text-slate-900">
-          <p className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-            {error.message}
-          </p>
-          <div className="mt-4 flex justify-center gap-3">
-            <button
-              type="button"
-              onClick={retry}
-              className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
-            >
+      <div className={es.page}>
+        <div role="alert" className={es.card}>
+          <span className={es.icon} aria-hidden>
+            <WifiOff size={26} strokeWidth={1.8} />
+          </span>
+          <h1>We could not check your sign-in</h1>
+          <p className={es.message}>{error.message}</p>
+          <div className={es.actions}>
+            <button type="button" onClick={retry} className={es.primary}>
               Try again
             </button>
             <button
               type="button"
               onClick={() => router.replace("/login")}
-              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+              className={es.secondary}
             >
               Back to sign in
             </button>

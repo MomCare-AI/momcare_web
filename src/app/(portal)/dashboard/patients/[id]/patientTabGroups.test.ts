@@ -8,6 +8,7 @@ import {
   PATIENT_TAB_GROUPS,
   groupOf,
   isPatientTab,
+  tabFromAddress,
   visibleGroups,
   visiblePages,
 } from "./patientTabGroups";
@@ -88,7 +89,14 @@ describe("the patient record's tab groups", () => {
       "history",
     ]) {
       expect(isPatientTab(id), id).toBe(true);
+      expect(tabFromAddress(id), id).toBe(id);
     }
+    // Readings and Risk are separate pages again: neither address opens the
+    // other, and an unknown or missing one opens the overview.
+    expect(tabFromAddress("risk")).toBe("risk");
+    expect(tabFromAddress("readings")).toBe("readings");
+    expect(tabFromAddress("nope")).toBe("overview");
+    expect(tabFromAddress(null)).toBe("overview");
   });
 
   it("lives beside a page.tsx that exists", () => {

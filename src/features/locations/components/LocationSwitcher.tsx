@@ -13,6 +13,8 @@ interface Props {
   /** Icon-only, matching the sidebar's own collapsed nav items — no room
    *  for the search panel at that width, so collapsed just shows the pin. */
   collapsed: boolean;
+  /** The hospital, named above the branch being looked at. */
+  orgName?: string;
 }
 
 /**
@@ -24,7 +26,7 @@ interface Props {
  * which would otherwise clip the panel the same way `.mc-dtable-wrap` did
  * for the table Action menus (see `shared/ui/ActionMenu.tsx`'s own note).
  */
-export function LocationSwitcher({ collapsed }: Props) {
+export function LocationSwitcher({ collapsed, orgName }: Props) {
   const { selectedLocationId, setSelectedLocationId } = useLocationScope();
   const locationsQuery = useLocations();
   const locations = useMemo(
@@ -102,13 +104,16 @@ export function LocationSwitcher({ collapsed }: Props) {
         aria-haspopup="listbox"
         aria-expanded={open}
         title={
-          collapsed ? (selected ? selected.name : "All locations") : undefined
+          collapsed ? (selected ? selected.name : "All locations") : orgName
         }
         onClick={() => setOpen((v) => !v)}
       >
-        <MapPin size={15} strokeWidth={2} aria-hidden />
-        <span className="mc-locationswitch-label mc-sidebar-fade">
-          {selected ? selected.name : "All Locations"}
+        <MapPin size={18} strokeWidth={1.9} aria-hidden />
+        <span className="mc-locationswitch-text mc-sidebar-fade">
+          {orgName && <span className="mc-locationswitch-org">{orgName}</span>}
+          <span className="mc-locationswitch-label">
+            {selected ? selected.name : "All Locations"}
+          </span>
         </span>
         <ChevronDown
           className="mc-sidebar-fade"

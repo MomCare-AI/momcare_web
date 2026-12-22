@@ -315,6 +315,13 @@ describe("NGO settings page: security", () => {
     });
     renderWithClient(<NgoSettingsPage />);
     await screen.findByText("REG-1");
-    expect(calls.some((c) => c.pathname.startsWith("/api/auth/"))).toBe(false);
+    // Who is signed in (the shell asks it anyway; the page shows the person at
+    // the top) is not a security call. Sessions and two-step sign-in are.
+    expect(
+      calls.some(
+        (c) =>
+          c.pathname.startsWith("/api/auth/") && c.pathname !== "/api/auth/me/"
+      )
+    ).toBe(false);
   });
 });

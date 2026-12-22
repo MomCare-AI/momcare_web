@@ -1,0 +1,575 @@
+/* The support desk: requests on the left, the open one beside them, its facts at the end. */
+
+.desk {
+  display: grid;
+  grid-template-columns: minmax(330px, 0.42fr) minmax(0, 1fr);
+  gap: 16px;
+  height: max(560px, calc(100dvh - 296px));
+}
+.list,
+.thread,
+.facts,
+.nothing {
+  min-width: 0;
+  min-height: 0;
+  border-radius: 28px;
+  background: var(--c-card);
+}
+.nothing {
+  display: grid;
+  place-items: center;
+}
+.facts {
+  display: none;
+}
+
+/* ── The requests ── */
+.list {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.listHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 22px 22px 14px;
+}
+.listHead > div {
+  flex: 1 1 170px;
+}
+.listHead h2,
+.facts h2 {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--c-ink);
+}
+.listHead p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.listFilters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 22px 14px;
+}
+.requests {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 10px 12px;
+}
+.requests > [role="alert"] {
+  margin: 0 12px;
+}
+.requests > [role="status"] {
+  padding: 40px 0;
+}
+.request button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 13px;
+  width: 100%;
+  padding: 14px 12px;
+  border: none;
+  border-radius: 20px;
+  background: none;
+  color: var(--c-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.18s ease;
+}
+.request button:hover {
+  background: var(--c-ground);
+}
+.request[data-selected] button {
+  background: var(--c-teal-wash);
+}
+.request :global(.mc-dot) {
+  width: 42px;
+  height: 42px;
+}
+.request[data-selected] :global(.mc-dot[data-tone="soft"]) {
+  background: var(--c-teal);
+  color: #ffffff;
+}
+.requestText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.requestTitle {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.requestMeta {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--c-body);
+}
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.badges :global(.mc-badge) {
+  padding: 3px 11px;
+  font-size: 12.5px;
+}
+
+/* ── The conversation ── */
+.thread {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.threadHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 20px 22px 16px 24px;
+  border-bottom: 1px solid var(--c-border-soft);
+}
+.back {
+  display: none;
+}
+.threadTitle {
+  flex: 1;
+  min-width: 0;
+}
+.threadTitle h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: var(--c-ink);
+}
+.meta {
+  margin: 3px 0 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--c-body);
+}
+.threadState {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 14px 24px;
+  background: var(--c-high-soft);
+}
+.confirm p {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--c-ink);
+}
+.confirm > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 24px 20px;
+}
+.messages:focus-visible {
+  outline-offset: -3px;
+}
+.messages > [role="status"] {
+  height: 100%;
+  min-height: 160px;
+}
+.messages > [role="alert"] {
+  margin-top: 20px;
+}
+.dayLine {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 18px 0 14px;
+  font-size: 13px;
+  color: var(--c-faint);
+}
+.dayLine::before,
+.dayLine::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--c-border-soft);
+}
+.message {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: min(640px, 88%);
+  margin-bottom: 16px;
+  animation: arrive 0.32s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.message:not([data-side="team"]) {
+  flex-direction: row-reverse;
+  margin-left: auto;
+}
+.picture {
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+.picture svg {
+  display: block;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.said {
+  min-width: 0;
+}
+.byline {
+  display: flex;
+  gap: 8px;
+  margin: 0 6px 5px;
+  font-size: 13px;
+  color: var(--c-faint);
+}
+.byline strong {
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.message:not([data-side="team"]) .byline {
+  justify-content: flex-end;
+}
+.bubble {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 12px 17px;
+  border-radius: 22px;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.message[data-side="team"] .bubble {
+  border-bottom-left-radius: 7px;
+  background: var(--c-ground);
+  color: var(--c-ink);
+}
+.message[data-side="me"] .bubble {
+  margin-left: auto;
+  border-bottom-right-radius: 7px;
+  background: var(--c-teal);
+  color: #ffffff;
+}
+.message[data-side="colleague"] .bubble {
+  margin-left: auto;
+  border-bottom-right-radius: 7px;
+  background: var(--c-soft-card);
+  color: var(--c-ink);
+}
+.bubble[data-removed] {
+  font-style: italic;
+}
+.message[data-sending] .bubble {
+  opacity: 0.6;
+}
+
+.foot {
+  padding: 0 24px 18px;
+}
+.standing {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 10px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background: var(--c-ground);
+  font-size: 14px;
+  color: var(--c-ink);
+}
+.standing svg {
+  flex: none;
+}
+/* Your turn to answer: soft blue. Every other state stays grey. */
+.standing[data-status="waiting_on_customer"] {
+  background: var(--c-teal-wash);
+}
+.refused {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--c-high-text);
+}
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid var(--c-border-control);
+  border-radius: 28px;
+  background: var(--c-card);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.composer:focus-within {
+  border-color: var(--c-teal);
+  box-shadow: var(--ring-focus);
+}
+.composer textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: 168px;
+  padding: 10px 6px 10px 16px;
+  border: none;
+  background: none;
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.5;
+  resize: none;
+  outline: none !important;
+  field-sizing: content;
+}
+.composer textarea::placeholder {
+  color: var(--c-faint);
+}
+.composer button {
+  flex: none;
+  width: auto;
+  min-height: 44px;
+}
+.warning {
+  display: flex;
+  gap: 8px;
+  margin: 10px 4px 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.warning svg {
+  flex: none;
+  margin-top: 2px;
+}
+.list > .warning {
+  margin: 0;
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--c-border-soft);
+}
+
+/* ── Progress and details ── */
+.facts {
+  padding: 22px;
+  overflow-y: auto;
+}
+.facts h2 + * {
+  margin-top: 16px;
+}
+.progress {
+  list-style: none;
+  margin: 0 0 26px;
+  padding: 0;
+}
+.progress li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 13px;
+  padding-bottom: 20px;
+}
+.progress li:last-child {
+  padding-bottom: 0;
+}
+.progress li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  top: 38px;
+  bottom: 0;
+  width: 2px;
+  background: var(--c-border);
+}
+.stepIcon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--c-ground);
+  color: var(--c-faint);
+}
+/* One style of circle on the page: soft blue with a blue icon once done,
+   grey until then. */
+.progress li[data-done] .stepIcon {
+  background: var(--c-teal-wash);
+  color: var(--c-teal);
+}
+.progress b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--c-ink);
+}
+.progress div span {
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--c-body);
+}
+.facts dl {
+  margin-bottom: 0;
+}
+.facts dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 44px;
+  border-top: 1px solid var(--c-border-soft);
+}
+.facts dl > div:first-child {
+  border-top: none;
+}
+.facts dt {
+  font-size: 14px;
+  color: var(--c-body);
+}
+.facts dd {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  text-align: right;
+  color: var(--c-ink);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (min-width: 1340px) {
+  .desk[data-open] {
+    grid-template-columns: minmax(330px, 0.62fr) minmax(0, 1.2fr) 286px;
+  }
+  .facts {
+    display: block;
+  }
+  .desk[data-open] .meta {
+    display: none;
+  }
+}
+@media (max-width: 999px) {
+  .desk {
+    display: block;
+    height: auto;
+  }
+  .nothing {
+    display: none;
+  }
+  .requests {
+    overflow: visible;
+  }
+  /* A conversation takes the whole screen, as in any phone's messages app. */
+  .thread {
+    position: fixed;
+    inset: 0;
+    z-index: 54;
+    height: 100dvh;
+    border-radius: 0;
+    animation: slideIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .back {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    margin-left: -6px;
+    background: var(--c-ground);
+  }
+  .threadHead {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+    padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
+  }
+  .threadTitle {
+    flex: 1 1 calc(100% - 60px);
+  }
+  .threadTitle h2 {
+    font-size: 17px;
+  }
+  .threadState {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .confirm {
+    padding: 14px 16px;
+  }
+  .confirm button {
+    min-height: 44px;
+  }
+  .messages {
+    padding: 0 16px 12px;
+  }
+  .message {
+    max-width: 92%;
+  }
+  .foot {
+    padding: 0 12px calc(10px + env(safe-area-inset-bottom));
+  }
+  .warning {
+    margin-top: 8px;
+    font-size: 12.5px;
+  }
+  .listHead {
+    padding: 20px 16px 14px;
+  }
+  .listHead button {
+    flex: 1 1 100%;
+    min-height: 46px;
+  }
+  .listFilters {
+    padding: 0 16px 12px;
+  }
+  .listFilters > :global(.mc-switch) {
+    width: 100%;
+  }
+  .listFilters :global(.mc-switch-option) {
+    flex: 1;
+  }
+}
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .message,
+  .thread {
+    animation: none;
+  }
+}

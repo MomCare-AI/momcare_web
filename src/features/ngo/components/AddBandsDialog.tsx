@@ -1,23 +1,14 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Watch } from "lucide-react";
 
+import { Modal } from "@/shared/ui/Modal";
 import { useAddBands } from "../hooks/useNgoBands";
-import { btnGhost, btnPrimary } from "./ui";
+import { ErrorNote, btnGhost, btnPrimary, field, label } from "./ui";
 
 /** Registers a batch of new NGO-owned bands. Serials are assigned automatically. */
 export function AddBandsDialog({ onClose }: { onClose: () => void }) {
   const add = useAddBands();
-  const batchRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    batchRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -31,57 +22,28 @@ export function AddBandsDialog({ onClose }: { onClose: () => void }) {
     );
   };
 
-  const field =
-    "w-full rounded-xl border border-slate-300 bg-white px-3 py-[9px] text-sm text-slate-900 shadow-[var(--shadow-control)] outline-none hover:border-[var(--c-border-strong)] focus:border-teal-600 focus:shadow-[var(--ring-focus)] focus-visible:outline-none";
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div
-        className="mc-ngo-backdrop absolute inset-0"
-        onClick={onClose}
-        aria-hidden
-      />
-      <form
-        onSubmit={submit}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="add-bands-title"
-        className="relative w-full max-w-md space-y-4 rounded-2xl bg-white p-6 mc-ngo-dialog-panel"
-      >
-        <h2 id="add-bands-title" className="text-lg font-bold text-slate-900">
-          Add bands
-        </h2>
-        <p className="text-sm text-slate-500">
-          New bands join your stock. Serial numbers are assigned automatically.
-        </p>
-
-        <div>
-          <label
-            htmlFor="batch"
-            className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500"
-          >
-            Batch label
-          </label>
+    <Modal
+      open
+      onClose={onClose}
+      title="Add bands"
+      subtitle="New bands join your stock. Serial numbers are assigned automatically."
+      icon={<Watch size={18} strokeWidth={1.9} aria-hidden />}
+    >
+      <form onSubmit={submit} className="ngo-form">
+        <label className={label}>
+          Batch label
           <input
             maxLength={40}
-            ref={batchRef}
-            id="batch"
             name="batch"
             placeholder="e.g. 2026-C"
             required
             className={field}
           />
-        </div>
-
-        <div>
-          <label
-            htmlFor="quantity"
-            className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500"
-          >
-            Quantity
-          </label>
+        </label>
+        <label className={label}>
+          Quantity
           <input
-            id="quantity"
             name="quantity"
             type="number"
             min={1}
@@ -90,18 +52,13 @@ export function AddBandsDialog({ onClose }: { onClose: () => void }) {
             required
             className={field}
           />
-        </div>
-
+        </label>
         {add.error && (
-          <p
-            role="alert"
-            className="rounded-xl border border-[var(--c-high-border)] bg-[var(--c-high-soft)] px-4 py-3 text-sm text-[var(--c-high-text)]"
-          >
-            {add.error.message}
-          </p>
+          <div className="ngo-wide">
+            <ErrorNote error={add.error} />
+          </div>
         )}
-
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="mc-modal-actions ngo-wide">
           <button type="button" onClick={onClose} className={btnGhost}>
             Cancel
           </button>
@@ -110,6 +67,6 @@ export function AddBandsDialog({ onClose }: { onClose: () => void }) {
           </button>
         </div>
       </form>
-    </div>
+    </Modal>
   );
 }

@@ -1,14 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, FileText } from "lucide-react";
+import {
+  CircleAlert,
+  Eye,
+  EyeOff,
+  FileCheck2,
+  FileSearch,
+  FileText,
+  FileX2,
+  MessageCircleQuestion,
+  type LucideIcon,
+} from "lucide-react";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { formatFileSize } from "@/shared/registration/documents";
-import { BackButton } from "@/shared/ui/BackButton";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { Pair } from "@/shared/ui/Pair";
+import { Loader } from "@/shared/ui/Loader";
 
 import { PlatformApiError } from "../api";
 import {
@@ -18,10 +24,20 @@ import {
   useRequestNgoInfo,
 } from "../hooks/usePlatformAdmin";
 import { platformAdminRepository as repo } from "../repositories/platformAdminRepository";
-import type { NgoAction, NgoDocument } from "../types";
+import type { NgoAction, NgoDetail, NgoDocument } from "../types";
+import {
+  Facts,
+  LoadError,
+  Nothing,
+  Panel,
+  PersonWho,
+  Row,
+  Stack,
+  type DotTone,
+} from "../ui/parts";
+import { BackTo } from "./BackTo";
 import { DecisionModal } from "./DecisionModal";
 import { DecisionNotice, useDecisionNotice } from "./DecisionNotice";
-import { DetailCard } from "./DetailCard";
 import {
   emailLabel,
   emailOutcome,
@@ -29,6 +45,9 @@ import {
   fmtDateTime,
   maskNationalId,
 } from "./format";
+import history from "./history.module.css";
+import s from "./ngoReview.module.css";
+import { ReviewHero, type Step } from "./ReviewHero";
 import { SignedFileLink } from "./SignedFileLink";
 import { StatusBadge, TypeChip } from "./StatusBadge";
 
@@ -88,12 +107,60 @@ const PAST: Record<Exclude<NgoAction, "start_review">, string> = {
   reactivate: "reactivated",
 };
 
-const DOC_BADGE: Record<NgoDocument["status"], { label: string; cls: string }> =
-  {
-    pending: { label: "Pending", cls: "mc-badge mc-badge-medium" },
-    verified: { label: "Verified", cls: "mc-badge mc-badge-stable" },
-    rejected: { label: "Rejected", cls: "mc-badge mc-badge-critical" },
-  };
+const DOC_LOOK: Record<
+  NgoDocument["status"],
+  { label: string; cls: string; Icon: LucideIcon; tone: DotTone }
+> = {
+  pending: {
+    label: "Pending",
+    cls: "mc-badge mc-badge-medium",
+    Icon: FileText,
+    tone: "soft",
+  },
+  verified: {
+    label: "Verified",
+    cls: "mc-badge mc-badge-stable",
+    Icon: FileCheck2,
+    tone: "green",
+  },
+  rejected: {
+    label: "Rejected",
+    cls: "mc-badge mc-badge-critical",
+    Icon: FileX2,
+    tone: "high",
+  },
+};
+
+/** Sent, in review, decided: where this NGO is on that way. */
+function stepsOf(n: NgoDetail): Step[] {
+  const open = n.status === "pending" || n.status === "under_review";
+  const review: Step = open
+    ? n.status === "pending"
+      ? { label: "Review", note: "Not started", state: "now" }
+      : { label: "In review", note: "Waiting for you", state: "now" }
+    : {
+        label: "Reviewed",
+        note: n.reviewed_at ? fmtDate(n.reviewed_at) : undefined,
+        state: "done",
+      };
+  const last: Step = open
+    ? { label: "Verification", state: "next" }
+    : n.status === "verified"
+      ? {
+          label: "Verified",
+          note: n.verified_at ? fmtDate(n.verified_at) : undefined,
+          state: "done",
+        }
+      : {
+          label: n.status === "rejected" ? "Rejected" : "Suspended",
+          state: "stopped",
+        };
+  return [
+    { label: "Submitted", note: fmtDate(n.submitted_at), state: "done" },
+    review,
+    last,
+  ];
+}
 
 export function NgoReview({ id }: { id: string }) {
   const query = useNgo(id);
@@ -113,14 +180,16 @@ export function NgoReview({ id }: { id: string }) {
 
   const n = query.data;
 
+  const back = <BackTo label="Applications" href="/platform/applications" />;
+
   if (query.isPending) {
     return (
-      <div role="status" aria-busy="true">
-        <span className="sr-only">Loading…</span>
-        <Skeleton className="h-8 w-72" />
-        <Skeleton className="mt-6 h-40 w-full rounded-[var(--r-card)]" />
-        <Skeleton className="mt-4 h-40 w-full rounded-[var(--r-card)]" />
-      </div>
+      <>
+        {back}
+        <Panel>
+          <Loader label="Opening the application" />
+        </Panel>
+      </>
     );
   }
 
@@ -128,14 +197,24 @@ export function NgoReview({ id }: { id: string }) {
     const missing =
       query.error instanceof PlatformApiError && query.error.status === 404;
     return (
-      <EmptyState
-        title={missing ? "Application not found" : "Could not load this NGO"}
-        text={
-          missing
-            ? "It may have been removed, or the link is wrong."
-            : (query.error?.message ?? "Try again in a moment.")
-        }
-      />
+      <>
+        {back}
+        <Panel>
+          {missing ? (
+            <Nothing
+              Icon={FileSearch}
+              title="Application not found"
+              text="It may have been removed, or the link is wrong."
+            />
+          ) : (
+            <LoadError
+              title="Could not load this NGO"
+              message={query.error?.message}
+              onRetry={() => void query.refetch()}
+            />
+          )}
+        </Panel>
+      </>
     );
   }
 
@@ -158,60 +237,44 @@ export function NgoReview({ id }: { id: string }) {
 
   const cfg = dialog ? CONFIG[dialog] : null;
 
+  const required = n.documents.filter((d) => d.required);
+  const checked = required.filter((d) => d.status === "verified").length;
+
   return (
     <>
-      <BackButton label="Applications" />
-      <div style={{ height: 14 }} />
+      {back}
       <DecisionNotice message={notice} onClose={clear} />
-      <div
-        style={{
-          margin: "14px 0 20px",
-          display: "flex",
-          gap: 12,
-          alignItems: "center",
-          flexWrap: "wrap",
-        }}
-      >
-        <h1 className="mc-h1">{n.organization.name}</h1>
-        <TypeChip type="ngo" />
-        <StatusBadge group={n.group} label={n.status_label} />
-      </div>
 
       {actionError && (
         <div
           className="mc-alert mc-alert-error"
           role="alert"
-          style={{ marginBottom: 14 }}
+          style={{ marginBottom: 16 }}
         >
+          <CircleAlert size={18} strokeWidth={1.9} aria-hidden />
           {actionError}
         </div>
       )}
 
-      <Card style={{ marginBottom: 16 }}>
-        <CardHeader>
-          <div className="mc-card-title">Decision</div>
-        </CardHeader>
-        <CardBody>
-          <p style={{ margin: "0 0 12px", fontSize: 13.5 }}>
-            {n.status === "pending" &&
-              "Start the review to check the documents. Uploading a certificate does not verify an NGO: check the registration against the issuing authority yourself."}
-            {n.status === "under_review" &&
-              "Check each document, then verify or reject the NGO. Both required documents must be verified before you can verify the NGO."}
-            {n.status === "verified" && (
-              <>
-                <strong>✓ {n.badge ?? "Verified by MomCare"}.</strong> Not a
-                government verification.
-              </>
-            )}
-            {(n.status === "rejected" || n.status === "suspended") && (
-              <>
-                {n.status_label}
-                {n.status_reason && <>: {n.status_reason}</>}
-              </>
-            )}
-          </p>
-
-          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+      <ReviewHero
+        type="ngo"
+        name={n.organization.name}
+        meta={[
+          n.organization.district,
+          n.organization.province,
+          n.organization.country,
+        ]
+          .filter(Boolean)
+          .join(", ")}
+        badges={
+          <>
+            <TypeChip type="ngo" />
+            <StatusBadge group={n.group} label={n.status_label} />
+          </>
+        }
+        steps={stepsOf(n)}
+        actions={
+          <>
             {n.available_actions.map((a) =>
               a === "start_review" ? (
                 <button
@@ -254,210 +317,256 @@ export function NgoReview({ id }: { id: string }) {
                 Request more information
               </button>
             )}
-          </div>
-          {inReview && missingRequired.length > 0 && (
-            <span className="mc-hint">
-              Verify {missingRequired.map(docName).join(" and ")} to enable
-              &ldquo;Verify NGO&rdquo;.
-            </span>
-          )}
-        </CardBody>
-      </Card>
+          </>
+        }
+      >
+        {n.status === "pending" &&
+          "Start the review to check the documents. Uploading a certificate does not verify an NGO: check the registration against the issuing authority yourself."}
+        {n.status === "under_review" &&
+          "Check each document, then verify or reject the NGO. Both required documents must be verified before you can verify the NGO."}
+        {n.status === "verified" && (
+          <>
+            <strong>{n.badge ?? "Verified by MomCare"}.</strong> Not a
+            government verification.
+          </>
+        )}
+        {(n.status === "rejected" || n.status === "suspended") && (
+          <>
+            {n.status_label}
+            {n.status_reason && <>: {n.status_reason}</>}
+          </>
+        )}
+        {inReview && missingRequired.length > 0 && (
+          <span className={s.need}>
+            Verify {missingRequired.map(docName).join(" and ")} to enable
+            &ldquo;Verify NGO&rdquo;.
+          </span>
+        )}
+      </ReviewHero>
 
-      <DetailCard title="Organization">
-        <Pair label="Name" value={n.organization.name} />
-        <Pair label="Official email" value={n.organization.email} />
-        <Pair label="Official phone" value={n.organization.phone} />
-        <Pair label="Website" value={n.organization.website || "—"} />
-        <Pair label="Country" value={n.organization.country} />
-        <Pair label="Province" value={n.organization.province ?? "—"} />
-        <Pair label="District" value={n.organization.district ?? "—"} />
-        <Pair label="Address" value={n.organization.address} />
-        <Pair
-          label="Areas of operation"
-          value={n.service_areas.map((a) => a.label).join("; ") || "—"}
-        />
-        <Pair label="Submitted" value={fmtDate(n.submitted_at)} />
-        <Pair
-          label="Declaration accepted"
-          value={fmtDateTime(n.declaration_accepted_at)}
-        />
-      </DetailCard>
-
-      <DetailCard title="Registration">
-        <Pair label="Registration authority" value={n.legal.authority} />
-        <Pair label="Registration type" value={n.legal.type} />
-        <Pair label="Registration number" value={n.legal.registration_number} />
-        <Pair
-          label="Registration date"
-          value={fmtDate(n.legal.registration_date)}
-        />
-        <Pair
-          label="Expiry / renewal"
-          value={
-            n.legal.expiry_date ? fmtDate(n.legal.expiry_date) : "None given"
-          }
-        />
-        <Pair label="NTN / tax number" value={n.legal.ntn || "—"} />
-      </DetailCard>
-
-      <DetailCard title="Authorized representative">
-        <Pair label="Name" value={n.representative.name} />
-        <div>
-          <div className="mc-pair-label">National ID</div>
-          <div
-            className="mc-pair-value"
-            style={{ display: "flex", alignItems: "center", gap: 8 }}
-          >
-            <span>
-              {showId
-                ? n.representative.national_id
-                : maskNationalId(n.representative.national_id)}
-            </span>
-            <button
-              type="button"
-              className="mc-btn-ghost mc-btn-sm"
-              onClick={() => setShowId((v) => !v)}
-              aria-label={showId ? "Hide national ID" : "Show national ID"}
-            >
-              {showId ? (
-                <EyeOff size={14} aria-hidden />
-              ) : (
-                <Eye size={14} aria-hidden />
-              )}
-            </button>
-          </div>
-        </div>
-        <Pair label="Designation" value={n.representative.designation} />
-        <Pair label="Email" value={n.representative.email} />
-        <Pair label="Phone" value={n.representative.phone} />
-      </DetailCard>
-
-      <Card style={{ marginBottom: 16 }}>
-        <CardHeader>
-          <div>
-            <div className="mc-card-title">Documents</div>
-            <div className="mc-card-sub">
-              Files open through a short link that expires; each one is recorded
-              in the audit log.
-            </div>
-          </div>
-        </CardHeader>
-        <div className="mc-rows">
-          {n.documents.map((d) => {
-            const badge = DOC_BADGE[d.status];
-            return (
-              <div key={d.id} className="mc-row">
-                <FileText
-                  size={18}
-                  aria-hidden
-                  style={{ color: "var(--c-faint)" }}
-                />
-                <div className="mc-row-main">
-                  <div className="mc-row-title">
-                    {d.type_label}
-                    {d.required && (
-                      <span
-                        className="mc-hint"
-                        style={{ display: "inline", marginLeft: 8 }}
-                      >
-                        required
-                      </span>
-                    )}
-                  </div>
-                  <div className="mc-row-meta">
-                    {d.file_name} · {formatFileSize(d.size_bytes)}
-                    {d.rejection_reason && <> · Reason: {d.rejection_reason}</>}
-                  </div>
-                  <div style={{ marginTop: 6 }}>
-                    <SignedFileLink
-                      label="View file"
-                      load={async () =>
-                        (await repo.ngoDocumentLink(id, d.id)).link
-                      }
+      <Row split="side">
+        <Stack>
+          <Panel
+            title="Documents"
+            sub="A file opens through a short link that expires. Each one is recorded in the audit log."
+            tools={
+              required.length > 0 && (
+                <span className={s.progress}>
+                  <span aria-hidden>
+                    <i
+                      style={{ width: `${(checked / required.length) * 100}%` }}
                     />
-                  </div>
-                </div>
-                <span className={badge.cls}>{badge.label}</span>
-                {inReview && (
-                  <div
-                    className="mc-row-actions"
-                    style={{ display: "flex", gap: 8 }}
-                  >
-                    {d.status !== "verified" && (
+                  </span>
+                  {checked} of {required.length} required verified
+                </span>
+              )
+            }
+          >
+            <ul className={s.docs}>
+              {n.documents.map((d) => {
+                const look = DOC_LOOK[d.status];
+                return (
+                  <li key={d.id}>
+                    <span className="mc-dot" data-tone={look.tone}>
+                      <look.Icon size={20} strokeWidth={1.9} aria-hidden />
+                    </span>
+                    <div className={s.docText}>
+                      <p className={s.docName}>
+                        <span>{d.type_label}</span>
+                        <span className={look.cls}>{look.label}</span>
+                        {d.required && <span className={s.req}>required</span>}
+                      </p>
+                      <p className={s.docMeta}>
+                        {d.file_name} · {formatFileSize(d.size_bytes)}
+                        {d.rejection_reason && (
+                          <> · Reason: {d.rejection_reason}</>
+                        )}
+                      </p>
+                    </div>
+                    <div className={s.docActions}>
+                      <SignedFileLink
+                        label="View file"
+                        load={async () =>
+                          (await repo.ngoDocumentLink(id, d.id)).link
+                        }
+                      />
+                      {inReview && d.status !== "verified" && (
+                        <button
+                          type="button"
+                          className="mc-btn mc-btn-sm"
+                          disabled={decideDoc.isPending}
+                          onClick={() =>
+                            run(
+                              () =>
+                                decideDoc.mutateAsync({
+                                  documentId: d.id,
+                                  decision: "verified",
+                                  reason: "",
+                                }),
+                              "Document verified."
+                            )
+                          }
+                        >
+                          Verify
+                        </button>
+                      )}
+                      {inReview && d.status !== "rejected" && (
+                        <button
+                          type="button"
+                          className="mc-btn-ghost mc-btn-sm"
+                          onClick={() => setRejectDoc(d.id)}
+                        >
+                          Reject
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </Panel>
+
+          <Panel title="Registration">
+            <Facts
+              columns={3}
+              items={[
+                { label: "Registration authority", value: n.legal.authority },
+                { label: "Registration type", value: n.legal.type },
+                {
+                  label: "Registration number",
+                  value: n.legal.registration_number,
+                },
+                {
+                  label: "Registration date",
+                  value: fmtDate(n.legal.registration_date),
+                },
+                {
+                  label: "Expiry / renewal",
+                  value: n.legal.expiry_date
+                    ? fmtDate(n.legal.expiry_date)
+                    : "None given",
+                },
+                { label: "NTN / tax number", value: n.legal.ntn },
+              ]}
+            />
+          </Panel>
+
+          <Panel title="Organization">
+            <Facts
+              columns={3}
+              items={[
+                { label: "Name", value: n.organization.name },
+                { label: "Official email", value: n.organization.email },
+                { label: "Official phone", value: n.organization.phone },
+                { label: "Website", value: n.organization.website },
+                { label: "Country", value: n.organization.country },
+                { label: "Province", value: n.organization.province },
+                { label: "District", value: n.organization.district },
+                { label: "Address", value: n.organization.address },
+                {
+                  label: "Areas of operation",
+                  value: n.service_areas.map((a) => a.label).join("; "),
+                },
+                { label: "Submitted", value: fmtDate(n.submitted_at) },
+                {
+                  label: "Declaration accepted",
+                  value: fmtDateTime(n.declaration_accepted_at),
+                },
+              ]}
+            />
+          </Panel>
+        </Stack>
+
+        <Stack>
+          <Panel title="Authorized representative">
+            <PersonWho
+              id={n.id}
+              size={58}
+              name={n.representative.name}
+              sub={n.representative.designation}
+            />
+            <div style={{ height: 18 }} />
+            <Facts
+              columns={1}
+              items={[
+                {
+                  label: "National ID",
+                  value: (
+                    <span className={s.nationalId}>
+                      <span>
+                        {showId
+                          ? n.representative.national_id
+                          : maskNationalId(n.representative.national_id)}
+                      </span>
                       <button
                         type="button"
-                        className="mc-btn mc-btn-sm"
-                        disabled={decideDoc.isPending}
-                        onClick={() =>
-                          run(
-                            () =>
-                              decideDoc.mutateAsync({
-                                documentId: d.id,
-                                decision: "verified",
-                                reason: "",
-                              }),
-                            "Document verified."
-                          )
+                        className="mc-iconbtn"
+                        onClick={() => setShowId((v) => !v)}
+                        aria-label={
+                          showId ? "Hide national ID" : "Show national ID"
                         }
                       >
-                        Verify
+                        {showId ? (
+                          <EyeOff size={17} strokeWidth={1.9} aria-hidden />
+                        ) : (
+                          <Eye size={17} strokeWidth={1.9} aria-hidden />
+                        )}
                       </button>
-                    )}
-                    {d.status !== "rejected" && (
-                      <button
-                        type="button"
-                        className="mc-btn-ghost mc-btn-sm"
-                        onClick={() => setRejectDoc(d.id)}
-                      >
-                        Reject
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </Card>
+                    </span>
+                  ),
+                },
+                { label: "Email", value: n.representative.email },
+                { label: "Phone", value: n.representative.phone },
+              ]}
+            />
+          </Panel>
 
-      {n.info_requests.length > 0 && (
-        <Card style={{ marginBottom: 16 }}>
-          <CardHeader>
-            <div className="mc-card-title">Information requests</div>
-          </CardHeader>
-          <div className="mc-rows">
-            {n.info_requests.map((r) => (
-              <div key={r.id} className="mc-row">
-                <div className="mc-row-main">
-                  <div className="mc-row-title">{r.message}</div>
-                  <div className="mc-row-meta">
-                    {fmtDateTime(r.at)}
-                    {r.requested_by_email && <> · {r.requested_by_email}</>}
-                    {emailLabel(r.email_status) && (
-                      <> · {emailLabel(r.email_status)}</>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
+          {n.admin_user && (
+            <Panel title="NGO account">
+              <Facts
+                columns={1}
+                items={[
+                  { label: "Administrator", value: n.admin_user.email },
+                  {
+                    label: "Password",
+                    value: n.admin_user.requires_password_reset
+                      ? "Not set yet: the invitation has not been used"
+                      : "Set by the administrator",
+                  },
+                ]}
+              />
+            </Panel>
+          )}
 
-      {n.admin_user && (
-        <DetailCard title="NGO account">
-          <Pair label="Administrator" value={n.admin_user.email} />
-          <Pair
-            label="Password"
-            value={
-              n.admin_user.requires_password_reset
-                ? "Not set yet: the invitation has not been used"
-                : "Set by the administrator"
-            }
-          />
-        </DetailCard>
-      )}
+          {n.info_requests.length > 0 && (
+            <Panel title="Information requests" count={n.info_requests.length}>
+              <ol className={history.line}>
+                {n.info_requests.map((r) => (
+                  <li key={r.id}>
+                    <span className="mc-dot" data-tone="soft">
+                      <MessageCircleQuestion
+                        size={17}
+                        strokeWidth={2}
+                        aria-hidden
+                      />
+                    </span>
+                    <div className={history.text}>
+                      <p className={history.title}>{r.message}</p>
+                      <p className={history.meta}>
+                        {fmtDateTime(r.at)}
+                        {r.requested_by_email && <> · {r.requested_by_email}</>}
+                        {emailLabel(r.email_status) && (
+                          <> · {emailLabel(r.email_status)}</>
+                        )}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </Panel>
+          )}
+        </Stack>
+      </Row>
 
       {cfg && dialog && (
         <DecisionModal

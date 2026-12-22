@@ -1,0 +1,181 @@
+/* ── The kinds of content ── */
+.kinds {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0 0 16px;
+  padding: 0;
+}
+.kind {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 22px 24px;
+  border-radius: 28px;
+  background: var(--c-card);
+  color: var(--c-ink);
+  text-decoration: none;
+  transition: background-color var(--dur-fast) ease;
+}
+.kind:hover {
+  background: var(--c-soft-card);
+}
+.kindTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.kindTop > :global(.mc-dot) {
+  width: 54px;
+  height: 54px;
+}
+.kindTop > svg {
+  color: var(--c-faint);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.kind:hover .kindTop > svg {
+  transform: translate(3px, -3px);
+}
+.kindName {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.kindText {
+  flex: 1;
+  margin-top: 5px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.kindState {
+  margin-top: 18px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* ── Adding a key ── */
+.add {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.add label {
+  font-size: 14px;
+  color: var(--c-body);
+}
+
+/* ── One piece of content ── */
+.text {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+}
+.text dt {
+  margin-bottom: 3px;
+  font-size: 13.5px;
+  color: var(--c-faint);
+}
+.text dd {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--c-ink);
+  overflow-wrap: anywhere;
+}
+.text ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* ── Its versions ── */
+.versions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.version {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px 16px;
+  padding: 18px 24px;
+}
+.version + .version {
+  border-top: 1px solid var(--c-border-soft);
+}
+.number {
+  font-weight: 600;
+  font-size: 16px;
+}
+.versionName {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--c-ink);
+}
+.meta {
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--c-body);
+  overflow-wrap: anywhere;
+}
+.wording {
+  margin-top: 12px;
+  padding: 18px 20px;
+  border-radius: 20px;
+  background: var(--c-ground);
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 1240px) {
+  .kinds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 859px) {
+  .kinds {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .kind {
+    padding: 18px;
+    border-radius: 24px;
+  }
+  .kindTop {
+    margin-bottom: 14px;
+  }
+  .add {
+    width: 100%;
+  }
+  .add > input {
+    flex: 1 1 140px;
+  }
+  .version {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 16px;
+  }
+  .buttons {
+    grid-column: 1 / -1;
+    justify-content: stretch;
+    margin-top: 6px;
+  }
+  .buttons > * {
+    flex: 1 1 auto;
+    min-height: 46px;
+  }
+}

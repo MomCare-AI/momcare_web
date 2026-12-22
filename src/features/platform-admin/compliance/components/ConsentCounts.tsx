@@ -1,15 +1,82 @@
 "use client";
 
 import { useState } from "react";
+import {
+  ArrowLeftRight,
+  Building2,
+  EyeOff,
+  FileDown,
+  History,
+  ShieldQuestion,
+  X,
+} from "lucide-react";
 
-import { ComplianceTabs } from "@/features/platform-admin/compliance/components/ComplianceTabs";
 import { useConsentCounts } from "@/features/platform-admin/compliance/hooks";
+import type { ConsentPurpose } from "@/features/platform-admin/compliance/types";
 import { HospitalPicker } from "@/features/platform-admin/components/HospitalPicker";
-import { Card, CardBody, CardHeader } from "@/shared/ui/Card";
-import { EmptyState } from "@/shared/ui/EmptyState";
-import { RowSkeleton } from "@/shared/ui/RowSkeleton";
+import {
+  DataTable,
+  Figures,
+  FilterBar,
+  LoadError,
+  NoChart,
+  NoteCard,
+  OrgDot,
+  Panel,
+  Row,
+  RowsWait,
+  Who,
+  type Column,
+} from "@/features/platform-admin/ui/parts";
+import { AxisBars } from "@/shared/ui/charts";
+import { Loader } from "@/shared/ui/Loader";
+import { PageHeader } from "@/shared/ui/PageHeader";
 
 const num = (n: number) => n.toLocaleString("en-US");
+
+const share = (p: ConsentPurpose) => {
+  const all = p.granted + p.withdrawn;
+  return all ? `${Math.round((p.withdrawn / all) * 100)}%` : "—";
+};
+
+const columns = (platform: boolean): Column<ConsentPurpose>[] => [
+  {
+    key: "purpose",
+    label: "Use of her data",
+    width: "minmax(0, 2.4fr)",
+    cell: (p) => (
+      <Who
+        name={p.label}
+        sub={
+          p.recorded_before_enrolment !== null
+            ? `${num(p.recorded_before_enrolment)} answered before joining a hospital`
+            : undefined
+        }
+      />
+    ),
+  },
+  {
+    key: "granted",
+    label: "Granted",
+    width: "minmax(0, 1fr)",
+    end: true,
+    cell: (p) => num(p.granted),
+  },
+  {
+    key: "withdrawn",
+    label: "Withdrawn",
+    width: "minmax(0, 1fr)",
+    end: true,
+    cell: (p) => num(p.withdrawn),
+  },
+  {
+    key: "share",
+    label: platform ? "Withdrawn of all answers" : "Withdrawn share",
+    width: "minmax(0, 1.2fr)",
+    end: true,
+    cell: share,
+  },
+];
 
 /** Current consent answers by purpose, for the platform or one hospital. Counts only: never whose. */
 export function ConsentCounts() {
@@ -17,115 +84,144 @@ export function ConsentCounts() {
     null
   );
   const [choosing, setChoosing] = useState(false);
-  const { data, isPending, isError, error } = useConsentCounts(
+  const { data, isPending, isError, error, refetch } = useConsentCounts(
     hospital?.id ?? ""
   );
+  const purposes = data?.purposes ?? [];
+  const granted = purposes.reduce((n, p) => n + p.granted, 0);
+  const withdrawn = purposes.reduce((n, p) => n + p.withdrawn, 0);
 
   return (
     <>
-      <div className="mc-head">
-        <div style={{ minWidth: 0 }}>
-          <h1 className="mc-h1">Compliance</h1>
-          <p className="mc-sub">
-            How many women have agreed to, or withdrawn from, each use of their
-            data. The console never shows whose consent it is: a
-            hospital&rsquo;s administrator exports the per-patient report for
-            their own hospital.
-          </p>
-        </div>
-      </div>
-      <ComplianceTabs />
+      <PageHeader title="Compliance" />
 
-      <div
-        style={{
-          display: "flex",
-          gap: 12,
-          alignItems: "center",
-          flexWrap: "wrap",
-          marginBottom: 16,
-        }}
-      >
-        <strong>{hospital ? hospital.name : "All hospitals"}</strong>
+      <FilterBar>
+        <span className="inline-flex items-center gap-3">
+          <OrgDot type="hospital" />
+          <strong style={{ fontWeight: 500, color: "var(--c-ink)" }}>
+            {hospital ? hospital.name : "All hospitals"}
+          </strong>
+        </span>
         <button
           type="button"
-          className="mc-btn-ghost mc-btn-sm"
+          className="mc-btn-ghost"
           onClick={() => setChoosing((c) => !c)}
         >
+          {choosing ? (
+            <X size={16} strokeWidth={2} aria-hidden />
+          ) : (
+            <ArrowLeftRight size={16} strokeWidth={2} aria-hidden />
+          )}
           {choosing ? "Cancel" : "Choose one hospital"}
         </button>
         {hospital && (
           <button
             type="button"
-            className="mc-btn-ghost mc-btn-sm"
+            className="mc-btn-ghost"
             onClick={() => setHospital(null)}
           >
+            <Building2 size={16} strokeWidth={2} aria-hidden />
             All hospitals
           </button>
         )}
-      </div>
+      </FilterBar>
+
       {choosing && (
-        <Card style={{ marginBottom: 16 }}>
-          <CardBody>
-            <HospitalPicker
-              onPick={(h) => {
-                setHospital(h);
-                setChoosing(false);
-              }}
-            />
-          </CardBody>
-        </Card>
+        <Panel title="Choose a hospital">
+          <HospitalPicker
+            onPick={(h) => {
+              setHospital(h);
+              setChoosing(false);
+            }}
+          />
+        </Panel>
       )}
 
-      <Card>
-        <CardHeader>
-          <div>
-            <h2 className="mc-card-title">Current answers</h2>
-            <p className="mc-card-sub">
-              The latest answer per woman and purpose. Every change is kept as
-              an event. A woman never asked is not counted: never asked means
-              no.
-            </p>
-          </div>
-        </CardHeader>
-        {isPending ? (
-          <CardBody>
-            <div className="mc-rows">
-              <RowSkeleton count={5} variant="plain" />
-            </div>
-          </CardBody>
-        ) : isError ? (
-          <CardBody>
-            <EmptyState
+      <Row>
+        <Panel
+          title="Current answers"
+          sub="The latest answer per woman and purpose. Every change is kept as an event. A woman never asked is not counted: never asked means no."
+        >
+          {isPending ? (
+            <Loader kind="report" label="Counting the answers" />
+          ) : isError ? (
+            <LoadError
               title="Could not load the consent counts"
-              text={error?.message ?? "Try again in a moment."}
+              message={error?.message}
+              onRetry={() => void refetch()}
             />
-          </CardBody>
-        ) : (
-          <div className="mc-rows">
-            {data.purposes.map((p) => (
-              <div key={p.purpose} className="mc-row">
-                <div className="mc-row-main">
-                  <div className="mc-row-title">{p.label}</div>
-                  {p.recorded_before_enrolment !== null && (
-                    <div className="mc-row-meta">
-                      {num(p.recorded_before_enrolment)} answered before joining
-                      a hospital
-                    </div>
-                  )}
-                </div>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <span className="mc-badge mc-badge-stable">
-                    {num(p.granted)} granted
-                  </span>
-                  <span className="mc-badge mc-badge-neutral">
-                    {num(p.withdrawn)} withdrawn
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
+          ) : purposes.length === 0 || granted + withdrawn === 0 ? (
+            <NoChart>No woman has answered a consent question yet.</NoChart>
+          ) : (
+            <>
+              <Figures
+                row
+                items={[
+                  { label: "granted", value: num(granted) },
+                  { label: "withdrawn", value: num(withdrawn) },
+                  {
+                    label: purposes.length === 1 ? "purpose" : "purposes",
+                    value: String(purposes.length),
+                  },
+                ]}
+              />
+              <AxisBars
+                label="Answers for each use of her data"
+                yLabel="Women"
+                height={220}
+                series={[
+                  { key: "granted", label: "Granted", tone: "main" },
+                  { key: "withdrawn", label: "Withdrawn", tone: "ink" },
+                ]}
+                bars={purposes.map((p) => ({
+                  key: p.purpose,
+                  label: p.label,
+                  parts: [
+                    { key: "granted", value: p.granted },
+                    { key: "withdrawn", value: p.withdrawn },
+                  ],
+                }))}
+              />
+            </>
+          )}
+        </Panel>
+        <NoteCard
+          title="Counts only"
+          items={[
+            {
+              Icon: EyeOff,
+              text: "The console never shows whose consent it is.",
+            },
+            {
+              Icon: FileDown,
+              text: "A hospital's administrator exports the per-patient report for their own hospital.",
+            },
+            {
+              Icon: ShieldQuestion,
+              text: "A woman never asked is not counted. Never asked means no.",
+            },
+            {
+              Icon: History,
+              text: "Every grant and withdrawal is kept as an event.",
+            },
+          ]}
+        />
+      </Row>
+
+      {!isError && (
+        <Panel title="Each use of her data" count={data?.purposes.length} flush>
+          {isPending ? (
+            <RowsWait count={4} />
+          ) : (
+            <DataTable
+              label="Consent answers"
+              columns={columns(data.scope === "platform")}
+              rows={data.purposes}
+              keyOf={(p) => p.purpose}
+            />
+          )}
+        </Panel>
+      )}
     </>
   );
 }

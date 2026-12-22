@@ -1,0 +1,270 @@
+/* The Visits tab keeps its plain cards and rows; this only sets the brand
+   colours on its states and tidies the spacing. Ordinary states are brand
+   colours (done blue, waiting lime, missed black; chips in rows stay soft); risk colours stay for
+   real clinical prompts, and every state carries its word. */
+
+/* ── The line at the top: what a visit is, and the button ── */
+.introBody {
+  padding-top: 18px;
+  padding-bottom: 18px;
+}
+.intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.introText {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 280px;
+  min-width: 0;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-body);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--c-soft-card);
+  color: var(--c-teal);
+}
+.introSide {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--c-faint);
+}
+
+/* ── One line saying what comes next ── */
+.nextLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 6px;
+  padding: 11px 16px;
+  border-radius: 14px;
+  background: var(--c-soft-card);
+  color: var(--c-ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.nextLine svg {
+  flex: none;
+  color: var(--c-teal);
+}
+
+/* ── A contact's number, in the colour of its state ── */
+.num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1.5px solid var(--c-border-control);
+  border-radius: 50%;
+  background: var(--c-card);
+  color: var(--c-ink);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── A state in words ── */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 5px 12px;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background: var(--c-surface-subtle);
+  color: var(--c-body);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.num[data-state="done"] {
+  border-color: var(--c-teal);
+  background: var(--c-teal);
+  color: #ffffff;
+}
+/* The words in a row stay quiet: soft blue for done and within the range, so a
+   column of them does not turn into a column of solid blue. */
+.chip[data-state="done"],
+.chip[data-weight="within"] {
+  border-color: var(--c-soft-card);
+  background: var(--c-soft-card);
+  color: #040a0a;
+}
+.num[data-state="due"],
+.num[data-state="overdue"],
+.chip[data-state="due"],
+.chip[data-state="overdue"] {
+  border-color: var(--c-lime);
+  background: var(--c-lime);
+  color: #040a0a;
+}
+/* Outside the expected weight range: an ink outline, apart from the soft blue of
+   "within" without lending the gain a risk colour (it does not change her score). */
+.chip[data-weight="above"],
+.chip[data-weight="below"] {
+  border-color: #040a0a;
+  background: #ffffff;
+  color: #040a0a;
+}
+/* Overdue is still waiting, but late: the same lime with a dark edge. */
+.num[data-state="overdue"],
+.chip[data-state="overdue"] {
+  border-color: #040a0a;
+}
+.num[data-state="missed"],
+.chip[data-state="missed"] {
+  border-color: #040a0a;
+  background: #040a0a;
+  color: #ffffff;
+}
+
+/* ── Where a rule comes from ── */
+.why {
+  margin-top: 14px;
+}
+.why summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--c-ground);
+  color: var(--c-ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+.why summary::-webkit-details-marker {
+  display: none;
+}
+.why summary:focus-visible {
+  outline: 2px solid var(--c-teal);
+  outline-offset: 2px;
+}
+.why summary svg {
+  flex: none;
+  transition: transform 0.2s ease;
+}
+.why[open] summary svg {
+  transform: rotate(180deg);
+}
+
+/* ── Weight gain ── */
+.basis {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--c-body);
+}
+/* Wide screens: the chart beside the table, not above an empty band. */
+.weightGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px 32px;
+  align-items: start;
+}
+@media (min-width: 1240px) {
+  .weightGrid:has(> .chart) {
+    grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+  }
+}
+.chart {
+  margin: 4px 0 0;
+}
+.chart svg {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  font-variant-numeric: tabular-nums;
+}
+.key {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 13px;
+  color: var(--c-body);
+}
+.key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.key i {
+  flex: none;
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--c-teal);
+}
+.key i[data-key="band"] {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--c-soft-card);
+}
+
+/* ── Phones: every button and link at least 44px tall ── */
+@media (max-width: 859px) {
+  .intro :global(.mc-btn) {
+    min-height: 44px;
+  }
+  .actions :global(.mc-btn-ghost) {
+    min-height: 44px;
+  }
+  .nextLine {
+    align-items: flex-start;
+  }
+}
+/* A phone draws the chart at about half size: its labels are set larger so
+   they still read at about 10px. */
+@media (max-width: 560px) {
+  .chart svg text {
+    font-size: 17px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .why summary svg {
+    transition: none;
+  }
+}
+
+/* ── Inside a dialog: on a phone, field text at 16px (no zoom on focus) and every button 44px tall ── */
+.dialog {
+  display: contents;
+}
+@media (max-width: 859px) {
+  .dialog :global(.mc-input) {
+    font-size: 16px;
+  }
+  .dialog :global(.mc-btn),
+  .dialog :global(.mc-btn-ghost),
+  .dialog :global(.mc-btn-danger) {
+    min-height: 44px;
+  }
+  /* The shared dialog's Close button, 34px tall, in this feature's dialogs only. */
+  :global(.mc-modal-panel):has(.dialog) :global(.mc-modal-close) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

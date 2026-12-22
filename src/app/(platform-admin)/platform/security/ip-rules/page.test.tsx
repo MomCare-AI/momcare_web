@@ -66,13 +66,13 @@ describe("admin network allow-list", () => {
     stubs();
     renderWithClient(<IpRulesPage />);
     const office = (await screen.findByText("Head office")).closest(
-      ".mc-row"
+      "li"
     ) as HTMLElement;
     expect(within(office).getByText("203.0.113.0/24")).toBeTruthy();
     expect(within(office).getByText("Active")).toBeTruthy();
     const branch = screen
       .getByText("Branch office")
-      .closest(".mc-row") as HTMLElement;
+      .closest("li") as HTMLElement;
     expect(within(branch).getAllByText("Off").length).toBeGreaterThan(0);
     expect(within(office).queryByText("Off")).toBeNull();
   });

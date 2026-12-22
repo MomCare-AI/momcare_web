@@ -23,16 +23,22 @@ const pane = (tab: "executive" | "anc" | "alert-response") =>
     <ServerReportPane tab={tab} branches={BRANCHES} isHospitalAdmin />
   );
 
+/** The headline number with this name. */
+const figure = (name: string) =>
+  screen
+    .getByText(name, { selector: "dt" })
+    .closest("[data-testid='figure']") as HTMLElement;
+
 describe("executive report", () => {
   it("shows what the server computed, on the server's own period", async () => {
     stubNgoApi({ "GET /api/reports/executive/": { body: EXECUTIVE } });
     pane("executive");
-    expect(await screen.findByText("Risk")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Risk" })).toBeTruthy();
     expect(screen.getByText(/191 days/)).toBeTruthy();
     expect(screen.getByText(/whole hospital/)).toBeTruthy();
     // A care-team row and a month of enrolment.
     expect(screen.getByText("Dr Sana Malik")).toBeTruthy();
-    expect(screen.getByText("2026-12")).toBeTruthy();
+    expect(screen.getByRole("cell", { name: "December 2026" })).toBeTruthy();
     // The median time to acknowledge reads as minutes, with its 90th percentile.
     expect(screen.getByText("14.5 min")).toBeTruthy();
     expect(screen.getByText(/90% within 1 h 35 min/)).toBeTruthy();
@@ -47,11 +53,23 @@ describe("executive report", () => {
       screen.getByText("need attention now (High and Medium)").parentElement
         ?.textContent
     ).toBe("12need attention now (High and Medium)");
+    const peaks = screen.getByRole("group", {
+      name: "Highest level each pregnancy reached",
+    });
+    expect(peaks.textContent).toMatch(
+      /Peaked High.*5.*Peaked Medium.*10.*Stayed Low.*25/
+    );
+  });
+
+  it("counts every assessment instead when asked to", async () => {
+    stubNgoApi({ "GET /api/reports/executive/": { body: EXECUTIVE } });
+    pane("executive");
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Every assessment" })
+    );
     expect(
-      screen.getByRole("img", {
-        name: "Peaked High 5, Peaked Medium 10, Stayed Low 25",
-      })
-    ).toBeTruthy();
+      screen.getByRole("group", { name: "Assessments by level" }).textContent
+    ).toMatch(/High.*20.*Medium.*40.*Low.*350/);
   });
 
   it("says one pregnancy needs attention, not need", async () => {
@@ -75,29 +93,25 @@ describe("executive report", () => {
   it("never turns an absent rate into zero", async () => {
     stubNgoApi({ "GET /api/reports/executive/": { body: EXECUTIVE } });
     pane("executive");
-    const coverage = (
-      await screen.findByText("Band coverage", { selector: ".mc-kpi-label" })
-    ).closest(".mc-kpi") as HTMLElement;
+    const coverage = (await screen.findByText("Band coverage")).closest(
+      "li"
+    ) as HTMLElement;
     expect(within(coverage).getByText("—")).toBeTruthy();
     expect(within(coverage).queryByText("0%")).toBeNull();
     // A genuine 100% and a genuine 0 count stay as they are.
     const kept = screen
       .getByText("Kept, of those marked")
-      .closest(".mc-kpi") as HTMLElement;
+      .closest("li") as HTMLElement;
     expect(within(kept).getByText("100%")).toBeTruthy();
-    const noShow = screen
-      .getByText("No show", { selector: ".mc-kpi-label" })
-      .closest(".mc-kpi") as HTMLElement;
+    const noShow = figure("No show");
     expect(within(noShow).getByText("0")).toBeTruthy();
   });
 
   it("keeps small mental-health counts hidden as the server sent them", async () => {
     stubNgoApi({ "GET /api/reports/executive/": { body: EXECUTIVE } });
     pane("executive");
-    await screen.findByText("Mental-health screening");
-    const positive = screen
-      .getByText("Positive", { selector: ".mc-kpi-label" })
-      .closest(".mc-kpi") as HTMLElement;
+    await screen.findByRole("heading", { name: "Mental-health screening" });
+    const positive = figure("Positive");
     expect(within(positive).getByText("<5")).toBeTruthy();
     expect(screen.getByText(/never sees a screening/)).toBeTruthy();
   });
@@ -117,7 +131,7 @@ describe("executive report", () => {
       "GET /api/reports/executive/": { body: EXECUTIVE },
     });
     pane("executive");
-    await screen.findByText("Risk");
+    await screen.findByRole("heading", { name: "Risk" });
     const first = calls.find((c) => c.pathname === "/api/reports/executive/");
     expect(first?.search.get("from")).toBeNull();
     expect(first?.search.get("to")).toBeNull();
@@ -129,7 +143,7 @@ describe("executive report", () => {
       "GET /api/reports/executive/": { body: EXECUTIVE },
     });
     pane("executive");
-    await screen.findByText("Risk");
+    await screen.findByRole("heading", { name: "Risk" });
     const before = calls.length;
     fireEvent.change(screen.getByLabelText("From"), {
       target: { value: "2026-09-01" },
@@ -156,7 +170,7 @@ describe("executive report", () => {
       "GET /api/reports/executive/": { body: EXECUTIVE },
     });
     pane("executive");
-    await screen.findByText("Risk");
+    await screen.findByRole("heading", { name: "Risk" });
     const before = calls.length;
     fireEvent.change(screen.getByLabelText("From"), {
       target: { value: "2025-01-01" },
@@ -180,7 +194,7 @@ describe("executive report", () => {
           : { body: EXECUTIVE },
     });
     pane("executive");
-    await screen.findByText("Risk");
+    await screen.findByRole("heading", { name: "Risk" });
     fireEvent.change(screen.getByLabelText("From"), {
       target: { value: "2026-09-01" },
     });
@@ -204,7 +218,7 @@ describe("executive report", () => {
     expect((await screen.findByRole("alert")).textContent).toMatch(
       /administrators and location managers/
     );
-    expect(screen.queryByText("Risk")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Risk" })).toBeNull();
   });
 
   it("offers Reset to go back to the default period", async () => {
@@ -212,7 +226,7 @@ describe("executive report", () => {
       "GET /api/reports/executive/": { body: EXECUTIVE },
     });
     pane("executive");
-    await screen.findByText("Risk");
+    await screen.findByRole("heading", { name: "Risk" });
     fireEvent.change(screen.getByLabelText("From"), {
       target: { value: "2026-09-01" },
     });
@@ -267,7 +281,7 @@ describe("alert response", () => {
       }),
     });
     pane("alert-response");
-    await screen.findByText("Dr Sana Malik");
+    await screen.findByRole("table", { name: "Alert response by group" });
     expect(calls[0].search.get("group_by")).toBe("clinician");
     fireEvent.change(screen.getByLabelText("Group by"), {
       target: { value: "source" },
@@ -311,7 +325,7 @@ describe("alert response", () => {
 
 describe("on the page's tab row", () => {
   // The reports page gives each tab the right end of its tab row; the period
-  // and "group by" go there instead of taking a row of their own.
+  // goes there instead of taking a row of its own.
   const onTabRow = (tab: "executive" | "alert-response") => {
     const slot = document.createElement("div");
     slot.setAttribute("data-testid", "tab-row");
@@ -329,7 +343,7 @@ describe("on the page's tab row", () => {
       "GET /api/reports/executive/": { body: EXECUTIVE },
     });
     const slot = onTabRow("executive");
-    await screen.findByText("Risk");
+    await screen.findByRole("heading", { name: "Risk" });
     const button = within(slot).getByRole("button", {
       name: "Last 6 months · All my branches",
     });
@@ -356,16 +370,22 @@ describe("on the page's tab row", () => {
     slot.remove();
   });
 
-  it("puts group by on the tab row too", async () => {
+  it("keeps group by on the chart it changes, beside the period on the tab row", async () => {
     const { calls } = stubNgoApi({
       "GET /api/reports/alert-response/": { body: ALERT_RESPONSE },
     });
     const slot = onTabRow("alert-response");
-    const select = await within(slot).findByLabelText("Group by");
-    fireEvent.change(select, { target: { value: "level" } });
+    fireEvent.change(await screen.findByLabelText("Group by"), {
+      target: { value: "level" },
+    });
     await waitFor(() =>
       expect(calls[calls.length - 1].search.get("group_by")).toBe("level")
     );
+    // The page stays up while the new groups load.
+    expect(
+      screen.getByRole("table", { name: "Alert response by group" })
+    ).toBeTruthy();
+    expect(within(slot).queryByLabelText("Group by")).toBeNull();
     slot.remove();
   });
 });

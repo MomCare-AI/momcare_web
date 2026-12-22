@@ -122,7 +122,7 @@ export function CarePlanStickyHeader({
         className="mc-careplan-sticky"
         style={fullHeight ? { height: fullHeight } : undefined}
       >
-        <div ref={innerRef} className="mc-careplan-sticky-inner">
+        <div ref={innerRef} className="mc-careplan-sticky-inner" data-stuck-bar>
           {children(collapsed)}
         </div>
       </div>

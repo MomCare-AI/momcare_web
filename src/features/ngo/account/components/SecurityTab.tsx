@@ -9,7 +9,7 @@ import { SessionsSection } from "./SessionsSection";
  */
 export function SecurityTab({ canManage }: { canManage: boolean }) {
   return (
-    <div className="mt-6 space-y-6">
+    <div className="ngo-stack">
       <SessionsSection />
       {canManage && <MfaSection />}
     </div>

@@ -11,7 +11,7 @@ export const STATUS_BADGE: Record<AppointmentStatus, string> = {
   booked: "mc-badge-info",
   rescheduled: "mc-badge-neutral",
   cancelled: "mc-badge-neutral",
-  completed: "mc-badge-stable",
+  completed: "mc-badge-info",
   no_show: "mc-badge-high",
 };
 
