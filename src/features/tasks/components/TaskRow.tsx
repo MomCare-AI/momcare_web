@@ -79,7 +79,15 @@ export function TaskRow({
           </div>
         )}
         <div className={s.quiet}>
-          {SOURCE_LABEL[task.source]}
+          {SOURCE_LABEL[task.source] ?? task.source}
+          {task.source === "message" && task.patient?.on_this_record && (
+            <>
+              {" · "}
+              <Link href={`/dashboard/messages/${task.patient.id}`}>
+                Open her messages
+              </Link>
+            </>
+          )}
           {task.created_by ? ` · written by ${task.created_by.name}` : ""}
           {task.location ? ` · ${task.location.name}` : ""}
         </div>

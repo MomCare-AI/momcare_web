@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarClock, Plus, Video, X } from "lucide-react";
+import { CalendarClock, CalendarRange, Plus, Video, X } from "lucide-react";
 
 import {
   Filter,
@@ -27,6 +27,7 @@ import { isToday, Schedule } from "./Schedule";
 import { SlotModal, type LocationChoice, type StaffChoice } from "./SlotModal";
 import { StaffFace } from "./StaffFace";
 import { SelectField } from "@/shared/ui/SelectField";
+import { WeeklyScheduleModal } from "./WeeklyScheduleModal";
 import s from "./visits.module.css";
 
 /** Wide enough for hours down the side and a column for each day. */
@@ -58,6 +59,8 @@ export function SlotsPanel({
   const [editing, setEditing] = useState<Slot | "new" | null>(null);
   const [withdrawing, setWithdrawing] = useState<Slot | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [weekly, setWeekly] = useState(false);
+  const [opened, setOpened] = useState<string | null>(null);
   const withdraw = useWithdrawSlot();
   const {
     data,
@@ -158,6 +161,11 @@ export function SlotsPanel({
 
   return (
     <>
+      {opened && (
+        <div className="mc-alert mc-alert-success" role="status">
+          {opened}
+        </div>
+      )}
       {error && (
         <div className="mc-alert mc-alert-error" role="alert">
           {error}
@@ -219,6 +227,19 @@ export function SlotsPanel({
               checked={freeOnly}
               onChange={(checked) => refilter(() => setFreeOnly(checked))}
             />
+            {canWrite && (
+              <button
+                type="button"
+                className="mc-btn-ghost"
+                onClick={() => {
+                  setOpened(null);
+                  setWeekly(true);
+                }}
+              >
+                <CalendarRange size={17} strokeWidth={1.9} aria-hidden="true" />
+                Open a weekly schedule
+              </button>
+            )}
             {canWrite && (
               <button
                 type="button"
@@ -403,6 +424,24 @@ export function SlotsPanel({
           askWho={askWho}
           hospitalZone={hospitalZone}
           onClose={() => setEditing(null)}
+        />
+      )}
+      {weekly && (
+        <WeeklyScheduleModal
+          locations={locations}
+          staff={staff}
+          askWho={askWho}
+          hospitalZone={hospitalZone}
+          onClose={() => setWeekly(false)}
+          onOpened={(r) => {
+            setWeekly(false);
+            setOpened(
+              `Opened ${r.created} ${r.created === 1 ? "time" : "times"}.` +
+                (r.skipped_existing
+                  ? ` ${r.skipped_existing} already open were left as they were.`
+                  : "")
+            );
+          }}
         />
       )}
       <ConfirmDialog

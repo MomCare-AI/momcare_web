@@ -8,6 +8,8 @@ import type {
   Slot,
   SlotFilters,
   SlotInput,
+  WeeklyScheduleInput,
+  WeeklyScheduleResult,
 } from "./types";
 
 export const appointmentsApi = {
@@ -114,6 +116,25 @@ export const appointmentsApi = {
         appointment_type: s.appointment_type,
         mode: s.mode,
         notes: s.notes.trim(),
+      },
+    }),
+
+  /** Many slots from a weekly pattern; `preview` only counts them and saves nothing. */
+  openWeeklySchedule: (s: WeeklyScheduleInput, preview: boolean) =>
+    apiRequest<WeeklyScheduleResult>("/api/availability-slots/bulk/", {
+      method: "POST",
+      body: {
+        location: s.location,
+        ...(s.staff ? { staff: s.staff } : {}),
+        ...(s.appointment_type ? { appointment_type: s.appointment_type } : {}),
+        mode: s.mode,
+        days_of_week: [...s.days_of_week].sort((a, b) => a - b),
+        start_time: s.start_time,
+        end_time: s.end_time,
+        slot_minutes: s.slot_minutes,
+        from_date: s.from_date,
+        to_date: s.to_date,
+        ...(preview ? { preview: true } : {}),
       },
     }),
 

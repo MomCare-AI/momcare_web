@@ -35,7 +35,12 @@ import { PageTitleContext } from "@/shared/ui/PageTitle";
 import { StaffFace } from "@/features/staff/components/StaffFace";
 import { TableLabels } from "@/shared/ui/TableLabels";
 import { AlertBell } from "@/features/alerts/components/AlertBell";
-import { hubNavItems, hubTabRowFor, pageHeadFor } from "./hubs";
+import {
+  hubNavItems,
+  hubTabRowFor,
+  pageHeadFor,
+  type HubContext,
+} from "./hubs";
 import "../../portal.css";
 import {
   PortalContext,
@@ -149,8 +154,12 @@ export default function DashboardLayout({
   // Polled once a minute; a failure leaves the badge as it was.
   const unread = useUnreadNotifications().data ?? 0;
   // The hospital's own count of NGO referrals still waiting (null when the switch is off: no badge).
-  const pendingReferrals =
-    useDashboardKpis(null).data?.community_referrals_pending ?? 0;
+  const kpis = useDashboardKpis(null).data;
+  const pendingReferrals = kpis?.community_referrals_pending ?? 0;
+  // Her messages waiting for an answer; null = the care_messages switch is off (the tab is hidden).
+  const waitingMessages = kpis?.care_messages_open ?? 0;
+  const careMessagesOff = kpis?.care_messages_open === null;
+  const urgentMessages = kpis?.care_messages_urgent ?? 0;
   // Who manages a branch decides whether the reports are theirs to open.
   const locations = useLocations();
 
@@ -247,8 +256,17 @@ export default function DashboardLayout({
   const managesBranch = (locations.data?.results ?? []).some(
     (l) => l.is_active && l.location_manager === user.id
   );
-  const hubContext = { isAdmin: value.isHospitalAdmin, managesBranch };
-  const hubCounts = { unread, referrals: pendingReferrals };
+  const hubContext: HubContext = {
+    isAdmin: value.isHospitalAdmin,
+    managesBranch,
+    featuresOff: careMessagesOff ? ["care_messages"] : [],
+  };
+  const hubCounts = {
+    unread,
+    referrals: pendingReferrals,
+    messages: waitingMessages,
+    messagesUrgent: urgentMessages,
+  };
   const visibleNav = hubNavItems(hubContext, hubCounts);
   const tabRow = hubTabRowFor(pathname, hubContext, hubCounts);
 

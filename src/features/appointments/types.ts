@@ -106,3 +106,29 @@ export interface SlotInput {
   mode: AppointmentMode;
   notes: string;
 }
+
+/** A week's pattern of slots, opened in one go: `POST /api/availability-slots/bulk/`. Times are on the branch's clock. */
+export interface WeeklyScheduleInput {
+  location: string;
+  /** A staff id; blank for yourself. */
+  staff: string;
+  appointment_type: AppointmentType | "";
+  mode: AppointmentMode;
+  /** 0 = Monday … 6 = Sunday. */
+  days_of_week: number[];
+  /** "HH:MM" on the branch's clock. */
+  start_time: string;
+  end_time: string;
+  slot_minutes: number;
+  /** "YYYY-MM-DD", both included. */
+  from_date: string;
+  to_date: string;
+}
+
+export interface WeeklyScheduleResult {
+  created: number;
+  skipped_existing: number;
+  skipped_past: number;
+  total_requested: number;
+  first: { starts_at: string; ends_at: string }[];
+}

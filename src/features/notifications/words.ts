@@ -4,8 +4,14 @@ import type { NotificationTarget } from "./types";
  * Where a notification leads, when the server's target names something the portal can open.
  * Targets that only carry an id the portal cannot turn into a page (an OCR extraction, a care plan) lead nowhere.
  */
-export function targetHref(t: NotificationTarget | null): string | null {
+export function targetHref(
+  t: NotificationTarget | null,
+  type?: string
+): string | null {
   if (!t) return null;
+  // A care message notice names her (target `patient`): it opens her conversation, not her record.
+  if (t.kind === "patient" && type?.startsWith("care_message"))
+    return `/dashboard/messages/${t.id}`;
   switch (t.kind) {
     case "alert":
       return "/dashboard/alerts";

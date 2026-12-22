@@ -60,3 +60,44 @@ describe("the Overview's patient tiles", () => {
     expect(inactiveLink()?.className).not.toContain("mc-kpi-tile-selected");
   });
 });
+
+describe("the care message tiles", () => {
+  const withMessages = (open?: number | null, overdue?: number | null) =>
+    render(
+      <WorkflowActivityBanner
+        activeTab="patients"
+        onSelect={() => {}}
+        requestsCount={0}
+        careMessagesOpen={open}
+        careMessagesOverdue={overdue}
+      />
+    );
+
+  it("shows messages waiting and overdue, each opening the inbox", () => {
+    withMessages(5, 2);
+    const waiting = screen.getByText("Messages waiting").closest("a");
+    expect(waiting?.getAttribute("href")).toBe("/dashboard/messages");
+    expect(waiting?.textContent).toContain("5");
+    const overdue = screen.getByText("Overdue").closest("a");
+    expect(overdue?.getAttribute("href")).toBe(
+      "/dashboard/messages?status=overdue"
+    );
+    expect(overdue?.textContent).toContain("2");
+  });
+
+  it("shows a zero, which is a real answer", () => {
+    withMessages(0, 0);
+    expect(
+      screen.getByText("Messages waiting").closest("a")?.textContent
+    ).toContain("0");
+  });
+
+  it("hides both when the switch is off (null) or the backend predates them", () => {
+    withMessages(null, null);
+    expect(screen.queryByText("Messages waiting")).toBeNull();
+    expect(screen.queryByText("Overdue")).toBeNull();
+    cleanup();
+    withMessages(undefined, undefined);
+    expect(screen.queryByText("Messages waiting")).toBeNull();
+  });
+});

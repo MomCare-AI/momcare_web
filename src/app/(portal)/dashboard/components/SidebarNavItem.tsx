@@ -16,6 +16,8 @@ export interface NavItem {
   badge?: number;
   /** What the badge counts, said to screen readers: "unread" unless told otherwise. */
   badgeNoun?: string;
+  /** The urgent part of that count, shown in red beside it (care messages); nothing when 0 or absent. */
+  urgentBadge?: number;
   /** Only the exact path counts as active (a section's own root page). */
   exact?: boolean;
   /** Addresses that all count as this entry (a hub: its pages and their
@@ -57,7 +59,7 @@ export function SidebarNavItem({ item, active, collapsed, onNavigate }: Props) {
       aria-label={
         collapsed
           ? item.badge
-            ? `${item.label}, ${item.badge} ${noun}`
+            ? `${item.label}, ${item.badge} ${noun}${item.urgentBadge ? `, ${item.urgentBadge} urgent` : ""}`
             : item.label
           : undefined
       }
@@ -81,10 +83,19 @@ export function SidebarNavItem({ item, active, collapsed, onNavigate }: Props) {
       </span>
       {item.badge ? (
         <span
-          className="mc-sidebar-badge mc-sidebar-fade"
+          // Beside a red urgent count, the total steps back so red means one thing.
+          className={`mc-sidebar-badge mc-sidebar-fade${item.urgentBadge ? " mc-sidebar-badge-quiet" : ""}`}
           aria-label={`${item.badge} ${noun}`}
         >
           {item.badge > 99 ? "99+" : item.badge}
+        </span>
+      ) : null}
+      {item.urgentBadge ? (
+        <span
+          className="mc-sidebar-badge mc-sidebar-badge-urgent mc-sidebar-fade"
+          aria-label={`${item.urgentBadge} urgent`}
+        >
+          {item.urgentBadge > 99 ? "99+" : item.urgentBadge}
         </span>
       ) : null}
       {/* Closed, the count sits on the icon so it is still seen; the

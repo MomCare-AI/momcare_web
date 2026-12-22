@@ -8,6 +8,8 @@ import {
   ClipboardX,
   Eye,
   Gauge,
+  MessageSquareWarning,
+  MessagesSquare,
   Timer,
   UserCheck,
   UserMinus,
@@ -36,6 +38,10 @@ interface Props {
   activeCareActivityFilter?: string | null;
   /** The list is showing deactivated patients (`?status=inactive`). */
   showingInactive?: boolean;
+  /** Care messages waiting for an answer and those past the 24-hour target (dashboard-kpis
+   *  `care_messages_open`/`_overdue`). Null when the switch is off: no tiles. */
+  careMessagesOpen?: number | null;
+  careMessagesOverdue?: number | null;
 }
 
 interface Tile {
@@ -76,6 +82,8 @@ export function WorkflowActivityBanner({
   activeWorkflowFilter,
   activeCareActivityFilter,
   showingInactive = false,
+  careMessagesOpen,
+  careMessagesOverdue,
 }: Props) {
   const toPatients = () => onSelect("patients");
   const flow = (
@@ -126,6 +134,33 @@ export function WorkflowActivityBanner({
     care("monitoring_follow_up", "Monitoring Follow-up", Timer, "soft"),
     care("unseen_readings", "Unseen Readings", Eye, "green"),
     care("reading_reminder", "Reading Reminder", Bell, "lime"),
+    // Care messages open their own inbox, not a patient-list filter. Only while
+    // the switch is on (a number); hidden when it is off (null) or the backend
+    // predates it.
+    ...(typeof careMessagesOpen === "number"
+      ? [
+          {
+            label: "Messages waiting",
+            value: careMessagesOpen,
+            icon: MessagesSquare,
+            tone: "soft" as const,
+            href: "/dashboard/messages",
+            selected: false,
+          },
+        ]
+      : []),
+    ...(typeof careMessagesOverdue === "number"
+      ? [
+          {
+            label: "Overdue",
+            value: careMessagesOverdue,
+            icon: MessageSquareWarning,
+            tone: "high" as const,
+            href: "/dashboard/messages?status=overdue",
+            selected: false,
+          },
+        ]
+      : []),
     {
       // A link to the bare address, like All Patients, not a button that only
       // changed local state: that left a stale filter in the address, so two

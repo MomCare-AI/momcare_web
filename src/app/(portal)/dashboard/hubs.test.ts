@@ -16,7 +16,12 @@ import {
 const admin: HubContext = { isAdmin: true, managesBranch: false };
 const clinician: HubContext = { isAdmin: false, managesBranch: false };
 const branchManager: HubContext = { isAdmin: false, managesBranch: true };
-const none: HubCounts = { unread: 0, referrals: 0 };
+const none: HubCounts = {
+  unread: 0,
+  referrals: 0,
+  messages: 0,
+  messagesUrgent: 0,
+};
 
 /** The 18 pages the old flat menu listed, with who could see each. */
 const OLD_MENU: {
@@ -36,6 +41,8 @@ const OLD_MENU: {
   { href: "/dashboard/notifications", who: "everyone" },
   { href: "/dashboard/support", who: "everyone" },
   { href: "/dashboard/account-insights", who: "everyone" },
+  // Added 21 Dec 2026 (care messages); not in the old menu, but for everyone like the rest of the inbox.
+  { href: "/dashboard/messages", who: "everyone" },
   { href: "/dashboard/reports", who: "admin+manager" },
   { href: "/dashboard/governance", who: "admin" },
   { href: "/dashboard/billing", who: "admin" },
@@ -125,7 +132,12 @@ describe("the sidebar", () => {
   });
 
   it("adds up a hub's counts, and names what they count", () => {
-    const items = hubNavItems(admin, { unread: 4, referrals: 3 });
+    const items = hubNavItems(admin, {
+      unread: 4,
+      referrals: 3,
+      messages: 0,
+      messagesUrgent: 0,
+    });
     const inbox = items.find((i) => i.label === "Inbox & help");
     const transfers = items.find((i) => i.label === "Transfers & referrals");
     expect(inbox?.badge).toBe(4);
@@ -184,10 +196,60 @@ describe("the tab row above a page", () => {
     const row = hubTabRowFor("/dashboard/notifications", admin, {
       unread: 7,
       referrals: 0,
+      messages: 0,
+      messagesUrgent: 0,
     });
     expect(row?.tabs.find((t) => t.label === "Notifications")?.badge).toBe(7);
     expect(row?.tabs.find((t) => t.label === "Support")?.badge).toBeUndefined();
     const quiet = hubTabRowFor("/dashboard/notifications", admin, none);
     expect(quiet?.tabs.every((t) => t.badge === undefined)).toBe(true);
+  });
+});
+
+describe("care messages", () => {
+  it("sits in Inbox & help, counting the mothers waiting for an answer", () => {
+    const row = hubTabRowFor("/dashboard/messages", clinician, {
+      ...none,
+      messages: 3,
+    });
+    expect(row?.label).toBe("Inbox & help");
+    const tab = row?.tabs.find((t) => t.label === "Messages");
+    expect(tab?.badge).toBe(3);
+    expect(tab?.badgeNoun).toBe("waiting");
+    const inbox = hubNavItems(clinician, {
+      ...none,
+      unread: 2,
+      messages: 3,
+    }).find((i) => i.label === "Inbox & help");
+    expect(inbox?.badge).toBe(5);
+  });
+
+  it("owns a conversation's own page", () => {
+    expect(hubKeyFor("/dashboard/messages/p1")).toBe("inbox");
+  });
+
+  it("is hidden once the server says the switch is off, never greyed out", () => {
+    const off = { ...admin, featuresOff: ["care_messages" as const] };
+    expect(hrefsFor(off)).not.toContain("/dashboard/messages");
+    expect(hrefsFor(admin)).toContain("/dashboard/messages");
+  });
+});
+
+describe("urgent care messages", () => {
+  it("are counted in red beside the waiting count, on the tab and the hub", () => {
+    const counts = { ...none, messages: 4, messagesUrgent: 2 };
+    const tab = hubTabRowFor(
+      "/dashboard/messages",
+      clinician,
+      counts
+    )?.tabs.find((t) => t.label === "Messages");
+    expect(tab?.badge).toBe(4);
+    expect(tab?.urgentBadge).toBe(2);
+    const inbox = hubNavItems(clinician, counts).find(
+      (i) => i.label === "Inbox & help"
+    );
+    expect(inbox?.urgentBadge).toBe(2);
+    const calm = hubNavItems(clinician, { ...none, messages: 4 });
+    expect(calm.every((i) => i.urgentBadge === undefined)).toBe(true);
   });
 });

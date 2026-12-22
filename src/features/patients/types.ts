@@ -326,6 +326,12 @@ export interface DashboardKpis {
   pending_join_requests: number;
   /** NGO referrals this hospital has not yet answered. null when the switch is off; absent on an older backend. */
   community_referrals_pending?: number | null;
+  /** Mothers with a care message waiting for an answer, in this account's reach, and those past the
+   *  24-hour target. null when the care_messages switch is off; absent on an older backend. */
+  care_messages_open?: number | null;
+  care_messages_overdue?: number | null;
+  /** Of those, the ones with an urgent message open (a danger sign or possible self-harm). */
+  care_messages_urgent?: number | null;
   workflow: {
     risk_review: number;
     low_confidence: number;

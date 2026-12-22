@@ -8,7 +8,12 @@ import {
 } from "@tanstack/react-query";
 
 import { appointmentsApi } from "./api";
-import type { AppointmentFilters, SlotFilters, SlotInput } from "./types";
+import type {
+  AppointmentFilters,
+  SlotFilters,
+  SlotInput,
+  WeeklyScheduleInput,
+} from "./types";
 
 const KEY = ["appointments"] as const;
 
@@ -87,6 +92,16 @@ export const useStaffNotes = () =>
   );
 export const useCreateSlot = () =>
   useChange((s: SlotInput) => appointmentsApi.createSlot(s));
+/** Counts what a weekly pattern would open; saves nothing, so nothing is refreshed. */
+export const usePreviewWeeklySchedule = () =>
+  useMutation({
+    mutationFn: (s: WeeklyScheduleInput) =>
+      appointmentsApi.openWeeklySchedule(s, true),
+  });
+export const useOpenWeeklySchedule = () =>
+  useChange((s: WeeklyScheduleInput) =>
+    appointmentsApi.openWeeklySchedule(s, false)
+  );
 export const useUpdateSlot = () =>
   useChange((v: { id: string; changes: Partial<SlotInput> }) =>
     appointmentsApi.updateSlot(v.id, v.changes)

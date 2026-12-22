@@ -163,7 +163,7 @@ export function NotificationsInbox() {
           <Fragment key={day.name}>
             <h3 className={s.day}>{day.name}</h3>
             {day.rows.map((n) => {
-              const href = targetHref(n.target);
+              const href = targetHref(n.target, n.notification_type);
               const { icon: Icon, tone } = kindOf(n);
               return (
                 <div
@@ -196,7 +196,9 @@ export function NotificationsInbox() {
                           if (!n.is_read) markRead.mutate(n.id);
                         }}
                       >
-                        {TARGET_WORDS[n.target.kind] ?? "Open"}
+                        {n.notification_type.startsWith("care_message")
+                          ? "Open her messages"
+                          : (TARGET_WORDS[n.target.kind] ?? "Open")}
                         <ArrowRight size={16} strokeWidth={1.9} aria-hidden />
                       </Link>
                     )}

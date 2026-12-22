@@ -59,7 +59,12 @@ describe("the sidebar's current section", () => {
       <Sidebar
         variant="desktop"
         collapsed={false}
-        navItems={hubNavItems(ctx, { unread: 0, referrals: 0 })}
+        navItems={hubNavItems(ctx, {
+          unread: 0,
+          referrals: 0,
+          messages: 0,
+          messagesUrgent: 0,
+        })}
         pathname={pathname}
         onSignOut={() => {}}
         orgName="Test Hospital"
@@ -85,5 +90,78 @@ describe("the sidebar's current section", () => {
 
   it("does not light Patients on every other page", () => {
     expect(current("/dashboard/devices/calibration")).toEqual(["Devices"]);
+  });
+});
+
+describe("the care message counts", () => {
+  const ctx: HubContext = { isAdmin: false, managesBranch: false };
+  const counts = { unread: 0, referrals: 0, messages: 4, messagesUrgent: 2 };
+
+  it("puts the urgent count in red beside the waiting count on the Messages tab", () => {
+    render(
+      <HubTabs
+        row={{
+          label: "Inbox & help",
+          tabs: [
+            {
+              href: "/dashboard/messages",
+              label: "Messages",
+              badge: 4,
+              badgeNoun: "waiting",
+              urgentBadge: 2,
+            },
+          ],
+        }}
+        pathname="/dashboard/messages"
+      />
+    );
+    expect(screen.getByLabelText("4 waiting").className).not.toContain(
+      "mc-tab-count-urgent"
+    );
+    expect(screen.getByLabelText("2 urgent").className).toContain(
+      "mc-tab-count-urgent"
+    );
+  });
+
+  it("shows both on the sidebar's Inbox & help, the total stepping back beside the red one", () => {
+    render(
+      <Sidebar
+        variant="desktop"
+        collapsed={false}
+        navItems={hubNavItems(ctx, counts)}
+        pathname="/dashboard/messages"
+        onSignOut={() => {}}
+        orgName="Test Hospital"
+        userDisplayName="Sam Nurse"
+        roleLabel="Nurse"
+        initials="SN"
+        showLocationSwitcher={false}
+      />
+    );
+    const urgent = screen.getByLabelText("2 urgent");
+    expect(urgent.className).toContain("mc-sidebar-badge-urgent");
+    const total = screen.getByLabelText("4 unread");
+    expect(total.className).toContain("mc-sidebar-badge-quiet");
+  });
+
+  it("shows no red count when nothing urgent is open", () => {
+    render(
+      <Sidebar
+        variant="desktop"
+        collapsed={false}
+        navItems={hubNavItems(ctx, { ...counts, messagesUrgent: 0 })}
+        pathname="/dashboard/messages"
+        onSignOut={() => {}}
+        orgName="Test Hospital"
+        userDisplayName="Sam Nurse"
+        roleLabel="Nurse"
+        initials="SN"
+        showLocationSwitcher={false}
+      />
+    );
+    expect(screen.queryByLabelText(/urgent/)).toBeNull();
+    expect(screen.getByLabelText("4 unread").className).not.toContain(
+      "mc-sidebar-badge-quiet"
+    );
   });
 });
