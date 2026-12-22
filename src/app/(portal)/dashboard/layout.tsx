@@ -35,6 +35,8 @@ import { PageTitleContext } from "@/shared/ui/PageTitle";
 import { StaffFace } from "@/features/staff/components/StaffFace";
 import { TableLabels } from "@/shared/ui/TableLabels";
 import { AlertBell } from "@/features/alerts/components/AlertBell";
+import { BackLabelContext } from "@/shared/ui/BackButton";
+import { nextRecordOrigin, recordUrlFor } from "./recordOrigin";
 import {
   hubNavItems,
   hubTabRowFor,
@@ -184,12 +186,20 @@ export default function DashboardLayout({
   // Close the mobile menu when the route changes. State is adjusted while
   // rendering (React's pattern for "reset on prop change"), not in an effect.
   const [menuPath, setMenuPath] = useState(pathname);
+  // The patient record the open page was opened from (a lab report, a
+  // conversation), and whether it was the page just before this one.
+  const [recordTrail, setRecordTrail] = useState<{
+    origin: string | null;
+    direct: boolean;
+  }>({ origin: null, direct: false });
   // The spot beside the hub's tabs where a page may put a few things of its
   // own (the Overview's patient counts and bell): see shared/ui/HubAside.
   const [hubAsideNode, setHubAsideNode] = useState<HTMLDivElement | null>(null);
   // The spot in the top bar where a page's own title lands.
   const [titleNode, setTitleNode] = useState<HTMLElement | null>(null);
   if (menuPath !== pathname) {
+    const origin = nextRecordOrigin(menuPath, recordTrail.origin, pathname);
+    setRecordTrail({ origin, direct: origin !== null && origin === menuPath });
     setMenuPath(pathname);
     setMenuOpen(false);
   }
@@ -269,6 +279,17 @@ export default function DashboardLayout({
   };
   const visibleNav = hubNavItems(hubContext, hubCounts);
   const tabRow = hubTabRowFor(pathname, hubContext, hubCounts);
+  // A page opened from a patient's record belongs to her: Patients stays lit
+  // in the sidebar, and the way back names her record, not the section.
+  const navPath = recordTrail.origin ?? pathname;
+  const head = pageHeadFor(pathname);
+  const headProps =
+    recordTrail.origin && head.back
+      ? {
+          ...head,
+          back: { href: recordUrlFor(recordTrail.origin), label: "Her record" },
+        }
+      : head;
 
   const identity = {
     orgName: org.name,
@@ -300,7 +321,7 @@ export default function DashboardLayout({
             variant="desktop"
             collapsed={effectiveCollapsed}
             navItems={visibleNav}
-            pathname={pathname}
+            pathname={navPath}
             onSignOut={signOut}
             onToggleCollapse={isDesktopTier ? toggleCollapse : undefined}
             onDark
@@ -313,7 +334,7 @@ export default function DashboardLayout({
             open={menuOpen}
             onClose={() => setMenuOpen(false)}
             navItems={visibleNav}
-            pathname={pathname}
+            pathname={navPath}
             onSignOut={signOut}
             onDark
             {...identity}
@@ -321,7 +342,7 @@ export default function DashboardLayout({
 
           <div className="mc-shell">
             <div className="mc-page">
-              <PageHead titleSpot={setTitleNode} {...pageHeadFor(pathname)}>
+              <PageHead titleSpot={setTitleNode} {...headProps}>
                 {tabRow && <HubTabs row={tabRow} pathname={pathname} />}
                 <div className="mc-hubrow-aside" ref={setHubAsideNode} />
               </PageHead>
@@ -334,7 +355,11 @@ export default function DashboardLayout({
                 >
                   {/* Keyed by the address, so each page you open eases in. */}
                   <TableLabels />
-                  <CountUpNumbers key={pathname}>{children}</CountUpNumbers>
+                  <BackLabelContext.Provider
+                    value={recordTrail.direct ? "Her record" : null}
+                  >
+                    <CountUpNumbers key={pathname}>{children}</CountUpNumbers>
+                  </BackLabelContext.Provider>
                 </HubAsideContext.Provider>
               </PageTitleContext.Provider>
             </div>

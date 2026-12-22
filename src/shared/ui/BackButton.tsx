@@ -1,5 +1,6 @@
 "use client";
 
+import { createContext, useContext } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 
@@ -9,6 +10,12 @@ import { ArrowLeft } from "lucide-react";
  * returns to wherever the user actually came from, including whatever tab
  * or filter state that page was on, which a fixed `href` link can't do.
  */
+/**
+ * What every Back on the page should say instead of its own label, when the
+ * shell knows better where the previous page really is (null: keep the label).
+ */
+export const BackLabelContext = createContext<string | null>(null);
+
 export function BackButton({
   label = "Back",
   onBeforeBack,
@@ -20,6 +27,7 @@ export function BackButton({
   onBeforeBack?: () => boolean | void;
 }) {
   const router = useRouter();
+  const shown = useContext(BackLabelContext) ?? label;
   return (
     <button
       type="button"
@@ -28,10 +36,10 @@ export function BackButton({
         if (onBeforeBack && onBeforeBack() === false) return;
         router.back();
       }}
-      aria-label={label}
+      aria-label={shown}
     >
       <ArrowLeft size={17} strokeWidth={2} aria-hidden />
-      {label}
+      {shown}
     </button>
   );
 }

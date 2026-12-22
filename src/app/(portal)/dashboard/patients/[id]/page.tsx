@@ -68,6 +68,7 @@ import { usePageTitle } from "@/hooks/usePageTitle";
 import { EnrolledNotice } from "./EnrolledNotice";
 import { PatientTabs } from "./PatientTabs";
 import { tabFromAddress, type PatientTab } from "./patientTabGroups";
+import { rememberRecordUrl } from "../../recordOrigin";
 import { SelectField } from "@/shared/ui/SelectField";
 
 // Lazy-loaded: the patient detail route was shipping ~850KB of JS (2-3x
@@ -143,6 +144,19 @@ function PatientProfile({ id }: { id: string }) {
 
   // A link can open the page on a given tab (the care-plan lists do).
   const [tab, setTab] = useState<Tab>(tabFromAddress(requestedTab));
+  // The open page is written into the address, so Back from anything opened
+  // here (a lab report, a message) comes back to this page, not to Overview.
+  const selectTab = (next: Tab) => {
+    setTab(next);
+    const url = new URL(window.location.href);
+    if (next === "overview") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", next);
+    window.history.replaceState(null, "", url);
+    rememberRecordUrl(url.pathname + url.search);
+  };
+  useEffect(() => {
+    rememberRecordUrl(window.location.pathname + window.location.search);
+  }, [id]);
   // The header's live "time on this patient" timer, lifted up here so the
   // Back button can prompt to log it before navigating away instead of
   // silently losing unsaved time.
@@ -318,14 +332,14 @@ function PatientProfile({ id }: { id: string }) {
 
             <PatientTabs
               tab={tab}
-              onSelect={setTab}
+              onSelect={selectTab}
               ctx={{ isClinician }}
               aside={
                 current ? (
                   <DueDateChip
                     edd={current.edd}
                     source={current.edd_source_display}
-                    onOpen={() => setTab("pregnancy")}
+                    onOpen={() => selectTab("pregnancy")}
                   />
                 ) : null
               }
@@ -339,14 +353,14 @@ function PatientProfile({ id }: { id: string }) {
           <PatientOverviewSnapshot
             patientId={patient.id}
             pregnancyId={current?.id ?? null}
-            onViewReadings={() => setTab("readings")}
-            onViewDevices={() => setTab("devices")}
+            onViewReadings={() => selectTab("readings")}
+            onViewDevices={() => selectTab("devices")}
           />
 
           <RecentActivityCards
             patientId={patient.id}
             patientLocationName={patient.location_name}
-            onOpenNotes={() => setTab("notes")}
+            onOpenNotes={() => selectTab("notes")}
           />
         </>
       )}

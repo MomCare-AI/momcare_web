@@ -23,6 +23,7 @@ import {
   checkVitalValues,
   vitalFieldProblem,
 } from "../vitalLimits";
+import { LastHemoglobin } from "./LastHemoglobin";
 
 interface Props {
   pregnancyId: string;
@@ -155,6 +156,9 @@ export function ScoreVitalsForm({
                 onBlur={() => checks.touch(field)}
                 aria-invalid={checks.error(field) ? true : undefined}
               />
+              {field === "hemoglobin" && !values.hemoglobin && (
+                <LastHemoglobin pregnancyId={pregnancyId} />
+              )}
               {checks.error(field) && (
                 <span className="mc-field-error" role="alert">
                   {checks.error(field)}
